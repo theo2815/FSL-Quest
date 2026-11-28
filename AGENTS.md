@@ -5,7 +5,7 @@ Context for AI coding agents working in this folder. **This is the one rulebook 
 **One home per fact:** a fact that changes when the code changes lives with the code; *why* we chose something lives in the vault. Never copy a value into a second doc; point to its home.
 
 ## What this is
-**FSL QUEST: Learn, Play, Sign**: a gamified Android app and website (same features) that teaches basic Filipino Sign Language (FSL), with written text in English, Filipino and Cebuano and a camera check that verifies the user's signs. Public lessons are open to everyone; FSL teachers can also create classes that their students join with a code (proposed 2026-11-26). It's built for a nursing research capstone (NCM-Research, CIT-U). The owner of this folder is the developer. A group of four nursing students owns the research paper, and **the app must match what that paper promises**.
+**FSL QUEST: Learn, Play, Sign**: a gamified Android app and website (same features) that teaches basic Filipino Sign Language (FSL), with written text in English, Filipino and Cebuano and a camera check that verifies the user's signs. Public lessons are open to everyone; FSL teachers can also create classes that their students join with a code. It's built for a nursing research capstone (NCM-Research, CIT-U). The owner of this folder is the developer. A group of four nursing students owns the research paper. **The app leads and the paper follows it** (owner, 2026-11-28): build the app right, and tell the group what the paper must now say. The paper must catch up before the ethics review and testing.
 
 ## Source of truth: the second brain
 All research, design and decisions live in the Obsidian vault:
@@ -48,7 +48,7 @@ Bias toward caution over speed. For a truly trivial task (a typo, a one-line edi
 - Never commit `.env` files, keys or `.claude/settings.local.json`.
 
 ## Keeping notes in sync
-When a decision changes, add a dated entry to `_project/decisions.md` in the vault (or the module's `decisions.md`) and update the related note. If a change affects what the paper promises, update `research-paper/notes/paper-changes.md` too, and add a row to `research-paper/group-approvals.md` when the group must agree. Every code commit gets a Done one-liner in the vault module's `tasks.md`.
+When a decision changes, add a dated entry to `_project/decisions.md` in the vault (or the module's `decisions.md`) and update the related note. If a change affects what the paper promises, update `research-paper/notes/paper-changes.md` too, and add a row to `research-paper/group-approvals.md` when the group must decide it (paper wording, method, ethics, consent). Every code commit gets a Done one-liner in the vault module's `tasks.md`.
 
 ## Design guides
 Read the matching guide in the vault's `Agent Skills/` **in full before** the work it covers (index: `Agent Skills/README.md`). Web UI: `Frontend Design.md`. Work too big for one session: `Plan and Prompt.md`. An unattended plan run: `Conductor.md`.
@@ -60,6 +60,7 @@ Read the matching guide in the vault's `Agent Skills/` **in full before** the wo
 | Who is working on what right now | `ACTIVE.md` |
 | The phase of each module | `VAULT-INDEX.md` |
 | What to build (FR, NFR, SR, F IDs) | `requirements/index.md` |
+| What is built first (the phases and the IDs each one owns) | `plan/build-roadmap.md` |
 | App design, Sign Check, accounts and offline, FSL vs ASL | `app/notes/` |
 | What the paper says vs. what we build | `research-paper/notes/paper-changes.md` |
 | What the research group has agreed to | `research-paper/group-approvals.md` |
