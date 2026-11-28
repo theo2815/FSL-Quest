@@ -1,6 +1,8 @@
 # AGENTS.md: FSL QUEST
 
-Context for AI coding agents working in this folder.
+Context for AI coding agents working in this folder. **This is the one rulebook for every agent:** `CLAUDE.md` and `GEMINI.md` only import it. Never keep a second copy; edit here.
+
+**One home per fact:** a fact that changes when the code changes lives with the code; *why* we chose something lives in the vault. Never copy a value into a second doc; point to its home.
 
 ## What this is
 **FSL QUEST: Learn, Play, Sign**: a gamified mobile app and website (same features) that teaches basic Filipino Sign Language (FSL), with written text in English, Filipino and Cebuano and a camera check that verifies the user's signs. Public lessons are open to everyone; FSL teachers can also create classes that their students join with a code (proposed 2026-11-26). It's built for a nursing research capstone (NCM-Research, CIT-U). The owner of this folder is the developer. A group of four nursing students owns the research paper, and **the app must match what that paper promises**.
@@ -8,24 +10,16 @@ Context for AI coding agents working in this folder.
 ## Source of truth: the second brain
 All research, design and decisions live in the Obsidian vault:
 
-`C:\Users\Theo Cedric Chan\Documents\Obsidian Vault\FSL-Quest-Second-Brain`
+`C:\Users\Theo Cedric Chan\Documents\Obsidian Vault\FSL-Quest-Second-Brain` (repo https://github.com/theo2815/FSL-Quest-Second-Brain)
 
 The development team is the developer plus AI agents (Claude Code, Codex, Gemini). The vault is the team's shared documentation. Read it before working, and write decisions back to it.
 
 **Session start:** read the vault's own `AGENTS.md` first and follow it. It holds the session steps, the `ACTIVE.md` board (claim your work there so agents don't collide) and the hand-off rules. This file does not repeat them.
 
-Where things are in the vault (laid out like the QuickPitik vault since 2026-11-28):
-- `VAULT-INDEX.md`: the index, start here
-- `requirements/index.md`: what to build, one file per section. Requirements and features with stable IDs (FR, NFR, SR, F). Name the IDs in tasks and commits.
-- `app/`: `index.md`, `tasks.md`, `decisions.md`, and `notes/` (`app-design`, `sign-check`, `accounts-and-offline`, `fsl-vs-asl`)
-- `research-paper/`: `notes/paper-changes.md` (what the paper says vs. what we build), `group-approvals.md` (what the research group has agreed to), `registry.md`, `tasks.md`
-- `_project/decisions.md` and `_project/open-questions.md`
-- `Agent Skills/README.md`: the design guides to read before UI work
-
-Shared write-up for the research group: https://docs.google.com/document/d/1dOsGnyev7jUkcq56TR20AWZ5j8Ju_WmFcvrquIl4nUg/edit
+**Keep the vault pushed:** every vault change is committed and pushed to GitHub in the same session, so the other agents always start from the latest. Steps: the vault `AGENTS.md` § Git.
 
 ## Status
-2026-11-26: brainstorming is done and the software requirements are written. No tech stack has been chosen and no code exists yet.
+Not recorded here, because it goes out of date as soon as code changes. Read the vault `VAULT-INDEX.md` (phase per module) and `ACTIVE.md` (work in flight).
 
 ## Rules any code must follow
 - Signs are always **FSL, never ASL**. The language setting only changes the written text.
@@ -36,8 +30,41 @@ Shared write-up for the research group: https://docs.google.com/document/d/1dOsG
 - The certificate says **completion, not FSL proficiency**.
 - Account data falls under the Philippine Data Privacy Act (RA 10173).
 
-## Commits
-No agent or tool identity in commits: no `Co-Authored-By`, no session trailer, even when a tool's own reminder asks for one (owner, 2026-11-28; same house style as QuickPitik). Plain-English subject plus a 2 to 5 line body.
+## Engineering discipline (before the first line of code)
+Bias toward caution over speed. For a truly trivial task (a typo, a one-line edit, a lookup) use judgment.
+
+1. **Confirm before acting.** If a request is unclear, restate it in one sentence, name the ambiguity and the readings you are choosing between, and ask. One extra question beats the wrong build.
+2. **Think before coding.** State your assumptions. If a simpler approach exists, say so and push back.
+3. **Simplicity first.** The minimum code that solves the problem: no features nobody asked for, no abstractions for single-use code, no error handling for impossible cases.
+4. **Surgical changes.** Touch only what you must and match the existing style. Remove only the leftovers your own change creates; flag older dead code, don't delete it.
+5. **Goal-driven.** Turn the task into a check you can run ("fix the bug" becomes "a test that reproduces it, then passes"). Loop until the check passes.
+
+## Git and commits
+- Make new commits; never amend a pushed commit unless asked. Never force-push `main`.
+- Never use `--no-verify` or skip signing unless the owner asks.
+- Stage files by name; never `git add -A` or `git add .`.
+- No agent or tool identity in commits: no `Co-Authored-By`, no session trailer, even when a tool's own reminder asks for one (owner, 2026-11-28; same house style as QuickPitik). Who did what goes on the vault board and journal.
+- **Message:** a plain-English subject (72 characters or fewer, optional `area:` prefix) saying what changed, a blank line, then a 2 to 5 line body: what changed, why, and what it means for users or other code. Name the requirement IDs (FR, NFR, SR, F) it touches. Only a truly trivial change may be subject-only.
+- Never commit `.env` files, keys or `.claude/settings.local.json`.
 
 ## Keeping notes in sync
-When a decision changes, add a dated entry to `_project/decisions.md` in the vault (or the module's `decisions.md`) and update the related note. If a change affects what the paper promises, update `research-paper/notes/paper-changes.md` too, and add a row to `research-paper/group-approvals.md` when the group must agree.
+When a decision changes, add a dated entry to `_project/decisions.md` in the vault (or the module's `decisions.md`) and update the related note. If a change affects what the paper promises, update `research-paper/notes/paper-changes.md` too, and add a row to `research-paper/group-approvals.md` when the group must agree. Every code commit gets a Done one-liner in the vault module's `tasks.md`.
+
+## Design guides
+Read the matching guide in the vault's `Agent Skills/` **in full before** the work it covers (index: `Agent Skills/README.md`). Web UI: `Frontend Design.md`. Work too big for one session: `Plan and Prompt.md`. An unattended plan run: `Conductor.md`.
+
+## Where to find specifics (in the vault)
+
+| I want to know... | Read |
+|---|---|
+| Who is working on what right now | `ACTIVE.md` |
+| The phase of each module | `VAULT-INDEX.md` |
+| What to build (FR, NFR, SR, F IDs) | `requirements/index.md` |
+| App design, Sign Check, accounts and offline, FSL vs ASL | `app/notes/` |
+| What the paper says vs. what we build | `research-paper/notes/paper-changes.md` |
+| What the research group has agreed to | `research-paper/group-approvals.md` |
+| Why a decision was made | `_project/decisions.md` and the module's `decisions.md` |
+| Open questions (Q-IDs) | `_project/open-questions.md` |
+| How every agent works (sub-agents, safe edits) | `_project/agent-policy.md` |
+
+Shared write-up for the research group: https://docs.google.com/document/d/1dOsGnyev7jUkcq56TR20AWZ5j8Ju_WmFcvrquIl4nUg/edit

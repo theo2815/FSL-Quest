@@ -1,0 +1,16 @@
+# Secrets
+.env
+.env.*
+
+# Claude Code local permission state (per-developer)
+.claude/settings.local.json
+
+# Claude Code scheduler lock, rewritten every session
+.claude/scheduled_tasks.lock
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

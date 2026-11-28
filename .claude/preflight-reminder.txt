@@ -1,0 +1,7 @@
+Pre-flight before responding (full rules are in AGENTS.md, already loaded - consult them):
+1. Alignment: if the request is unclear, ask to confirm before acting.
+2. Discipline: simplicity, surgical changes, a check you can run.
+3. Product rules: FSL never ASL; camera frames stay on the device; works offline; guest mode collects nothing; Sign Check is not a translator; "Skip for now" always exists; certificate = completion, not proficiency; RA 10173.
+4. Guides: for UI work, READ the matching vault Agent Skills guide in full first.
+5. Paper: if a change alters what the paper promises, update research-paper/notes/paper-changes.md, add a #paper-sync line, and a group-approvals row if the group must agree.
+6. Vault: for non-trivial work, claim it on ACTIVE.md; commit and push every vault change before you stop.
