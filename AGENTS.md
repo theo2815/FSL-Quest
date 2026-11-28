@@ -5,7 +5,7 @@ Context for AI coding agents working in this folder. **This is the one rulebook 
 **One home per fact:** a fact that changes when the code changes lives with the code; *why* we chose something lives in the vault. Never copy a value into a second doc; point to its home.
 
 ## What this is
-**FSL QUEST: Learn, Play, Sign**: a gamified mobile app and website (same features) that teaches basic Filipino Sign Language (FSL), with written text in English, Filipino and Cebuano and a camera check that verifies the user's signs. Public lessons are open to everyone; FSL teachers can also create classes that their students join with a code (proposed 2026-11-26). It's built for a nursing research capstone (NCM-Research, CIT-U). The owner of this folder is the developer. A group of four nursing students owns the research paper, and **the app must match what that paper promises**.
+**FSL QUEST: Learn, Play, Sign**: a gamified Android app and website (same features) that teaches basic Filipino Sign Language (FSL), with written text in English, Filipino and Cebuano and a camera check that verifies the user's signs. Public lessons are open to everyone; FSL teachers can also create classes that their students join with a code (proposed 2026-11-26). It's built for a nursing research capstone (NCM-Research, CIT-U). The owner of this folder is the developer. A group of four nursing students owns the research paper, and **the app must match what that paper promises**.
 
 ## Source of truth: the second brain
 All research, design and decisions live in the Obsidian vault:
