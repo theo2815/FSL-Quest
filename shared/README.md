@@ -1,0 +1,15 @@
+# shared/: what both apps use
+
+Data only, no program code. Both apps read it at build time: nothing is copied by hand, no symbolic links. Why and how: vault `_project/architecture/code-structure.md` § 2.
+
+| Folder | Holds |
+|---|---|
+| `content/` | One file per sign and per lesson with its words in three languages; course cards; the camera list; schemas |
+| `text/` | The app's own words, one file per feature; each key keeps its three languages |
+| `media/` | Sign videos and photos. Never a signer recording for training. |
+| `rules/` | The rule examples both apps must pass (NFR-52). `signcheck/`: hand points as numbers, from the owner's own hands only. |
+| `api/` | One example call and reply per database function; the error codes |
+| `models/` | The hand tracker file and our sign checker file |
+| `tokens/` | Colours, sizes, motion |
+| `fonts/`, `icons/` | Each with its licence file |
+| `animations/` | Bao |

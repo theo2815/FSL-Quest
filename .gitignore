@@ -1,6 +1,13 @@
 # Secrets
 .env
 .env.*
+*.jks
+*.keystore
+
+# Signer recordings and training data are personal data (RA 10173, SR-17) and never enter the repo
+recordings/
+/ml/data/
+*.hc
 
 # Claude Code local permission state (per-developer)
 .claude/settings.local.json

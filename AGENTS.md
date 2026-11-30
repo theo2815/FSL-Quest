@@ -61,6 +61,7 @@ Read the matching guide in the vault's `Agent Skills/` **in full before** the wo
 | The phase of each module | `VAULT-INDEX.md` |
 | What to build (FR, NFR, SR, F IDs) | `requirements/index.md` |
 | What is built first (the phases and the IDs each one owns) | `plan/build-roadmap.md` |
+| Where code goes, and which part may use which | `_project/architecture/code-structure.md` |
 | App design, Sign Check, accounts and offline, FSL vs ASL | `app/notes/` |
 | What the paper says vs. what we build | `research-paper/notes/paper-changes.md` |
 | What the research group has agreed to | `research-paper/group-approvals.md` |
