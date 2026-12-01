@@ -19,12 +19,17 @@
 		chosen?: boolean;
 		/** Gallery only: show the hover, focus or pressed look standing still. */
 		look?: 'hover' | 'focus' | 'pressed';
+		/** The safe choice of a Sheet: the browser focuses it when the sheet opens. */
+		autofocus?: boolean;
 		onclick?: () => void;
 	};
-	let { label, kind = 'main', icon, iconOnly = false, sub, off = false, loading, chosen, look, onclick }: Props = $props();
+	let { label, kind = 'main', icon, iconOnly = false, sub, off = false, loading, chosen, look, autofocus, onclick }: Props = $props();
 </script>
 
+<!-- Only a Sheet's safe choice sets autofocus: the browser focuses it when the sheet opens (Modern Web Guidance: dialog). -->
+<!-- svelte-ignore a11y_autofocus -->
 <button
+	{autofocus}
 	type="button"
 	class="btn {kind} {look ? `is-${look}` : ''}"
 	class:icon-only={iconOnly && !loading}

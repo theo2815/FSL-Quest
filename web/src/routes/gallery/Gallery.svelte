@@ -156,6 +156,19 @@
 		font-size: var(--text-sm);
 		color: var(--c-text-2);
 	}
+	/* A frame (AppFrame, a layout) takes its layout from its own width, so each one gets the full width, in a box (UB-13). */
+	.piece :global(.frames) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-6);
+		margin-block-end: var(--space-6);
+	}
+	.piece :global(.shot) {
+		inline-size: 100%;
+		border: 0.125rem solid var(--c-locked-edge);
+		border-radius: var(--radius-lg);
+		overflow: clip;
+	}
 	/* The character switch: every Mascot at once (NFR-23). */
 	.gallery[data-character='off'] :global([data-mascot]) {
 		display: none !important;

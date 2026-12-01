@@ -1,0 +1,71 @@
+<script lang="ts">
+	// The bar at the top of every screen: back or close, the title, up to 2 status chips (FR-125, FR-126), and under them
+	// the lesson parts (StepParts) or the exam countdown, always in view (FR-98). Long titles break; nothing is cut off.
+	import type { Snippet } from 'svelte';
+	import Button from './Button.svelte';
+	import ProgressBar from './ProgressBar.svelte';
+	import StatusChip, { type ChipStatus } from './StatusChip.svelte';
+
+	type Props = {
+		title: string;
+		/** Back (an arrow) or close (a cross), with its name for a screen reader. */
+		exit?: { kind: 'back' | 'close'; label: string; onclick?: () => void };
+		/** Up to 2 chips, such as offline and backed up; the exam countdown is the time-left chip. */
+		chips?: { status: ChipStatus; text: string }[];
+		/** The exam's time-left bar under the countdown chip: `label` is its name. */
+		time?: { value: number; max: number; label: string };
+		/** A row under the title, such as StepParts. */
+		children?: Snippet;
+	};
+	let { title, exit, chips = [], time, children }: Props = $props();
+</script>
+
+<header class="topbar">
+	{#if exit}
+		<Button kind="quiet" iconOnly icon={exit.kind === 'back' ? 'arrow-left' : 'x'} label={exit.label} onclick={exit.onclick} />
+	{/if}
+	<h1 class="title">{title}</h1>
+	{#if chips.length}
+		<div class="chips">
+			{#each chips.slice(0, 2) as chip (chip.status)}
+				<StatusChip status={chip.status} text={chip.text} />
+			{/each}
+		</div>
+	{/if}
+	{#if time}
+		<div class="row"><ProgressBar kind="time" value={time.value} max={time.max} text={time.label} /></div>
+	{/if}
+	{#if children}<div class="row">{@render children()}</div>{/if}
+</header>
+
+<style>
+	.topbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		min-inline-size: 0;
+		padding: var(--space-2) var(--space-4);
+		background: var(--c-bg-2);
+		color: var(--c-text);
+	}
+	.title {
+		flex: 1 1 8rem;
+		min-inline-size: 0;
+		margin: 0;
+		font: 400 var(--text-xl) / var(--leading-tight) var(--font-display);
+		text-wrap: balance;
+		overflow-wrap: anywhere;
+		hyphens: auto;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		max-inline-size: 100%;
+	}
+	.row {
+		flex: 1 0 100%;
+		min-inline-size: 0;
+	}
+</style>
