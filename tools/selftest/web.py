@@ -84,6 +84,8 @@ RAW = [
     ('a palette token in a feature', 'lib/features/home/Home.svelte',
      '<p>{1}</p>\n\n<style>\n\tp {\n\t\tcolor: var(--p-sand);\n\t}\n</style>\n',
      r'^FAIL lib/features/home/Home\.svelte:5 palette token.*--p-sand'),
+    ('a palette token in a feature (.ts)', 'lib/features/home/home.ts', "export const c = 'var(--p-sea)';\n",
+     r'^FAIL lib/features/home/home\.ts:1 palette token.*--p-sea'),
     ('allowed: words in a gallery page','routes/gallery/+page.svelte',
      '<h1>All pieces</h1>\n', None),
     ('allowed: text keys, blocks, entities, role tokens', 'lib/features/home/Home.svelte',
