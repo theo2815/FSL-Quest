@@ -1,0 +1,65 @@
+<script lang="ts">
+	// SCR-20 Signing (F-12, F-13, F-14; FR-44, FR-50, FR-51, FR-54): the mirror view with the hand guide, the camera-on
+	// mark and the hold ring, which shows the seconds left, never a score. When the hands cannot be seen it says so
+	// plainly and no try is used. The camera sits above the words on a phone and beside them on a laptop; no character
+	// in or near the camera view.
+	import { t } from '#lib/data/text.svelte.ts';
+	import AppFrame from '#lib/ui/AppFrame.svelte';
+	import FocusScreen from '#lib/ui/FocusScreen.svelte';
+	import ProgressBar from '#lib/ui/ProgressBar.svelte';
+	import CameraStep from '#lib/ui/CameraStep.svelte';
+	import CameraFrame from '#lib/ui/CameraFrame.svelte';
+	import HoldRing from '#lib/ui/HoldRing.svelte';
+	import Instruction from '#lib/ui/Instruction.svelte';
+	import SessionTop from './SessionTop.svelte';
+	import type { SigningEvents, SigningState } from './SigningScreen.state.ts';
+
+	let { state, onClose, onSkip }: { state: SigningState } & SigningEvents = $props();
+
+	const sign = $derived({ sign: t(state.sign) });
+</script>
+
+<AppFrame>
+	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
+	<FocusScreen>
+		{#snippet head()}
+			<ProgressBar value={state.count.n} max={state.count.total} text={t('s12a.count', state.count)} />
+		{/snippet}
+		{#snippet media()}
+			{#if state.noHands}
+				<CameraFrame
+					state="no-hands"
+					text={t('s20b.alert')}
+					camera={t('cam.on')}
+					mirror={t('cam.mirror')}
+					tries={t('cam.notry')}
+				/>
+			{:else}
+				<CameraFrame
+					state="signing"
+					text={t('s20.now', sign)}
+					camera={t('cam.on')}
+					mirror={t('cam.mirror')}
+					tries={t('cam.try1', state.tries)}
+				>
+					<HoldRing used={1 - state.hold.left / state.hold.window} text={t('s20.time', { s: state.hold.left })} />
+				</CameraFrame>
+			{/if}
+		{/snippet}
+		<CameraStep label={t('btn.skip')} onskip={onSkip}>
+			<p class="word">{t('s19.word', sign)}</p>
+			{#if state.noHands}
+				<Instruction icon="eye" text={t('s20b.ins')} />
+			{:else}
+				<Instruction icon="timer" text={t('s20.ins', sign)} />
+			{/if}
+		</CameraStep>
+	</FocusScreen>
+</AppFrame>
+
+<style>
+	.word {
+		margin: 0;
+		font: var(--weight-body) var(--text-2xl) / var(--leading-tight) var(--font-display);
+	}
+</style>

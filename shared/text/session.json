@@ -75,18 +75,9 @@
     "screen": "SCR-19",
     "kind": "label",
     "icon": null,
-    "en": "Try 1 of 3",
-    "fil": "Subok 1 sa 3",
-    "ceb": "Sulay 1 sa 3",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "cam.try2": {
-    "screen": "SCR-22",
-    "kind": "label",
-    "icon": null,
-    "en": "Try 2 of 3",
-    "fil": "Subok 2 sa 3",
-    "ceb": "Sulay 2 sa 3",
+    "en": "Try {n} of {total}",
+    "fil": "Subok {n} sa {total}",
+    "ceb": "Sulay {n} sa {total}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "ch.close": {
@@ -989,22 +980,13 @@
     "ceb": "Ikaw na human sa demo!",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s19.count": {
-    "screen": "SCR-19",
-    "kind": "label",
-    "icon": null,
-    "en": "Sign 1 of 3",
-    "fil": "Senyas 1 sa 3",
-    "ceb": "Senyas 1 sa 3",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s19.demo": {
     "screen": "SCR-19",
     "kind": "label",
     "icon": null,
-    "en": "Signer demo of the letter A",
-    "fil": "Demo ng signer ng letrang A",
-    "ceb": "Demo sa signer sa letra nga A",
+    "en": "Signer demo: {sign}",
+    "fil": "Demo ng signer: {sign}",
+    "ceb": "Demo sa signer: {sign}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s19.ins": {
@@ -1020,36 +1002,36 @@
     "screen": "SCR-19",
     "kind": "label",
     "icon": null,
-    "en": "Sign: A",
-    "fil": "Senyasin: A",
-    "ceb": "Senyasi: A",
+    "en": "Sign: {sign}",
+    "fil": "Senyasin: {sign}",
+    "ceb": "Senyasi: {sign}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s20.ins": {
     "screen": "SCR-20",
     "kind": "instruction",
     "icon": "timer",
-    "en": "Sign A inside the box before the ring ends.",
-    "fil": "Senyasin ang A sa loob ng kahon bago maubos ang bilog.",
-    "ceb": "Senyasi ang A sulod sa kahon samtang wala pa mahuman ang lingin.",
+    "en": "Sign {sign} inside the box before the ring ends.",
+    "fil": "Senyasin ang {sign} sa loob ng kahon bago maubos ang bilog.",
+    "ceb": "Senyasi ang {sign} sulod sa kahon samtang wala pa mahuman ang lingin.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s20.now": {
     "screen": "SCR-20",
     "kind": "label",
     "icon": null,
-    "en": "Sign A now",
-    "fil": "Senyasin ang A ngayon",
-    "ceb": "Senyasi ang A karon",
+    "en": "Sign {sign} now",
+    "fil": "Senyasin ang {sign} ngayon",
+    "ceb": "Senyasi ang {sign} karon",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s20.time": {
     "screen": "SCR-20",
     "kind": "label",
     "icon": null,
-    "en": "2 s left",
-    "fil": "2 s pa",
-    "ceb": "2 s pa",
+    "en": "{s} s left",
+    "fil": "{s} s pa",
+    "ceb": "{s} s pa",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s20b.alert": {
@@ -1092,9 +1074,9 @@
     "screen": "SCR-21",
     "kind": "label",
     "icon": null,
-    "en": "The camera saw A.",
-    "fil": "Nakita ng camera ang A.",
-    "ceb": "Nakita sa camera ang A.",
+    "en": "The camera saw {sign}.",
+    "fil": "Nakita ng camera ang {sign}.",
+    "ceb": "Nakita sa camera ang {sign}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s21.status": {
@@ -1146,9 +1128,9 @@
     "screen": "SCR-22",
     "kind": "label",
     "icon": null,
-    "en": "The camera didn't catch A this time.",
-    "fil": "Hindi nakuha ng camera ang A ngayon.",
-    "ceb": "Wala makuha sa camera ang A karon.",
+    "en": "The camera didn't catch {sign} this time.",
+    "fil": "Hindi nakuha ng camera ang {sign} ngayon.",
+    "ceb": "Wala makuha sa camera ang {sign} karon.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s22.tip": {
@@ -1227,9 +1209,9 @@
     "screen": "SCR-23",
     "kind": "label",
     "icon": null,
-    "en": "Lesson 1: Completed",
-    "fil": "Aralin 1: Tapos na",
-    "ceb": "Leksyon 1: Nahuman na",
+    "en": "Lesson {n}: Completed",
+    "fil": "Aralin {n}: Tapos na",
+    "ceb": "Leksyon {n}: Nahuman na",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s23.title": {
@@ -1245,9 +1227,9 @@
     "screen": "SCR-24",
     "kind": "label",
     "icon": null,
-    "en": "New badge: First Sign",
-    "fil": "Bagong badge: Unang Senyas",
-    "ceb": "Bag-ong badge: Unang Senyas",
+    "en": "New badge: {badge}",
+    "fil": "Bagong badge: {badge}",
+    "ceb": "Bag-ong badge: {badge}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s24.bubble": {
@@ -1272,27 +1254,18 @@
     "screen": "SCR-24",
     "kind": "label",
     "icon": null,
-    "en": "Lesson 1: Mastered",
-    "fil": "Aralin 1: Master na",
-    "ceb": "Leksyon 1: Master na",
+    "en": "Lesson {n}: Mastered",
+    "fil": "Aralin {n}: Master na",
+    "ceb": "Leksyon {n}: Master na",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s24.opened": {
     "screen": "SCR-24",
     "kind": "label",
     "icon": null,
-    "en": "Now open: Lesson 2 · F to J",
-    "fil": "Bukas na: Aralin 2 · F hanggang J",
-    "ceb": "Abli na: Leksyon 2 · F hangtod J",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s24.points": {
-    "screen": "SCR-24",
-    "kind": "label",
-    "icon": null,
-    "en": "+60 points",
-    "fil": "+60 puntos",
-    "ceb": "+60 puntos",
+    "en": "Now open: {lesson}",
+    "fil": "Bukas na: {lesson}",
+    "ceb": "Abli na: {lesson}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s24.see": {
@@ -1308,18 +1281,18 @@
     "screen": "SCR-24",
     "kind": "label",
     "icon": null,
-    "en": "Lesson 1 done!",
-    "fil": "Tapos ang Aralin 1!",
-    "ceb": "Nahuman ang Leksyon 1!",
+    "en": "Lesson {n} done!",
+    "fil": "Tapos ang Aralin {n}!",
+    "ceb": "Nahuman ang Leksyon {n}!",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s24b.best": {
     "screen": "SCR-24",
     "kind": "label",
     "icon": null,
-    "en": "Your best stays: 3 of 3 stars",
-    "fil": "Nananatili ang pinakamahusay mo: 3 sa 3 bituin",
-    "ceb": "Magpabilin ang imong labing maayo: 3 sa 3 ka bituon",
+    "en": "Your best stays: {stars}",
+    "fil": "Nananatili ang pinakamahusay mo: {stars}",
+    "ceb": "Magpabilin ang imong labing maayo: {stars}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s24b.nobadge": {
@@ -1335,9 +1308,9 @@
     "screen": "SCR-24",
     "kind": "label",
     "icon": null,
-    "en": "Lesson 2 is already open",
-    "fil": "Bukas na ang Aralin 2",
-    "ceb": "Abli na ang Leksyon 2",
+    "en": "{lesson} is already open",
+    "fil": "Bukas na ang {lesson}",
+    "ceb": "Abli na ang {lesson}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s24b.points": {
@@ -1353,9 +1326,9 @@
     "screen": "SCR-24",
     "kind": "label",
     "icon": null,
-    "en": "Lesson 1 done again",
-    "fil": "Tapos muli ang Aralin 1",
-    "ceb": "Nahuman pag-usab ang Leksyon 1",
+    "en": "Lesson {n} done again",
+    "fil": "Tapos muli ang Aralin {n}",
+    "ceb": "Nahuman pag-usab ang Leksyon {n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s25.ins": {

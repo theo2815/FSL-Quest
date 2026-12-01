@@ -24,6 +24,9 @@
 <TopBar
 	title={t(header.title)}
 	exit={{ kind: 'close', label: t('lesson.close'), onclick: onClose }}
-	chips={header.offline ? [{ status: 'offline', text: t('chip.offline') }] : []}
+	chips={[
+		...(header.offline ? [{ status: 'offline' as const, text: t('chip.offline') }] : []),
+		...(header.cameraOff ? [{ status: 'camera-off' as const, text: t('cam.off') }] : [])
+	]}
 	children={header.part === undefined ? undefined : parts}
 />

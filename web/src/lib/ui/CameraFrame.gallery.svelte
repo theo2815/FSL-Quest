@@ -5,7 +5,7 @@
 	import CameraStep from './CameraStep.svelte';
 	import HoldRing from './HoldRing.svelte';
 
-	let { t }: { t: (key: string) => string } = $props();
+	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
 </script>
 
 <div class="states">
@@ -15,14 +15,14 @@
 	</div>
 	<div class="cell">
 		<CameraStep label={t('btn.skip')}>
-			<CameraFrame state="ready" text={t('cam.guide')} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1')} />
+			<CameraFrame state="ready" text={t('cam.guide')} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1', { n: 1, total: 3 })} />
 		</CameraStep>
 		<small>ready: the guide box, mirror view, try 1 of 3</small>
 	</div>
 	<div class="cell">
 		<CameraStep label={t('btn.skip')}>
-			<CameraFrame state="signing" text={t('s20.now')} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1')}>
-				<HoldRing used={1 / 3} text={t('s20.time')} />
+			<CameraFrame state="signing" text={t('s20.now', { sign: 'A' })} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1', { n: 1, total: 3 })}>
+				<HoldRing used={1 / 3} text={t('s20.time', { s: 2 })} />
 			</CameraFrame>
 		</CameraStep>
 		<small>signing: the hold ring</small>

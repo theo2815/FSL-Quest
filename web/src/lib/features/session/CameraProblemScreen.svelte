@@ -1,0 +1,52 @@
+<script lang="ts">
+	// SCR-17 Camera refused or not found (F-13, F-14; FR-45, FR-46, NFR-28): two of the three camera failures, each with
+	// how to fix it, "Try again" and "Skip for now", so a broken camera is never a dead end.
+	import { t } from '#lib/data/text.svelte.ts';
+	import AppFrame from '#lib/ui/AppFrame.svelte';
+	import CardScreen from '#lib/ui/CardScreen.svelte';
+	import CameraStep from '#lib/ui/CameraStep.svelte';
+	import Mascot from '#lib/ui/Mascot.svelte';
+	import Facts from '#lib/ui/Facts.svelte';
+	import Instruction from '#lib/ui/Instruction.svelte';
+	import ActionRow from '#lib/ui/ActionRow.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import SessionTop from './SessionTop.svelte';
+	import type { CameraProblemEvents, CameraProblemState } from './CameraProblemScreen.state.ts';
+
+	let { state, onClose, onTryAgain, onSkip }: { state: CameraProblemState } & CameraProblemEvents = $props();
+</script>
+
+<AppFrame>
+	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
+	<CardScreen>
+		{#snippet mascot()}<Mascot pose="skip" line={t('s17.bubble')} />{/snippet}
+		<CameraStep label={t('btn.skip')} onskip={onSkip}>
+			{#if state.problem === 'refused'}
+				<h2>{t('s17a.title')}</h2>
+				<Facts
+					items={[
+						{ icon: 'settings', text: t('s17.how1') },
+						{ icon: 'camera', text: t('s17.how2') },
+						{ icon: 'globe', text: t('s17.web') }
+					]}
+				/>
+				<Instruction icon="skip-forward" text={t('s17a.ins')} />
+			{:else}
+				<h2>{t('s17b.title')}</h2>
+				<p>{t('s17b.msg')}</p>
+				<Instruction icon="skip-forward" text={t('s17b.ins')} />
+			{/if}
+			<ActionRow><Button kind="go" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
+		</CameraStep>
+	</CardScreen>
+</AppFrame>
+
+<style>
+	h2,
+	p {
+		margin: 0;
+	}
+	h2 {
+		font: var(--weight-body) var(--text-2xl) / var(--leading-tight) var(--font-display);
+	}
+</style>

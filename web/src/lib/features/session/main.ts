@@ -9,6 +9,8 @@ export type Header = {
 	part?: 0 | 1 | 2;
 	/** The offline chip (FR-125). */
 	offline?: boolean;
+	/** The "Camera off" chip, when a camera step cannot use the camera or the demo plays (FR-54). */
+	cameraOff?: boolean;
 };
 
 /** "Sign 2 of 5", "Question 4 of 5". */

@@ -1,0 +1,59 @@
+<script lang="ts">
+	// SCR-24 Lesson summary (F-17; FR-55 to FR-59): the stars, the points, a new badge and what opened, on one screen.
+	// A replay, or a run after a skip, says plainly that nothing new came: the best stars stay and no points are added.
+	import { t } from '#lib/data/text.svelte.ts';
+	import AppFrame from '#lib/ui/AppFrame.svelte';
+	import CardScreen from '#lib/ui/CardScreen.svelte';
+	import Mascot from '#lib/ui/Mascot.svelte';
+	import InlineStatus from '#lib/ui/InlineStatus.svelte';
+	import Stars from '#lib/ui/Stars.svelte';
+	import Facts from '#lib/ui/Facts.svelte';
+	import Instruction from '#lib/ui/Instruction.svelte';
+	import ActionRow from '#lib/ui/ActionRow.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import SessionTop from './SessionTop.svelte';
+	import type { LessonSummaryEvents, LessonSummaryState } from './LessonSummaryScreen.state.ts';
+
+	let { state, onClose, onContinue, onSeeBadge }: { state: LessonSummaryState } & LessonSummaryEvents = $props();
+
+	const n = $derived({ n: state.lesson });
+	const stars = $derived(t(`stars.${state.stars}`));
+	const lesson = $derived({ lesson: t(state.next) });
+</script>
+
+<AppFrame>
+	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
+	<CardScreen>
+		{#snippet mascot()}
+			{#if !state.again}<Mascot pose="hooray" line={t('s24.bubble')} />{/if}
+		{/snippet}
+		<h2>{t(state.again ? 's24b.title' : 's24.title', n)}</h2>
+		{#if state.mastered}
+			<InlineStatus icon="star" tone="right" status="mastered" text={t('s24.mastered', n)} />
+		{/if}
+		<Stars count={state.stars} text={state.again ? t('s24b.best', { stars }) : stars} />
+		<Facts
+			big
+			items={[
+				{
+					icon: 'sparkles',
+					text: state.points ? t('s15b.points', { points: state.points }) : t('s24b.points')
+				},
+				{ icon: 'award', text: state.badge ? t('s24.badge', { badge: t(state.badge) }) : t('s24b.nobadge') },
+				{ icon: 'lock-open', text: t(state.opened ? 's24.opened' : 's24b.noopen', lesson) }
+			]}
+		/>
+		<Instruction icon="map" text={t('s24.ins')} />
+		<ActionRow>
+			<Button kind="go" icon="arrow-right" label={t('btn.continue')} onclick={onContinue} />
+			{#if state.badge}<Button kind="second" icon="award" label={t('s24.see')} onclick={onSeeBadge} />{/if}
+		</ActionRow>
+	</CardScreen>
+</AppFrame>
+
+<style>
+	h2 {
+		margin: 0;
+		font: var(--weight-body) var(--text-3xl) / var(--leading-tight) var(--font-display);
+	}
+</style>
