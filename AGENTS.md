@@ -40,6 +40,12 @@ Bias toward caution over speed. For a truly trivial task (a typo, a one-line edi
 5. **Goal-driven.** Turn the task into a check you can run ("fix the bug" becomes "a test that reproduces it, then passes"). Loop until the check passes.
 
 ## Git and commits
+- **One branch per task, merged into `main` only on green CI** (owner, 2026-12-02). GitHub protects `main`: it refuses a direct push, a force push, a deletion and a merge before the checks pass, for admins too. The vault is not affected: it still pushes straight to its own `main`.
+  1. **Start** from the code folder: `git fetch`, then `git worktree add --no-track -b <task> ../FSL-Quest-<task> origin/main` (the task in lower case, such as `ub-14`). Work only in that new folder: two sessions share the code folder, and a checkout there would switch the other session's files. A new worktree has no `web/node_modules`: run `npm ci` in its `web/` before the website checks.
+  2. **Finish:** run the checks, commit, `git push -u origin <task>`, then `gh pr create --base main --fill`.
+  3. **Wait:** `gh pr checks <n> --watch`. Every CI job of the head commit must be green (a skipped job counts as passed). A red job is fixed on the branch and pushed again. Never merge past red.
+  4. **Merge:** `gh pr merge <n> --merge`. The task's own commits reach `main` unchanged, so their hashes are the ones on `main` and the ones written down. The branch need not be up to date with `main` (as in QuickPitik), so check the `main` run after your merge (`gh run list --branch main --limit 1`); if it is red, fix it on a new branch.
+  5. **Clean up** from the code folder: `git pull --ff-only`; move `review/<task>/` from the worktree into the code folder's `review/` if it exists; `git worktree remove ../FSL-Quest-<task>`; `git branch -d <task>`; `git push origin --delete <task>`.
 - Make new commits; never amend a pushed commit unless asked. Never force-push `main`.
 - Never use `--no-verify` or skip signing unless the owner asks.
 - Stage files by name; never `git add -A` or `git add .`.
