@@ -156,9 +156,9 @@
     "screen": "SCR-09",
     "kind": "label",
     "icon": null,
-    "en": "Welcome back, Ana",
-    "fil": "Maligayang pagbabalik, Ana",
-    "ceb": "Maayong pagbalik, Ana",
+    "en": "Welcome back, {name}",
+    "fil": "Maligayang pagbabalik, {name}",
+    "ceb": "Maayong pagbalik, {name}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s10.bubble": {
@@ -354,9 +354,9 @@
     "screen": "SCR-42",
     "kind": "label",
     "icon": null,
-    "en": "Getting lessons ready for offline: 2 of 4 courses",
-    "fil": "Inihahanda ang mga aralin para sa offline: 2 sa 4 na kurso",
-    "ceb": "Giandam ang mga leksyon para sa offline: 2 sa 4 ka kurso",
+    "en": "Getting lessons ready for offline: {done} of {total} courses",
+    "fil": "Inihahanda ang mga aralin para sa offline: {done} sa {total} na kurso",
+    "ceb": "Giandam ang mga leksyon para sa offline: {done} sa {total} ka kurso",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s42.title": {
@@ -390,9 +390,9 @@
     "screen": "SCR-42",
     "kind": "label",
     "icon": null,
-    "en": "All 4 courses are on this device.",
-    "fil": "Nasa device na ito ang lahat ng 4 na kurso.",
-    "ceb": "Ania niini nga device ang tanang 4 ka kurso.",
+    "en": "All {total} courses are on this device.",
+    "fil": "Nasa device na ito ang lahat ng {total} na kurso.",
+    "ceb": "Ania niini nga device ang tanang {total} ka kurso.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s42b.title": {
