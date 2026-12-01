@@ -1,5 +1,5 @@
 import type { TextKey } from '#lib/data/text.svelte.ts';
-import type { Count, Header } from './main.ts';
+import type { Count, Header, RowSign } from './main.ts';
 
 export type SigningState = {
 	header: Header;
@@ -13,6 +13,8 @@ export type SigningState = {
 	hold: { left: number; window: number };
 	/** Too dark, or the hands are out of the frame: a plain message, and no try is used (FR-51). */
 	noHands?: boolean;
+	/** A Challenge item of 2 or 3 signs in a row, in order, each with its mark (FR-34); `sign` is the one now. */
+	row?: RowSign[];
 };
 
 export type SigningEvents = {

@@ -28,7 +28,7 @@
 		position: relative;
 		display: grid;
 		place-items: center;
-		justify-self: center;
+		justify-self: stretch; /* a width that does not wait on the face, so the face's % padding has a fixed base */
 		box-sizing: border-box;
 		max-inline-size: 100%;
 		padding: var(--space-6) var(--space-4);
@@ -55,7 +55,8 @@
 		gap: var(--space-1);
 		box-sizing: border-box;
 		max-inline-size: 100%;
-		padding: var(--space-4) var(--space-5);
+		/* The side padding gives way in a narrow card at big text (SCR-31 at 320 px and 200%), so the face still fits. */
+		padding: var(--space-4) min(var(--space-5), 10%);
 		border: 0.1875rem solid var(--c-text);
 		border-radius: var(--radius-lg);
 		background: var(--c-surface);

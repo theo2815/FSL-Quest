@@ -7,5 +7,5 @@
 
 <div class="states">
 	<div class="cell"><RewardBurst word={t('s21.word')} line={t('s21.line', { sign: 'A' })} /><small>plays once</small></div>
-	<div class="cell"><RewardBurst still word={t('s31a.title')} line={t('s31a.line')} /><small>still: what reduced motion shows</small></div>
+	<div class="cell"><RewardBurst still word={t('s31a.title')} line={t('s31a.line', { n: 18, total: 20 })} /><small>still: what reduced motion shows</small></div>
 </div>

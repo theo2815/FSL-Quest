@@ -14,6 +14,7 @@
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
+	import { skipWords } from './main.ts';
 	import type { CheckerLoadingEvents, CheckerLoadingState } from './CheckerLoadingScreen.state.ts';
 
 	let { state, onClose, onTryAgain, onSkip }: { state: CheckerLoadingState } & CheckerLoadingEvents = $props();
@@ -24,7 +25,7 @@
 	{#if state.failed}
 		<CardScreen>
 			{#snippet mascot()}<Mascot pose="skip" line={t('s18b.bubble')} />{/snippet}
-			<CameraStep label={t('btn.skip')} main onskip={onSkip}>
+			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} main onskip={onSkip}>
 				<ErrorState title={t('s18b.title')} text={t('s18b.msg')} />
 				<Instruction icon="skip-forward" text={t('s18b.ins')} />
 				<ActionRow><Button kind="second" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
@@ -35,7 +36,7 @@
 			{#snippet media()}
 				<CameraFrame state="getting-ready" text={t('s18a.title')} camera={t('cam.on')} />
 			{/snippet}
-			<CameraStep label={t('btn.skip')} onskip={onSkip}>
+			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 				<h2>{t('s18a.title')}</h2>
 				<Mascot pose="wait" line={t('s18a.bubble')} />
 				<Instruction icon="timer" text={t('s18a.ins')} />

@@ -11,6 +11,7 @@
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
+	import { skipWords } from './main.ts';
 	import type { CameraProblemEvents, CameraProblemState } from './CameraProblemScreen.state.ts';
 
 	let { state, onClose, onTryAgain, onSkip }: { state: CameraProblemState } & CameraProblemEvents = $props();
@@ -20,7 +21,7 @@
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<CardScreen>
 		{#snippet mascot()}<Mascot pose="skip" line={t('s17.bubble')} />{/snippet}
-		<CameraStep label={t('btn.skip')} onskip={onSkip}>
+		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			{#if state.problem === 'refused'}
 				<h2>{t('s17a.title')}</h2>
 				<Facts

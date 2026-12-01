@@ -15,6 +15,22 @@ export const samples = {
 	marker: 'FSLQ-SAMPLE',
 	list: [
 		{ mockup: 'scr-20a', state: base satisfies SigningState, leads },
-		{ mockup: 'scr-20b', state: { ...base, noHands: true } satisfies SigningState, leads }
+		{ mockup: 'scr-20b', state: { ...base, noHands: true } satisfies SigningState, leads },
+		{
+			// SCR-27: A is passed, B is checked now, C waits (FR-34).
+			mockup: 'scr-27c',
+			state: {
+				...base,
+				header: { title: 's10.challenge', run: 'challenge' },
+				count: { n: 4, total: 10 },
+				sign: 'letter.b',
+				row: [
+					{ sign: 'letter.a', mark: 'passed' },
+					{ sign: 'letter.b', mark: 'now' },
+					{ sign: 'letter.c', mark: 'up-next' }
+				]
+			} satisfies SigningState,
+			leads: { onClose: 'scr-10b', onSkip: 'scr-28b' }
+		}
 	]
 } as const;

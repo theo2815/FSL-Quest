@@ -14,6 +14,7 @@
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
+	import { countKey } from './main.ts';
 	import type { WatchPickEvents, WatchPickState } from './WatchPickScreen.state.ts';
 
 	let { state, onClose, onPick, onNext }: { state: WatchPickState } & WatchPickEvents = $props();
@@ -25,7 +26,7 @@
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<FocusScreen>
 		{#snippet head()}
-			<ProgressBar value={state.count.n} max={state.count.total} text={t('s13.count', state.count)} />
+			<ProgressBar value={state.count.n} max={state.count.total} text={t(countKey(state.header, 's13.count'), state.count)} />
 		{/snippet}
 		{#snippet media()}
 			<SignerBox kind="photo" text={t('s13.media', { n: state.count.n })} />

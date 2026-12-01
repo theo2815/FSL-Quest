@@ -1,5 +1,5 @@
 import type { TextKey } from '#lib/data/text.svelte.ts';
-import type { Count, Header } from './main.ts';
+import type { Count, Header, RowSign } from './main.ts';
 
 export type SignCheckReadyState = {
 	header: Header;
@@ -10,6 +10,8 @@ export type SignCheckReadyState = {
 	sign: TextKey;
 	/** Which try of this sign (FR-44). */
 	tries: Count;
+	/** A Challenge item of 2 or 3 signs in a row, in order (FR-34); `sign` is the one checked now. */
+	row?: RowSign[];
 };
 
 export type SignCheckReadyEvents = {

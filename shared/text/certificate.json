@@ -1,13 +1,4 @@
 {
-  "cert.card": {
-    "screen": "SCR-32",
-    "kind": "label",
-    "icon": null,
-    "en": "FSL Alphabet",
-    "fil": "FSL Alphabet",
-    "ceb": "FSL Alphabet",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "cert.covered": {
     "screen": "SCR-32",
     "kind": "label",
@@ -15,15 +6,6 @@
     "en": "What it covered: the FSL alphabet, A to Z",
     "fil": "Saklaw: ang FSL alphabet, A hanggang Z",
     "ceb": "Sakop: ang FSL alphabet, A hangtod Z",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "cert.date": {
-    "screen": "SCR-32",
-    "kind": "label",
-    "icon": null,
-    "en": "29 November 2026",
-    "fil": "29 Nobyembre 2026",
-    "ceb": "29 Nobyembre 2026",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "cert.datelabel": {
@@ -60,15 +42,6 @@
     "en": "This marks completion of FSL QUEST's basic course. It is not proof of FSL proficiency.",
     "fil": "Tanda ito ng pagtapos sa basic na kurso ng FSL QUEST. Hindi ito patunay ng kahusayan sa FSL.",
     "ceb": "Timaan kini sa pagkompleto sa basic nga kurso sa FSL QUEST. Dili kini pamatuod sa kahanas sa FSL.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "cert.name": {
-    "screen": "SCR-32",
-    "kind": "label",
-    "icon": null,
-    "en": "Ana Reyes",
-    "fil": "Ana Reyes",
-    "ceb": "Ana Reyes",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "cert.title": {
