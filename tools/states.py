@@ -1,0 +1,40 @@
+"""Which drawn states have a gallery sample (UB-05). Usage: python -X utf8 tools/states.py web [SCR-nn ... | --all]
+
+The drawn states are tools/mockup-states.json (the mockups' figures, by screen ID). A sample names its state with
+`mockup: 'scr-09a'` in a *.samples.ts file under web/src/lib/features/. Fails when:
+- a sample names a state that was never drawn;
+- one state has two samples;
+- with screen IDs (or --all for every screen): a state of those screens has no sample.
+Always prints how many of all states have a sample. The part android is added by UB-10.
+Prints FAIL lines, an INFO line, then RESULT PASS or RESULT FAIL.
+"""
+import json, re, sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MOCKUP = re.compile(r'''\bmockup:\s*['"]([^'"]+)['"]''')
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] != 'web':
+        sys.exit(__doc__)
+    drawn = json.loads((ROOT / 'tools/mockup-states.json').read_text('utf-8'))
+    every = {s for states in drawn.values() for s in states}
+    samples = Counter(m for f in sorted((ROOT / 'web/src/lib/features').rglob('*.samples.ts'))
+                      for m in MOCKUP.findall(f.read_text('utf-8')))
+    asked = list(drawn) if '--all' in sys.argv[2:] else sys.argv[2:]
+    bad = ['FAIL %s: a sample of a state that was never drawn (tools/mockup-states.json)' % m for m in samples if m not in every]
+    bad += ['FAIL %s has two samples' % m for m, n in samples.items() if n > 1]
+    for screen in asked:
+        if screen not in drawn:
+            bad.append('FAIL %s is not a screen in tools/mockup-states.json' % screen)
+            continue
+        bad += ['FAIL %s has no sample' % s for s in drawn[screen] if s not in samples]
+    print('\n'.join(bad + ['INFO %d of %d states have a sample' % (len(every & set(samples)), len(every))]))
+    print('RESULT ' + ('FAIL' if bad else 'PASS'))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

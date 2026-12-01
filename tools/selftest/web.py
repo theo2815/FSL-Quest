@@ -53,8 +53,11 @@ LINT = [
      ''.join('<%s></%s>\n' % (e, e) if e != 'input' else '<input />\n' for e in ELEMENTS),
      [EL + '.*<%s>' % e for e in ELEMENTS]),
     ('a raw button in a route (.svelte)', 'src/routes', 'svelte', '<button>{1}</button>\n', [EL + '.*<button>']),
+    ('a raw button in the gallery (.svelte)', 'src/routes/gallery', 'svelte', '<button>{1}</button>\n', [EL + '.*<button>']),
     ('a sound in a feature (.ts)', 'src/lib/features/home', 'ts', "void new Audio('/x.mp3').play();\n", [GLB + '.*Audio']),
     # Allowed, so these must pass: the walls must not block the parts' normal work.
+    ('the gallery may link with a plain <a> (.svelte)', 'src/routes/gallery', 'svelte',
+     '<a href="https://svelte.dev/docs/kit">{1}</a>\n', []),
     ('remote may fetch (.ts)', 'src/lib/remote', 'ts', "export const get = (u: string) => fetch(u);\n", []),
     ('data may import its own folder (.ts)', 'src/lib/data', 'ts',
      "import { LANGS } from './text.svelte.ts';\nexport const n = LANGS.length;\n", []),

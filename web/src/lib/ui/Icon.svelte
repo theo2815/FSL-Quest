@@ -1,6 +1,5 @@
-<script lang="ts">
+<script lang="ts" module>
 	// The packed Lucide icons (shared/icons/, ISC licence), drawn inline so they take the text colour.
-	// Decorative: a state always also has words beside its icon (NFR-26).
 	const files = import.meta.glob<string>('#shared/icons/*.svg', {
 		query: '?raw',
 		import: 'default',
@@ -10,6 +9,12 @@
 		Object.entries(files).map(([path, svg]) => [path.replace(/^.*\/|\.svg$/g, ''), svg])
 	);
 
+	/** Every icon name, for the gallery. */
+	export const ICONS = Object.keys(icons).sort();
+</script>
+
+<script lang="ts">
+	// Decorative: a state always also has words beside its icon (NFR-26).
 	let { name }: { name: string } = $props();
 </script>
 

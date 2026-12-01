@@ -46,10 +46,19 @@ const SOUND_MESSAGE = 'the app never needs sound (NFR-23).';
 const SOUND = ['Audio', 'AudioContext'].map((name) => ({ name, message: `A sound: ${SOUND_MESSAGE}` }));
 // A feature or a route never draws these itself: the ui pieces do (code-structure.md § 3).
 const UI_ELEMENTS = ['button', 'a', 'dialog', 'select', 'input', 'textarea', 'table', 'progress', 'details'];
+/** @param {string[]} elements @returns {import('eslint').Linter.RuleEntry} */
+const noRawElements = (elements) => [
+	'error',
+	...elements.map((e) => ({
+		elements: [e],
+		message: `<${e}> is drawn by a piece in #lib/ui: use that piece, or add it to ui with its gallery entry (code-structure.md § 3).`
+	})),
+	{ elements: ['audio'], message: `<audio>: ${SOUND_MESSAGE}` }
+];
 
 export default defineConfig(
 	// The website's build and test output (ignored for git in the root .gitignore).
-	globalIgnores(['.svelte-kit/', 'build/', 'test-results/', 'playwright-report/']),
+	globalIgnores(['.svelte-kit/', 'build/', 'build-gallery/', 'test-results/', 'playwright-report/']),
 	js.configs.recommended,
 	ts.configs.recommendedTypeChecked,
 	svelte.configs.recommended,
@@ -97,14 +106,13 @@ export default defineConfig(
 		files: ['src/lib/features/**', 'src/routes/**'],
 		rules: {
 			'no-restricted-globals': ['error', { globals: [...NETWORK, ...SOUND], checkGlobalObject: true }],
-			'svelte/no-restricted-html-elements': [
-				'error',
-				...UI_ELEMENTS.map((e) => ({
-					elements: [e],
-					message: `<${e}> is drawn by a piece in #lib/ui: use that piece, or add it to ui with its gallery entry (code-structure.md § 3).`
-				})),
-				{ elements: ['audio'], message: `<audio>: ${SOUND_MESSAGE}` }
-			]
+			'svelte/no-restricted-html-elements': noRawElements(UI_ELEMENTS)
 		}
+	},
+	// The gallery (UB-05) is a tool, not the app, and is not in the release build: its own links may be plain <a>.
+	// Everything else stays walled there.
+	{
+		files: ['src/routes/gallery/**'],
+		rules: { 'svelte/no-restricted-html-elements': noRawElements(UI_ELEMENTS.filter((e) => e !== 'a')) }
 	}
 );

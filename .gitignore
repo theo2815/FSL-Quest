@@ -22,6 +22,7 @@ review/
 web/node_modules/
 web/.svelte-kit/
 web/build/
+web/build-gallery/
 web/test-results/
 web/playwright-report/
 web/vite.config.ts.timestamp-*

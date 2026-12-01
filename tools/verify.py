@@ -2,8 +2,9 @@
 Usage: python -X utf8 tools/verify.py shared|web
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
-The part android is added by the task that builds it. The self-tests are tools/selftest/run.py (shared)
-and tools/selftest/web.py (the website walls).
+The part android is added by the task that builds it. The self-tests are tools/selftest/run.py (shared),
+tools/selftest/web.py (the website walls) and tools/selftest/gallery.py (states.py and no_samples.py); the browser
+checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture).
 """
 import hashlib, json, re, shutil, subprocess, sys
 from pathlib import Path
@@ -18,7 +19,7 @@ def script(name, *args):
                        capture_output=True, text=True, encoding='utf-8')
     lines = (p.stdout + p.stderr).splitlines()
     ok = p.returncode == 0 and 'RESULT PASS' in lines
-    shown = [l for l in lines if not l.startswith(('PASS', 'RESULT'))] if not ok else []
+    shown = [l for l in lines if not l.startswith(('PASS', 'RESULT'))] if not ok else [l for l in lines if l.startswith('INFO')]
     return ok, shown
 
 
@@ -73,6 +74,71 @@ def npm(must_print, *args):
     return ok, [] if ok else out.strip().splitlines()[-25:]
 
 
+# The gallery checks of web/tests/gallery-checks.ts; each problem is an annotation named after its check.
+GALLERY_CHECKS = ['accessibility', 'overflow', 'targets', 'status', 'skip', 'no-character', 'sound', 'motion']
+_e2e = []
+
+
+def e2e():
+    """Run every browser test once (Playwright builds and serves both sites itself) and read its JSON report:
+    a list of (project, title, passed, annotations, error text)."""
+    if not _e2e:
+        npm(r'', 'npx', 'playwright', 'test')
+        report = json.loads((ROOT / 'web/test-results/results.json').read_text('utf-8'))
+
+        def walk(suite):
+            for child in suite.get('suites', []):
+                walk(child)
+            for spec in suite.get('specs', []):
+                for test in spec['tests']:
+                    results = test.get('results', [])
+                    # The report repeats a test's annotations on its result: keep each once.
+                    notes = list({(a['type'], a.get('description')): a for a in
+                                  test.get('annotations', []) + [a for r in results for a in r.get('annotations', [])]}.values())
+                    errors = re.sub(r'\x1b\[[0-9;]*m', '', '\n'.join(e.get('message', '') for r in results for e in r.get('errors', [])))
+                    _e2e.append((test['projectName'], spec['title'], spec['ok'], notes, errors))
+        for suite in report['suites']:
+            walk(suite)
+        if not _e2e:
+            raise RuntimeError('Playwright ran no test')
+    return _e2e
+
+
+def e2e_titled(prefix):
+    """Passes when tests whose title starts with prefix ran, and all passed."""
+    tests = [t for t in e2e() if t[1].startswith(prefix)]
+    bad = ['FAIL %s' % t[1] for t in tests if not t[2]]
+    return bool(tests) and not bad, bad or ([] if tests else ['FAIL no test titled "%s..." ran' % prefix])
+
+
+def gallery_entries():
+    return [t for t in e2e() if t[0] == 'gallery' and re.search(r' \((en|fil|ceb)\)$', t[1])]
+
+
+def gallery_check(check):
+    """One gallery check over every entry in every language: FAIL lines from the problems it found."""
+    entries = gallery_entries()
+    bad = ['FAIL %s: %s' % (title, n.get('description')) for _, title, _, notes, _ in entries for n in notes if n['type'] == check]
+    return bool(entries) and not bad, bad or ([] if entries else ['FAIL no gallery entry was checked'])
+
+
+def languages():
+    """Every entry was checked in English, Filipino and Cebuano, and passed in each."""
+    runs = {}
+    for _, title, ok, _, _ in gallery_entries():
+        entry, lang = re.match(r'(.*) \((en|fil|ceb)\)$', title).groups()
+        runs.setdefault(entry, {})[lang] = ok
+    bad = ['FAIL %s: %s' % (e, ', '.join(l for l in ('en', 'fil', 'ceb') if not langs.get(l))) for e, langs in runs.items()
+           if not all(langs.get(l) for l in ('en', 'fil', 'ceb'))]
+    return bool(runs) and not bad, bad
+
+
+def other_hosts():
+    """No test saw a request to another host (each one is stopped before it leaves, then fails its test)."""
+    bad = ['FAIL %s: %s' % (t[1], ' '.join(t[4].split('other hosts', 1)[1].split()[:40])) for t in e2e() if 'other hosts' in t[4]]
+    return not bad, bad
+
+
 def web():
     return [
         # The walls (UB-04); tools/selftest/web.py proves each one stops its planted mistake.
@@ -80,11 +146,18 @@ def web():
         ('walls', lambda: npm(r'\A\s*\Z', 'npx', 'eslint', '.', '--max-warnings', '0')),  # ESLint prints nothing when clean
         ('rawtext', lambda: script('rawtext.py', ROOT / 'web/src')),
         ('build', lambda: npm(r'Wrote site to "build"', 'npm', 'run', 'build')),
+        # UB-05: the release build holds no sample and no gallery; how many drawn states have a sample.
+        ('samples', lambda: script('no_samples.py', ROOT / 'web/build')),
+        ('states', lambda: script('states.py', 'web')),
         ('types', lambda: npm(r'COMPLETED \d+ FILES 0 ERRORS', 'npm', 'run', 'check')),
         ('unit', lambda: npm(r'Tests\s+\d+ passed \(\d+\)$', 'npm', 'test')),
-        ('offline open', lambda: npm(r'^\s*1 passed', 'npx', 'playwright', 'test', '--reporter=line', '-g', 'offline open')),
-        # The other-hosts guard runs around every browser test, so the whole run is the check.
-        ('other hosts', lambda: npm(r'^\s*\d+ passed', 'npx', 'playwright', 'test', '--reporter=line')),
+        # The browser tests run once (e2e above); each line below reads its part of the report.
+        ('offline open', lambda: e2e_titled('offline open')),
+        ('other hosts', other_hosts),
+        *[(check, lambda check=check: gallery_check(check)) for check in GALLERY_CHECKS],
+        ('languages', languages),
+        ('gallery self-test', lambda: e2e_titled('self-test:')),
+        ('browser tests', lambda: (all(t[2] for t in e2e()), ['FAIL %s' % t[1] for t in e2e() if not t[2]])),
     ]
 
 
