@@ -1,0 +1,74 @@
+<script lang="ts">
+	// SCR-22 Sign Check missed (F-12, F-13, F-14; FR-41, FR-44, FR-52): the miss is about the sign, never the user, in
+	// the warm miss colour with an icon and words, and no percent. It gives the sign's tip and one camera hint, and
+	// names only the sign that was asked. After 3 misses the demo plays again with the camera off.
+	import { t } from '#lib/data/text.svelte.ts';
+	import AppFrame from '#lib/ui/AppFrame.svelte';
+	import FocusScreen from '#lib/ui/FocusScreen.svelte';
+	import ProgressBar from '#lib/ui/ProgressBar.svelte';
+	import SignerBox from '#lib/ui/SignerBox.svelte';
+	import CameraStep from '#lib/ui/CameraStep.svelte';
+	import CameraFrame from '#lib/ui/CameraFrame.svelte';
+	import InlineStatus from '#lib/ui/InlineStatus.svelte';
+	import Note from '#lib/ui/Note.svelte';
+	import Mascot from '#lib/ui/Mascot.svelte';
+	import Instruction from '#lib/ui/Instruction.svelte';
+	import ActionRow from '#lib/ui/ActionRow.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import SessionTop from './SessionTop.svelte';
+	import type { SignMissedEvents, SignMissedState } from './SignMissedScreen.state.ts';
+
+	let { state, onClose, onTryAgain, onSkip }: { state: SignMissedState } & SignMissedEvents = $props();
+
+	const sign = $derived({ sign: t(state.sign) });
+</script>
+
+<AppFrame>
+	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
+	<FocusScreen>
+		{#snippet head()}
+			<ProgressBar value={state.count.n} max={state.count.total} text={t('s12a.count', state.count)} />
+		{/snippet}
+		{#snippet media()}
+			{#if state.replay}
+				<p class="word">{t('s19.word', sign)}</p>
+				<SignerBox kind="demo" text={t('s19.demo', sign)} />
+			{:else}
+				<CameraFrame
+					state="ready"
+					text={t('cam.guide')}
+					camera={t('cam.on')}
+					mirror={t('cam.mirror')}
+					tries={t('cam.try1', state.tries)}
+				/>
+			{/if}
+		{/snippet}
+		<CameraStep label={t('btn.skip')} onskip={onSkip}>
+			{#if state.replay}
+				<h2>{t('s22b.title')}</h2>
+				<p>{t('s22b.msg')}</p>
+				<Mascot pose="look" line={t('s12.bubble')} />
+				<Instruction icon="play" text={t('s22b.ins')} />
+			{:else}
+				<InlineStatus icon="x" tone="miss" text={t('s22.miss', sign)} />
+				<!-- Until the FSL reviewer's words exist, the sign's tip holds their placeholder. -->
+				<Note kind="mistake" head={t('s22.tip')} text={t('reviewer.words')} />
+				<Note head={t('s22.hint.label')} text={t(state.hint)} />
+				<Mascot pose="almost" line={t('s15a.bubble')} />
+				<Instruction icon="refresh-cw" text={t('s22.ins')} />
+			{/if}
+			<ActionRow><Button kind="go" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
+		</CameraStep>
+	</FocusScreen>
+</AppFrame>
+
+<style>
+	h2,
+	p {
+		margin: 0;
+	}
+	h2,
+	.word {
+		font: var(--weight-body) var(--text-2xl) / var(--leading-tight) var(--font-display);
+	}
+</style>

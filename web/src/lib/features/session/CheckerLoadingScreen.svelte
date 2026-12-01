@@ -1,0 +1,52 @@
+<script lang="ts">
+	// SCR-18 Getting the sign check ready (F-12, F-13; FR-45, FR-54, NFR-05, NFR-33): the camera is on, so its mark
+	// shows, and "Skip for now" works while it loads. If the sign check is not ready in 10 seconds, or stops, it says so
+	// in plain words with no error code, the camera turns off, and skipping becomes the main way on.
+	import { t } from '#lib/data/text.svelte.ts';
+	import AppFrame from '#lib/ui/AppFrame.svelte';
+	import FocusScreen from '#lib/ui/FocusScreen.svelte';
+	import CardScreen from '#lib/ui/CardScreen.svelte';
+	import CameraStep from '#lib/ui/CameraStep.svelte';
+	import CameraFrame from '#lib/ui/CameraFrame.svelte';
+	import ErrorState from '#lib/ui/ErrorState.svelte';
+	import Mascot from '#lib/ui/Mascot.svelte';
+	import Instruction from '#lib/ui/Instruction.svelte';
+	import ActionRow from '#lib/ui/ActionRow.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import SessionTop from './SessionTop.svelte';
+	import type { CheckerLoadingEvents, CheckerLoadingState } from './CheckerLoadingScreen.state.ts';
+
+	let { state, onClose, onTryAgain, onSkip }: { state: CheckerLoadingState } & CheckerLoadingEvents = $props();
+</script>
+
+<AppFrame>
+	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
+	{#if state.failed}
+		<CardScreen>
+			{#snippet mascot()}<Mascot pose="skip" line={t('s18b.bubble')} />{/snippet}
+			<CameraStep label={t('btn.skip')} main onskip={onSkip}>
+				<ErrorState title={t('s18b.title')} text={t('s18b.msg')} />
+				<Instruction icon="skip-forward" text={t('s18b.ins')} />
+				<ActionRow><Button kind="second" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
+			</CameraStep>
+		</CardScreen>
+	{:else}
+		<FocusScreen>
+			{#snippet media()}
+				<CameraFrame state="getting-ready" text={t('s18a.title')} camera={t('cam.on')} />
+			{/snippet}
+			<CameraStep label={t('btn.skip')} onskip={onSkip}>
+				<h2>{t('s18a.title')}</h2>
+				<Mascot pose="wait" line={t('s18a.bubble')} />
+				<Instruction icon="timer" text={t('s18a.ins')} />
+			</CameraStep>
+		</FocusScreen>
+	{/if}
+</AppFrame>
+
+<style>
+	h2 {
+		margin: 0;
+		font: var(--weight-body) var(--text-2xl) / var(--leading-tight) var(--font-display);
+	}
+</style>
