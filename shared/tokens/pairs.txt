@@ -1,0 +1,61 @@
+# Every text and icon colour on every background it sits on (UI-4; NFR-24).
+# Run: python -X utf8 tools/contrast.py shared/tokens/tokens.css shared/tokens/pairs.txt
+# normal = text (4.5 to 1); large = text 1.5rem+ or bold 1.2rem+, icons and the focus ring (3 to 1).
+# A new pair of roles in a component or screen gets a line here first.
+
+# Body and secondary text, on the page, bands, cards and locked items
+c-text c-bg normal
+c-text c-bg-2 normal
+c-text c-surface normal
+c-text c-locked normal
+c-text-2 c-bg normal
+c-text-2 c-bg-2 normal
+c-text-2 c-surface normal
+c-text-2 c-locked normal
+c-on-locked c-locked normal
+c-link c-bg normal
+c-link c-bg-2 normal
+c-link c-surface normal
+
+# Buttons
+c-on-primary c-primary normal
+c-on-action c-action normal
+
+# Islands carry only --c-text
+c-text c-island-1 normal
+c-text c-island-2 normal
+c-text c-island-3 normal
+c-text c-island-4 normal
+c-text c-island-5 normal
+
+# States: words and icons (NFR-26 needs both; the colour is never the only signal)
+c-right c-bg normal
+c-right c-bg-2 normal
+c-right c-surface normal
+c-miss c-bg normal
+c-miss c-bg-2 normal
+c-miss c-surface normal
+c-text c-right-fill normal
+c-text c-miss-fill normal
+c-offline c-bg normal
+c-offline c-bg-2 normal
+c-offline c-surface normal
+
+# Keyboard focus ring, drawn on whatever the control sits on
+c-focus c-bg large
+c-focus c-bg-2 large
+c-focus c-surface large
+c-focus c-locked large
+
+# Component edges that show a control or a state (UI-5): the second button's border, the chosen card's
+# border and the ring round the next path stop. Each state also has an icon or words (NFR-26).
+c-primary c-bg large
+c-primary c-bg-2 large
+c-primary c-surface large
+
+# Learning and feedback (UI-6): the grey signer-video box and the still camera view carry white words;
+# the camera tags are white on ink; the hold ring fills sun over an ink track, on the grey camera view.
+c-on-primary c-text-2 normal
+c-on-primary c-text normal
+c-action c-text large
+c-action c-text-2 large

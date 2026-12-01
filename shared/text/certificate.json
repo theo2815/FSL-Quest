@@ -1,0 +1,173 @@
+{
+  "cert.card": {
+    "screen": "SCR-32",
+    "kind": "label",
+    "icon": null,
+    "en": "FSL Alphabet",
+    "fil": "FSL Alphabet",
+    "ceb": "FSL Alphabet",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "cert.covered": {
+    "screen": "SCR-32",
+    "kind": "label",
+    "icon": null,
+    "en": "What it covered: the FSL alphabet, A to Z",
+    "fil": "Saklaw: ang FSL alphabet, A hanggang Z",
+    "ceb": "Sakop: ang FSL alphabet, A hangtod Z",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "cert.date": {
+    "screen": "SCR-32",
+    "kind": "label",
+    "icon": null,
+    "en": "29 November 2026",
+    "fil": "29 Nobyembre 2026",
+    "ceb": "29 Nobyembre 2026",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "cert.datelabel": {
+    "screen": "SCR-32",
+    "kind": "label",
+    "icon": null,
+    "en": "Date",
+    "fil": "Petsa",
+    "ceb": "Petsa",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "cert.for": {
+    "screen": "SCR-32",
+    "kind": "label",
+    "icon": null,
+    "en": "for completing the course card",
+    "fil": "sa pagtapos ng course card na",
+    "ceb": "sa pagkompleto sa course card nga",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "cert.given": {
+    "screen": "SCR-32",
+    "kind": "label",
+    "icon": null,
+    "en": "This is given to",
+    "fil": "Ibinibigay ito kay",
+    "ceb": "Gihatag kini kang",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "cert.line": {
+    "screen": "SCR-32",
+    "kind": "label",
+    "icon": null,
+    "en": "This marks completion of FSL QUEST's basic course. It is not proof of FSL proficiency.",
+    "fil": "Tanda ito ng pagtapos sa basic na kurso ng FSL QUEST. Hindi ito patunay ng kahusayan sa FSL.",
+    "ceb": "Timaan kini sa pagkompleto sa basic nga kurso sa FSL QUEST. Dili kini pamatuod sa kahanas sa FSL.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "cert.name": {
+    "screen": "SCR-32",
+    "kind": "label",
+    "icon": null,
+    "en": "Ana Reyes",
+    "fil": "Ana Reyes",
+    "ceb": "Ana Reyes",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "cert.title": {
+    "screen": "SCR-32",
+    "kind": "label",
+    "icon": null,
+    "en": "Certificate of Completion",
+    "fil": "Sertipiko ng Pagkumpleto",
+    "ceb": "Sertipiko sa Pagkompleto",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s32.bubble": {
+    "screen": "SCR-32",
+    "kind": "message",
+    "icon": null,
+    "en": "You earned this!",
+    "fil": "Pinaghirapan mo ito!",
+    "ceb": "Pinaningkamotan nimo kini!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s32.ins": {
+    "screen": "SCR-32",
+    "kind": "instruction",
+    "icon": "house",
+    "en": "Tap Continue to go back Home.",
+    "fil": "I-tap ang Magpatuloy para bumalik sa Home.",
+    "ceb": "I-tap ang Padayon aron mobalik sa Home.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s33.bubble": {
+    "screen": "SCR-33",
+    "kind": "message",
+    "icon": null,
+    "en": "You did it! One more step.",
+    "fil": "Nagawa mo! Isang hakbang na lang.",
+    "ceb": "Nahimo nimo! Usa na lang ka lakang.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s33.ins": {
+    "screen": "SCR-33",
+    "kind": "instruction",
+    "icon": "log-in",
+    "en": "Tap Sign up to get your certificate.",
+    "fil": "I-tap ang Mag-sign up para makuha ang sertipiko.",
+    "ceb": "I-tap ang Mag-sign up aron makuha ang sertipiko.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s33.need": {
+    "screen": "SCR-33",
+    "kind": "label",
+    "icon": null,
+    "en": "A certificate needs an account, so it can show your name.",
+    "fil": "Kailangan ng account ang sertipiko para maipakita ang pangalan mo.",
+    "ceb": "Kinahanglan og account ang sertipiko aron makita ang imong ngalan.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s33.noredo": {
+    "screen": "SCR-33",
+    "kind": "label",
+    "icon": null,
+    "en": "Sign up and it's yours. You won't redo the quest.",
+    "fil": "Mag-sign up at sa iyo na ito. Hindi mo na uulitin ang quest.",
+    "ceb": "Mag-sign up ug imo na kini. Dili na nimo usbon ang quest.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s33.saved": {
+    "screen": "SCR-33",
+    "kind": "label",
+    "icon": null,
+    "en": "Your pass is saved on this phone.",
+    "fil": "Naka-save sa phone na ito ang pagpasa mo.",
+    "ceb": "Na-save niini nga phone ang imong pagpasar.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s33.title": {
+    "screen": "SCR-33",
+    "kind": "label",
+    "icon": null,
+    "en": "You passed! Now get your certificate.",
+    "fil": "Pumasa ka! Kunin na ang iyong sertipiko.",
+    "ceb": "Nakapasar ka! Kuhaa na ang imong sertipiko.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s33b.ins": {
+    "screen": "SCR-33",
+    "kind": "instruction",
+    "icon": "wifi-off",
+    "en": "Connect to the internet, then tap Sign up.",
+    "fil": "Kumonekta sa internet, saka i-tap ang Mag-sign up.",
+    "ceb": "Mokonekta sa internet, dayon i-tap ang Mag-sign up.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s33b.offline": {
+    "screen": "SCR-33",
+    "kind": "label",
+    "icon": null,
+    "en": "Sign-up needs the internet. Connect, then come back.",
+    "fil": "Kailangan ng internet sa pag-sign up. Kumonekta, saka bumalik.",
+    "ceb": "Kinahanglan og internet sa pag-sign up. Mokonekta, dayon balik.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  }
+}

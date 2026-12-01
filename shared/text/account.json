@@ -1,0 +1,578 @@
+{
+  "s03.agree": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "I agree, sign up with Google",
+    "fil": "Sumasang-ayon ako, mag-sign up gamit ang Google",
+    "ceb": "Mouyon ko, mag-sign up gamit ang Google",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.cam": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "Camera video. Your signs are checked on this phone, then forgotten.",
+    "fil": "Video ng camera. Sinusuri ang mga senyas mo sa phone na ito, saka kinakalimutan.",
+    "ceb": "Video sa camera. Gisusi ang imong mga senyas niini nga phone, dayon gikalimtan.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.cam.h": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "What we never keep",
+    "fil": "Ang hindi namin itinatago kailanman",
+    "ceb": "Ang dili gyud namo tipigan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.del": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "Settings, then Account, then Delete account. Everything about you is erased.",
+    "fil": "Mga Setting, saka Account, saka Burahin ang account. Mabubura ang lahat tungkol sa iyo.",
+    "ceb": "Mga Setting, dayon Account, dayon Papasa ang account. Mapapas ang tanan bahin nimo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.del.h": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "How to delete it",
+    "fil": "Paano ito burahin",
+    "ceb": "Unsaon kini pagpapas",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.err.ins": {
+    "screen": "SCR-03",
+    "kind": "instruction",
+    "icon": "refresh-cw",
+    "en": "Tap Try again and pick your Google account.",
+    "fil": "I-tap ang Subukan ulit at piliin ang Google account mo.",
+    "ceb": "I-tap ang Sulayi pag-usab ug pilia ang imong Google account.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.err.more": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "No account was made. Your guest progress is safe.",
+    "fil": "Walang ginawang account. Ligtas ang progreso mo bilang guest.",
+    "ceb": "Walay account nga nahimo. Luwas ang imong progreso isip guest.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.err.title": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "Sign-in did not finish",
+    "fil": "Hindi natapos ang pag-sign in",
+    "ceb": "Wala nahuman ang pag-sign in",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.ins": {
+    "screen": "SCR-03",
+    "kind": "instruction",
+    "icon": "shield-check",
+    "en": "Read what we keep, then tap I agree.",
+    "fil": "Basahin ang itinatago namin, saka i-tap ang Sumasang-ayon ako.",
+    "ceb": "Basaha ang among gitipigan, dayon i-tap ang Mouyon ko.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.law": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "Protected under the Data Privacy Act of 2012 (RA 10173).",
+    "fil": "Protektado sa ilalim ng Data Privacy Act of 2012 (RA 10173).",
+    "ceb": "Gipanalipdan ubos sa Data Privacy Act of 2012 (RA 10173).",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.off.guest": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "Learn as a guest",
+    "fil": "Matuto bilang guest",
+    "ceb": "Magtuon isip guest",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.off.ins": {
+    "screen": "SCR-03",
+    "kind": "instruction",
+    "icon": "refresh-cw",
+    "en": "Connect to the internet, then try again.",
+    "fil": "Kumonekta sa internet, saka subukan ulit.",
+    "ceb": "Pagkonektar sa internet, dayon sulayi pag-usab.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.off.more": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "You can keep learning as a guest. Your progress stays on this phone.",
+    "fil": "Puwede kang magpatuloy bilang guest. Nasa phone na ito ang progreso mo.",
+    "ceb": "Makapadayon ka isip guest. Ania niini nga phone ang imong progreso.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.off.title": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "Sign-up needs internet",
+    "fil": "Kailangan ng internet para mag-sign up",
+    "ceb": "Kinahanglan og internet aron mag-sign up",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.title": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "Before you sign up",
+    "fil": "Bago ka mag-sign up",
+    "ceb": "Sa dili pa ka mag-sign up",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.under18": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "Under 18? Ask a parent or guardian for permission first.",
+    "fil": "Wala pang 18? Humingi muna ng pahintulot sa magulang o tagapag-alaga.",
+    "ceb": "Ubos sa 18? Pangayo una og pagtugot sa ginikanan o tig-atiman.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.what": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "Your name, email, text language, progress and results, and the classes you join.",
+    "fil": "Ang pangalan, email, wika ng teksto, progreso at resulta mo, at ang mga klaseng sinalihan mo.",
+    "ceb": "Imong ngalan, email, pinulongan sa teksto, progreso ug resulta, ug ang mga klase nga imong giapilan.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.what.h": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "What we keep",
+    "fil": "Ang itinatago namin",
+    "ceb": "Ang among gitipigan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.who": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "Only you. If you join a class, your teacher sees your class work.",
+    "fil": "Ikaw lang. Kung sasali ka sa klase, makikita ng guro mo ang gawain mo sa klase.",
+    "ceb": "Ikaw ra. Kung moapil ka og klase, makita sa imong magtutudlo ang imong buhat sa klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.who.h": {
+    "screen": "SCR-03",
+    "kind": "message",
+    "icon": null,
+    "en": "Who can see it",
+    "fil": "Sino ang makakakita",
+    "ceb": "Kinsa ang makakita",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s04.err": {
+    "screen": "SCR-04",
+    "kind": "message",
+    "icon": null,
+    "en": "The first name is empty. Type your first name to go on.",
+    "fil": "Walang laman ang unang pangalan. I-type ang unang pangalan mo para magpatuloy.",
+    "ceb": "Walay sulod ang unang ngalan. I-type ang imong unang ngalan aron mopadayon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s04.first": {
+    "screen": "SCR-04",
+    "kind": "label",
+    "icon": null,
+    "en": "First name",
+    "fil": "Unang pangalan",
+    "ceb": "Unang ngalan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s04.ins": {
+    "screen": "SCR-04",
+    "kind": "instruction",
+    "icon": "pencil",
+    "en": "Check your name. Fix it if it is wrong.",
+    "fil": "Tingnan ang pangalan mo. Ayusin kung mali.",
+    "ceb": "Susiha ang imong ngalan. Usba kung sayop.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s04.last": {
+    "screen": "SCR-04",
+    "kind": "label",
+    "icon": null,
+    "en": "Last name",
+    "fil": "Apelyido",
+    "ceb": "Apelyido",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s04.moved": {
+    "screen": "SCR-04",
+    "kind": "label",
+    "icon": null,
+    "en": "Your guest progress is now in your account.",
+    "fil": "Nasa account mo na ang progreso mo bilang guest.",
+    "ceb": "Ania na sa imong account ang imong progreso isip guest.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s04.save": {
+    "screen": "SCR-04",
+    "kind": "label",
+    "icon": null,
+    "en": "Save and go on",
+    "fil": "I-save at magpatuloy",
+    "ceb": "I-save ug padayon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s04.title": {
+    "screen": "SCR-04",
+    "kind": "label",
+    "icon": null,
+    "en": "Check your name",
+    "fil": "Tingnan ang pangalan mo",
+    "ceb": "Susiha ang imong ngalan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s04.why": {
+    "screen": "SCR-04",
+    "kind": "message",
+    "icon": null,
+    "en": "It shows on your certificate and to your class teacher.",
+    "fil": "Makikita ito sa sertipiko mo at ng guro mo sa klase.",
+    "ceb": "Makita kini sa imong sertipiko ug sa imong magtutudlo sa klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s07.a.title": {
+    "screen": "SCR-07",
+    "kind": "label",
+    "icon": null,
+    "en": "You mastered your first lesson!",
+    "fil": "Na-master mo ang una mong aralin!",
+    "ceb": "Na-master nimo ang imong unang leksyon!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s07.b.title": {
+    "screen": "SCR-07",
+    "kind": "label",
+    "icon": null,
+    "en": "You finished a topic!",
+    "fil": "Natapos mo ang isang paksa!",
+    "ceb": "Nahuman nimo ang usa ka topiko!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s07.bubble": {
+    "screen": "SCR-07",
+    "kind": "message",
+    "icon": null,
+    "en": "Nice work! Want to keep it safe?",
+    "fil": "Galing! Gusto mo bang itago ito nang ligtas?",
+    "ceb": "Nindot kaayo! Gusto nimo kini tipigan nga luwas?",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s07.c.title": {
+    "screen": "SCR-07",
+    "kind": "label",
+    "icon": null,
+    "en": "Your Final Quest is next!",
+    "fil": "Susunod na ang Final Quest mo!",
+    "ceb": "Sunod na ang imong Final Quest!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s07.c.why": {
+    "screen": "SCR-07",
+    "kind": "message",
+    "icon": null,
+    "en": "A certificate of completion needs an account. You can sign up after, too.",
+    "fil": "Kailangan ng account para sa sertipiko ng pagkumpleto. Puwede ring mag-sign up pagkatapos.",
+    "ceb": "Kinahanglan og account para sa sertipiko sa pagkompleto. Pwede pud mag-sign up human.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s07.ins": {
+    "screen": "SCR-07",
+    "kind": "instruction",
+    "icon": "cloud-check",
+    "en": "Sign up to back up your progress, or tap Not now.",
+    "fil": "Mag-sign up para ma-back up, o i-tap ang Hindi muna.",
+    "ceb": "Mag-sign up aron ma-back up, o i-tap ang Dili sa karon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s07.why": {
+    "screen": "SCR-07",
+    "kind": "message",
+    "icon": null,
+    "en": "Your stars stay on this phone until you sign up.",
+    "fil": "Nasa phone na ito ang mga bituin mo hanggang mag-sign up ka.",
+    "ceb": "Ania niini nga phone ang imong mga bituon hangtod mag-sign up ka.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s08.bubble": {
+    "screen": "SCR-08",
+    "kind": "message",
+    "icon": null,
+    "en": "Psst! Browsers sometimes forget things.",
+    "fil": "Psst! Minsan nakakalimot ang mga browser.",
+    "ceb": "Psst! Usahay malimot ang mga browser.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s08.ins": {
+    "screen": "SCR-08",
+    "kind": "instruction",
+    "icon": "log-in",
+    "en": "Sign up to keep your progress safe.",
+    "fil": "Mag-sign up para manatiling ligtas ang progreso mo.",
+    "ceb": "Mag-sign up aron magpabiling luwas ang imong progreso.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s08.title": {
+    "screen": "SCR-08",
+    "kind": "label",
+    "icon": null,
+    "en": "This browser may clear your progress",
+    "fil": "Puwedeng mabura ng browser na ito ang progreso mo",
+    "ceb": "Basin mapapas niini nga browser ang imong progreso",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s08.why": {
+    "screen": "SCR-08",
+    "kind": "message",
+    "icon": null,
+    "en": "Your guest progress is saved in this browser only. Clearing the browser data erases it.",
+    "fil": "Sa browser na ito lang naka-save ang progreso mo bilang guest. Mabubura ito kapag binura ang data ng browser.",
+    "ceb": "Niini ra nga browser na-save ang imong progreso isip guest. Mapapas kini kung papason ang data sa browser.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39.delete": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Delete my account",
+    "fil": "Burahin ang account ko",
+    "ceb": "Papasa ang akong account",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39.ins": {
+    "screen": "SCR-39",
+    "kind": "instruction",
+    "icon": "pencil",
+    "en": "Fix your name, then tap Save name.",
+    "fil": "Ayusin ang pangalan mo, saka i-tap ang I-save ang pangalan.",
+    "ceb": "Ayoha ang imong ngalan, dayon i-tap ang I-save ang ngalan.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39.logout": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Log out",
+    "fil": "Mag-log out",
+    "ceb": "Mag-log out",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39.name": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Your name",
+    "fil": "Ang pangalan mo",
+    "ceb": "Ang imong ngalan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39.save": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Save name",
+    "fil": "I-save ang pangalan",
+    "ceb": "I-save ang ngalan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39.signin": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Signed in with Google",
+    "fil": "Naka-sign in gamit ang Google",
+    "ceb": "Naka-sign in gamit ang Google",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39b.ins": {
+    "screen": "SCR-39",
+    "kind": "instruction",
+    "icon": "log-out",
+    "en": "Tap Log out to finish, or Cancel to stay.",
+    "fil": "I-tap ang Mag-log out para tapusin, o Kanselahin para manatili.",
+    "ceb": "I-tap ang Mag-log out aron mahuman, o Kanselahon aron magpabilin.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39b.more": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Log in again to get your progress back. This phone keeps no account or class data.",
+    "fil": "Mag-log in ulit para maibalik ang progreso mo. Walang maiiwang account o class data sa phone na ito.",
+    "ceb": "Mag-log in pag-usab aron mabalik ang imong progreso. Walay mabilin nga account o class data niini nga phone.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39b.safe": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Everything is backed up.",
+    "fil": "Naka-back up na ang lahat.",
+    "ceb": "Na-back up na ang tanan.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39b.title": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Log out?",
+    "fil": "Mag-log out?",
+    "ceb": "Mag-log out?",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39c.anyway": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Log out and lose them",
+    "fil": "Mag-log out at mawala ang mga ito",
+    "ceb": "Mag-log out ug mawala kini",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39c.ins": {
+    "screen": "SCR-39",
+    "kind": "instruction",
+    "icon": "wifi-off",
+    "en": "Wait for internet to keep them, or log out anyway.",
+    "fil": "Hintayin ang internet para maitago, o mag-log out pa rin.",
+    "ceb": "Hulata ang internet aron matipigan, o mag-log out gihapon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39c.lose": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "If you log out now, they are lost.",
+    "fil": "Kapag nag-log out ka ngayon, mawawala ang mga ito.",
+    "ceb": "Kon mag-log out ka karon, mawala kini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39c.title": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "2 results are not backed up yet",
+    "fil": "Hindi pa naka-back up ang 2 resulta",
+    "ceb": "Wala pa ma-back up ang 2 ka resulta",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39c.wait": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Wait for internet",
+    "fil": "Hintayin ang internet",
+    "ceb": "Hulata ang internet",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39c.why": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "They upload by themselves when you are back online.",
+    "fil": "Kusa silang mag-a-upload pagbalik ng internet.",
+    "ceb": "Kusa silang ma-upload inig balik sa internet.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39d.class": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "You leave every class at once. Classes you teach close.",
+    "fil": "Aalis ka agad sa bawat klase. Magsasara ang mga klaseng tinuturuan mo.",
+    "ceb": "Mobiya ka dayon sa matag klase. Masirado ang mga klase nga imong gitudloan.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39d.gone": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Your name, stars, badges, certificates and results are deleted.",
+    "fil": "Mabubura ang pangalan, bituin, badge, sertipiko at resulta mo.",
+    "ceb": "Mapapas ang imong ngalan, bituon, badge, sertipiko ug resulta.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39d.ins": {
+    "screen": "SCR-39",
+    "kind": "instruction",
+    "icon": "triangle-exclamation-point",
+    "en": "This cannot be undone. Tap Delete my account to go on.",
+    "fil": "Hindi na ito maibabalik. I-tap ang Burahin ang account ko.",
+    "ceb": "Dili na kini mabawi. I-tap ang Papasa ang akong account.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39d.keep": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Keep my account",
+    "fil": "Panatilihin ang account ko",
+    "ceb": "Tipigi ang akong account",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39d.phone": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "This phone goes back to a new guest.",
+    "fil": "Babalik sa bagong guest ang phone na ito.",
+    "ceb": "Mobalik kini nga phone sa bag-ong guest.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39d.server": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Our server erases your data within 30 days.",
+    "fil": "Buburahin ng server namin ang data mo sa loob ng 30 araw.",
+    "ceb": "Papason sa among server ang imong data sulod sa 30 ka adlaw.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39d.title": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Delete your account?",
+    "fil": "Burahin ang account mo?",
+    "ceb": "Papason ang imong account?",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39e.ins": {
+    "screen": "SCR-39",
+    "kind": "instruction",
+    "icon": "wifi-off",
+    "en": "Connect to the internet to change your name or delete.",
+    "fil": "Kumonekta sa internet para palitan ang pangalan o magbura.",
+    "ceb": "Mokonekta sa internet aron usbon ang ngalan o mopapas.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39e.need": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Needs internet",
+    "fil": "Kailangan ng internet",
+    "ceb": "Kinahanglan og internet",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  }
+}

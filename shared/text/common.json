@@ -1,0 +1,506 @@
+{
+  "brand": {
+    "screen": "SCR-01",
+    "kind": "label",
+    "icon": null,
+    "en": "FSL QUEST",
+    "fil": "FSL QUEST",
+    "ceb": "FSL QUEST",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.back": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "Back",
+    "fil": "Bumalik",
+    "ceb": "Balik",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.cancel": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Cancel",
+    "fil": "Kanselahin",
+    "ceb": "Kanselahon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.continue": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Continue",
+    "fil": "Magpatuloy",
+    "ceb": "Padayon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.copy": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Copy code",
+    "fil": "Kopyahin ang code",
+    "ceb": "Kopyaha ang code",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.create": {
+    "screen": "SCR-71",
+    "kind": "label",
+    "icon": null,
+    "en": "Create a class",
+    "fil": "Gumawa ng klase",
+    "ceb": "Paghimo og klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.createnow": {
+    "screen": "SCR-72",
+    "kind": "label",
+    "icon": null,
+    "en": "Create",
+    "fil": "Gumawa",
+    "ceb": "Paghimo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.done": {
+    "screen": "SCR-74",
+    "kind": "label",
+    "icon": null,
+    "en": "Done",
+    "fil": "Tapos na",
+    "ceb": "Human na",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.half": {
+    "screen": "SCR-12",
+    "kind": "label",
+    "icon": null,
+    "en": "Half speed",
+    "fil": "Kalahating bilis",
+    "ceb": "Tunga nga paspas",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.join": {
+    "screen": "SCR-52",
+    "kind": "label",
+    "icon": null,
+    "en": "Join a class",
+    "fil": "Sumali sa klase",
+    "ceb": "Moapil og klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.joinnow": {
+    "screen": "SCR-51",
+    "kind": "label",
+    "icon": null,
+    "en": "Join",
+    "fil": "Sumali",
+    "ceb": "Moapil",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.login": {
+    "screen": "SCR-02",
+    "kind": "label",
+    "icon": null,
+    "en": "Log in or sign up",
+    "fil": "Mag-log in o mag-sign up",
+    "ceb": "Mag-log in o mag-sign up",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.next": {
+    "screen": "SCR-12",
+    "kind": "label",
+    "icon": null,
+    "en": "Next",
+    "fil": "Susunod",
+    "ceb": "Sunod",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.notnow": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "Not now",
+    "fil": "Hindi muna",
+    "ceb": "Dili sa karon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.ok": {
+    "screen": "SCR-08",
+    "kind": "label",
+    "icon": null,
+    "en": "OK, got it",
+    "fil": "OK, sige",
+    "ceb": "OK, sige",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.pause": {
+    "screen": "SCR-12",
+    "kind": "label",
+    "icon": null,
+    "en": "Pause",
+    "fil": "I-pause",
+    "ceb": "I-pause",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.remove": {
+    "screen": "SCR-75",
+    "kind": "label",
+    "icon": null,
+    "en": "Remove",
+    "fil": "Alisin",
+    "ceb": "Tangtanga",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.signup": {
+    "screen": "SCR-07",
+    "kind": "label",
+    "icon": null,
+    "en": "Sign up with Google",
+    "fil": "Mag-sign up gamit ang Google",
+    "ceb": "Mag-sign up gamit ang Google",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.skip": {
+    "screen": "SCR-16",
+    "kind": "label",
+    "icon": null,
+    "en": "Skip for now",
+    "fil": "Laktawan muna",
+    "ceb": "Laktawi una",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.start": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Start",
+    "fil": "Simulan",
+    "ceb": "Sugdi",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.tohome": {
+    "screen": "SCR-50",
+    "kind": "label",
+    "icon": null,
+    "en": "Back to Home",
+    "fil": "Bumalik sa Home",
+    "ceb": "Balik sa Home",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "btn.tryagain": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "Try again",
+    "fil": "Subukan ulit",
+    "ceb": "Sulayi pag-usab",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "chip.backedup": {
+    "screen": "SCR-04",
+    "kind": "label",
+    "icon": null,
+    "en": "Backed up",
+    "fil": "Naka-back up",
+    "ceb": "Na-back up na",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "chip.offline": {
+    "screen": "SCR-02",
+    "kind": "label",
+    "icon": null,
+    "en": "Offline",
+    "fil": "Offline",
+    "ceb": "Offline",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "chip.onphone": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Saved on this phone",
+    "fil": "Naka-save sa phone na ito",
+    "ceb": "Na-save niini nga phone",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "chip.waiting": {
+    "screen": "SCR-10",
+    "kind": "label",
+    "icon": null,
+    "en": "Waiting for internet",
+    "fil": "Naghihintay ng internet",
+    "ceb": "Naghulat og internet",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lang.ceb": {
+    "screen": "SCR-01",
+    "kind": "label",
+    "icon": null,
+    "en": "Cebuano",
+    "fil": "Cebuano",
+    "ceb": "Cebuano",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lang.ceb.sub": {
+    "screen": "SCR-01",
+    "kind": "label",
+    "icon": null,
+    "en": "Sugod sa Cebuano",
+    "fil": "Sugod sa Cebuano",
+    "ceb": "Sugod sa Cebuano",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lang.en": {
+    "screen": "SCR-01",
+    "kind": "label",
+    "icon": null,
+    "en": "English",
+    "fil": "English",
+    "ceb": "English",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lang.en.sub": {
+    "screen": "SCR-01",
+    "kind": "label",
+    "icon": null,
+    "en": "Start in English",
+    "fil": "Start in English",
+    "ceb": "Start in English",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lang.fil": {
+    "screen": "SCR-01",
+    "kind": "label",
+    "icon": null,
+    "en": "Filipino",
+    "fil": "Filipino",
+    "ceb": "Filipino",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lang.fil.sub": {
+    "screen": "SCR-01",
+    "kind": "label",
+    "icon": null,
+    "en": "Magsimula sa Filipino",
+    "fil": "Magsimula sa Filipino",
+    "ceb": "Magsimula sa Filipino",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.answer": {
+    "screen": "SCR-13",
+    "kind": "label",
+    "icon": null,
+    "en": "The answer",
+    "fil": "Ang sagot",
+    "ceb": "Ang tubag",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.chosen": {
+    "screen": "SCR-14",
+    "kind": "label",
+    "icon": null,
+    "en": "Chosen",
+    "fil": "Napili",
+    "ceb": "Napili",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.codeoff": {
+    "screen": "SCR-71",
+    "kind": "label",
+    "icon": null,
+    "en": "Code off",
+    "fil": "Sarado ang code",
+    "ceb": "Sirado ang code",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.codeon": {
+    "screen": "SCR-71",
+    "kind": "label",
+    "icon": null,
+    "en": "Code on",
+    "fil": "Bukas ang code",
+    "ceb": "Abli ang code",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.completed": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Completed",
+    "fil": "Tapos na",
+    "ceb": "Nahuman na",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.inprogress": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "In progress",
+    "fil": "Ginagawa pa",
+    "ceb": "Gihimo pa",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.locked": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Locked",
+    "fil": "Naka-lock",
+    "ceb": "Naka-lock",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.mastered": {
+    "screen": "SCR-10",
+    "kind": "label",
+    "icon": null,
+    "en": "Mastered",
+    "fil": "Master na",
+    "ceb": "Master na",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.next": {
+    "screen": "SCR-10",
+    "kind": "label",
+    "icon": null,
+    "en": "Next",
+    "fil": "Susunod",
+    "ceb": "Sunod",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.notpair": {
+    "screen": "SCR-14",
+    "kind": "label",
+    "icon": null,
+    "en": "Not a pair",
+    "fil": "Hindi magkapareha",
+    "ceb": "Dili magparis",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.notpassed": {
+    "screen": "SCR-30",
+    "kind": "label",
+    "icon": null,
+    "en": "Not passed",
+    "fil": "Hindi pumasa",
+    "ceb": "Wala nakapasar",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.notstarted": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Not started",
+    "fil": "Hindi pa nasisimulan",
+    "ceb": "Wala pa nasugdi",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.notthis": {
+    "screen": "SCR-13",
+    "kind": "label",
+    "icon": null,
+    "en": "Not this one",
+    "fil": "Hindi ito",
+    "ceb": "Dili kini",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.now": {
+    "screen": "SCR-27",
+    "kind": "label",
+    "icon": null,
+    "en": "Now",
+    "fil": "Ngayon",
+    "ceb": "Karon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.off": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "Off",
+    "fil": "Naka-off",
+    "ceb": "Naka-off",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.on": {
+    "screen": "SCR-70",
+    "kind": "label",
+    "icon": null,
+    "en": "On",
+    "fil": "Naka-on",
+    "ceb": "Naka-on",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.passed": {
+    "screen": "SCR-27",
+    "kind": "label",
+    "icon": null,
+    "en": "Passed",
+    "fil": "Pumasa",
+    "ceb": "Nakapasar",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.right": {
+    "screen": "SCR-13",
+    "kind": "label",
+    "icon": null,
+    "en": "Right",
+    "fil": "Tama",
+    "ceb": "Sakto",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "mark.upnext": {
+    "screen": "SCR-27",
+    "kind": "label",
+    "icon": null,
+    "en": "Up next",
+    "fil": "Kasunod",
+    "ceb": "Sunod",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "nav.home": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Home",
+    "fil": "Tahanan",
+    "ceb": "Balay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "nav.label": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Main",
+    "fil": "Pangunahin",
+    "ceb": "Panguna",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "nav.practice": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Practice",
+    "fil": "Pagsasanay",
+    "ceb": "Praktis",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "nav.progress": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Progress",
+    "fil": "Progreso",
+    "ceb": "Progreso",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "nav.settings": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Settings",
+    "fil": "Mga Setting",
+    "ceb": "Mga Setting",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  }
+}

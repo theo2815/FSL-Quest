@@ -1,0 +1,137 @@
+{
+  "s38.account": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "Account",
+    "fil": "Account",
+    "ceb": "Account",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38.account.text": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "Name, log out, delete account",
+    "fil": "Pangalan, mag-log out, burahin ang account",
+    "ceb": "Ngalan, mag-log out, papasa ang account",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38.fsl": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "Only the words change. The signs are always FSL.",
+    "fil": "Ang mga salita lang ang nagbabago. Laging FSL ang mga sign.",
+    "ceb": "Ang mga pulong ra ang mausab. FSL gihapon ang mga sign.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38.ins": {
+    "screen": "SCR-38",
+    "kind": "instruction",
+    "icon": "settings",
+    "en": "Tap a setting to change it.",
+    "fil": "I-tap ang isang setting para baguhin ito.",
+    "ceb": "I-tap ang usa ka setting aron usbon kini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38.keep": {
+    "screen": "SCR-38",
+    "kind": "message",
+    "icon": null,
+    "en": "Your stars and lessons stay the same.",
+    "fil": "Hindi magbabago ang mga bituin at aralin mo.",
+    "ceb": "Dili mausab ang imong mga bituon ug leksyon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38.lang": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "Text language",
+    "fil": "Wika ng teksto",
+    "ceb": "Pinulongan sa teksto",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38.needacc": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "Needs an account",
+    "fil": "Kailangan ng account",
+    "ceb": "Kinahanglan og account",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38.teach": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "Teaching",
+    "fil": "Pagtuturo",
+    "ceb": "Pagtudlo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38.teacher": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "Teacher mode",
+    "fil": "Teacher mode",
+    "ceb": "Teacher mode",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38.teacher.text": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "Make classes and share a join code. No approval needed.",
+    "fil": "Gumawa ng klase at ibahagi ang join code. Walang kailangang pag-apruba.",
+    "ceb": "Paghimo og klase ug ipaambit ang join code. Walay kinahanglan nga pag-aprobar.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38b.why": {
+    "screen": "SCR-38",
+    "kind": "message",
+    "icon": null,
+    "en": "An account backs up your progress and gives you certificates and classes.",
+    "fil": "Bina-back up ng account ang progreso mo at may sertipiko at klase ka.",
+    "ceb": "Ang account mag-back up sa imong progreso ug maghatag og sertipiko ug klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s70.both": {
+    "screen": "SCR-70",
+    "kind": "message",
+    "icon": null,
+    "en": "You can still join other classes as a student.",
+    "fil": "Puwede ka pa ring sumali sa ibang klase bilang estudyante.",
+    "ceb": "Makaapil ka gihapon sa ubang klase isip estudyante.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s70.bubble": {
+    "screen": "SCR-70",
+    "kind": "message",
+    "icon": null,
+    "en": "Your crew is waiting. Make a class!",
+    "fil": "Naghihintay ang crew mo. Gumawa ng klase!",
+    "ceb": "Naghulat ang imong crew. Paghimo og klase!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s70.create": {
+    "screen": "SCR-70",
+    "kind": "label",
+    "icon": null,
+    "en": "Create your first class",
+    "fil": "Gumawa ng unang klase",
+    "ceb": "Himoa ang unang klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s70.ins": {
+    "screen": "SCR-70",
+    "kind": "instruction",
+    "icon": "plus",
+    "en": "Tap Create your first class to get a join code.",
+    "fil": "I-tap ang Gumawa ng unang klase para makakuha ng join code.",
+    "ceb": "I-tap ang Himoa ang unang klase aron makakuha og join code.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  }
+}

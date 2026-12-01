@@ -1,0 +1,101 @@
+{
+  "s01.bubble": {
+    "screen": "SCR-01",
+    "kind": "message",
+    "icon": null,
+    "en": "Hi! Let's learn FSL together.",
+    "fil": "Kumusta! Matuto tayo ng FSL.",
+    "ceb": "Kumusta! Magtuon ta og FSL.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s01.ins": {
+    "screen": "SCR-01",
+    "kind": "instruction",
+    "icon": "languages",
+    "en": "Pick the language for the words. The signs are always FSL.",
+    "fil": "Piliin ang wika ng mga salita. Laging FSL ang mga senyas.",
+    "ceb": "Pilia ang pinulongan sa mga pulong. Kanunay FSL ang mga senyas.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s01.later": {
+    "screen": "SCR-01",
+    "kind": "label",
+    "icon": null,
+    "en": "You can change this later in Settings.",
+    "fil": "Mapapalitan mo ito mamaya sa Mga Setting.",
+    "ceb": "Mausab nimo kini unya sa Mga Setting.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s01.title": {
+    "screen": "SCR-01",
+    "kind": "label",
+    "icon": null,
+    "en": "Choose your text language",
+    "fil": "Piliin ang wika ng teksto",
+    "ceb": "Pilia ang pinulongan sa teksto",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s02.bubble": {
+    "screen": "SCR-02",
+    "kind": "message",
+    "icon": null,
+    "en": "Ready? Your first sign is one tap away.",
+    "fil": "Handa ka na? Isang tap na lang ang unang senyas mo.",
+    "ceb": "Andam na ka? Usa na lang ka tap ang imong unang senyas.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s02.guest": {
+    "screen": "SCR-02",
+    "kind": "label",
+    "icon": null,
+    "en": "Start learning",
+    "fil": "Magsimulang matuto",
+    "ceb": "Sugdi ang pagtuon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s02.guestnote": {
+    "screen": "SCR-02",
+    "kind": "label",
+    "icon": null,
+    "en": "As a guest, your progress stays on this phone.",
+    "fil": "Bilang guest, nasa phone na ito lang ang progreso mo.",
+    "ceb": "Isip guest, ania ra niini nga phone ang imong progreso.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s02.ins": {
+    "screen": "SCR-02",
+    "kind": "instruction",
+    "icon": "play",
+    "en": "Tap Start learning. No account needed.",
+    "fil": "I-tap ang Magsimulang matuto. Hindi kailangan ng account.",
+    "ceb": "I-tap ang Sugdi ang pagtuon. Dili kinahanglan og account.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s02.lead": {
+    "screen": "SCR-02",
+    "kind": "message",
+    "icon": null,
+    "en": "Learn basic Filipino Sign Language with short lessons and games.",
+    "fil": "Matuto ng pangunahing Filipino Sign Language sa maiikling aralin at laro.",
+    "ceb": "Tun-i ang sukaranang Filipino Sign Language pinaagi sa mugbong leksyon ug dula.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s02.offline": {
+    "screen": "SCR-02",
+    "kind": "label",
+    "icon": null,
+    "en": "Log in needs internet. Lessons work offline.",
+    "fil": "Kailangan ng internet para mag-log in. Gumagana offline ang mga aralin.",
+    "ceb": "Kinahanglan og internet aron mag-log in. Mogana offline ang mga leksyon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s02.title": {
+    "screen": "SCR-02",
+    "kind": "label",
+    "icon": null,
+    "en": "Learn, Play, Sign",
+    "fil": "Matuto, Maglaro, Magsenyas",
+    "ceb": "Magtuon, Magdula, Magsenyas",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  }
+}

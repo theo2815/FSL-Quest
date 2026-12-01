@@ -1,0 +1,17 @@
+{
+  "about": "What both text loaders must give (web/src/lib/data/text.ts, android/data/src/main/kotlin/Text.kt). lookup: the line of a key in a language, from shared/text. fill: each {slot} in a line is replaced by its value once, left to right; a value is never filled again, and a number is written as its digits. tools/verify.py shared checks these against the text files.",
+  "lookup": [
+    { "key": "brand", "lang": "en", "expect": "FSL QUEST" },
+    { "key": "s01.title", "lang": "en", "expect": "Choose your text language" },
+    { "key": "s01.title", "lang": "fil", "expect": "Piliin ang wika ng teksto" },
+    { "key": "s01.title", "lang": "ceb", "expect": "Pilia ang pinulongan sa teksto" }
+  ],
+  "fill": [
+    { "line": "No slot here", "slots": {}, "expect": "No slot here" },
+    { "line": "Welcome back, {name}", "slots": { "name": "Ana" }, "expect": "Welcome back, Ana" },
+    { "line": "{done} of {total} right", "slots": { "done": 2, "total": 5 }, "expect": "2 of 5 right" },
+    { "line": "Maligayang pagbabalik, {name}!", "slots": { "name": "Niño" }, "expect": "Maligayang pagbabalik, Niño!" },
+    { "line": "{name}, {name}!", "slots": { "name": "Bao" }, "expect": "Bao, Bao!" },
+    { "line": "Code: {code}", "slots": { "code": "{name}" }, "expect": "Code: {name}" }
+  ]
+}

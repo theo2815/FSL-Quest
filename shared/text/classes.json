@@ -1,0 +1,1397 @@
+{
+  "cl.e0": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Greetings Quiz",
+    "fil": "Greetings Quiz",
+    "ceb": "Greetings Quiz",
+    "draft": "typed by the teacher: shown as typed in every language (FR-20); sample"
+  },
+  "cl.e1": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "Alphabet Check 1",
+    "fil": "Alphabet Check 1",
+    "ceb": "Alphabet Check 1",
+    "draft": "typed by the teacher: shown as typed in every language (FR-20); sample"
+  },
+  "cl.l0": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Numbers 1 to 10",
+    "fil": "Numbers 1 to 10",
+    "ceb": "Numbers 1 to 10",
+    "draft": "typed by the teacher: shown as typed in every language (FR-20); sample"
+  },
+  "cl.l1": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Greetings",
+    "fil": "Greetings",
+    "ceb": "Greetings",
+    "draft": "typed by the teacher: shown as typed in every language (FR-20); sample"
+  },
+  "cl.l2": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Colors",
+    "fil": "Colors",
+    "ceb": "Colors",
+    "draft": "typed by the teacher: shown as typed in every language (FR-20); sample"
+  },
+  "cl.note": {
+    "screen": "SCR-54",
+    "kind": "message",
+    "icon": null,
+    "en": "Practise these 4 signs before our class on Friday.",
+    "fil": "Practise these 4 signs before our class on Friday.",
+    "ceb": "Practise these 4 signs before our class on Friday.",
+    "draft": "typed by the teacher: shown as typed in every language (FR-20); sample"
+  },
+  "cl.teacher": {
+    "screen": "SCR-51",
+    "kind": "label",
+    "icon": null,
+    "en": "Ms. Lea Cruz",
+    "fil": "Ms. Lea Cruz",
+    "ceb": "Ms. Lea Cruz",
+    "draft": "a sample name: shown the same in every language"
+  },
+  "lb.ana": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "Ana R.",
+    "fil": "Ana R.",
+    "ceb": "Ana R.",
+    "draft": "a sample name: shown the same in every language"
+  },
+  "lb.bea": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "Bea M.",
+    "fil": "Bea M.",
+    "ceb": "Bea M.",
+    "draft": "a sample name: shown the same in every language"
+  },
+  "lb.jun": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "Jun P.",
+    "fil": "Jun P.",
+    "ceb": "Jun P.",
+    "draft": "a sample name: shown the same in every language"
+  },
+  "lb.leo": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "Leo D.",
+    "fil": "Leo D.",
+    "ceb": "Leo D.",
+    "draft": "a sample name: shown the same in every language"
+  },
+  "lb.maria": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "Maria S.",
+    "fil": "Maria S.",
+    "ceb": "Maria S.",
+    "draft": "a sample name: shown the same in every language"
+  },
+  "lb.p120": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "120 points",
+    "fil": "120 puntos",
+    "ceb": "120 ka puntos",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lb.p150": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "150 points",
+    "fil": "150 puntos",
+    "ceb": "150 ka puntos",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lb.p180": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "180 points",
+    "fil": "180 puntos",
+    "ceb": "180 ka puntos",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lb.p60": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "60 points",
+    "fil": "60 puntos",
+    "ceb": "60 ka puntos",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lb.p90": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "90 points",
+    "fil": "90 puntos",
+    "ceb": "90 ka puntos",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50.from": {
+    "screen": "SCR-50",
+    "kind": "message",
+    "icon": null,
+    "en": "Your teacher gives you a 6-character code.",
+    "fil": "Bibigyan ka ng guro mo ng code na may 6 na character.",
+    "ceb": "Hatagan ka sa imong magtutudlo og code nga 6 ka character.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50.hint": {
+    "screen": "SCR-50",
+    "kind": "message",
+    "icon": null,
+    "en": "Letters and numbers. There is no 0, O, 1, I or L.",
+    "fil": "Mga letra at numero. Walang 0, O, 1, I o L.",
+    "ceb": "Mga letra ug numero. Walay 0, O, 1, I o L.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50.ins": {
+    "screen": "SCR-50",
+    "kind": "instruction",
+    "icon": "key-round",
+    "en": "Type the code, then tap Next.",
+    "fil": "I-type ang code, saka i-tap ang Susunod.",
+    "ceb": "I-type ang code, dayon i-tap ang Sunod.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50.label": {
+    "screen": "SCR-50",
+    "kind": "label",
+    "icon": null,
+    "en": "Class code",
+    "fil": "Code ng klase",
+    "ceb": "Code sa klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50.title": {
+    "screen": "SCR-50",
+    "kind": "label",
+    "icon": null,
+    "en": "Type your class code",
+    "fil": "I-type ang code ng klase mo",
+    "ceb": "I-type ang code sa imong klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50b.err": {
+    "screen": "SCR-50",
+    "kind": "message",
+    "icon": null,
+    "en": "This code doesn't work. Check it with your teacher.",
+    "fil": "Hindi gumagana ang code na ito. Itanong sa guro mo.",
+    "ceb": "Dili mogana kini nga code. Pangutan-a ang imong magtutudlo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50b.ins": {
+    "screen": "SCR-50",
+    "kind": "instruction",
+    "icon": "pencil",
+    "en": "Fix the code, then tap Next.",
+    "fil": "Ayusin ang code, saka i-tap ang Susunod.",
+    "ceb": "Ayoha ang code, dayon i-tap ang Sunod.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50c.ins": {
+    "screen": "SCR-50",
+    "kind": "instruction",
+    "icon": "timer",
+    "en": "Wait 1 hour, then try the code again.",
+    "fil": "Maghintay ng 1 oras, saka subukan ulit ang code.",
+    "ceb": "Paghulat og 1 ka oras, dayon sulayi pag-usab ang code.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50c.msg": {
+    "screen": "SCR-50",
+    "kind": "message",
+    "icon": null,
+    "en": "You can try again in 1 hour.",
+    "fil": "Puwede kang sumubok ulit pagkalipas ng 1 oras.",
+    "ceb": "Makasulay ka pag-usab human sa 1 ka oras.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50c.title": {
+    "screen": "SCR-50",
+    "kind": "label",
+    "icon": null,
+    "en": "Too many wrong codes",
+    "fil": "Masyadong maraming maling code",
+    "ceb": "Daghan kaayong sayop nga code",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50d.ins": {
+    "screen": "SCR-50",
+    "kind": "instruction",
+    "icon": "log-in",
+    "en": "Sign up first. Then type your class code.",
+    "fil": "Mag-sign up muna. Saka i-type ang code ng klase mo.",
+    "ceb": "Pag-sign up una. Dayon i-type ang code sa imong klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50d.keep": {
+    "screen": "SCR-50",
+    "kind": "message",
+    "icon": null,
+    "en": "Your stars and lessons stay. Nothing is lost.",
+    "fil": "Mananatili ang mga bituin at aralin mo. Walang mawawala.",
+    "ceb": "Magpabilin ang imong mga bituon ug leksyon. Walay mawala.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50d.title": {
+    "screen": "SCR-50",
+    "kind": "label",
+    "icon": null,
+    "en": "Sign up to join a class",
+    "fil": "Mag-sign up para sumali sa klase",
+    "ceb": "Pag-sign up aron moapil og klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50d.why": {
+    "screen": "SCR-50",
+    "kind": "message",
+    "icon": null,
+    "en": "Your teacher needs your name to see your class work.",
+    "fil": "Kailangan ng guro mo ang pangalan mo para makita ang gawain mo sa klase.",
+    "ceb": "Kinahanglan sa imong magtutudlo ang imong ngalan aron makita ang imong buhat sa klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50e.ins": {
+    "screen": "SCR-50",
+    "kind": "instruction",
+    "icon": "wifi-off",
+    "en": "Connect to the internet, then type your code.",
+    "fil": "Kumonekta sa internet, saka i-type ang code mo.",
+    "ceb": "Pag-connect sa internet, dayon i-type ang imong code.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s50e.msg": {
+    "screen": "SCR-50",
+    "kind": "message",
+    "icon": null,
+    "en": "Joining a class needs internet. Your lessons still work offline.",
+    "fil": "Kailangan ng internet para sumali sa klase. Gumagana pa rin ang mga aralin mo kahit offline.",
+    "ceb": "Kinahanglan og internet aron moapil og klase. Mogana gihapon ang imong mga leksyon bisan offline.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s51.c": {
+    "screen": "SCR-51",
+    "kind": "message",
+    "icon": null,
+    "en": "Your first name, last initial and class points, like \"Ana R.\"",
+    "fil": "Ang unang pangalan mo, inisyal ng apelyido at puntos sa klase, gaya ng \"Ana R.\"",
+    "ceb": "Ang imong unang ngalan, inisyal sa apelyido ug puntos sa klase, sama sa \"Ana R.\"",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s51.c.h": {
+    "screen": "SCR-51",
+    "kind": "label",
+    "icon": null,
+    "en": "Classmates see",
+    "fil": "Nakikita ng mga kaklase",
+    "ceb": "Makita sa mga klasmet",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s51.class.h": {
+    "screen": "SCR-51",
+    "kind": "label",
+    "icon": null,
+    "en": "Class",
+    "fil": "Klase",
+    "ceb": "Klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s51.ins": {
+    "screen": "SCR-51",
+    "kind": "instruction",
+    "icon": "users",
+    "en": "Tap Join to enter the class, or Cancel.",
+    "fil": "I-tap ang Sumali para pumasok sa klase, o Kanselahin.",
+    "ceb": "I-tap ang Moapil aron mosulod sa klase, o Kanselahon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s51.leave": {
+    "screen": "SCR-51",
+    "kind": "message",
+    "icon": null,
+    "en": "You can leave the class anytime.",
+    "fil": "Puwede kang umalis sa klase anumang oras.",
+    "ceb": "Makabiya ka sa klase bisan kanus-a.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s51.see": {
+    "screen": "SCR-51",
+    "kind": "label",
+    "icon": null,
+    "en": "Who sees what",
+    "fil": "Sino ang nakakakita ng ano",
+    "ceb": "Kinsa ang makakita sa unsa",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s51.t": {
+    "screen": "SCR-51",
+    "kind": "message",
+    "icon": null,
+    "en": "Your name and your work in this class. Never your other lessons.",
+    "fil": "Ang pangalan mo at ang gawain mo sa klaseng ito. Hindi kailanman ang iba mong aralin.",
+    "ceb": "Ang imong ngalan ug ang imong buhat niini nga klase. Dili gayod ang imong ubang leksyon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s51.t.h": {
+    "screen": "SCR-51",
+    "kind": "label",
+    "icon": null,
+    "en": "Your teacher sees",
+    "fil": "Nakikita ng guro mo",
+    "ceb": "Makita sa imong magtutudlo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s51.teacher.h": {
+    "screen": "SCR-51",
+    "kind": "label",
+    "icon": null,
+    "en": "Teacher",
+    "fil": "Guro",
+    "ceb": "Magtutudlo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s51.title": {
+    "screen": "SCR-51",
+    "kind": "label",
+    "icon": null,
+    "en": "Join this class?",
+    "fil": "Sumali sa klaseng ito?",
+    "ceb": "Moapil niini nga klase?",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.a1": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Everyday FSL · Lesson 3",
+    "fil": "Everyday FSL · Aralin 3",
+    "ceb": "Everyday FSL · Leksyon 3",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.a1.meta": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Assigned lesson · due Dec 6",
+    "fil": "Itinakdang aralin · due Dis 6",
+    "ceb": "Gi-assign nga leksyon · due Dis 6",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.board": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Leaderboard",
+    "fil": "Leaderboard",
+    "ceb": "Leaderboard",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.e1.meta": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Exam · opens Dec 8, 9:00 AM",
+    "fil": "Exam · bubukas Dis 8, 9:00 AM",
+    "ceb": "Exam · maabli Dis 8, 9:00 AM",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.ins": {
+    "screen": "SCR-53",
+    "kind": "instruction",
+    "icon": "play",
+    "en": "Tap a lesson or an exam to start.",
+    "fil": "I-tap ang isang aralin o exam para magsimula.",
+    "ceb": "I-tap ang usa ka leksyon o exam aron magsugod.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.l0.meta": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Class lesson · done Nov 28",
+    "fil": "Aralin ng klase · tapos Nob 28",
+    "ceb": "Leksyon sa klase · nahuman Nob 28",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.l1.meta": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Class lesson · due Dec 5",
+    "fil": "Aralin ng klase · due Dis 5",
+    "ceb": "Leksyon sa klase · due Dis 5",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.l2.meta": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Class lesson · was due Nov 30",
+    "fil": "Aralin ng klase · due noong Nob 30",
+    "ceb": "Leksyon sa klase · due kaniadtong Nob 30",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.late": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Due date passed. You can still do it.",
+    "fil": "Lumipas na ang due date. Puwede mo pa ring gawin.",
+    "ceb": "Milabay na ang due date. Mahimo pa nimo kini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.leave": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Leave class",
+    "fil": "Umalis sa klase",
+    "ceb": "Biyai ang klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.notopen": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Not open yet",
+    "fil": "Hindi pa bukas",
+    "ceb": "Wala pa maabli",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.results": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "My results",
+    "fil": "Mga resulta ko",
+    "ceb": "Akong mga resulta",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.sections": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Class sections",
+    "fil": "Mga bahagi ng klase",
+    "ceb": "Mga bahin sa klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.work": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Class work",
+    "fil": "Gawain sa klase",
+    "ceb": "Buhat sa klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53b.bubble": {
+    "screen": "SCR-53",
+    "kind": "message",
+    "icon": null,
+    "en": "Your teacher is getting things ready.",
+    "fil": "Naghahanda pa ang guro mo.",
+    "ceb": "Nangandam pa ang imong magtutudlo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53b.ins": {
+    "screen": "SCR-53",
+    "kind": "instruction",
+    "icon": "refresh-cw",
+    "en": "Check back later. New work shows here by itself.",
+    "fil": "Bumalik mamaya. Kusang lalabas dito ang bagong gawain.",
+    "ceb": "Balik unya. Kusang mogawas dinhi ang bag-ong buhat.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53b.title": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "No class work yet",
+    "fil": "Wala pang gawain sa klase",
+    "ceb": "Wala pay buhat sa klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53c.ins": {
+    "screen": "SCR-53",
+    "kind": "instruction",
+    "icon": "wifi-off",
+    "en": "Go online once to get this class's work.",
+    "fil": "Mag-online minsan para makuha ang gawain ng klaseng ito.",
+    "ceb": "Pag-online kausa aron makuha ang buhat niini nga klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s54.bubble": {
+    "screen": "SCR-54",
+    "kind": "message",
+    "icon": null,
+    "en": "Read your teacher's note first.",
+    "fil": "Basahin muna ang paalala ng guro mo.",
+    "ceb": "Basaha una ang mubo nga sulat sa imong magtutudlo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s54.ins": {
+    "screen": "SCR-54",
+    "kind": "instruction",
+    "icon": "play",
+    "en": "Tap Start to begin the lesson.",
+    "fil": "I-tap ang Simulan para simulan ang aralin.",
+    "ceb": "I-tap ang Sugdi aron sugdan ang leksyon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s54.note.h": {
+    "screen": "SCR-54",
+    "kind": "label",
+    "icon": null,
+    "en": "Note from your teacher",
+    "fil": "Paalala mula sa guro mo",
+    "ceb": "Mubo nga sulat gikan sa imong magtutudlo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s54.signs": {
+    "screen": "SCR-54",
+    "kind": "message",
+    "icon": null,
+    "en": "4 signs: Learn, Quick Quiz, then Sign Check",
+    "fil": "4 na senyas: Learn, Quick Quiz, saka Sign Check",
+    "ceb": "4 ka senyas: Learn, Quick Quiz, dayon Sign Check",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s54.skip": {
+    "screen": "SCR-54",
+    "kind": "message",
+    "icon": null,
+    "en": "\"Skip for now\" is on every camera step.",
+    "fil": "May \"Laktawan muna\" sa bawat camera step.",
+    "ceb": "Naa'y \"Laktawi una\" sa matag camera step.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s54b.bubble": {
+    "screen": "SCR-54",
+    "kind": "message",
+    "icon": null,
+    "en": "Your teacher opened this one!",
+    "fil": "Binuksan ito ng guro mo!",
+    "ceb": "Giablihan kini sa imong magtutudlo!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s54b.counts": {
+    "screen": "SCR-54",
+    "kind": "message",
+    "icon": null,
+    "en": "Your result counts for the class and for your own map.",
+    "fil": "Bibilang ang resulta mo sa klase at sa sarili mong mapa.",
+    "ceb": "Maihap ang imong resulta sa klase ug sa imong kaugalingong mapa.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s54b.due": {
+    "screen": "SCR-54",
+    "kind": "label",
+    "icon": null,
+    "en": "Due Dec 6",
+    "fil": "Due Dis 6",
+    "ceb": "Due Dis 6",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s54b.msg": {
+    "screen": "SCR-54",
+    "kind": "message",
+    "icon": null,
+    "en": "It is still locked on your own map. Your teacher opened it for you.",
+    "fil": "Naka-lock pa ito sa sarili mong mapa. Binuksan ito ng guro mo para sa iyo.",
+    "ceb": "Naka-lock pa kini sa imong kaugalingong mapa. Giablihan kini sa imong magtutudlo para nimo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s54b.open": {
+    "screen": "SCR-54",
+    "kind": "label",
+    "icon": null,
+    "en": "Opened by your class",
+    "fil": "Binuksan ng klase mo",
+    "ceb": "Giablihan sa imong klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55.att": {
+    "screen": "SCR-55",
+    "kind": "message",
+    "icon": null,
+    "en": "Attempt 1 of 2. Your best attempt counts.",
+    "fil": "Subok 1 sa 2. Ang pinakamagaling mong subok ang bibilang.",
+    "ceb": "Sulay 1 sa 2. Ang imong labing maayong sulay ang maihap.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55.ins": {
+    "screen": "SCR-55",
+    "kind": "instruction",
+    "icon": "play",
+    "en": "Tap Start when you are ready. The timer starts at once.",
+    "fil": "I-tap ang Simulan kapag handa ka na. Agad tatakbo ang timer.",
+    "ceb": "I-tap ang Sugdi kung andam ka na. Modagan dayon ang timer.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55.items": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "10 items: quiz questions and camera items",
+    "fil": "10 item: mga tanong sa quiz at camera item",
+    "ceb": "10 ka item: mga pangutana sa quiz ug camera item",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55.offline": {
+    "screen": "SCR-55",
+    "kind": "message",
+    "icon": null,
+    "en": "No internet needed. Each answer is saved as you go.",
+    "fil": "Hindi kailangan ng internet. Nase-save ang bawat sagot habang sumasagot ka.",
+    "ceb": "Dili kinahanglan og internet. Ma-save ang matag tubag samtang mitubag ka.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55.open": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "Open now. Closes Dec 8, 5:00 PM.",
+    "fil": "Bukas na. Magsasara Dis 8, 5:00 PM.",
+    "ceb": "Abli na. Masira Dis 8, 5:00 PM.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55.skip": {
+    "screen": "SCR-55",
+    "kind": "message",
+    "icon": null,
+    "en": "A skipped camera item counts as not passed until your teacher looks at it.",
+    "fil": "Ang nilaktawang camera item ay hindi pumasa hanggang tingnan ito ng guro mo.",
+    "ceb": "Ang gilaktawang camera item wala nakapasar hangtod tan-awon kini sa imong magtutudlo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55.time": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "Time limit: 20 minutes",
+    "fil": "Limitasyon sa oras: 20 minuto",
+    "ceb": "Limitasyon sa oras: 20 ka minuto",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55b.ins": {
+    "screen": "SCR-55",
+    "kind": "instruction",
+    "icon": "timer",
+    "en": "Come back when it opens.",
+    "fil": "Bumalik kapag bukas na ito.",
+    "ceb": "Balik kung maabli na kini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55b.ready": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "Saved on this phone. It works offline.",
+    "fil": "Naka-save sa phone na ito. Gumagana kahit offline.",
+    "ceb": "Naka-save niini nga phone. Mogana bisan offline.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55b.when": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "Not open yet. Opens Dec 8, 9:00 AM.",
+    "fil": "Hindi pa bukas. Bubukas Dis 8, 9:00 AM.",
+    "ceb": "Wala pa maabli. Maabli Dis 8, 9:00 AM.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55c.ins": {
+    "screen": "SCR-55",
+    "kind": "instruction",
+    "icon": "wifi-off",
+    "en": "Connect to the internet once to get the exam.",
+    "fil": "Kumonekta sa internet minsan para makuha ang exam.",
+    "ceb": "Pag-connect sa internet kausa aron makuha ang exam.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55c.msg": {
+    "screen": "SCR-55",
+    "kind": "message",
+    "icon": null,
+    "en": "Go online once before the exam opens. Then it works offline.",
+    "fil": "Mag-online minsan bago bumukas ang exam. Saka ito gagana kahit offline.",
+    "ceb": "Pag-online kausa sa dili pa maabli ang exam. Dayon mogana kini bisan offline.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55c.title": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "This exam is not on this phone yet",
+    "fil": "Wala pa ang exam na ito sa phone na ito",
+    "ceb": "Wala pa kini nga exam niini nga phone",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55d.ins": {
+    "screen": "SCR-55",
+    "kind": "instruction",
+    "icon": "arrow-left",
+    "en": "Tap Back to class to see your other work.",
+    "fil": "I-tap ang Bumalik sa klase para makita ang iba mong gawain.",
+    "ceb": "I-tap ang Balik sa klase aron makita ang imong ubang buhat.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55d.msg": {
+    "screen": "SCR-55",
+    "kind": "message",
+    "icon": null,
+    "en": "Nobody can start this exam now. Results already made are kept.",
+    "fil": "Wala nang makakapagsimula ng exam na ito. Itatago ang mga resultang nagawa na.",
+    "ceb": "Wala nay makasugod niini nga exam. Tipigan ang mga resulta nga nahimo na.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55d.status": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "Cancelled by your teacher",
+    "fil": "Kinansela ng guro mo",
+    "ceb": "Gikansela sa imong magtutudlo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55e.att": {
+    "screen": "SCR-55",
+    "kind": "message",
+    "icon": null,
+    "en": "You used 2 of 2 attempts. Your best attempt counts.",
+    "fil": "Nagamit mo ang 2 sa 2 subok. Ang pinakamagaling mong subok ang bibilang.",
+    "ceb": "Nagamit nimo ang 2 sa 2 ka sulay. Ang imong labing maayong sulay ang maihap.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55e.closed": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "Closed Dec 8, 5:00 PM",
+    "fil": "Sarado na Dis 8, 5:00 PM",
+    "ceb": "Sirado na Dis 8, 5:00 PM",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55e.ins": {
+    "screen": "SCR-55",
+    "kind": "instruction",
+    "icon": "clipboard-list",
+    "en": "Tap See my answers to check each item.",
+    "fil": "I-tap ang Tingnan ang mga sagot ko para suriin ang bawat item.",
+    "ceb": "I-tap ang Tan-awa akong mga tubag aron susihon ang matag item.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s55e.see": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "See my answers",
+    "fil": "Tingnan ang mga sagot ko",
+    "ceb": "Tan-awa akong mga tubag",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57.back": {
+    "screen": "SCR-57",
+    "kind": "label",
+    "icon": null,
+    "en": "Back to class",
+    "fil": "Bumalik sa klase",
+    "ceb": "Balik sa klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57.flag": {
+    "screen": "SCR-57",
+    "kind": "label",
+    "icon": null,
+    "en": "Camera was wrong?",
+    "fil": "Mali ang camera?",
+    "ceb": "Sayop ang camera?",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57.ins": {
+    "screen": "SCR-57",
+    "kind": "instruction",
+    "icon": "arrow-left",
+    "en": "Tap Back to class, or flag a camera item.",
+    "fil": "I-tap ang Bumalik sa klase, o i-flag ang camera item.",
+    "ceb": "I-tap ang Balik sa klase, o i-flag ang camera item.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57.res": {
+    "screen": "SCR-57",
+    "kind": "label",
+    "icon": null,
+    "en": "7 of 10 right",
+    "fil": "7 sa 10 tama",
+    "ceb": "7 sa 10 husto",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57.review": {
+    "screen": "SCR-57",
+    "kind": "label",
+    "icon": null,
+    "en": "Your answers open on Dec 8, 5:00 PM.",
+    "fil": "Mabubuksan ang mga sagot mo sa Dis 8, 5:00 PM.",
+    "ceb": "Maabli ang imong mga tubag sa Dis 8, 5:00 PM.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57.sent": {
+    "screen": "SCR-57",
+    "kind": "label",
+    "icon": null,
+    "en": "Sent to your teacher",
+    "fil": "Naipadala sa guro mo",
+    "ceb": "Napadala sa imong magtutudlo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57.skipped": {
+    "screen": "SCR-57",
+    "kind": "message",
+    "icon": null,
+    "en": "1 item is Skipped (camera). It counts as not passed until your teacher looks.",
+    "fil": "1 item ang Nilaktawan (camera). Hindi ito pumasa hanggang tingnan ng guro mo.",
+    "ceb": "1 ka item ang Gilaktawan (camera). Wala kini nakapasar hangtod tan-awon sa imong magtutudlo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57.title": {
+    "screen": "SCR-57",
+    "kind": "label",
+    "icon": null,
+    "en": "Exam handed in",
+    "fil": "Naipasa na ang exam",
+    "ceb": "Napasa na ang exam",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57b.ins": {
+    "screen": "SCR-57",
+    "kind": "instruction",
+    "icon": "arrow-left",
+    "en": "Tap Back to class. It sends by itself.",
+    "fil": "I-tap ang Bumalik sa klase. Kusa itong maipapadala.",
+    "ceb": "I-tap ang Balik sa klase. Kusa kining mapadala.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57b.msg": {
+    "screen": "SCR-57",
+    "kind": "message",
+    "icon": null,
+    "en": "Your answers so far were handed in.",
+    "fil": "Naipasa na ang mga sagot mo hanggang ngayon.",
+    "ceb": "Napasa na ang imong mga tubag hangtod karon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57b.title": {
+    "screen": "SCR-57",
+    "kind": "label",
+    "icon": null,
+    "en": "Time is up",
+    "fil": "Tapos na ang oras",
+    "ceb": "Nahuman na ang oras",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57b.wait": {
+    "screen": "SCR-57",
+    "kind": "label",
+    "icon": null,
+    "en": "Saved. It will be sent when you are back online.",
+    "fil": "Naka-save. Ipapadala ito pagbalik mo online.",
+    "ceb": "Naka-save. Ipadala kini inig balik nimo online.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s58.i1": {
+    "screen": "SCR-58",
+    "kind": "label",
+    "icon": null,
+    "en": "Item 1 · Watch & Pick",
+    "fil": "Item 1 · Watch & Pick",
+    "ceb": "Item 1 · Watch & Pick",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s58.i2": {
+    "screen": "SCR-58",
+    "kind": "label",
+    "icon": null,
+    "en": "Item 2 · Match",
+    "fil": "Item 2 · Match",
+    "ceb": "Item 2 · Match",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s58.i3": {
+    "screen": "SCR-58",
+    "kind": "label",
+    "icon": null,
+    "en": "Item 3 · Watch & Pick",
+    "fil": "Item 3 · Watch & Pick",
+    "ceb": "Item 3 · Watch & Pick",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s58.i4": {
+    "screen": "SCR-58",
+    "kind": "label",
+    "icon": null,
+    "en": "Item 4 · Sign Check: A",
+    "fil": "Item 4 · Sign Check: A",
+    "ceb": "Item 4 · Sign Check: A",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s58.i5": {
+    "screen": "SCR-58",
+    "kind": "label",
+    "icon": null,
+    "en": "Item 5 · Sign Check: C",
+    "fil": "Item 5 · Sign Check: C",
+    "ceb": "Item 5 · Sign Check: C",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s58.ins": {
+    "screen": "SCR-58",
+    "kind": "instruction",
+    "icon": "flag",
+    "en": "Check each answer. Flag a camera item if it was wrong.",
+    "fil": "Suriin ang bawat sagot. I-flag ang camera item kung mali ito.",
+    "ceb": "Susiha ang matag tubag. I-flag ang camera item kung sayop kini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s58.more": {
+    "screen": "SCR-58",
+    "kind": "label",
+    "icon": null,
+    "en": "Items 6 to 10",
+    "fil": "Item 6 hanggang 10",
+    "ceb": "Item 6 hangtod 10",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s58.skipped": {
+    "screen": "SCR-58",
+    "kind": "label",
+    "icon": null,
+    "en": "Skipped (camera)",
+    "fil": "Nilaktawan (camera)",
+    "ceb": "Gilaktawan (camera)",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s58.title": {
+    "screen": "SCR-58",
+    "kind": "label",
+    "icon": null,
+    "en": "Your answers",
+    "fil": "Mga sagot mo",
+    "ceb": "Imong mga tubag",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s58b.ins": {
+    "screen": "SCR-58",
+    "kind": "instruction",
+    "icon": "timer",
+    "en": "Come back after the exam closes.",
+    "fil": "Bumalik pagkasara ng exam.",
+    "ceb": "Balik human masira ang exam.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s59.ins": {
+    "screen": "SCR-59",
+    "kind": "instruction",
+    "icon": "star",
+    "en": "Do class work to earn class points.",
+    "fil": "Gawin ang gawain sa klase para makakuha ng puntos sa klase.",
+    "ceb": "Buhata ang buhat sa klase aron makakuha og puntos sa klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s59.who": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "Only this class and your teacher can see this.",
+    "fil": "Ang klaseng ito at ang guro mo lang ang nakakakita nito.",
+    "ceb": "Kini nga klase ug ang imong magtutudlo ra ang makakita niini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s59.you": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "You",
+    "fil": "Ikaw",
+    "ceb": "Ikaw",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s59b.ins": {
+    "screen": "SCR-59",
+    "kind": "instruction",
+    "icon": "trophy",
+    "en": "Finish class work to be first on the board.",
+    "fil": "Tapusin ang gawain sa klase para mauna sa board.",
+    "ceb": "Humana ang buhat sa klase aron mauna sa board.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s59b.title": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "No points yet",
+    "fil": "Wala pang puntos",
+    "ceb": "Wala pay puntos",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60.ins": {
+    "screen": "SCR-60",
+    "kind": "instruction",
+    "icon": "flag",
+    "en": "Tap Send flag to tell your teacher.",
+    "fil": "I-tap ang Ipadala ang flag para sabihin sa guro mo.",
+    "ceb": "I-tap ang Ipadala ang flag aron isulti sa imong magtutudlo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60.item": {
+    "screen": "SCR-60",
+    "kind": "label",
+    "icon": null,
+    "en": "Alphabet Check 1, item 4",
+    "fil": "Alphabet Check 1, item 4",
+    "ceb": "Alphabet Check 1, item 4",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60.msg": {
+    "screen": "SCR-60",
+    "kind": "message",
+    "icon": null,
+    "en": "Your teacher will check this sign with you in person.",
+    "fil": "Susuriin ng guro mo ang senyas na ito kasama ka nang personal.",
+    "ceb": "Susihon sa imong magtutudlo kini nga senyas uban kanimo sa personal.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60.name": {
+    "screen": "SCR-60",
+    "kind": "label",
+    "icon": null,
+    "en": "Your name",
+    "fil": "Ang pangalan mo",
+    "ceb": "Imong ngalan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60.novideo": {
+    "screen": "SCR-60",
+    "kind": "label",
+    "icon": null,
+    "en": "Never a video or a picture.",
+    "fil": "Hindi kailanman video o larawan.",
+    "ceb": "Dili gayod video o hulagway.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60.only": {
+    "screen": "SCR-60",
+    "kind": "label",
+    "icon": null,
+    "en": "We send only:",
+    "fil": "Ito lang ang ipinapadala namin:",
+    "ceb": "Kini ra ang among ipadala:",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60.send": {
+    "screen": "SCR-60",
+    "kind": "label",
+    "icon": null,
+    "en": "Send flag",
+    "fil": "Ipadala ang flag",
+    "ceb": "Ipadala ang flag",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60.sign": {
+    "screen": "SCR-60",
+    "kind": "label",
+    "icon": null,
+    "en": "The sign: A",
+    "fil": "Ang senyas: A",
+    "ceb": "Ang senyas: A",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60b.ins": {
+    "screen": "SCR-60",
+    "kind": "instruction",
+    "icon": "check",
+    "en": "Tap OK to go back to your answers.",
+    "fil": "I-tap ang OK para bumalik sa mga sagot mo.",
+    "ceb": "I-tap ang OK aron mobalik sa imong mga tubag.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60b.msg": {
+    "screen": "SCR-60",
+    "kind": "message",
+    "icon": null,
+    "en": "Your teacher's answer shows in My results.",
+    "fil": "Lalabas ang sagot ng guro mo sa Mga resulta ko.",
+    "ceb": "Mogawas ang tubag sa imong magtutudlo sa Akong mga resulta.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60b.title": {
+    "screen": "SCR-60",
+    "kind": "label",
+    "icon": null,
+    "en": "Flag saved",
+    "fil": "Naka-save ang flag",
+    "ceb": "Naka-save ang flag",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s60b.wait": {
+    "screen": "SCR-60",
+    "kind": "label",
+    "icon": null,
+    "en": "It is sent when you are back online.",
+    "fil": "Ipapadala ito pagbalik mo online.",
+    "ceb": "Ipadala kini inig balik nimo online.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.e0.i6": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Item 6 · Sign Check: HELLO",
+    "fil": "Item 6 · Sign Check: HELLO",
+    "ceb": "Item 6 · Sign Check: HELLO",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.e0.meta": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Exam · best of 2 attempts",
+    "fil": "Exam · pinakamagaling sa 2 subok",
+    "ceb": "Exam · labing maayo sa 2 ka sulay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.e0.res": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "9 of 9 right, 1 item left out",
+    "fil": "9 sa 9 tama, 1 item ang hindi isinama",
+    "ceb": "9 sa 9 husto, 1 ka item ang wala giapil",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.e1.meta": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Exam · best of 1 attempt",
+    "fil": "Exam · pinakamagaling sa 1 subok",
+    "ceb": "Exam · labing maayo sa 1 ka sulay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.e1.res": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "8 of 10 right",
+    "fil": "8 sa 10 tama",
+    "ceb": "8 sa 10 husto",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.excused": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Excused by teacher",
+    "fil": "Pinalampas ng guro",
+    "ceb": "Gipasaylo sa magtutudlo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.excused.why": {
+    "screen": "SCR-61",
+    "kind": "message",
+    "icon": null,
+    "en": "It is left out of your result.",
+    "fil": "Hindi ito isinama sa resulta mo.",
+    "ceb": "Wala kini giapil sa imong resulta.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.flagwait": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Flag sent. Waiting for your teacher.",
+    "fil": "Naipadala ang flag. Hinihintay ang guro mo.",
+    "ceb": "Napadala ang flag. Naghulat sa imong magtutudlo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.ins": {
+    "screen": "SCR-61",
+    "kind": "instruction",
+    "icon": "refresh-cw",
+    "en": "Tap Redo item when your teacher allows a redo.",
+    "fil": "I-tap ang Ulitin ang item kapag pinayagan ka ng guro mo.",
+    "ceb": "I-tap ang Usba ang item kung tugotan ka sa imong magtutudlo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.l2.meta": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Class lesson",
+    "fil": "Aralin ng klase",
+    "ceb": "Leksyon sa klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.l2.sc": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Sign Check: RED",
+    "fil": "Sign Check: RED",
+    "ceb": "Sign Check: RED",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.redo": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Redo allowed",
+    "fil": "Puwedeng ulitin",
+    "ceb": "Puwede usbon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.redobtn": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Redo item",
+    "fil": "Ulitin ang item",
+    "ceb": "Usba ang item",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.tpass": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Passed by teacher",
+    "fil": "Ipinasa ng guro",
+    "ceb": "Gipasar sa magtutudlo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.tpass.why": {
+    "screen": "SCR-61",
+    "kind": "message",
+    "icon": null,
+    "en": "You flagged it. Your teacher checked the sign in person.",
+    "fil": "Ini-flag mo ito. Sinuri ng guro mo ang senyas nang personal.",
+    "ceb": "Gi-flag nimo kini. Gisusi sa imong magtutudlo ang senyas sa personal.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61b.bubble": {
+    "screen": "SCR-61",
+    "kind": "message",
+    "icon": null,
+    "en": "Your results will show up here.",
+    "fil": "Dito lalabas ang mga resulta mo.",
+    "ceb": "Dinhi mogawas ang imong mga resulta.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61b.ins": {
+    "screen": "SCR-61",
+    "kind": "instruction",
+    "icon": "book-open",
+    "en": "Do your first class lesson to see results here.",
+    "fil": "Gawin ang unang aralin ng klase para makita ang resulta dito.",
+    "ceb": "Buhata ang unang leksyon sa klase aron makita ang resulta dinhi.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61b.title": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "No results yet",
+    "fil": "Wala pang resulta",
+    "ceb": "Wala pay resulta",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s63.back": {
+    "screen": "SCR-63",
+    "kind": "message",
+    "icon": null,
+    "en": "To come back, you need the class code again.",
+    "fil": "Para bumalik, kailangan mo ulit ang code ng klase.",
+    "ceb": "Aron mobalik, kinahanglan nimo pag-usab ang code sa klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s63.erase": {
+    "screen": "SCR-63",
+    "kind": "message",
+    "icon": null,
+    "en": "Our server erases your class results within 30 days.",
+    "fil": "Buburahin ng server namin ang mga resulta mo sa klase sa loob ng 30 araw.",
+    "ceb": "Papason sa among server ang imong mga resulta sa klase sulod sa 30 ka adlaw.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s63.hide": {
+    "screen": "SCR-63",
+    "kind": "message",
+    "icon": null,
+    "en": "Your teacher stops seeing your class results at once.",
+    "fil": "Agad na hindi na makikita ng guro mo ang mga resulta mo sa klase.",
+    "ceb": "Dayon nga dili na makita sa imong magtutudlo ang imong mga resulta sa klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s63.ins": {
+    "screen": "SCR-63",
+    "kind": "instruction",
+    "icon": "log-out",
+    "en": "Tap Leave class to go, or Stay in class.",
+    "fil": "I-tap ang Umalis sa klase, o Manatili sa klase.",
+    "ceb": "I-tap ang Biyai ang klase, o Pabilin sa klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s63.keep": {
+    "screen": "SCR-63",
+    "kind": "message",
+    "icon": null,
+    "en": "Your own lessons, stars and badges stay.",
+    "fil": "Mananatili ang sarili mong mga aralin, bituin at badge.",
+    "ceb": "Magpabilin ang imong kaugalingong mga leksyon, bituon ug badge.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s63.stay": {
+    "screen": "SCR-63",
+    "kind": "label",
+    "icon": null,
+    "en": "Stay in class",
+    "fil": "Manatili sa klase",
+    "ceb": "Pabilin sa klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s63.title": {
+    "screen": "SCR-63",
+    "kind": "label",
+    "icon": null,
+    "en": "Leave this class?",
+    "fil": "Umalis sa klaseng ito?",
+    "ceb": "Biyaan kini nga klase?",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  }
+}

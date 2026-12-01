@@ -1,0 +1,155 @@
+{
+  "s36.ins": {
+    "screen": "SCR-36",
+    "kind": "instruction",
+    "icon": "rotate-ccw",
+    "en": "Pick a way to practice. Tap it to start.",
+    "fil": "Pumili ng paraan ng pagsasanay. I-tap para magsimula.",
+    "ceb": "Pagpili og paagi sa pagbansay. I-tap aron magsugod.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.locked": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "Locked lessons show here once they open.",
+    "fil": "Lalabas dito ang mga nakakandadong aralin kapag nabuksan na.",
+    "ceb": "Mogawas diri ang mga naka-lock nga leksyon inig abli na.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.nopoints": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "No points. Just practice.",
+    "fil": "Walang puntos. Pagsasanay lang.",
+    "ceb": "Walay puntos. Pagbansay ra.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.r1": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "FSL Alphabet · Lesson 1 · A to E",
+    "fil": "FSL Alphabet · Aralin 1 · A hanggang E",
+    "ceb": "FSL Alphabet · Leksyon 1 · A hangtod E",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.r2": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "FSL Alphabet · Lesson 2 · F to J",
+    "fil": "FSL Alphabet · Aralin 2 · F hanggang J",
+    "ceb": "FSL Alphabet · Leksyon 2 · F hangtod J",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.r3": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "Everyday FSL · Lesson 1 · Greetings",
+    "fil": "Everyday FSL · Aralin 1 · Pagbati",
+    "ceb": "Everyday FSL · Leksyon 1 · Pagtimbaya",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.replay": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "Replay a lesson",
+    "fil": "Ulitin ang isang aralin",
+    "ceb": "Balika ang usa ka leksyon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.review.text": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "5 signs you missed lately",
+    "fil": "5 sign na namali mo kamakailan",
+    "ceb": "5 ka sign nga nasayop nimo bag-o lang",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.safe": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "Practice never lowers your stars.",
+    "fil": "Hindi kailanman bababa ang bituin mo sa pagsasanay.",
+    "ceb": "Dili gyud mokunhod ang imong bituon sa pagbansay.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.shuffle": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "Shuffle",
+    "fil": "Halo-halo",
+    "ceb": "Sagol-sagol",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.shuffle.text": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "Mixed signs from your open lessons",
+    "fil": "Halong sign mula sa mga bukas mong aralin",
+    "ceb": "Sinagol nga sign gikan sa imong bukas nga mga leksyon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.title": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "Practice your signs",
+    "fil": "Sanayin ang mga sign mo",
+    "ceb": "Bansaya ang imong mga sign",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36b.bubble": {
+    "screen": "SCR-36",
+    "kind": "message",
+    "icon": null,
+    "en": "No mistakes to fix. Nice!",
+    "fil": "Walang maling aayusin. Galing!",
+    "ceb": "Walay sayop nga ayohon. Nindot!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36b.text": {
+    "screen": "SCR-36",
+    "kind": "message",
+    "icon": null,
+    "en": "Signs you miss in a quiz or Sign Check show here.",
+    "fil": "Lalabas dito ang mga sign na namali mo sa quiz o Sign Check.",
+    "ceb": "Mogawas diri ang mga sign nga masayop nimo sa quiz o Sign Check.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36b.title": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "No mistakes to review yet",
+    "fil": "Wala pang maling babalikan",
+    "ceb": "Wala pay sayop nga balikan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "stars.1": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "1 of 3 stars",
+    "fil": "1 sa 3 bituin",
+    "ceb": "1 sa 3 ka bituon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "stars.3": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "3 of 3 stars",
+    "fil": "3 sa 3 bituin",
+    "ceb": "3 sa 3 ka bituon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  }
+}

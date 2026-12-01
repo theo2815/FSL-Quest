@@ -1,0 +1,245 @@
+{
+  "badge.alpha": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Alphabet Master",
+    "fil": "Alphabet Master",
+    "ceb": "Alphabet Master",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "badge.alpha.rule": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Pass the FSL Alphabet Final Quest",
+    "fil": "Pumasa sa Final Quest ng FSL Alphabet",
+    "ceb": "Pasar sa Final Quest sa FSL Alphabet",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "badge.camera": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Camera Pro",
+    "fil": "Camera Pro",
+    "ceb": "Camera Pro",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "badge.camera.rule": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Pass 10 different signs on the first try",
+    "fil": "Pumasa sa 10 ibang sign sa unang subok",
+    "ceb": "Pasar sa 10 ka lainlaing sign sa unang sulay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "badge.health": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Healthcare Helper",
+    "fil": "Healthcare Helper",
+    "ceb": "Healthcare Helper",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "badge.health.rule": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Pass the FSL for Healthcare Final Quest",
+    "fil": "Pumasa sa Final Quest ng FSL for Healthcare",
+    "ceb": "Pasar sa Final Quest sa FSL for Healthcare",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "badge.notyet": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Not yet",
+    "fil": "Hindi pa",
+    "ceb": "Wala pa",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "badge.perfect": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Perfect Lesson",
+    "fil": "Perfect Lesson",
+    "ceb": "Perfect Lesson",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "badge.perfect.rule": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Get 3 stars and Mastered in one lesson",
+    "fil": "Makakuha ng 3 bituin at Mastered sa isang aralin",
+    "ceb": "Makakuha og 3 ka bituon ug Mastered sa usa ka leksyon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "badge.quest": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Quest Complete",
+    "fil": "Quest Complete",
+    "ceb": "Quest Complete",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "badge.quest.rule": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Pass all 4 Final Quests",
+    "fil": "Pumasa sa lahat ng 4 na Final Quest",
+    "ceb": "Pasar sa tanang 4 ka Final Quest",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.badgehead": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Badges",
+    "fil": "Mga badge",
+    "ceb": "Mga badge",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.badges": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "2 badges",
+    "fil": "2 badge",
+    "ceb": "2 ka badge",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.badges.of": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "of 6",
+    "fil": "sa 6",
+    "ceb": "sa 6",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.courses": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Courses",
+    "fil": "Mga kurso",
+    "ceb": "Mga kurso",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.ins": {
+    "screen": "SCR-35",
+    "kind": "instruction",
+    "icon": "map",
+    "en": "Tap a course to see its quest map.",
+    "fil": "I-tap ang isang kurso para makita ang quest map nito.",
+    "ceb": "I-tap ang usa ka kurso aron makita ang quest map niini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.p0": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "0% finished",
+    "fil": "0% tapos",
+    "ceb": "0% nahuman",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.p100": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "100% finished",
+    "fil": "100% tapos",
+    "ceb": "100% nahuman",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.p40": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "40% finished",
+    "fil": "40% tapos",
+    "ceb": "40% nahuman",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.points": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "320 points",
+    "fil": "320 puntos",
+    "ceb": "320 ka puntos",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.points.best": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "From your best tries",
+    "fil": "Mula sa pinakamahusay mong subok",
+    "ceb": "Gikan sa imong labing maayong sulay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.stars": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "14 stars",
+    "fil": "14 na bituin",
+    "ceb": "14 ka bituon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.stars.of": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "of 36 in all",
+    "fil": "sa 36 lahat",
+    "ceb": "sa 36 tanan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35.title": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Your progress",
+    "fil": "Ang progreso mo",
+    "ceb": "Ang imong progreso",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35b.bubble": {
+    "screen": "SCR-35",
+    "kind": "message",
+    "icon": null,
+    "en": "Your first star is waiting for you.",
+    "fil": "Naghihintay sa iyo ang una mong bituin.",
+    "ceb": "Naghulat kanimo ang imong unang bituon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35b.ins": {
+    "screen": "SCR-35",
+    "kind": "instruction",
+    "icon": "play",
+    "en": "Finish your first lesson to earn stars and badges.",
+    "fil": "Tapusin ang una mong aralin para makakuha ng bituin at badge.",
+    "ceb": "Humana ang imong unang leksyon aron makakuha og bituon ug badge.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35b.title": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "No stars yet",
+    "fil": "Wala pang bituin",
+    "ceb": "Wala pay bituon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  }
+}

@@ -1,0 +1,140 @@
+/* FSL QUEST design tokens (UI-4; NFR-20, NFR-24, NFR-25, NFR-27, NFR-37).
+   Roles and why: app/notes/design-system.md. Contrast proof: pairs.txt + checks/contrast.py.
+   Use the role tokens (--c-*), never the palette (--p-*), in components and screens.
+   Fonts are packed beside this file (fonts/), never loaded from a server (NFR-20, offline). */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../fonts/AtkinsonHyperlegibleNext[wght].ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lilita One";
+  src: url("../fonts/LilitaOne-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Palette: the Island Quest colours (plan § The Island Quest colours), plus three darker
+     colours added so right, miss and focus pass NFR-24 as text and icons. */
+  --p-sand: #FFF1D6;
+  --p-sand-2: #FFE6B3;
+  --p-sea: #8AD3D8;
+  --p-sea-2: #6CC3CA;
+  --p-ink: #12343B;
+  --p-ink-2: #4A5F63;
+  --p-card: #FFFFFF;
+  --p-teal: #0B6E76;
+  --p-teal-d: #064B51;
+  --p-sun: #FFC23D;
+  --p-sun-d: #C98F10;
+  --p-locked: #E8DABD;
+  --p-locked-d: #C9B791;
+  --p-coral: #FF8A65;
+  --p-sky: #6FB7FF;
+  --p-leaf: #5FBF7A;
+  --p-leaf-ink: #1F6E3A;   /* added: leaf is too light for text or icons */
+  --p-coral-ink: #A23B12;  /* added: warm brown-orange, not alarm red (plan § Suggested 15) */
+  --p-focus: #1D4ED8;      /* added: a blue no other role uses, so focus is never mistaken for a state */
+
+  /* Colour roles */
+  --c-bg: var(--p-sand);              /* the page */
+  --c-bg-2: var(--p-sand-2);          /* bands, chips, the top bar */
+  --c-surface: var(--p-card);         /* cards, sheets, dialogs */
+  --c-text: var(--p-ink);
+  --c-text-2: var(--p-ink-2);         /* secondary text: hints, captions */
+  --c-primary: var(--p-teal);         /* the main button, chosen tab */
+  --c-on-primary: var(--p-card);      /* text and icons on --c-primary */
+  --c-primary-press: var(--p-teal-d); /* the press-down edge under --c-primary */
+  --c-link: var(--p-teal-d);          /* teal text links; plain teal fails on --c-locked */
+  --c-action: var(--p-sun);           /* the big game button: Start, Continue */
+  --c-on-action: var(--p-ink);
+  --c-action-press: var(--p-sun-d);
+  --c-island-1: var(--p-sea);         /* one per course island; only --c-text sits on them */
+  --c-island-2: var(--p-coral);
+  --c-island-3: var(--p-sky);
+  --c-island-4: var(--p-leaf);
+  --c-island-5: var(--p-sun);
+  --c-sea-deep: var(--p-sea-2);       /* water and decoration only, never under text */
+  --c-right: var(--p-leaf-ink);       /* text and icons for a right answer */
+  --c-right-fill: var(--p-leaf);      /* a fill behind --c-text, with the right icon and words */
+  --c-miss: var(--p-coral-ink);       /* text and icons for a miss: warm, never alarm red */
+  --c-miss-fill: var(--p-coral);
+  --c-locked: var(--p-locked);        /* a locked stop or card */
+  --c-on-locked: var(--p-ink-2);
+  --c-locked-edge: var(--p-locked-d); /* decoration only, never text */
+  --c-offline: var(--p-ink-2);        /* the offline chip's text and icon, on --c-bg-2 */
+  --c-focus: var(--p-focus);          /* the keyboard focus ring, drawn on the page background */
+
+  /* Type: two packed fonts, sizes in rem so they follow the text size setting (NFR-25).
+     Never set font-size on :root or html. Display sizes grow with the screen, max under 2.5x min. */
+  --font-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-display: "Lilita One", "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --text-sm: 0.875rem;  /* captions only, never instructions */
+  --text-md: 1rem;      /* body */
+  --text-lg: 1.25rem;   /* lead text, button labels */
+  --text-xl: 1.5rem;    /* card titles */
+  --text-2xl: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);   /* screen titles */
+  --text-3xl: clamp(2.25rem, 1.6rem + 3vw, 3.5rem);     /* reward moments */
+  --leading-body: 1.5;
+  --leading-tight: 1.15;
+  --weight-body: 400;
+  --weight-strong: 700;
+
+  /* Space: a 4 px step, in rem so it grows with the text */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Size */
+  --tap-min: 3rem;          /* 48 px at default text size: every button and tap area (NFR-27) */
+  --measure: 60ch;          /* the longest line of running text */
+  --focus-ring: 0.1875rem;  /* 3 px ring */
+  --focus-gap: 0.1875rem;   /* gap between the ring and the control */
+
+  /* Shape */
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-pill: 999rem;
+
+  /* The press-down game button: a solid edge under it that shrinks when pressed */
+  --press-depth: 0.3125rem;  /* 5 px at rest */
+  --press-depth-down: 0.0625rem;
+  --shadow-press-primary: 0 var(--press-depth) 0 var(--c-primary-press);
+  --shadow-press-action: 0 var(--press-depth) 0 var(--c-action-press);
+  --shadow-card: 0 0.125rem 0 var(--c-locked-edge);
+
+  /* Motion. --dur-move is for movement (slide, bounce, scale); reduced motion turns it off.
+     --dur-fade is for colour and opacity only and stays on (Modern Web Guidance "motion"). */
+  --dur-fast: 120ms;
+  --dur-move: 220ms;
+  --dur-slow: 420ms;
+  --dur-fade: 150ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Breakpoints (plan § Suggested 10). CSS cannot read a var() in @media, so these are the record;
+     write them in em in each query so they also follow the text size:
+     phone under 37.5em (600 px), tablet 37.5em to 63.99em, laptop 64em (1024 px) and up. */
+  --bp-tablet: 37.5em;
+  --bp-laptop: 64em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-move: 0ms;
+    --dur-slow: 0ms;
+  }
+}
