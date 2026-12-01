@@ -66,6 +66,8 @@ def shared():
         ('text-examples', text_examples),
         # UB-08: the Android theme, icons and text keys are what tools/gen_android.py writes from shared/.
         ('generated', lambda: script('gen_android.py', '--check')),
+        # CH-11: Bao's approved art and use catalog (shared/animations/bao/); --selftest proves it.
+        ('bao', lambda: script('bao_assets.py')),
     ]
 
 
@@ -163,6 +165,8 @@ def web():
         *[(check, lambda check=check: gallery_check(check)) for check in GALLERY_CHECKS],
         ('languages', languages),
         ('gallery self-test', lambda: e2e_titled('self-test:')),
+        # CH-11B: Bao's art offline, his first cues once, still under reduced motion, and hidden.
+        ('bao', lambda: e2e_titled('bao:')),
         # With the first lines of each error: a CI run keeps no report to open.
         ('browser tests', lambda: (all(t[2] for t in e2e()), ['FAIL %s: %s' % (t[1], ' | '.join(t[4].splitlines()[:8]))
                                                              for t in e2e() if not t[2]])),

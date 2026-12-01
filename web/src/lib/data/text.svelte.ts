@@ -1,6 +1,7 @@
 // The app's words, read straight from shared/text/ (one file per feature; a key lives in one file only).
 // Rules both loaders follow: shared/rules/text-examples.json.
 import account from '#shared/text/account.json';
+import bao from '#shared/text/bao.json';
 import certificate from '#shared/text/certificate.json';
 import classes from '#shared/text/classes.json';
 import common from '#shared/text/common.json';
@@ -14,6 +15,7 @@ import teach from '#shared/text/teach.json';
 
 const lines = {
 	...account,
+	...bao,
 	...certificate,
 	...classes,
 	...common,

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { globSync, readFileSync } from 'node:fs';
 import { blockOtherHosts, CHECKS, FIXTURES, galleryEntries, LANGS, runChecks } from './gallery-checks.ts';
 
 // Runs against the gallery build (playwright.config.ts, project gallery). Every test fails if a request left the app.
@@ -45,4 +46,94 @@ test('self-test: every check fails on the bad fixture', async ({ page }) => {
 		for (const p of found[check]) test.info().annotations.push({ type: `found ${check}`, description: p });
 		expect.soft(found[check].length, `${check} must find its planted mistake on the bad fixture`).toBeGreaterThan(0);
 	}
+});
+
+// Bao (CH-11B): the art loads from the offline bundle, the first cues play once, reduced motion keeps the still and
+// the words and action beside Bao work with Bao hidden.
+const MASCOT = '/gallery/ui/Mascot';
+const bao = JSON.parse(readFileSync(new URL('../../shared/animations/bao/catalog.json', import.meta.url), 'utf-8')) as {
+	assets: { bodies: Record<string, string>; faces: Record<string, string> };
+};
+const loadedArt = (page: Page) =>
+	page.evaluate(async () => {
+		const imgs = [...document.querySelectorAll<HTMLImageElement>('[data-entry] [data-mascot] img')];
+		await Promise.all(imgs.map((img) => img.decode().catch(() => undefined)));
+		return imgs.map((img) => ({ src: img.currentSrc, ok: img.naturalWidth > 0 }));
+	});
+
+test('bao: every still, portrait and Blink loads with the network off, and so do the travel sheets', async ({ page, context }) => {
+	await page.goto(MASCOT);
+	await page.evaluate(() => navigator.serviceWorker.ready);
+	await context.setOffline(true);
+	await page.reload();
+	await page.locator('[data-entry]').waitFor();
+	const art = await loadedArt(page);
+	expect(art.filter((a) => !a.ok), 'pictures that did not load offline').toEqual([]);
+	// A built file keeps its name and adds a hash: mascot-hello.svg becomes mascot-hello.<hash>.svg.
+	const stem = (file: string) => file.replace(/^.*\/|\.\w+$/g, '');
+	const files = [...Object.values(bao.assets.bodies), ...Object.values(bao.assets.faces)];
+	const missing = files.filter((f) => !art.some((a) => new URL(a.src).pathname.includes(`/${stem(f)}.`)));
+	expect(missing, 'catalog pictures the gallery entry does not show').toEqual([]);
+	// The sheets are drawn only on the lesson island (CH-11F), but they are in the offline bundle already.
+	const sheets = globSync('build-gallery/_app/immutable/assets/bao-*-sheet.*.png', { cwd: new URL('..', import.meta.url) });
+	expect(sheets.length, 'the walk and swim sheets in the gallery build').toBe(2);
+	const urls = sheets.map((s) => s.replace(/\\/g, '/').replace(/^build-gallery/, ''));
+	const served = await page.evaluate((paths) => Promise.all(paths.map(async (p) => (await fetch(p)).ok)), urls);
+	expect(served, 'the sheets served offline').toEqual([true, true]);
+});
+
+test('bao: Hello, Hooray and Wait play once with full motion, and Blink is one brief frame', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await page.goto(MASCOT);
+	await page.locator('[data-entry]').waitFor();
+	const found = await page.evaluate(() => {
+		const anims = document.getAnimations().filter((a) => ((a.effect as KeyframeEffect).target)?.closest('[data-mascot]'));
+		const cueOf = (a: Animation) => ((a.effect as KeyframeEffect).target as Element).closest('[data-cue]')?.getAttribute('data-cue');
+		const blink = document.querySelector<HTMLElement>('[data-cue="hello-tilt"] .blink')!;
+		const blinkAnim = anims.find((a) => (a.effect as KeyframeEffect).target === blink)!;
+		const total = blinkAnim.effect!.getComputedTiming().endTime as number;
+		let shown = 0;
+		blinkAnim.pause();
+		for (let at = 0; at < total; at += 10) {
+			blinkAnim.currentTime = at;
+			if (getComputedStyle(blink).opacity === '1') shown += 10;
+		}
+		blinkAnim.finish();
+		return {
+			cues: [...new Set(anims.map(cueOf))].sort(),
+			once: anims.every((a) => a.effect!.getComputedTiming().iterations === 1),
+			shown,
+			total,
+			afterBlink: getComputedStyle(blink).opacity
+		};
+	});
+	expect(found.cues).toEqual(['hello-tilt', 'hooray-hop', 'wait-glance']);
+	expect(found.once, 'every cue plays once').toBe(true);
+	expect(found.shown, 'Blink shows').toBeGreaterThan(0);
+	expect(found.shown, 'Blink is brief').toBeLessThanOrEqual(found.total / 4);
+	expect(found.afterBlink, 'the open eyes are back after Blink').toBe('0');
+	// Then everything stops: nothing loops.
+	await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), { timeout: 3000 }).toBe(0);
+});
+
+test('bao: with reduced motion the body and face stay still from the first paint', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto(MASCOT);
+	await page.locator('[data-entry]').waitFor();
+	expect(await page.evaluate(() => document.getAnimations().length), 'animations under reduced motion').toBe(0);
+	const blinks = page.locator('[data-entry] [data-mascot] .blink');
+	expect(await blinks.count()).toBeGreaterThan(0);
+	for (const b of await blinks.all()) await expect(b).toHaveCSS('opacity', '0');
+	expect((await loadedArt(page)).filter((a) => !a.ok)).toEqual([]);
+});
+
+test('bao: with Bao hidden, the words and the action beside him still work', async ({ page }) => {
+	await page.goto(`${MASCOT}?character=off`);
+	await page.locator('[data-entry]').waitFor();
+	await expect(page.locator('[data-entry] [data-mascot]').first()).toBeHidden();
+	await expect(page.locator('[data-entry] [data-instruction]')).toBeVisible();
+	const action = page.locator('[data-entry] button');
+	await expect(action).toBeEnabled();
+	await action.click();
+	await expect(page.locator('[data-entry] [data-instruction]')).toBeVisible();
 });
