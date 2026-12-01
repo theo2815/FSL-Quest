@@ -17,6 +17,6 @@ export default defineConfig({
 	],
 	projects: [
 		{ name: 'shell', testMatch: 'shell.spec.ts', use: { baseURL: 'http://localhost:4173' } },
-		{ name: 'gallery', testMatch: 'gallery.spec.ts', use: { baseURL: 'http://localhost:4174' } }
+		{ name: 'gallery', testMatch: ['gallery.spec.ts', 'bao-lesson.spec.ts'], use: { baseURL: 'http://localhost:4174' } }
 	]
 });

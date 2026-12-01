@@ -58,7 +58,11 @@
 			onhalf={onHalf}
 			onpause={onPause}
 		/>
-		{#if state.count.n === 1}<Mascot pose="look" line={t('s12.bubble')} />{/if}
+		{#if state.resumed}
+			<Mascot use="lesson-resume" line={t('bao.lesson.resume')} />
+		{:else if state.count.n === 1}
+			<Mascot pose="look" line={t('s12.bubble')} />
+		{/if}
 		{#if state.media === 'missing'}
 			<Instruction icon="wifi-off" text={t('s12d.ins')} />
 		{:else}

@@ -4,6 +4,7 @@
 	import { t } from '#lib/data/text.svelte.ts';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
+	import Mascot from '#lib/ui/Mascot.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import type { NewBadgeEvents, NewBadgeState } from './NewBadgeSheet.state.ts';
@@ -12,6 +13,7 @@
 </script>
 
 <Sheet open title={t('s25.title')} onclose={onOk}>
+	<Mascot use="new-badge" small line={t('bao.s25')} />
 	<Badge earned name={t(state.badge.name)} rule={t(state.badge.rule)} state={t('badge.earned')} />
 	<Instruction icon="trophy" text={t('s25.ins')} />
 	{#snippet actions()}

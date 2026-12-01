@@ -19,13 +19,27 @@
 	const n = $derived({ n: state.lesson });
 	const stars = $derived(t(`stars.${state.stars}`));
 	const lesson = $derived({ lesson: t(state.next) });
+	// The welcome on the next lesson's island, in the text language (CH-11F).
+	const island = $derived(
+		state.island && {
+			arrival: t('bao.lesson.arrival', { island: t('bao.lesson.island', { n: state.island.n }), topic: t(state.island.topic) }),
+			skip: t('bao.lesson.skip'),
+			arrived: state.island.arrived
+		}
+	);
 </script>
 
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<CardScreen>
 		{#snippet mascot()}
-			{#if !state.again}<Mascot pose="hooray" line={t('s24.bubble')} />{/if}
+			{#if state.again}
+				<!-- A replay or a run after a skip: nothing new, so no celebration. -->
+			{:else if island}
+				<Mascot use="lesson-completed" line={t('bao.lesson.completed')} crossing={island} />
+			{:else}
+				<Mascot pose="hooray" line={t('s24.bubble')} />
+			{/if}
 		{/snippet}
 		<h2>{t(state.again ? 's24b.title' : 's24.title', n)}</h2>
 		{#if state.mastered}

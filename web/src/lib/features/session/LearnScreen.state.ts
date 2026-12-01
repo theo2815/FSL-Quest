@@ -22,6 +22,8 @@ export type LearnState = {
 	half?: boolean;
 	/** The meaning in the other two languages is open. */
 	open?: boolean;
+	/** Back in a lesson left part-way: Bao welcomes the learner back (CH-11F). */
+	resumed?: boolean;
 };
 
 export type LearnEvents = {
