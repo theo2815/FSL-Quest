@@ -8,7 +8,9 @@ import json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons', 'shared/rules']
+COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons', 'shared/rules',
+        # what tools/gen_android.py writes (UB-08)
+        'android/ui/src/main/kotlin/theme', 'android/ui/src/main/res/drawable', 'android/data/src/main/kotlin']
 
 
 def edit(root, key, change):
@@ -46,7 +48,18 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('a wrong text example', lambda r: (r / 'shared/rules/text-examples.json').write_text(
         (r / 'shared/rules/text-examples.json').read_text('utf-8').replace('"Welcome back, Ana"', '"Welcome back, Bao"'),
         'utf-8'), r'^FAIL fill "Welcome back, \{name\}" gives "Welcome back, Ana"'),
+    ('a colour changed in tokens.css with no new run', lambda r: tokens(r, '--p-teal: #0B6E76;', '--p-teal: #0B6E77;'),
+     r'^FAIL android/ui/src/main/kotlin/theme/Tokens\.kt is not what tools/gen_android\.py writes'),
+    ('a token in a form the generator does not know', lambda r: tokens(r, '--space-8: 4rem;', '--space-8: 4rem;\n  --space-9: 4vw;'),
+     r'^FAIL --space-9: no rule for the value "4vw"'),
 ]
+
+
+def tokens(root, old, new):
+    css = root / 'shared/tokens/tokens.css'
+    text = css.read_text('utf-8')
+    assert text.count(old) == 1, old
+    css.write_text(text.replace(old, new), 'utf-8')
 
 
 def verify(root):

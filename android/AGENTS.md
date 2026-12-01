@@ -18,7 +18,14 @@ Run in `android/` unless said otherwise. JDK 17 or newer (the laptop has Temurin
 | `./gradlew :app:assembleDebug` | Builds the debug app into `app/build/outputs/apk/debug/`. The first run downloads Gradle through the wrapper. |
 | `./gradlew test` | Unit tests of every module (JUnit 4). |
 | `./gradlew installDebug` | Installs the debug app on the running emulator or phone. |
-| `adb shell am start -n ph.fslquest.app/.MainActivity` | Opens the app. |
+| `adb shell am start -n ph.fslquest.app/.MainActivity` | Opens the app. Add `--es lang fil` or `--es lang ceb` for another text language (until Settings stores it, S2). |
+| `python -X utf8 tools/gen_android.py` (in the code folder) | Rewrites `ui/.../theme/Tokens.kt`, `ui/src/main/res/drawable/ic_*.xml` and `data/.../TextKeys.kt` from `shared/`. Run it after any change in `shared/` and commit what it rewrites; never edit those files by hand. `--check` fails when one is stale. |
+| `python -X utf8 tools/verify.py android` (in the code folder) | Every Android check; ends `RESULT PASS` or `RESULT FAIL`. |
+
+- **Theme** (`ui/.../theme/Theme.kt`): wrap content in `FslTheme { }`. It gives `LocalType` (body and display text styles, the packed fonts) and `LocalMotion` (motion times; `reduced` is true when the phone's animations are off). Colours, sizes and times are `Tokens.*` (the CSS name in camelCase).
+- **Words** (`data/.../Text.kt`): `text.t(TextKeys.s01_title)`, slots as `text.t(key, "name" to "Ana")`; `text.inLang(Lang.FIL)` for another language. A key that does not exist does not compile.
+- **Icons:** `Icon(R.drawable.ic_tree_palm)` from `:ui`, tinted with the text colour unless a colour token is given.
+- **Shared files in the app:** the build copies `shared/fonts/` (with their licences) and `shared/text/` into the app's assets (`fonts/`, `text/`); nothing is copied by hand.
 
 - **App ID:** `ph.fslquest.app` (owner, 2026-12-01). Each module's `namespace` is `ph.fslquest.<module>`; a source folder still starts at the feature, without the app ID.
 - **Platform:** built against Android 37.1 (`compileSdk { version = release(37) { minorApiLevel = 1 } }`), oldest Android 10 (`minSdk 29`, NFR-34).

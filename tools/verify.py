@@ -2,7 +2,7 @@
 Usage: python -X utf8 tools/verify.py shared|web|android
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
-The part android (UB-07) runs the Gradle build and the unit tests; UB-08 to UB-10 add theirs. The self-tests are tools/selftest/run.py (shared),
+The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 and UB-10 add theirs. The self-tests are tools/selftest/run.py (shared),
 tools/selftest/web.py (the website walls) and tools/selftest/gallery.py (states.py and no_samples.py); the browser
 checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture).
 """
@@ -62,6 +62,8 @@ def shared():
         ('noscore', lambda: script('noscore.py', text, 'SCR-01', 'SCR-99')),
         ('contrast', lambda: script('contrast.py', SHARED / 'tokens/tokens.css', SHARED / 'tokens/pairs.txt')),
         ('text-examples', text_examples),
+        # UB-08: the Android theme, icons and text keys are what tools/gen_android.py writes from shared/.
+        ('generated', lambda: script('gen_android.py', '--check')),
     ]
 
 
@@ -177,6 +179,8 @@ def android():
         # UB-07: the six modules build (a module that uses one it may not see does not compile), and every unit test passes.
         ('build', lambda: gradle(':app:assembleDebug', ':app:assembleRelease')),
         ('unit', lambda: gradle('test')),
+        ('generated', lambda: script('gen_android.py', '--check')),
+        ('generator self-test', lambda: script('selftest/gen.py')),
     ]
 
 
