@@ -1,0 +1,118 @@
+"""The Android walls (UB-09). Usage: python -X utf8 tools/android_walls.py android
+
+Holds the lines of code-structure.md § 3 that Gradle's module list does not hold by itself:
+- Kotlin, every module and source set: a network library only in :remote (so never in :signcheck); :core has no
+  Android or androidx import.
+- Kotlin in app/src/*/kotlin/features/<feature>/: never names another feature (it opens one through the app's
+  navigation); no Material 3 (it lives in :ui); no clickable, toggleable, selectable, BasicTextField, Dialog or Popup
+  (the ui pieces own them); no sound class.
+- Build files: no module declares a library `api`; Material 3 only in :ui; every library and plugin comes from the
+  version list (libs.*), which tools/deps.py checks.
+- The merged manifest of the debug and the release build asks for no permission. The one kind let through is a
+  signature permission the app declares for itself (androidx.core adds DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION):
+  only an app signed with our key can hold it, so it asks the user and the system for nothing. Run after a build.
+Typed words and colour values in features are tools/rawtext.py; the libraries themselves are tools/deps.py.
+Prints a FAIL line per find, then RESULT PASS or RESULT FAIL.
+"""
+import re, sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True  # no tools/__pycache__ left in the repo
+from rawtext import kotlin_split  # noqa: E402
+
+NETWORK = re.compile(r'(?<![\w.])(java\.net|javax\.net|okhttp3|okio|retrofit2|io\.ktor|io\.github\.jan\.supabase|io\.supabase'
+                     r'|android\.net\.http|org\.apache\.http|com\.android\.volley|org\.chromium\.net|com\.google\.firebase'
+                     r'|java\.nio\.channels\.SocketChannel)\b')
+ANDROID = re.compile(r'(?<![\w.])(android|androidx)\.\w')
+FEATURE = re.compile(r'\bfeatures\.(\w+)')
+MATERIAL = re.compile(r'\bandroidx\.compose\.material3?\b')
+RAW_UI = re.compile(r'\b(clickable|combinedClickable|toggleable|triStateToggleable|selectable|BasicTextField'
+                    r'|BasicSecureTextField|Dialog|Popup)\b')
+SOUND = re.compile(r'\b(MediaPlayer|SoundPool|AudioTrack|ToneGenerator|Ringtone|RingtoneManager|ExoPlayer|playSoundEffect)\b'
+                   r'|(?<![\w.])(android\.media|androidx\.media3?)\.\w')
+API = re.compile(r'\bapi\s*\(')
+MATERIAL_DEP = re.compile(r'material3')
+TYPED_DEP = re.compile(r'\b\w*([iI]mplementation|[aA]pi|[cC]ompileOnly|[rR]untimeOnly|kapt|ksp)\s*\(\s*"')
+TYPED_PLUGIN = re.compile(r'\b(id|kotlin)\s*\(\s*"')
+NS = '{http://schemas.android.com/apk/res/android}'
+
+
+def at(src, i):
+    return src.count('\n', 0, i) + 1
+
+
+def kotlin(android, f):
+    rel = f.relative_to(android).as_posix()
+    module = rel.split('/')[0]
+    src = f.read_text('utf-8')
+    code, _ = kotlin_split(src)
+    finds = []
+    if module != 'remote':
+        finds += [(m.start(), 'network code (%s) is only for :remote' % m.group(1)) for m in NETWORK.finditer(code)]
+    if module == 'core':
+        finds += [(m.start(), ':core is plain Kotlin: no Android import (%s)' % m.group(0)) for m in ANDROID.finditer(code)]
+    feature = re.match(r'app/src/[^/]+/kotlin/features/(\w+)/', rel)
+    if feature:
+        own = feature.group(1)
+        finds += [(m.start(), 'names feature %s: a feature opens another only through the app\'s navigation' % m.group(1))
+                  for m in FEATURE.finditer(code) if m.group(1) != own]
+        finds += [(m.start(), 'Material is only for :ui; use the ui piece') for m in MATERIAL.finditer(code)]
+        finds += [(m.start(), '%s belongs to the ui pieces; use the one in :ui' % m.group(1)) for m in RAW_UI.finditer(code)]
+        finds += [(m.start(), 'sound (%s): the app never plays or needs a sound' % m.group(0)) for m in SOUND.finditer(code)]
+    return ['FAIL %s:%d %s' % (rel, at(src, i), what) for i, what in sorted(finds)]
+
+
+def build_file(android, f):
+    rel = f.relative_to(android).as_posix()
+    src = re.sub(r'(^|\s)//[^\n]*', lambda m: m.group(1), f.read_text('utf-8'))
+    src = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), src, flags=re.S)
+    finds = [(m.start(), 'declares api: libraries and modules are implementation (code-structure § 3)') for m in API.finditer(src)]
+    if rel != 'ui/build.gradle.kts':
+        finds += [(m.start(), 'Material 3 is only for :ui') for m in MATERIAL_DEP.finditer(src)]
+    finds += [(m.start(), 'a library typed in a build file: take it from the version list (libs.*)') for m in TYPED_DEP.finditer(src)]
+    finds += [(m.start(), 'a plugin typed in a build file: take it from the version list (alias(libs.plugins.*))')
+              for m in TYPED_PLUGIN.finditer(src)]
+    return ['FAIL %s:%d %s' % (rel, at(src, i), what) for i, what in sorted(finds)]
+
+
+def manifests(android):
+    fails, found = [], 0
+    for variant in ('debug', 'release'):
+        files = sorted((android / 'app/build/intermediates/merged_manifests' / variant).glob('*/AndroidManifest.xml'))
+        if len(files) != 1:
+            fails.append('FAIL no merged manifest for %s (found %d): build it first (gradlew :app:assemble%s)'
+                         % (variant, len(files), variant.title()))
+            continue
+        found += 1
+        rel = files[0].relative_to(android).as_posix()
+        root = ET.parse(files[0]).getroot()
+        own = {p.get(NS + 'name') for p in root.iter('permission')
+               if 'signature' in (p.get(NS + 'protectionLevel') or '')
+               and (p.get(NS + 'name') or '').startswith(root.get('package', '?') + '.')}
+        for tag in ('uses-permission', 'uses-permission-sdk-23', 'uses-permission-sdk-m'):
+            for p in root.iter(tag):
+                if p.get(NS + 'name') not in own:
+                    fails.append('FAIL %s asks for the permission %s: the app asks for none' % (rel, p.get(NS + 'name')))
+    return fails, found
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    android = Path(sys.argv[1]).resolve()
+    kts = sorted(f for f in android.glob('*/src/*/kotlin/**/*.kt'))
+    builds = sorted(android.glob('*/build.gradle.kts')) + [android / 'build.gradle.kts', android / 'settings.gradle.kts']
+    fails = [line for f in kts for line in kotlin(android, f)]
+    fails += [line for f in builds for line in build_file(android, f)]
+    more, found = manifests(android)
+    fails += more
+    print('\n'.join(fails) if fails else 'PASS %d Kotlin files, %d build files and %d merged manifests hold the walls'
+          % (len(kts), len(builds), found))
+    print('RESULT ' + ('FAIL' if fails else 'PASS'))
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == '__main__':
+    main()

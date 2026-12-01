@@ -1,10 +1,16 @@
-"""No raw values in the website's features and routes (UB-04). Usage: python -X utf8 tools/rawtext.py web/src
+"""No raw values in the features (UB-04 website, UB-09 Android).
+Usage: python -X utf8 tools/rawtext.py web/src    or    python -X utf8 tools/rawtext.py android/app/src
 
-Scans <src>/lib/features/ and <src>/routes/ and fails on:
+Website: scans <src>/lib/features/ and <src>/routes/ and fails on:
 - words typed in the markup of a .svelte file: words come from shared/text through t() (FR-16, NFR-50).
   Gallery files (routes/gallery/, *.gallery.svelte) and sample files are left out of this line only;
 - a colour value (hex, a colour function, a named colour in a style): colours are role tokens (NFR-24);
 - a palette token (--p-*): screens use the role tokens (--c-*), as tokens.css says.
+Android: scans <src>/<source set>/kotlin/features/**/*.kt and fails on:
+- words typed in a string (text that is left once $templates are taken out): words come from text.t(TextKeys...).
+  Sample files (*Samples.kt) and strings inside an annotation (@Suppress("x")) are left out of this line only;
+- a colour value: Color(...), Color.Red (Color.Unspecified and Color.Transparent are not colours), a 0xAARRGGBB
+  number, colorResource(), android.graphics.Color, a "#hex" string. Colours are Tokens.* (NFR-24).
 Prints a FAIL line per find, then RESULT PASS or RESULT FAIL.
 """
 import re, sys
@@ -126,17 +132,122 @@ def colours(path, src):
     return [(src.count('\n', 0, i) + 1, kind, v) for i, kind, v in finds]
 
 
+def kotlin_split(src):
+    """Split Kotlin source into its code, with comments, strings and chars blanked (line breaks kept), and its
+    strings as (offset, text) with escapes and $templates taken out. A string inside a ${...} is a string of its own."""
+    n, code, strings = len(src), list(src), []
+
+    def char_end(i):  # src[i] is '
+        i += 1
+        i += (6 if src[i + 1:i + 2] == 'u' else 2) if src[i:i + 1] == '\\' else 1
+        return i + 1
+
+    def expr_end(i):  # src[i] is the { of ${: the index after its matching }
+        depth = 0
+        while i < n:
+            if src[i] == '"':
+                i = string_end(i)
+                continue
+            if src[i] == "'":
+                i = char_end(i)
+                continue
+            depth += src[i] == '{'
+            depth -= src[i] == '}'
+            i += 1
+            if depth == 0:
+                break
+        return i
+
+    def string_end(i):  # src[i] is the first " of a string: the index after it ends, and the string kept
+        start, raw = i, src.startswith('"""', i)
+        i += 3 if raw else 1
+        text = []
+        while i < n:
+            if raw and src.startswith('"""', i):
+                i += 3
+                while i < n and src[i] == '"':  # """a"""" ends with a quote inside
+                    i += 1
+                break
+            if not raw and src[i] == '"':
+                i += 1
+                break
+            if not raw and src[i] == '\\':
+                i += 6 if src[i + 1:i + 2] == 'u' else 2
+                text.append(' ')
+            elif src.startswith('${', i):
+                i = expr_end(i + 1)
+                text.append(' ')
+            elif src[i] == '$' and re.match(r'[A-Za-z_]', src[i + 1:i + 2]):
+                i += 1 + re.match(r'\w+', src[i + 1:]).end()
+                text.append(' ')
+            else:
+                text.append(src[i])
+                i += 1
+        strings.append((start, ''.join(text)))
+        return i
+
+    i = 0
+    while i < n:
+        if src.startswith('//', i):
+            j = src.find('\n', i)
+            j = n if j < 0 else j
+        elif src.startswith('/*', i):  # Kotlin comments nest
+            j, depth = i, 0
+            while j < n:
+                if src.startswith('/*', j):
+                    depth, j = depth + 1, j + 2
+                elif src.startswith('*/', j):
+                    depth, j = depth - 1, j + 2
+                    if depth == 0:
+                        break
+                else:
+                    j += 1
+        elif src[i] == '"':
+            j = string_end(i)
+        elif src[i] == "'":
+            j = char_end(i)
+        else:
+            i += 1
+            continue
+        for k in range(i, min(j, n)):
+            if code[k] != '\n':
+                code[k] = ' '
+        i = j
+    return ''.join(code), strings
+
+
+KT_COLOUR = re.compile(r'\bColor\s*\(|\bColor\.(?!Unspecified\b|Transparent\b)[A-Z]\w*|\b0x[0-9A-Fa-f]{8}\b'
+                       r'|\bcolorResource\s*\(|(?<![\w.])android\.graphics\.Color\b')
+
+
+def kotlin_finds(src, sample):
+    """(line, kind, value) for each typed word and colour value in a Kotlin file."""
+    code, strings = kotlin_split(src)
+    finds = [(m.start(), 'colour value', m.group(0)) for m in KT_COLOUR.finditer(code)]
+    for start, text in strings:
+        finds += [(start, 'colour value', m.group(0)) for m in HEX.finditer(text)]
+        annotation = re.search(r'@[\w.:]+\s*\([^()]*$', code[max(0, start - 300):start])
+        w = ' '.join(text.split())
+        if not sample and not annotation and LETTER.search(w):
+            finds.append((start, 'words typed in the code, use text.t(TextKeys...)', w))
+    return [(src.count('\n', 0, i) + 1, kind, v) for i, kind, v in finds]
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     src_dir = Path(sys.argv[1])
     files = [f for d in ('lib/features', 'routes') for f in sorted((src_dir / d).rglob('*'))
              if f.suffix in ('.svelte', '.ts', '.js', '.css')]
+    files += sorted(src_dir.glob('*/kotlin/features/**/*.kt'))  # Android: every source set (main, debug, test)
     fails = []
     for f in files:
         rel = f.relative_to(src_dir).as_posix()
         text = f.read_text('utf-8')
-        found = colours(f, text)
+        if f.suffix == '.kt':
+            found = kotlin_finds(text, f.name.endswith('Samples.kt'))
+        else:
+            found = colours(f, text)
         gallery = rel.startswith('routes/gallery/') or f.name.endswith(('.gallery.svelte', '.samples.ts'))
         if f.suffix == '.svelte' and not gallery:
             found += [(i, 'words typed in the markup, use t(key)', w) for i, w in markup_words(text)]

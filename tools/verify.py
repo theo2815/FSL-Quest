@@ -2,8 +2,8 @@
 Usage: python -X utf8 tools/verify.py shared|web|android
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
-The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 and UB-10 add theirs. The self-tests are tools/selftest/run.py (shared),
-tools/selftest/web.py (the website walls) and tools/selftest/gallery.py (states.py and no_samples.py); the browser
+The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 adds its own. The self-tests are tools/selftest/run.py (shared),
+tools/selftest/web.py (the website walls), tools/selftest/android.py (the Android walls) and tools/selftest/gallery.py (states.py and no_samples.py); the browser
 checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture).
 """
 import hashlib, json, re, shutil, subprocess, sys
@@ -178,6 +178,11 @@ def android():
     return [
         # UB-07: the six modules build (a module that uses one it may not see does not compile), and every unit test passes.
         ('build', lambda: gradle(':app:assembleDebug', ':app:assembleRelease')),
+        # UB-09: the walls Gradle does not hold (after the build: it reads the merged manifests);
+        # tools/selftest/android.py proves each one stops its planted mistake.
+        ('deps', lambda: script('deps.py', ROOT / 'android/gradle/libs.versions.toml', TOOLS / 'deps-allowed.json')),
+        ('walls', lambda: script('android_walls.py', ROOT / 'android')),
+        ('rawtext', lambda: script('rawtext.py', ROOT / 'android/app/src')),
         ('unit', lambda: gradle('test')),
         ('generated', lambda: script('gen_android.py', '--check')),
         ('generator self-test', lambda: script('selftest/gen.py')),

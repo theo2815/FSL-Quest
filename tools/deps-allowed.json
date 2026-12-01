@@ -1,5 +1,5 @@
 {
-  "about": "The libraries an app may list (UI build plan § Tools; vault). tools/deps.py fails on any other. A new library is added here only with the owner's yes and its row in § Tools. Fallbacks there (eslint-plugin-boundaries, its resolver) are not listed until a task needs them.",
+  "about": "The libraries an app may list (UI build plan § Tools; vault). tools/deps.py fails on any other. A new library is added here only with the owner's yes and its row in § Tools. Fallbacks there (eslint-plugin-boundaries, its resolver) are not listed until a task needs them. Android names a library as group:name and a plugin by its id; Compose's ui, the accessibility check and Roborazzi's modules are listed for UB-10.",
   "web": [
     "@axe-core/playwright",
     "@eslint/js",
@@ -19,5 +19,27 @@
     "typescript-eslint",
     "vite",
     "vitest"
+  ],
+  "android": [
+    "androidx.activity:activity-compose",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.material3:material3",
+    "androidx.compose.ui:ui-test-junit4",
+    "androidx.compose.ui:ui-test-junit4-accessibility",
+    "androidx.compose.ui:ui-test-manifest",
+    "androidx.compose:compose-bom",
+    "androidx.navigation:navigation-compose",
+    "com.android.application",
+    "com.android.library",
+    "io.github.takahirom.roborazzi",
+    "io.github.takahirom.roborazzi:roborazzi",
+    "io.github.takahirom.roborazzi:roborazzi-compose",
+    "io.github.takahirom.roborazzi:roborazzi-junit-rule",
+    "junit:junit",
+    "org.jetbrains.kotlin.jvm",
+    "org.jetbrains.kotlin.plugin.compose",
+    "org.jetbrains.kotlin.plugin.serialization",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json",
+    "org.robolectric:robolectric"
   ]
 }

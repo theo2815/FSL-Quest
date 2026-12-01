@@ -1,0 +1,214 @@
+"""Self-test of the Android walls (UB-09). Usage: python -X utf8 tools/selftest/android.py
+
+Each wall must stop its planted mistake and let the allowed code through. Every plant is made in a temporary copy
+of android/ (sources, build files, the version list, and a merged manifest written here); the repo is never changed.
+- tools/android_walls.py: the parts' imports, network code, Material 3, raw interaction pieces, sound, build files,
+  the merged manifest's permissions.
+- tools/rawtext.py on .kt files: typed words and colour values in features/.
+- tools/deps.py on gradle/libs.versions.toml: only allowed libraries and plugins.
+The Gradle wall (a feature that calls Material 3 does not compile) is proven by hand; see the commands in android/AGENTS.md.
+Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL.
+"""
+import re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+ANDROID = ROOT / 'android'
+MAIN = 'app/src/main/kotlin/features/home/Home.kt'
+PKG = 'package ph.fslquest.app.features.home\n\n'
+
+# The merged manifest as AGP writes it today: androidx.core adds a signature permission the app declares for itself,
+# and a receiver that callers need DUMP to reach. Neither asks the user or the system for anything.
+MANIFEST = '''<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ph.fslquest.app">
+    <permission android:name="ph.fslquest.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" android:protectionLevel="signature" />
+    <uses-permission android:name="ph.fslquest.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+    <application>
+        <receiver android:name="androidx.profileinstaller.ProfileInstallReceiver" android:permission="android.permission.DUMP" />
+    </application>
+</manifest>
+'''
+MANIFESTS = ['app/build/intermediates/merged_manifests/%s/process%sManifest/AndroidManifest.xml' % (v, v.title())
+             for v in ('debug', 'release')]
+CAMERA = MANIFEST.replace('<application>', '<uses-permission android:name="android.permission.CAMERA" />\n    <application>')
+OWN_NOT_SIGNATURE = MANIFEST.replace(' android:protectionLevel="signature"', '')
+
+
+def gradle_edit(path, find, add):
+    return lambda a: (a / path).write_text((a / path).read_text('utf-8').replace(find, find + add, 1), 'utf-8')
+
+
+def put(path, content):
+    def f(a):
+        (a / path).parent.mkdir(parents=True, exist_ok=True)
+        (a / path).write_text(content, 'utf-8')
+    return f
+
+
+# (what is planted, how, the FAIL line android_walls.py must print; None: it must pass)
+WALLS = [
+    ('a feature names another feature', put(MAIN, PKG + 'import ph.fslquest.app.features.session.Learn\n'),
+     r'^FAIL app/src/main/kotlin/features/home/Home\.kt:3 .*feature session'),
+    ('a feature names another feature without an import', put(MAIN, PKG + 'val x = ph.fslquest.app.features.teach.Builder\n'),
+     r'^FAIL app/src/main/kotlin/features/home/Home\.kt:3 .*feature teach'),
+    ('a debug sample names another feature', put('app/src/debug/kotlin/features/home/HomeSamples.kt',
+                                                 PKG + 'import ph.fslquest.app.features.session.LearnState\n'),
+     r'^FAIL app/src/debug/kotlin/features/home/HomeSamples\.kt:3 .*feature session'),
+    ('core imports Android', put('core/src/main/kotlin/Rules.kt', 'package ph.fslquest.core\n\nimport android.util.Log\n'),
+     r'^FAIL core/src/main/kotlin/Rules\.kt:3 .*Android'),
+    ('core imports androidx', put('core/src/main/kotlin/Rules.kt', 'package ph.fslquest.core\n\nimport androidx.annotation.Keep\n'),
+     r'^FAIL core/src/main/kotlin/Rules\.kt:3 .*Android'),
+    ('signcheck imports java.net', put('signcheck/src/main/kotlin/Judge.kt', 'package ph.fslquest.signcheck\n\nimport java.net.URL\n'),
+     r'^FAIL signcheck/src/main/kotlin/Judge\.kt:3 .*network'),
+    ('data uses OkHttp', put('data/src/main/kotlin/Sync.kt', 'package ph.fslquest.data\n\nimport okhttp3.OkHttpClient\n'),
+     r'^FAIL data/src/main/kotlin/Sync\.kt:3 .*network'),
+    ('a feature opens a socket by its full name', put(MAIN, PKG + 'fun f() = java.net.Socket()\n'),
+     r'^FAIL app/src/main/kotlin/features/home/Home\.kt:3 .*network'),
+    ('ui uses Ktor', put('ui/src/main/kotlin/Net.kt', 'package ph.fslquest.ui\n\nimport io.ktor.client.HttpClient\n'),
+     r'^FAIL ui/src/main/kotlin/Net\.kt:3 .*network'),
+    ('a module declares a library api', gradle_edit('data/build.gradle.kts', 'dependencies {\n', '    api(libs.kotlinx.serialization.json)\n'),
+     r'^FAIL data/build\.gradle\.kts:\d+ .*api'),
+    ('Material 3 outside :ui', gradle_edit('app/build.gradle.kts', 'dependencies {\n', '    implementation(libs.compose.material3)\n'),
+     r'^FAIL app/build\.gradle\.kts:\d+ .*Material'),
+    ('a library not from the version list', gradle_edit('remote/build.gradle.kts', 'dependencies {\n',
+                                                        '    implementation("com.squareup.okhttp3:okhttp:5.0.0")\n'),
+     r'^FAIL remote/build\.gradle\.kts:\d+ .*version list'),
+    ('a plugin not from the version list', gradle_edit('core/build.gradle.kts', 'plugins {\n', '    id("com.google.gms.google-services")\n'),
+     r'^FAIL core/build\.gradle\.kts:\d+ .*version list'),
+    ('a feature imports Material 3', put(MAIN, PKG + 'import androidx.compose.material3.Button\n'),
+     r'^FAIL app/src/main/kotlin/features/home/Home\.kt:3 .*Material'),
+    *[('a feature uses %s' % w, put(MAIN, PKG + 'import androidx.compose.foundation.*\n\nval m = %s\n' % w),
+       r'^FAIL app/src/main/kotlin/features/home/Home\.kt:5 .*%s' % w)
+      for w in ('clickable', 'toggleable', 'selectable', 'BasicTextField', 'Dialog', 'Popup')],
+    ('a feature plays a sound', put(MAIN, PKG + 'import android.media.MediaPlayer\n'),
+     r'^FAIL app/src/main/kotlin/features/home/Home\.kt:3 .*sound'),
+    ('a feature uses SoundPool by name', put(MAIN, PKG + 'val p: SoundPool? = null\n'),
+     r'^FAIL app/src/main/kotlin/features/home/Home\.kt:3 .*sound'),
+    ('the release manifest asks for the camera', put(MANIFESTS[1], CAMERA),
+     r'^FAIL app/build/.*/release/.*AndroidManifest\.xml .*android\.permission\.CAMERA'),
+    ('an own permission that is not signature-level', put(MANIFESTS[0], OWN_NOT_SIGNATURE),
+     r'^FAIL app/build/.*/debug/.*AndroidManifest\.xml .*DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'),
+    ('no merged manifest (not built)', lambda a: (a / MANIFESTS[0]).unlink(),
+     r'^FAIL no merged manifest for debug'),
+    # Allowed, so these must pass: the walls must not block the parts' normal work.
+    ('allowed: remote uses java.net', put('remote/src/main/kotlin/Client.kt', 'package ph.fslquest.remote\n\nimport java.net.URL\n'), None),
+    ('allowed: the app names every feature', put('app/src/main/kotlin/Nav.kt',
+                                                 'package ph.fslquest.app\n\nimport ph.fslquest.app.features.home.Home\n'
+                                                 'import ph.fslquest.app.features.session.Learn\n'), None),
+    ('allowed: a feature uses its own folder, data and ui; words in comments and strings are not code',
+     put(MAIN, PKG + 'import ph.fslquest.app.features.home.parts.Card\nimport ph.fslquest.data.TextKeys\n'
+                     'import ph.fslquest.ui.Icon\n\n// a Dialog would be clickable, see features.session\n'
+                     '/* MediaPlayer java.net */\nval clickableCount = 1\n'), None),
+    ('allowed: ui may use Material 3 and Dialog', lambda a: (
+        gradle_edit('ui/build.gradle.kts', 'dependencies {\n', '    implementation(libs.compose.material3)\n')(a),
+        put('ui/src/main/kotlin/Sheet.kt', 'package ph.fslquest.ui\n\nimport androidx.compose.material3.ModalBottomSheet\n'
+                                           'import androidx.compose.ui.window.Dialog\n')(a)), None),
+]
+
+KT = 'kotlin/features/home/Home.kt'
+# (what is planted, file under app/src/, content, the FAIL line rawtext.py must print; None: it must pass)
+RAW = [
+    ('words in a feature', 'main/' + KT, PKG + 'val s = "Welcome back"\n', r'^FAIL main/kotlin/features/home/Home\.kt:3 words typed.*Welcome back'),
+    ('words around a template', 'main/' + KT, PKG + 'fun f(name: String) = "Hi $name"\n', r'^FAIL main/.*Home\.kt:3 words typed.*Hi'),
+    ('words in a raw string', 'main/' + KT, PKG + 'val s = """\n    Tap to start\n"""\n', r'^FAIL main/.*Home\.kt:3 words typed.*Tap to start'),
+    ('a colour value', 'main/' + KT, PKG + 'val c = Color(0xFFC0392B)\n', r'^FAIL main/.*Home\.kt:3 colour value.*Color\('),
+    ('a named colour', 'main/' + KT, PKG + 'val c = Color.Red\n', r'^FAIL main/.*Home\.kt:3 colour value.*Color\.Red'),
+    ('a hex colour in a debug sample', 'debug/kotlin/features/home/HomeSamples.kt', PKG + 'val c = "#c0392b"\n',
+     r'^FAIL debug/.*HomeSamples\.kt:3 colour value.*#c0392b'),
+    ('allowed: sample values in a sample file', 'debug/kotlin/features/home/HomeSamples.kt', PKG + 'val name = "Ana"\n', None),
+    ('allowed: templates, keys, tokens, annotations, comments', 'main/' + KT,
+     PKG + '// See issue #123: "Welcome back"\n/* Color.Red */\n@Suppress("unused")\n'
+           'fun f(n: Int, s: Sample) = "$n ${s.count} ${"\\u00a0"}·" + text.t(TextKeys.s01_title) + Tokens.cBg\n'
+           "val c = Color.Unspecified\nval ch = 'x'\n", None),
+]
+
+
+def run(tool, *args):
+    p = subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'tools' / tool), *map(str, args)],
+                       capture_output=True, text=True, encoding='utf-8')
+    return p.returncode, p.stdout + p.stderr
+
+
+def passed(code, out):
+    return code == 0 and re.search(r'^RESULT PASS$', out, re.M) and not re.search(r'^FAIL', out, re.M)
+
+
+def failed(code, out, expect):
+    return code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M)
+
+
+def check(results, what, code, out, expect):
+    ok = passed(code, out) if expect is None else failed(code, out, expect)
+    results.append((ok, '%s: %s' % (what, 'passes' if expect is None else 'prints /%s/' % expect)))
+    if not ok:
+        print(out)
+
+
+def base(tmp):
+    """A copy of android/ without its build output, plus a clean merged manifest for each build type."""
+    a = tmp / 'base'
+    shutil.copytree(ANDROID, a, ignore=shutil.ignore_patterns('build', '.gradle', '.kotlin', 'local.properties'))
+    for m in MANIFESTS:
+        put(m, MANIFEST)(a)
+    return a
+
+
+def wall_plants(tmp, good):
+    results = []
+    code, out = run('android_walls.py', good)
+    check(results, 'the copy of android/ with a clean manifest', code, out, None)
+    for i, (what, plant, expect) in enumerate(WALLS):
+        a = tmp / ('walls%d' % i)
+        shutil.copytree(good, a)
+        plant(a)
+        code, out = run('android_walls.py', a)
+        check(results, ('planted ' if expect else '') + what, code, out, expect)
+    return results
+
+
+def raw_plants(tmp):
+    results = []
+    for i, (what, path, content, expect) in enumerate(RAW):
+        src = tmp / ('raw%d' % i) / 'src'
+        put(path, content)(src)
+        code, out = run('rawtext.py', src)
+        check(results, ('planted ' if expect else '') + what, code, out, expect)
+    code, out = run('rawtext.py', ANDROID / 'app/src')
+    check(results, 'the real android/app/src passes rawtext.py', code, out, None)
+    return results
+
+
+def deps_plants(tmp):
+    allowed = ROOT / 'tools/deps-allowed.json'
+    toml = (ANDROID / 'gradle/libs.versions.toml').read_text('utf-8')
+    results = []
+    for what, add, name in [
+        ('a library nobody allowed', ('[libraries]\n', 'okhttp = { module = "com.squareup.okhttp3:okhttp", version = "5.0.0" }\n'),
+         'com.squareup.okhttp3:okhttp'),
+        ('a library by group and name', ('[libraries]\n', 'room = { group = "androidx.room", name = "room-runtime", version = "2.8.0" }\n'),
+         'androidx.room:room-runtime'),
+        ('a plugin nobody allowed', ('[plugins]\n', 'gms = { id = "com.google.gms.google-services", version = "4.4.0" }\n'),
+         'com.google.gms.google-services'),
+    ]:
+        f = tmp / ('libs-%d.versions.toml' % len(results))
+        f.write_text(toml.replace(add[0], add[0] + add[1], 1), 'utf-8')
+        code, out = run('deps.py', f, allowed)
+        check(results, 'planted ' + what, code, out, r'^FAIL %s .*not in' % re.escape(name))
+    code, out = run('deps.py', ANDROID / 'gradle/libs.versions.toml', allowed)
+    check(results, 'the real libs.versions.toml passes deps.py', code, out, None)
+    return results
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        results = wall_plants(tmp, base(tmp)) + raw_plants(tmp) + deps_plants(tmp)
+    for ok, line in results:
+        print(('PASS ' if ok else 'FAIL ') + line)
+    ok = all(r[0] for r in results)
+    print('RESULT ' + ('PASS' if ok else 'FAIL'))
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == '__main__':
+    main()
