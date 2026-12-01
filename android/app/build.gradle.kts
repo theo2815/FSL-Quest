@@ -18,6 +18,22 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+    // The gallery checks (src/test/kotlin/gallery/) run the screens on the laptop with Robolectric: they need the
+    // app's resources and assets (the fonts, the text). REVIEW=<task> makes them save pictures into review/<task>/android/.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                test.environment("REVIEW", providers.environmentVariable("REVIEW").getOrElse(""))
+                test.inputs.property("review", providers.environmentVariable("REVIEW").getOrElse(""))
+                test.maxHeapSize = "2g"
+                // shortcut: Robolectric 4.18.1 writes the Android jar it downloads to a path where a space became %20, so
+                // it fails under a user folder with a space (~/.m2); the temp folder has none on this laptop (THEOCE~1).
+                // Drop this line when a Robolectric release fixes it.
+                test.systemProperty("maven.repo.local", File(System.getProperty("java.io.tmpdir"), "robolectric-m2").path)
+            }
+        }
+    }
 }
 
 /** Copies shared/fonts/ (with their licences) and shared/text/ into the app's assets at build time; nothing is copied by hand (code-structure § 2). */
@@ -59,4 +75,12 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
     implementation(libs.navigation.compose)
+    // The empty activity the Compose tests show a gallery entry in; debug only, like the gallery.
+    debugImplementation(libs.compose.ui.test.manifest)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    // The plan's fallback: Compose's own ui-test-junit4-accessibility skips under Robolectric ("not supported by Robolectric").
+    testImplementation(libs.roborazzi.accessibility.check)
 }

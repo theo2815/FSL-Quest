@@ -33,6 +33,7 @@
     "com.android.library",
     "io.github.takahirom.roborazzi",
     "io.github.takahirom.roborazzi:roborazzi",
+    "io.github.takahirom.roborazzi:roborazzi-accessibility-check",
     "io.github.takahirom.roborazzi:roborazzi-compose",
     "io.github.takahirom.roborazzi:roborazzi-junit-rule",
     "junit:junit",

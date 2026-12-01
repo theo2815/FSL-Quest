@@ -2,11 +2,13 @@
 Usage: python -X utf8 tools/verify.py shared|web|android
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
-The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 adds its own. The self-tests are tools/selftest/run.py (shared),
+The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 the gallery checks. The self-tests are tools/selftest/run.py (shared),
 tools/selftest/web.py (the website walls), tools/selftest/android.py (the Android walls) and tools/selftest/gallery.py (states.py and no_samples.py); the browser
-checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture).
+checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture), and so do the Android ones
+(android/app/src/test/kotlin/gallery/GallerySelfTest.kt).
 """
 import hashlib, json, re, shutil, subprocess, sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -174,6 +176,53 @@ def gradle(*tasks):
     return ok, [] if ok else (shown or out.strip().splitlines())[-25:]
 
 
+_junit = []
+
+
+def junit():
+    """The app's unit tests as the last `gradlew test` reported them: a list of (test name, passed, failure text)."""
+    if not _junit:
+        for f in sorted((ROOT / 'android/app/build/test-results/testDebugUnitTest').glob('TEST-*.xml')):
+            for case in ET.parse(f).getroot().iter('testcase'):
+                bad = case.find('failure') if case.find('failure') is not None else case.find('error')
+                _junit.append((case.get('name'), bad is None, '' if bad is None else (bad.text or bad.get('message') or '')))
+    return _junit
+
+
+def junit_named(prefix):
+    """Passes when tests whose name starts with prefix ran, and all passed."""
+    tests = [t for t in junit() if t[0].startswith(prefix)]
+    bad = ['FAIL %s' % t[0] for t in tests if not t[1]]
+    return bool(tests) and not bad, bad or ([] if tests else ['FAIL no test named "%s..." ran' % prefix])
+
+
+def android_entries():
+    """(entry, language, passed, failure text) of GalleryChecksTest, whose tests are named checks[<entry> (<lang>)]."""
+    return [(*re.match(r'checks\[(.*) \((en|fil|ceb)\)\]$', n).groups(), ok, text) for n, ok, text in junit()
+            if re.match(r'checks\[.* \((en|fil|ceb)\)\]$', n)]
+
+
+def android_check(check):
+    """One gallery check over every entry in every language: its lines of the failure text, `<check>: <problem>`."""
+    entries = android_entries()
+    bad = ['FAIL %s (%s): %s' % (e, lang, m.group(1)) for e, lang, _, text in entries
+           for m in re.finditer(r'(?:^|AssertionError: )%s: (.*)$' % re.escape(check), text, re.M)]
+    return bool(entries) and not bad, bad or ([] if entries else ['FAIL no gallery entry was checked'])
+
+
+def android_languages():
+    runs = {}
+    for entry, lang, ok, _ in android_entries():
+        runs.setdefault(entry, {})[lang] = ok
+    bad = ['FAIL %s: %s' % (e, ', '.join(l for l in ('en', 'fil', 'ceb') if not langs.get(l))) for e, langs in runs.items()
+           if not all(langs.get(l) for l in ('en', 'fil', 'ceb'))]
+    return bool(runs) and not bad, bad
+
+
+# The gallery checks of android/app/src/test/kotlin/gallery/Checks.kt (CHECKS there); sound is a wall (android_walls.py).
+ANDROID_GALLERY_CHECKS = ['accessibility', 'overflow', 'targets', 'status', 'skip', 'no-character', 'motion']
+
+
 def android():
     return [
         # UB-07: the six modules build (a module that uses one it may not see does not compile), and every unit test passes.
@@ -183,7 +232,15 @@ def android():
         ('deps', lambda: script('deps.py', ROOT / 'android/gradle/libs.versions.toml', TOOLS / 'deps-allowed.json')),
         ('walls', lambda: script('android_walls.py', ROOT / 'android')),
         ('rawtext', lambda: script('rawtext.py', ROOT / 'android/app/src')),
+        # UB-10: the release file holds no sample and no gallery; how many drawn states have a sample.
+        ('samples', lambda: script('no_samples.py', ROOT / 'android/app/build/outputs/apk/release/app-release-unsigned.apk')),
+        ('states', lambda: script('states.py', 'android')),
+        # Every unit test, the gallery's included (Robolectric); each line below reads its part of the report.
         ('unit', lambda: gradle('test')),
+        *[(check, lambda check=check: android_check(check)) for check in ANDROID_GALLERY_CHECKS],
+        ('languages', android_languages),
+        ('gallery self-test', lambda: junit_named('self-test')),
+        ('gallery lists every file', lambda: junit_named('the gallery lists')),
         ('generated', lambda: script('gen_android.py', '--check')),
         ('generator self-test', lambda: script('selftest/gen.py')),
     ]

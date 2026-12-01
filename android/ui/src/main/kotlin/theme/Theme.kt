@@ -29,6 +29,9 @@ data class Motion(val reduced: Boolean, val durFast: Int, val durMove: Int, val 
 val LocalType = staticCompositionLocalOf<Type> { error("FslTheme is missing") }
 val LocalMotion = staticCompositionLocalOf { motion(reduced = false) }
 
+/** Whether the character is drawn. Only the gallery and its checks turn it off, for every Mascot at once; Mascot draws nothing then (NFR-23). */
+val LocalCharacterShown = staticCompositionLocalOf { true }
+
 fun motion(reduced: Boolean) =
     if (reduced) Motion(true, ReducedMotionTokens.durFast, ReducedMotionTokens.durMove, ReducedMotionTokens.durSlow, Tokens.durFade)
     else Motion(false, Tokens.durFast, Tokens.durMove, Tokens.durSlow, Tokens.durFade)

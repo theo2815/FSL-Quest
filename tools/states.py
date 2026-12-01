@@ -1,11 +1,12 @@
-"""Which drawn states have a gallery sample (UB-05). Usage: python -X utf8 tools/states.py web [SCR-nn ... | --all]
+"""Which drawn states have a gallery sample (UB-05, android UB-10). Usage: python -X utf8 tools/states.py web|android [SCR-nn ... | --all]
 
 The drawn states are tools/mockup-states.json (the mockups' figures, by screen ID). A sample names its state with
-`mockup: 'scr-09a'` in a *.samples.ts file under web/src/lib/features/. Fails when:
+`mockup: 'scr-09a'` in a *.samples.ts file under web/src/lib/features/, or `mockup = "scr-09a"` in a *Samples.kt file
+under android/app/src/debug/kotlin/features/. Fails when:
 - a sample names a state that was never drawn;
 - one state has two samples;
 - with screen IDs (or --all for every screen): a state of those screens has no sample.
-Always prints how many of all states have a sample. The part android is added by UB-10.
+Always prints how many of all states have a sample.
 Prints FAIL lines, an INFO line, then RESULT PASS or RESULT FAIL.
 """
 import json, re, sys
@@ -13,15 +14,17 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MOCKUP = re.compile(r'''\bmockup:\s*['"]([^'"]+)['"]''')
+MOCKUP = re.compile(r'''\bmockup\s*[:=]\s*['"]([^'"]+)['"]''')
+SAMPLE_FILES = {'web': ('web/src/lib/features', '*.samples.ts'), 'android': ('android/app/src/debug/kotlin/features', '*Samples.kt')}
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] != 'web':
+    if len(sys.argv) < 2 or sys.argv[1] not in SAMPLE_FILES:
         sys.exit(__doc__)
+    folder, pattern = SAMPLE_FILES[sys.argv[1]]
     drawn = json.loads((ROOT / 'tools/mockup-states.json').read_text('utf-8'))
     every = {s for states in drawn.values() for s in states}
-    samples = Counter(m for f in sorted((ROOT / 'web/src/lib/features').rglob('*.samples.ts'))
+    samples = Counter(m for f in sorted((ROOT / folder).rglob(pattern))
                       for m in MOCKUP.findall(f.read_text('utf-8')))
     asked = list(drawn) if '--all' in sys.argv[2:] else sys.argv[2:]
     bad = ['FAIL %s: a sample of a state that was never drawn (tools/mockup-states.json)' % m for m in samples if m not in every]

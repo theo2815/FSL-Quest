@@ -1,18 +1,23 @@
-"""Self-test of the gallery's two scripts (UB-05). Usage: python -X utf8 tools/selftest/gallery.py [--no-build]
+"""Self-test of the gallery's two scripts (UB-05, Android parts UB-10). Usage: python -X utf8 tools/selftest/gallery.py [--no-build]
 
-- tools/states.py: sample files are planted in web/src/lib/features/home/ as __plant__NN.samples.ts and deleted again
+- tools/states.py: sample files are planted in web/src/lib/features/home/ as __plant__NN.samples.ts and in
+  android/app/src/debug/kotlin/features/home/ as __plant__NNSamples.kt, and deleted again
   (a leftover from a killed run is deleted at the start).
-- tools/no_samples.py: temporary folders, and one real release build of a feature that imports a sample
-  (skipped with --no-build). The build folder is deleted afterwards, so no planted build is ever checked by mistake.
-The browser checks prove themselves in web/tests/gallery.spec.ts (the good and the bad fixture).
+- tools/no_samples.py: temporary folders and APK files, and one real release build per app of a feature that holds a
+  sample (skipped with --no-build). The build output is deleted afterwards, so no planted build is ever checked by mistake.
+The browser checks prove themselves in web/tests/gallery.spec.ts (the good and the bad fixture); the Android ones in
+android/app/src/test/kotlin/gallery/ (GallerySelfTest).
 Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL.
 """
-import re, shutil, subprocess, sys, tempfile
+import re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / 'web'
 HOME = WEB / 'src/lib/features/home'
+ANDROID = ROOT / 'android'
+AHOME = ANDROID / 'app/src/debug/kotlin/features/home'
+APK = ANDROID / 'app/build/outputs/apk/release'
 
 
 def run(tool, *args):
@@ -26,12 +31,25 @@ def sample_file(*mockups):
     return "export const samples = {\n\tmarker: 'FSLQ-SAMPLE',\n\tlist: [\n%s\t]\n};\n" % rows
 
 
+def kotlin_sample_file(*mockups):
+    rows = ''.join('    Sample(mockup = "%s") { _, _ -> },\n' % m for m in mockups)
+    return 'package ph.fslquest.app.features.home\n\nval plant = Samples("FSLQ-SAMPLE", listOf(\n%s))\n' % rows
+
+
+# Where each app's sample files live, and how a planted one is named and written.
+PLANTS = {'web': (HOME, '__plant__%02d.samples.ts', sample_file),
+          'android': (AHOME, '__plant__%02dSamples.kt', kotlin_sample_file)}
+
+
 def clean():
-    for f in WEB.glob('src/**/__plant__*'):
+    for f in [*WEB.glob('src/**/__plant__*'), *ANDROID.glob('app/src/*/kotlin/features/**/__plant__*')]:
         shutil.rmtree(f) if f.is_dir() else f.unlink()
+    for d in [AHOME]:  # a folder the plants made, left empty
+        if d.is_dir() and not any(d.iterdir()):
+            d.rmdir()
 
 
-def states_cases():
+def states_cases(part):
     # (what, the planted files' mockup IDs, the arguments, None for a pass or the regex of the FAIL line, a regex that must also show)
     cases = [
         ('no sample yet', [], [], None, r'^INFO 0 of 168 states have a sample$'),
@@ -43,18 +61,20 @@ def states_cases():
         ('a screen ID that does not exist', [], ['SCR-05'], r'^FAIL SCR-05 is not a screen', None),
         ('every state of a named screen', [['scr-09a', 'scr-09b']], ['SCR-09'], None, r'^INFO 2 of 168 states have a sample$'),
     ]
+    folder, name, write = PLANTS[part]
     results = []
     for what, files, args, fail, also in cases:
         clean()
         try:
+            folder.mkdir(parents=True, exist_ok=True)
             for i, mockups in enumerate(files):
-                (HOME / ('__plant__%02d.samples.ts' % i)).write_text(sample_file(*mockups), 'utf-8')
-            code, out = run('states.py', 'web', *args)
+                (folder / (name % i)).write_text(write(*mockups), 'utf-8')
+            code, out = run('states.py', part, *args)
         finally:
             clean()
         ok = (code == 0 and 'RESULT PASS' in out) if fail is None else (code != 0 and re.search(fail, out, re.M) is not None)
         ok &= also is None or re.search(also, out, re.M) is not None
-        results.append((ok, 'states.py %s: %s' % ('passes' if fail is None else 'prints /%s/' % fail, what)))
+        results.append((ok, 'states.py %s %s: %s' % (part, 'passes' if fail is None else 'prints /%s/' % fail, what)))
         if not ok:
             print(out)
     return results
@@ -70,9 +90,37 @@ def no_samples_cases(tmp, build):
         (d / '_app/x.js').write_text(content, 'utf-8')
         results.append(check(what, fail, *run('no_samples.py', d)))
     results.append(check('a folder that is not there', r'^FAIL .*no build', *run('no_samples.py', tmp / 'nothing')))
+    # An Android release file is a zip: the code inside it is compressed, so the script must open it.
+    for what, content, fail in [('a clean APK', b'dex\n035\x00Home', None),
+                                ('a sample in an APK', b'dex\n035\x00FSLQ-SAMPLE', r'^FAIL .*classes\.dex holds FSLQ-SAMPLE'),
+                                ('the gallery in an APK', b'dex\n035\x00FSLQ-GALLERY', r'^FAIL .*classes\.dex holds FSLQ-GALLERY')]:
+        apk = tmp / (what.replace(' ', '-') + '.apk')
+        with zipfile.ZipFile(apk, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('classes.dex', content * 50)
+        results.append(check(what, fail, *run('no_samples.py', apk)))
+    results.append(check('an APK that is not there', r'^FAIL .*no build', *run('no_samples.py', tmp / 'nothing.apk')))
     if build:
-        results.append(planted_build())
+        results += [planted_build(), planted_android_build()]
     return results
+
+
+def planted_android_build():
+    """The real case on Android: a feature (main code, so in the release file) holds a sample."""
+    what = 'an Android release build where a feature holds a sample'
+    clean()
+    try:
+        (ANDROID / 'app/src/main/kotlin/features/home/__plant__HomeSamples.kt').write_text(
+            'package ph.fslquest.app.features.home\n\nval plantSample = listOf("FSLQ-SAMPLE", "scr-09a")\n', 'utf-8')
+        wrapper = ANDROID / ('gradlew.bat' if sys.platform == 'win32' else 'gradlew')
+        p = subprocess.run([str(wrapper), '--console=plain', ':app:assembleRelease'], cwd=ANDROID,
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if p.returncode != 0:
+            print(p.stdout[-2000:] + p.stderr[-2000:])
+            return False, '%s: the planted build did not build' % what
+        return check(what, r'^FAIL .*classes\d*\.dex holds FSLQ-SAMPLE', *run('no_samples.py', APK / 'app-release-unsigned.apk'))
+    finally:
+        clean()
+        shutil.rmtree(APK, ignore_errors=True)
 
 
 def planted_build():
@@ -108,7 +156,7 @@ def check(what, fail, code, out):
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        results = states_cases() + no_samples_cases(Path(tmp), '--no-build' not in sys.argv)
+        results = states_cases('web') + states_cases('android') + no_samples_cases(Path(tmp), '--no-build' not in sys.argv)
     for ok, line in results:
         print(('PASS ' if ok else 'FAIL ') + line)
     ok = all(r[0] for r in results)
