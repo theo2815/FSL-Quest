@@ -1,0 +1,11 @@
+<script lang="ts">
+	// Gallery entry of RewardBurst: it pops in once (still under reduced motion), and the still picture itself.
+	import RewardBurst from './RewardBurst.svelte';
+
+	let { t }: { t: (key: string) => string } = $props();
+</script>
+
+<div class="states">
+	<div class="cell"><RewardBurst word={t('s21.word')} line={t('s21.line')} /><small>plays once</small></div>
+	<div class="cell"><RewardBurst still word={t('s31a.title')} line={t('s31a.line')} /><small>still: what reduced motion shows</small></div>
+</div>
