@@ -56,7 +56,9 @@ export async function blockOtherHosts(context: BrowserContext, baseURL: string):
 
 async function open(page: Page, entry: Entry, lang: Lang, character: 'on' | 'off' = 'on') {
 	await page.goto(`/gallery/${entry.path}?lang=${lang}&character=${character}`);
-	await page.locator('[data-entry]').waitFor();
+	// Attached, not visible: a sheet screen (SCR-07) holds only a modal dialog in the top layer, so its entry has no box.
+	// The entry is drawn only once its screen has loaded.
+	await page.locator('[data-entry]').waitFor({ state: 'attached' });
 	await page.evaluate(() => document.fonts.ready);
 }
 
