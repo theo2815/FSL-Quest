@@ -1,0 +1,8 @@
+{
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "frames": 8,
+  "fps": 10,
+  "loop": true,
+  "facing": "right"
+}

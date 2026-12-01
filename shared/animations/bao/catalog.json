@@ -1,0 +1,71 @@
+{
+  "assets": {
+    "bodies": {
+      "standing": "mascot-front.svg",
+      "hello": "mascot-hello.svg",
+      "look": "mascot-look.svg",
+      "hooray": "mascot-hooray.svg",
+      "almost": "mascot-almost.svg",
+      "skip": "mascot-skip.svg",
+      "offline": "mascot-offline.svg",
+      "wait": "mascot-wait.svg",
+      "ready": "mascot-ready.svg",
+      "proud": "mascot-proud.svg",
+      "rest": "mascot-rest.svg"
+    },
+    "faces": {
+      "almost": "faces/bao-face-almost.svg",
+      "blink": "faces/bao-face-blink.svg",
+      "determined": "faces/bao-face-determined.svg",
+      "excited": "faces/bao-face-excited.svg",
+      "happy": "faces/bao-face-happy.svg",
+      "proud": "faces/bao-face-proud.svg",
+      "sleepy": "faces/bao-face-sleepy.svg",
+      "surprised": "faces/bao-face-surprised.svg",
+      "thinking": "faces/bao-face-thinking.svg"
+    },
+    "travel": {
+      "walk": { "sheet": "walk/bao-walk-sheet.png", "cycle": "walk/bao-walk.json" },
+      "swim": { "sheet": "swim/bao-swim-sheet.png", "cycle": "swim/bao-swim.json", "waterline": "swim/bao-waterline.svg" }
+    }
+  },
+  "head": "happy",
+  "labels": {
+    "hello": "bao.label.hello",
+    "look": "bao.label.look",
+    "hooray": "bao.label.hooray",
+    "almost": "bao.label.almost",
+    "skip": "bao.label.skip",
+    "offline": "bao.label.offline",
+    "wait": "bao.label.wait",
+    "ready": "bao.label.ready",
+    "proud": "bao.label.proud",
+    "rest": "bao.label.rest",
+    "head": "bao.label.head"
+  },
+  "cues": {
+    "hello-tilt": { "blink": "blink" },
+    "hooray-hop": {},
+    "wait-glance": {},
+    "completion-crossing": { "travel": ["walk", "swim", "walk"] }
+  },
+  "uses": {
+    "welcome": { "body": "hello", "face": "happy", "cue": "hello-tilt", "states": { "scr-01": "s01.bubble", "scr-02": "s02.bubble", "scr-09a": "s09.bubble" } },
+    "next-step": { "body": "look", "face": "happy", "states": { "scr-10a": "s10.bubble", "scr-19": "s19.bubble" } },
+    "check-passed": { "body": "hooray", "face": "excited", "cue": "hooray-hop", "states": { "scr-21": "s21.bubble" } },
+    "check-retry": { "body": "almost", "face": "almost", "states": { "scr-22a": "bao.s22a" } },
+    "camera-unavailable": { "body": "skip", "face": "almost", "states": { "scr-17a": "s17.bubble", "scr-17b": "s17.bubble", "scr-18b": "s18b.bubble" } },
+    "offline": { "body": "offline", "face": "almost", "states": { "scr-40": "s40.bubble" } },
+    "checker-loading": { "body": "wait", "face": "thinking", "cue": "wait-glance", "states": { "scr-18a": "s18a.bubble" } },
+    "quest-ready": { "body": "ready", "face": "determined", "states": { "scr-26": "s26.bubble", "scr-29a": "s29.bubble" } },
+    "quest-passed": { "body": "proud", "face": "proud", "states": { "scr-31a": "s31a.bubble", "scr-32": "s32.bubble" } },
+    "empty-progress": { "body": "rest", "face": "sleepy", "states": { "scr-35b": "s35b.bubble", "scr-36b": "s36b.bubble" } },
+    "new-badge": { "body": "hooray", "face": "surprised", "states": { "scr-25": "bao.s25" } },
+    "lesson-start": { "body": "standing", "face": "happy", "states": { "scr-11": "bao.lesson.start" } },
+    "lesson-resume": { "body": "standing", "face": "happy", "states": { "scr-12a": "bao.lesson.resume" } },
+    "lesson-retry": { "body": "standing", "face": "almost", "states": { "scr-13c": "bao.lesson.retry" } },
+    "lesson-correct": { "body": "standing", "face": "excited", "states": { "scr-13b": "bao.lesson.correct" } },
+    "lesson-completed": { "body": "standing", "face": "proud", "cue": "completion-crossing", "states": { "scr-24a": "bao.lesson.completed" } },
+    "lesson-arrival": { "body": "standing", "face": "happy", "states": { "scr-24a": "bao.lesson.arrival" } }
+  }
+}

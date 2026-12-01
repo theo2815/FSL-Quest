@@ -1,0 +1,173 @@
+{
+  "bao.label.hello": {
+    "screen": "SCR-01",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao welcomes you",
+    "fil": "Binabati ka ni Bao",
+    "ceb": "Giabiabi ka ni Bao",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.label.look": {
+    "screen": "SCR-10",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao looks ahead",
+    "fil": "Nakatingin si Bao sa unahan",
+    "ceb": "Nagtan-aw si Bao sa unahan",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.label.hooray": {
+    "screen": "SCR-21",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao celebrates",
+    "fil": "Nagdiriwang si Bao",
+    "ceb": "Nagsadya si Bao",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.label.almost": {
+    "screen": "SCR-22",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao encourages you",
+    "fil": "Pinapalakas ni Bao ang loob mo",
+    "ceb": "Gidasig ka ni Bao",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.label.skip": {
+    "screen": "SCR-17",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao steps aside",
+    "fil": "Tumabi si Bao",
+    "ceb": "Mipadaplin si Bao",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.label.offline": {
+    "screen": "SCR-40",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao holds his bag",
+    "fil": "Hawak ni Bao ang bag niya",
+    "ceb": "Gigunitan ni Bao ang iyang bag",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.label.wait": {
+    "screen": "SCR-18",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao waits",
+    "fil": "Naghihintay si Bao",
+    "ceb": "Naghulat si Bao",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.label.ready": {
+    "screen": "SCR-26",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao is ready",
+    "fil": "Handa na si Bao",
+    "ceb": "Andam na si Bao",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.label.proud": {
+    "screen": "SCR-31",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao smiles proudly",
+    "fil": "Nakangiti si Bao sa tuwa",
+    "ceb": "Malipayong nagpahiyom si Bao",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.label.rest": {
+    "screen": "SCR-35",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao rests",
+    "fil": "Nagpapahinga si Bao",
+    "ceb": "Nagpahulay si Bao",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.label.head": {
+    "screen": "SCR-09",
+    "kind": "label",
+    "icon": null,
+    "en": "Bao",
+    "fil": "Bao",
+    "ceb": "Bao",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.s22a": {
+    "screen": "SCR-22",
+    "kind": "message",
+    "icon": null,
+    "en": "You can watch the sign again.",
+    "fil": "Puwede mong panoorin ulit ang senyas.",
+    "ceb": "Mahimo nimong tan-awon pag-usab ang senyas.",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.s25": {
+    "screen": "SCR-25",
+    "kind": "message",
+    "icon": null,
+    "en": "You earned a new badge!",
+    "fil": "May bago kang tsapa!",
+    "ceb": "Nakadawat ka og bag-ong tsapa!",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.lesson.start": {
+    "screen": "SCR-11",
+    "kind": "message",
+    "icon": null,
+    "en": "Ready? Let's learn the first sign together.",
+    "fil": "Handa ka na? Sabay nating alamin ang unang senyas.",
+    "ceb": "Andam na ka? Dungan ta nga magkat-on sa unang senyas.",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.lesson.resume": {
+    "screen": "SCR-12",
+    "kind": "message",
+    "icon": null,
+    "en": "Welcome back! Let's pick up where you left off.",
+    "fil": "Maligayang pagbabalik! Ituloy natin kung saan ka huminto.",
+    "ceb": "Maayong pagbalik! Padayonon nato kung asa ka mihunong.",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.lesson.retry": {
+    "screen": "SCR-13",
+    "kind": "message",
+    "icon": null,
+    "en": "Take your time. You can watch the sign again.",
+    "fil": "Dahan-dahan lang. Puwede mong panoorin ulit ang senyas.",
+    "ceb": "Ayaw pagdali. Mahimo nimong tan-awon pag-usab ang senyas.",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.lesson.correct": {
+    "screen": "SCR-13",
+    "kind": "message",
+    "icon": null,
+    "en": "You got it!",
+    "fil": "Tama ang sagot mo!",
+    "ceb": "Sakto ang imong tubag!",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.lesson.completed": {
+    "screen": "SCR-24",
+    "kind": "message",
+    "icon": null,
+    "en": "You finished this lesson! Let's cross to the next island.",
+    "fil": "Natapos mo ang araling ito! Tumawid tayo sa susunod na isla.",
+    "ceb": "Nahuman nimo kini nga leksiyon! Motabok ta sa sunod nga isla.",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.lesson.arrival": {
+    "screen": "SCR-24",
+    "kind": "message",
+    "icon": null,
+    "en": "Welcome to {island}! Ready to learn {topic}?",
+    "fil": "Maligayang pagdating sa {island}! Handa na sa {topic}?",
+    "ceb": "Maayong pag-abot sa {island}! Andam na sa {topic}?",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  }
+}
