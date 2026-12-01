@@ -19,7 +19,7 @@
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<CardScreen>
-		{#snippet mascot()}<Mascot pose="skip" line={t('s17.bubble')} />{/snippet}
+		{#snippet mascot()}<Mascot use="camera-unavailable" line={t('s17.bubble')} />{/snippet}
 		<CameraStep label={t('btn.skip')} onskip={onSkip}>
 			{#if state.problem === 'refused'}
 				<h2>{t('s17a.title')}</h2>

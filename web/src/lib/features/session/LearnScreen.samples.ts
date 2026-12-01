@@ -14,7 +14,8 @@ export const samples = {
 			state: {
 				header: { title: 's10.l1', part: 0 },
 				count: { n: 1, total: 5 },
-				sign: { word: 's12a.word', others: ['s12a.other1', 's12a.other2'], box: 's12a.photo', photo: true }
+				sign: { word: 's12a.word', others: ['s12a.other1', 's12a.other2'], box: 's12a.photo', photo: true },
+				resumed: true
 			} satisfies LearnState,
 			leads: { onClose: 'scr-10a', onNext: 'scr-12b', onBack: null, onHalf: null, onPause: null, onTryAgain: null }
 		},

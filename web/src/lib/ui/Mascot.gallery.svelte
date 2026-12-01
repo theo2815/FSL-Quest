@@ -1,12 +1,13 @@
 <script lang="ts">
 	// Gallery entry of Mascot (CH-11B): every body still, a portrait for each of the eight moods beside its line
 	// (Hello with its Blink, Hooray and Wait move once), and small. Hidden: the gallery's "Character off" link.
+	// The completion crossing plays on SCR-24 (CH-11F); here, a revisit after it, with Bao on the next island.
 	import catalog from '#shared/animations/bao/catalog.json';
 	import Mascot from './Mascot.svelte';
 	import Button from './Button.svelte';
 	import Instruction from './Instruction.svelte';
 
-	let { t }: { t: (key: string) => string } = $props();
+	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
 
 	const bodies = Object.keys(catalog.assets.bodies) as (keyof typeof catalog.assets.bodies)[];
 	// One use per mood (every face but Blink), with the line of its first UI state.
@@ -27,6 +28,20 @@
 		{/each}
 	{/key}
 	<div class="cell"><Mascot pose="hooray" line={t('s21.bubble')} small /><small>small</small></div>
+</div>
+<div class="states">
+	<div class="cell">
+		<Mascot
+			use="lesson-completed"
+			line={t('bao.lesson.completed')}
+			crossing={{
+				arrival: t('bao.lesson.arrival', { island: t('bao.lesson.island', { n: 2 }), topic: t('bao.lesson.topic.l2') }),
+				skip: t('bao.lesson.skip'),
+				arrived: true
+			}}
+		/>
+		<small>lesson-arrival: a revisit</small>
+	</div>
 </div>
 <!-- The words and the action beside the character stay when it is hidden (NFR-23). The button plays the moves again. -->
 <Instruction icon="play" text={t('s35b.ins')} />

@@ -39,7 +39,7 @@
 				mirror={t('cam.mirror')}
 				tries={t('cam.try1', state.tries)}
 			/>
-			<Mascot pose="look" line={t('s19.bubble')} />
+			<Mascot use="next-step" line={t('s19.bubble')} />
 			<Instruction icon="play" text={t('s19.ins')} />
 			<ActionRow><Button kind="go" icon="play" label={t('btn.start')} onclick={onStart} /></ActionRow>
 		</CameraStep>
