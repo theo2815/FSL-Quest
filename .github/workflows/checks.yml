@@ -1,5 +1,6 @@
 # The machine checks of the UI build plan (tools/verify.py), run by GitHub on every push (UB-11, NFR-53).
 # A push runs a part's job when its folder changed, and all three when shared/, tools/ or .github/ changed.
+# main is protected (UB-11c): a task branch merges only when these jobs of its head commit are green (AGENTS.md).
 # Start it by hand from the Actions tab or `gh workflow run checks.yml`; `-f plant=true` runs all three jobs and
 # breaks a copy of a text file on each runner first, so every job must end red. Nothing planted is ever committed.
 # A failed job keeps its report (and pictures) for 7 days: Actions, the run, Artifacts, or `gh run download <run>`.
@@ -35,8 +36,14 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: |
-          # A start by hand, a new branch or a rewritten history (the old commit is gone) runs all three.
-          if [ "$EVENT" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+          # A task branch is judged on its whole change against main, not on its last push: main's protection takes a
+          # skipped job as passed, so a job skipped by the last push must not hide a red one of an earlier push.
+          # On main: the change of the push (a merge). A start by hand or a rewritten main history runs all three.
+          if [ "$EVENT" != push ]; then
+            files=all
+          elif [ "$GITHUB_REF" != refs/heads/main ]; then
+            files=$(git diff --name-only "origin/main...$GITHUB_SHA")
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
           else
             files=all
