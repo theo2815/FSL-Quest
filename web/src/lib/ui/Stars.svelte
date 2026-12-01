@@ -1,0 +1,49 @@
+<script lang="ts">
+	// Stars for a lesson, 0 to 3 of 3 (FR-57), always with the words ("2 of 3 stars"): the icons are decoration.
+	import Icon from './Icon.svelte';
+
+	let { count, text, small = false }: { count: 0 | 1 | 2 | 3; text: string; small?: boolean } = $props();
+</script>
+
+<span class="stars" class:small>
+	<span class="row" aria-hidden="true">
+		{#each [1, 2, 3] as n (n)}
+			<span class={n <= count ? 'on' : 'off'}><Icon name="star" /></span>
+		{/each}
+	</span>
+	<span>{text}</span>
+</span>
+
+<style>
+	.stars {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		font-weight: var(--weight-strong);
+		overflow-wrap: anywhere;
+	}
+	.row {
+		display: inline-flex;
+		gap: var(--space-1);
+	}
+	.row :global(.icon svg) {
+		inline-size: 2rem;
+		block-size: 2rem;
+	}
+	.small .row :global(.icon svg) {
+		inline-size: 1.5rem;
+		block-size: 1.5rem;
+	}
+	.on {
+		display: inline-flex;
+		color: var(--c-text);
+	}
+	.on :global(svg) {
+		fill: var(--c-action);
+	}
+	.off {
+		display: inline-flex;
+		color: var(--c-text-2);
+	}
+</style>

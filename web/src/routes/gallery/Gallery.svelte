@@ -6,7 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
-	import { lang, setLang, LANGS, type Lang } from '#lib/data/text.svelte.ts';
+	import { lang, setLang, t, LANGS, type Lang } from '#lib/data/text.svelte.ts';
 	import { entries } from './entries.ts';
 
 	let { path }: { path: string } = $props();
@@ -83,7 +83,8 @@
 			{:else}
 				<main class="piece" data-entry={entry.path}>
 					<h1>{entry.title}</h1>
-					<Shown />
+					<!-- ui cannot import the text loader (code-structure.md § 3), so the gallery hands it the words, as on Android. -->
+					<Shown {t} />
 				</main>
 			{/if}
 		{:catch error}
@@ -126,6 +127,8 @@
 		font-family: var(--font-display);
 		font-weight: var(--weight-body);
 		line-height: var(--leading-tight);
+		/* A piece's name is one long word ("InlineStatus"): at 320 px and 200% text it must break, not push the page. */
+		overflow-wrap: anywhere;
 	}
 	.index ul {
 		display: flex;
@@ -133,6 +136,25 @@
 		gap: 0 var(--space-4);
 		padding: 0;
 		list-style: none;
+	}
+	/* A piece's entry shows its states as cells, each named in a small caption (UB-12). */
+	.piece :global(.states) {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+		gap: var(--space-5) var(--space-4);
+		align-items: start;
+		margin-block-end: var(--space-6);
+	}
+	.piece :global(.cell) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: start;
+		gap: var(--space-2);
+		min-inline-size: 0;
+	}
+	.piece :global(.cell > small) {
+		font-size: var(--text-sm);
+		color: var(--c-text-2);
 	}
 	/* The character switch: every Mascot at once (NFR-23). */
 	.gallery[data-character='off'] :global([data-mascot]) {
