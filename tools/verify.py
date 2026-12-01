@@ -73,7 +73,8 @@ def npm(must_print, *args):
     """Run npm or npx in web/; it passes when it exits 0 and its output matches must_print."""
     tool = shutil.which(args[0] + '.cmd') or shutil.which(args[0])  # Windows has npm.cmd beside a shell script named npm
     p = subprocess.run([tool, *args[1:]], cwd=ROOT / 'web', capture_output=True, text=True, encoding='utf-8')
-    out = (p.stdout or '') + (p.stderr or '')
+    # Colour codes off: GitHub's runner turns colours on, and they split the words must_print looks for.
+    out = re.sub(r'\x1b\[[0-9;]*m', '', (p.stdout or '') + (p.stderr or ''))
     ok = p.returncode == 0 and re.search(must_print, out, re.M) is not None
     return ok, [] if ok else out.strip().splitlines()[-25:]
 
@@ -153,7 +154,8 @@ def web():
         # UB-05: the release build holds no sample and no gallery; how many drawn states have a sample.
         ('samples', lambda: script('no_samples.py', ROOT / 'web/build')),
         ('states', lambda: script('states.py', 'web')),
-        ('types', lambda: npm(r'COMPLETED \d+ FILES 0 ERRORS', 'npm', 'run', 'check')),
+        # svelte-check prints the machine line only under Claude Code (CLAUDECODE=1), the human one everywhere else.
+        ('types', lambda: npm(r'COMPLETED \d+ FILES 0 ERRORS|svelte-check found 0 errors', 'npm', 'run', 'check')),
         ('unit', lambda: npm(r'Tests\s+\d+ passed \(\d+\)$', 'npm', 'test')),
         # The browser tests run once (e2e above); each line below reads its part of the report.
         ('offline open', lambda: e2e_titled('offline open')),
@@ -161,7 +163,9 @@ def web():
         *[(check, lambda check=check: gallery_check(check)) for check in GALLERY_CHECKS],
         ('languages', languages),
         ('gallery self-test', lambda: e2e_titled('self-test:')),
-        ('browser tests', lambda: (all(t[2] for t in e2e()), ['FAIL %s' % t[1] for t in e2e() if not t[2]])),
+        # With the first lines of each error: a CI run keeps no report to open.
+        ('browser tests', lambda: (all(t[2] for t in e2e()), ['FAIL %s: %s' % (t[1], ' | '.join(t[4].splitlines()[:8]))
+                                                             for t in e2e() if not t[2]])),
     ]
 
 
