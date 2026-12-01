@@ -14,6 +14,8 @@ const entries = galleryEntries();
 
 test('the gallery index lists every entry', async ({ page }) => {
 	await page.goto('/gallery');
+	// The gallery is loaded after the page itself (a dynamic import): wait for its index, as runChecks waits for an entry.
+	await page.locator('main.index').waitFor();
 	const listed = await page.locator('[data-entry-link]').evaluateAll((links) => links.map((a) => a.getAttribute('data-entry-link')));
 	expect(listed.sort()).toEqual(entries.map((e) => e.path).sort());
 });
