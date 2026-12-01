@@ -21,10 +21,12 @@ Run in `web/` unless said otherwise. Node 22.17 or newer; npm.
 | `npm run check` | Types: svelte-check, then the service worker's own TypeScript project. A text key that does not exist fails here. |
 | `npm test` | Unit tests (Vitest), `src/**/*.test.ts`. The text loader is tested against `shared/rules/text-examples.json`. |
 | `npm run test:e2e` | Browser tests (Playwright), `tests/*.spec.ts`. It builds and previews the site itself. Every test fails if any request goes to another host. Pictures go to `../review/<task>/web/` (git-ignored). |
-| `npm run lint` | ESLint. |
-| `python -X utf8 tools/verify.py web` (from the repo root) | Every website check: build, types, unit, offline open, other hosts. Ends `RESULT PASS` or `RESULT FAIL`. |
+| `npm run lint` | ESLint, which also holds the walls (below). |
+| `python -X utf8 tools/verify.py web` (from the repo root) | Every website check: deps, walls, rawtext, build, types, unit, offline open, other hosts. Ends `RESULT PASS` or `RESULT FAIL`. |
+| `python -X utf8 tools/selftest/web.py` (from the repo root) | Proves the walls: each planted mistake must be stopped, and the allowed code must pass. Run it after changing a wall. |
 
 - **Imports:** `#lib/...` is `src/lib/` and `#shared/...` is the repo's `shared/` folder, read in place, never copied. Write the file extension (`#lib/data/text.svelte.ts`). `#shared/*` is in `package.json` `imports` for Vite and repeated in `tsconfig.json` `paths`, because TypeScript refuses an `imports` target outside `web/`.
 - **Config:** SvelteKit 3 has no `svelte.config.js`; its options are in `vite.config.ts`.
 - **Words:** `t(key, slots)` from `#lib/data/text.svelte.ts`; the language is `setLang()`. Until Settings stores it (S2), `?lang=fil` or `?lang=ceb` on any address picks it.
 - **Offline:** `src/service-worker/index.ts` keeps the built files and the prerendered pages.
+- **The walls** (UB-04). In `eslint.config.js`, with ESLint's own rules: each part of `src/lib` imports only what code-structure.md § 3 allows; another folder is imported as `#lib/<part>/...`, never with `..` or a root path, and our own code never with `import()`; `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and `sendBeacon` only in `src/lib/remote/` and the service worker; in `features/` and `routes/` no raw `button`, `a`, `dialog`, `select`, `input`, `textarea`, `table`, `progress`, `details`, no `audio` and no `Audio`. `tools/rawtext.py`: in `features/` and `routes/` no colour value and no `--p-` palette token, and no words typed in `.svelte` markup (gallery and sample files are left out of the words only). `tools/deps.py`: every library in `package.json` is in `tools/deps-allowed.json`.

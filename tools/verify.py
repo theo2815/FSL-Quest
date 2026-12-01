@@ -2,7 +2,8 @@
 Usage: python -X utf8 tools/verify.py shared|web
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
-The part android is added by the task that builds it. The self-test is tools/selftest/run.py.
+The part android is added by the task that builds it. The self-tests are tools/selftest/run.py (shared)
+and tools/selftest/web.py (the website walls).
 """
 import hashlib, json, re, shutil, subprocess, sys
 from pathlib import Path
@@ -74,6 +75,10 @@ def npm(must_print, *args):
 
 def web():
     return [
+        # The walls (UB-04); tools/selftest/web.py proves each one stops its planted mistake.
+        ('deps', lambda: script('deps.py', ROOT / 'web/package.json', TOOLS / 'deps-allowed.json')),
+        ('walls', lambda: npm(r'\A\s*\Z', 'npx', 'eslint', '.', '--max-warnings', '0')),  # ESLint prints nothing when clean
+        ('rawtext', lambda: script('rawtext.py', ROOT / 'web/src')),
         ('build', lambda: npm(r'Wrote site to "build"', 'npm', 'run', 'build')),
         ('types', lambda: npm(r'COMPLETED \d+ FILES 0 ERRORS', 'npm', 'run', 'check')),
         ('unit', lambda: npm(r'Tests\s+\d+ passed \(\d+\)$', 'npm', 'test')),

@@ -1,0 +1,193 @@
+"""Self-test of the website walls (UB-04). Usage: python -X utf8 tools/selftest/web.py
+
+Each wall must stop its planted mistake and let the allowed code through:
+- ESLint (web/eslint.config.js): the parts' imports, network calls, raw HTML elements, sound. ESLint's type-aware
+  parser only reads files that exist, so each plant is written into web/src as __plant__NN.*, linted in one run,
+  and deleted again; a leftover from a killed run is deleted at the start. Plants are never committed.
+- tools/rawtext.py (typed words, colour values, palette tokens) and tools/deps.py (libraries) run on temporary copies.
+Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL.
+"""
+import json, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / 'web'
+
+# (what is planted, where in web/, its content, the lines ESLint must report for it: [] means none at all)
+IMP, SYN, GLB, PRP, EL = ('no-restricted-imports', 'no-restricted-syntax', 'no-restricted-globals',
+                          'no-restricted-properties', 'svelte/no-restricted-html-elements')
+DATA = "import { t } from '#lib/data/text.svelte.ts';\nexport const x = t('brand');\n"
+ELEMENTS = ['button', 'a', 'dialog', 'select', 'input', 'textarea', 'table', 'progress', 'details', 'audio']
+LINT = [
+    # A part imports only what code-structure.md § 3 allows.
+    ('core uses data (.ts)', 'src/lib/core', 'ts', DATA, [IMP]),
+    ('data re-exports ui (.ts)', 'src/lib/data', 'ts', "export { default as Icon } from '#lib/ui/Icon.svelte';\n", [IMP]),
+    ('ui uses data (.svelte)', 'src/lib/ui', 'svelte',
+     "<script lang=\"ts\">\n\timport { t } from '#lib/data/text.svelte.ts';\n</script>\n\n<p>{t('brand')}</p>\n", [IMP]),
+    ('ui reaches data through ../ (.ts)', 'src/lib/ui', 'ts', DATA.replace('#lib/data/', '../data/'), [IMP]),
+    ('ui hides ../ after #lib (.ts)', 'src/lib/ui', 'ts', DATA.replace('#lib/data/', '#lib/ui/../data/'), [IMP]),
+    ('remote uses ui (.ts)', 'src/lib/remote', 'ts', "export { default as Icon } from '#lib/ui/Icon.svelte';\n", [IMP]),
+    ('signcheck uses data (.ts)', 'src/lib/signcheck', 'ts', DATA, [IMP]),
+    ('signcheck uses remote (.ts)', 'src/lib/signcheck', 'ts', "import '#lib/remote/client.ts';\n", [IMP]),
+    ('a feature uses another feature (.svelte)', 'src/lib/features/home', 'svelte',
+     "<script lang=\"ts\">\n\timport Learn from '#lib/features/session/Learn.svelte';\n</script>\n\n<Learn />\n", [IMP]),
+    ('a feature uses another feature through ../ (.ts)', 'src/lib/features/home', 'ts',
+     "import '../session/learn.ts';\n", [IMP]),
+    ('a feature imports another feature on demand (.ts)', 'src/lib/features/home', 'ts',
+     "export const open = () => import('#lib/features/session/learn.ts');\n", [SYN]),
+    # fetch, XMLHttpRequest, WebSocket, EventSource and sendBeacon only in remote and the service worker.
+    ('fetch in a feature (.svelte)', 'src/lib/features/home', 'svelte',
+     "<script lang=\"ts\">\n\tvoid fetch('/x');\n</script>\n", [GLB + '.*fetch']),
+    ('window.fetch in a feature (.ts)', 'src/lib/features/home', 'ts', "void window.fetch('/x');\n", [GLB + '.*fetch']),
+    ('globalThis.fetch in a route (.svelte)', 'src/routes', 'svelte',
+     "<script lang=\"ts\">\n\tvoid globalThis.fetch('/x');\n</script>\n", [GLB + '.*fetch']),
+    ('XMLHttpRequest in signcheck (.ts)', 'src/lib/signcheck', 'ts', "export const r = new XMLHttpRequest();\n",
+     [GLB + '.*XMLHttpRequest']),
+    ('WebSocket in data (.ts)', 'src/lib/data', 'ts', "export const s = new WebSocket('ws://localhost');\n",
+     [GLB + '.*WebSocket']),
+    ('EventSource in ui (.svelte)', 'src/lib/ui', 'svelte',
+     "<script lang=\"ts\">\n\tconst e = new EventSource('/x');\n\te.close();\n</script>\n", [GLB + '.*EventSource']),
+    ('sendBeacon in a feature (.ts)', 'src/lib/features/home', 'ts', "navigator.sendBeacon('/x');\n", [PRP + '.*sendBeacon']),
+    # In features/ and routes/: no raw element that ui owns, and no sound.
+    ('raw elements in a feature (.svelte)', 'src/lib/features/home', 'svelte',
+     ''.join('<%s></%s>\n' % (e, e) if e != 'input' else '<input />\n' for e in ELEMENTS),
+     [EL + '.*<%s>' % e for e in ELEMENTS]),
+    ('a raw button in a route (.svelte)', 'src/routes', 'svelte', '<button>{1}</button>\n', [EL + '.*<button>']),
+    ('a sound in a feature (.ts)', 'src/lib/features/home', 'ts', "void new Audio('/x.mp3').play();\n", [GLB + '.*Audio']),
+    # Allowed, so these must pass: the walls must not block the parts' normal work.
+    ('remote may fetch (.ts)', 'src/lib/remote', 'ts', "export const get = (u: string) => fetch(u);\n", []),
+    ('data may import its own folder (.ts)', 'src/lib/data', 'ts',
+     "import { LANGS } from './text.svelte.ts';\nexport const n = LANGS.length;\n", []),
+    ('ui may use ui and shared (.svelte)', 'src/lib/ui', 'svelte',
+     "<script lang=\"ts\">\n\timport Icon from '#lib/ui/Icon.svelte';\n</script>\n\n<Icon name=\"star\" />\n", []),
+    ('a feature may use data and ui (.svelte)', 'src/lib/features/home', 'svelte',
+     "<script lang=\"ts\">\n\timport { t } from '#lib/data/text.svelte.ts';\n\timport Icon from '#lib/ui/Icon.svelte';\n"
+     "</script>\n\n<Icon name=\"star\" />\n<p>{t('brand')}</p>\n", []),
+]
+
+# (what is planted, file under src/, content, the FAIL line rawtext.py must print; None: it must pass)
+RAW = [
+    ('words in a feature\'s markup', 'lib/features/home/Home.svelte', '<p>Welcome back</p>\n',
+     r'^FAIL lib/features/home/Home\.svelte:1 words typed.*Welcome back'),
+    ('words in a text attribute', 'lib/features/home/Home.svelte',
+     '<script lang="ts">\n\timport Icon from \'#lib/ui/Icon.svelte\';\n</script>\n\n<Icon name="x" aria-label="Close" />\n',
+     r'^FAIL lib/features/home/Home\.svelte:5 words typed.*Close'),
+    ('words in a route', 'routes/+page.svelte', '<h1>{1}</h1>\n<p>\n\tHello\n</p>\n',
+     r'^FAIL routes/\+page\.svelte:3 words typed.*Hello'),
+    ('a hex colour in a feature\'s style', 'lib/features/home/Home.svelte',
+     '<p>{1}</p>\n\n<style>\n\tp {\n\t\tcolor: #c0392b;\n\t}\n</style>\n',
+     r'^FAIL lib/features/home/Home\.svelte:5 colour value.*#c0392b'),
+    ('an rgb() colour in a feature (.ts)', 'lib/features/home/home.ts', "export const c = 'rgb(255 0 0)';\n",
+     r'^FAIL lib/features/home/home\.ts:1 colour value.*rgb\('),
+    ('a named colour in a route\'s style', 'routes/+layout.svelte', '<style>\n\tp { background: white; }\n</style>\n',
+     r'^FAIL routes/\+layout\.svelte:2 colour value.*white'),
+    ('a palette token in a feature', 'lib/features/home/Home.svelte',
+     '<p>{1}</p>\n\n<style>\n\tp {\n\t\tcolor: var(--p-sand);\n\t}\n</style>\n',
+     r'^FAIL lib/features/home/Home\.svelte:5 palette token.*--p-sand'),
+    ('allowed: words in a gallery page','routes/gallery/+page.svelte',
+     '<h1>All pieces</h1>\n', None),
+    ('allowed: text keys, blocks, entities, role tokens', 'lib/features/home/Home.svelte',
+     '<script lang="ts">\n\t// See issue #123; https://example.org/a\n\timport { t } from \'#lib/data/text.svelte.ts\';\n'
+     '\tlet { items, n }: { items: string[]; n: number } = $props();\n</script>\n\n'
+     '{#each items as item (item)}\n\t<p aria-label={t(\'brand\')} title="{t(\'brand\')}">{t(item, { n })}&nbsp;·</p>\n{/each}\n'
+     '{#if n > 1}<span class="tag wide">{n}</span>{:else}<span>{\'}\'}</span>{/if}\n<!-- Note: plain words -->\n\n'
+     '<style>\n\t/* #fff white */\n\tp { color: var(--c-text); background: transparent; }\n</style>\n', None),
+]
+
+
+def eslint_plants():
+    for old in (WEB / 'src').rglob('__plant__*'):
+        old.unlink()  # a leftover of a killed run
+    files = []
+    try:
+        for i, (_, folder, ext, content, _) in enumerate(LINT):
+            f = WEB / folder / ('__plant__%02d.%s' % (i, ext))
+            f.write_text(content, 'utf-8')
+            files.append(f)
+        npx = shutil.which('npx.cmd') or shutil.which('npx')
+        p = subprocess.run([npx, 'eslint', '--format', 'json', *[str(f.relative_to(WEB)) for f in files]],
+                           cwd=WEB, capture_output=True, text=True, encoding='utf-8')
+    finally:
+        for f in files:
+            f.unlink(missing_ok=True)
+    try:
+        report = {Path(r['filePath']).name: r['messages'] for r in json.loads(p.stdout)}
+    except ValueError:
+        print(p.stdout + p.stderr)
+        return [(False, 'ESLint ran and gave a JSON report')]
+    results = []
+    for i, (what, folder, ext, _, expect) in enumerate(LINT):
+        got = ['%s %s' % (m.get('ruleId'), m['message']) for m in report.get('__plant__%02d.%s' % (i, ext), [])]
+        if expect:
+            ok = all(any(re.search(e, g) for g in got) for e in expect)
+            line = 'planted %s: ESLint reports %s' % (what, ', '.join('/%s/' % e for e in expect))
+        else:
+            ok = not got
+            line = 'allowed %s: ESLint reports nothing' % what
+        if not ok:
+            print('  %s gave: %s' % (what, got))
+        results.append((ok, line))
+    return results
+
+
+def run(tool, *args):
+    p = subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'tools' / tool), *map(str, args)],
+                       capture_output=True, text=True, encoding='utf-8')
+    return p.returncode, p.stdout + p.stderr
+
+
+def passed(code, out):
+    return code == 0 and re.search(r'^RESULT PASS$', out, re.M) and not re.search(r'^FAIL', out, re.M)
+
+
+def failed(code, out, expect):
+    return code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M)
+
+
+def rawtext_plants(tmp):
+    results = []
+    for i, (what, path, content, expect) in enumerate(RAW):
+        src = tmp / ('raw%d' % i)
+        (src / path).parent.mkdir(parents=True)
+        (src / path).write_text(content, 'utf-8')
+        code, out = run('rawtext.py', src)
+        ok = passed(code, out) if expect is None else failed(code, out, expect)
+        results.append((ok, '%s: rawtext.py %s' % (what, 'passes' if expect is None else 'prints /%s/' % expect)))
+        if not ok:
+            print(out)
+    return results
+
+
+def deps_plants(tmp):
+    pkg = json.loads((WEB / 'package.json').read_text('utf-8'))
+    allowed = ROOT / 'tools/deps-allowed.json'
+    results = []
+    for what, section, name in [('a library nobody allowed', 'devDependencies', 'left-pad'),
+                                ('a network library', 'dependencies', 'axios')]:
+        bad = json.loads(json.dumps(pkg))
+        bad.setdefault(section, {})[name] = '^1.0.0'
+        f = tmp / ('package-%s.json' % name)
+        f.write_text(json.dumps(bad), 'utf-8')
+        code, out = run('deps.py', f, allowed)
+        expect = r'^FAIL %s .*not in' % name
+        ok = failed(code, out, expect)
+        results.append((ok, 'planted %s: deps.py prints /%s/' % (what, expect)))
+        if not ok:
+            print(out)
+    code, out = run('deps.py', WEB / 'package.json', allowed)
+    results.append((passed(code, out), 'the real web/package.json passes deps.py'))
+    return results
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        results = eslint_plants() + rawtext_plants(Path(tmp)) + deps_plants(Path(tmp))
+    for ok, line in results:
+        print(('PASS ' if ok else 'FAIL ') + line)
+    ok = all(r[0] for r in results)
+    print('RESULT ' + ('PASS' if ok else 'FAIL'))
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == '__main__':
+    main()

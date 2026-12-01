@@ -1,0 +1,23 @@
+{
+  "about": "The libraries an app may list (UI build plan § Tools; vault). tools/deps.py fails on any other. A new library is added here only with the owner's yes and its row in § Tools. Fallbacks there (eslint-plugin-boundaries, its resolver) are not listed until a task needs them.",
+  "web": [
+    "@axe-core/playwright",
+    "@eslint/js",
+    "@playwright/test",
+    "@sveltejs/adapter-static",
+    "@sveltejs/kit",
+    "@sveltejs/vite-plugin-svelte",
+    "@types/node",
+    "axe-core",
+    "eslint",
+    "eslint-plugin-svelte",
+    "globals",
+    "sv",
+    "svelte",
+    "svelte-check",
+    "typescript",
+    "typescript-eslint",
+    "vite",
+    "vitest"
+  ]
+}

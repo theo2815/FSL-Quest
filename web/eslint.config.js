@@ -3,6 +3,49 @@ import svelte from 'eslint-plugin-svelte';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import { readdirSync } from 'node:fs';
+
+// What each part of src/lib may not import (vault _project/architecture/code-structure.md § 3).
+// ui may use the tokens, fonts and icons in #shared; features may use every part but another feature.
+const FORBIDDEN = {
+	core: ['data', 'remote', 'signcheck', 'ui', 'features'],
+	data: ['remote', 'signcheck', 'ui', 'features'],
+	remote: ['signcheck', 'ui', 'features'],
+	signcheck: ['data', 'remote', 'ui', 'features'],
+	ui: ['core', 'data', 'remote', 'signcheck', 'features']
+};
+const features = readdirSync(new URL('src/lib/features/', import.meta.url), { withFileTypes: true })
+	.filter((d) => d.isDirectory())
+	.map((d) => d.name);
+const STATIC = 'Import our own code with a static import, so the walls can check it.';
+
+/**
+ * The import wall of one folder. A `..` or a root path would hide which part an import reaches.
+ * @param {string} files @param {string} who @param {string} forbidden a regex on the import string
+ * @returns {import('eslint').Linter.Config}
+ */
+const imports = (files, who, forbidden) => ({
+	files: [files],
+	rules: {
+		'no-restricted-imports': [
+			'error',
+			{
+				patterns: [
+					{ regex: '^/|(^|/)\\.\\.(/|$)', message: 'Import another folder as #lib/<part>/..., so the walls can see the part.' },
+					{ regex: forbidden, caseSensitive: true, message: `${who} may not use this part (code-structure.md § 3).` }
+				]
+			}
+		]
+	}
+});
+
+// Only remote and the service worker talk to the network (code-structure.md § 3, NFR-20, FR-42).
+const NETWORK_MESSAGE = 'Network code lives only in #lib/remote and the service worker.';
+const NETWORK = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map((name) => ({ name, message: NETWORK_MESSAGE }));
+const SOUND_MESSAGE = 'the app never needs sound (NFR-23).';
+const SOUND = ['Audio', 'AudioContext'].map((name) => ({ name, message: `A sound: ${SOUND_MESSAGE}` }));
+// A feature or a route never draws these itself: the ui pieces do (code-structure.md § 3).
+const UI_ELEMENTS = ['button', 'a', 'dialog', 'select', 'input', 'textarea', 'table', 'progress', 'details'];
 
 export default defineConfig(
 	// The website's build and test output (ignored for git in the root .gitignore).
@@ -31,9 +74,37 @@ export default defineConfig(
 			}
 		}
 	},
+	// The walls (UI build plan UB-04). A later block replaces a rule's options, so each rule is set once per file group.
+	// Proven by tools/selftest/web.py.
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		files: ['src/lib/**'],
+		rules: {
+			// The walls below read the import string, so an import on demand would slip past them.
+			'no-restricted-syntax': ['error', { selector: 'ImportExpression[source.value=/^#lib|\\.\\./]', message: STATIC }]
+		}
+	},
+	...Object.entries(FORBIDDEN).map(([part, parts]) => imports(`src/lib/${part}/**`, part, `^#lib/(${parts.join('|')})/`)),
+	...features.map((f) => imports(`src/lib/features/${f}/**`, `the ${f} feature`, `^#lib/features/(?!${f}/)`)),
+	{
+		files: ['src/**'],
+		ignores: ['src/lib/remote/**', 'src/service-worker/**'],
+		rules: {
+			'no-restricted-globals': ['error', { globals: NETWORK, checkGlobalObject: true }],
+			'no-restricted-properties': ['error', { property: 'sendBeacon', message: NETWORK_MESSAGE }]
+		}
+	},
+	{
+		files: ['src/lib/features/**', 'src/routes/**'],
+		rules: {
+			'no-restricted-globals': ['error', { globals: [...NETWORK, ...SOUND], checkGlobalObject: true }],
+			'svelte/no-restricted-html-elements': [
+				'error',
+				...UI_ELEMENTS.map((e) => ({
+					elements: [e],
+					message: `<${e}> is drawn by a piece in #lib/ui: use that piece, or add it to ui with its gallery entry (code-structure.md § 3).`
+				})),
+				{ elements: ['audio'], message: `<audio>: ${SOUND_MESSAGE}` }
+			]
+		}
 	}
 );
