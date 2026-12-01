@@ -152,3 +152,34 @@ test('field: the error shows only after the user leaves the field', async ({ pag
 	await expect(error).toBeVisible();
 	await expect(input).toHaveAttribute('aria-invalid', 'true');
 });
+
+// RewardBurst (UB-15): with full motion it plays once, then everything stops; it never loops (NFR-23).
+test('burst: plays once with full motion, then stops', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await page.goto('/gallery/ui/RewardBurst');
+	await page.locator('[data-entry]').waitFor();
+	const found = await page.evaluate(() => {
+		const anims = document.getAnimations().filter((a) => ((a.effect as KeyframeEffect).target as Element)?.closest('[data-entry]'));
+		return { count: anims.length, once: anims.every((a) => a.effect!.getComputedTiming().iterations === 1) };
+	});
+	expect(found.count, 'the burst moves with full motion').toBeGreaterThan(0);
+	expect(found.once, 'every part of the burst plays once').toBe(true);
+	await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), { timeout: 3000 }).toBe(0);
+});
+
+// CameraStep (UB-15): "Skip for now" sits under the camera frame, never on the camera view (FR-45, NFR-28).
+test('camera step: "Skip for now" sits under the frame, never on it', async ({ page }) => {
+	for (const width of [320, 1366]) {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/gallery/ui/CameraFrame');
+		await page.locator('[data-entry]').waitFor();
+		const steps = page.locator('[data-entry] [data-camera-step]');
+		expect(await steps.count(), 'camera steps in the CameraFrame entry').toBeGreaterThan(0);
+		for (const step of await steps.all()) {
+			const frame = await step.locator('[data-camera]').boundingBox();
+			const skip = await step.locator('[data-skip]').boundingBox();
+			expect(frame && skip, 'a frame and a skip in every step').toBeTruthy();
+			expect(skip!.y, `at ${width} px the skip starts below the frame`).toBeGreaterThanOrEqual(frame!.y + frame!.height);
+		}
+	}
+});

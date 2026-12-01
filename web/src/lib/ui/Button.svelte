@@ -21,9 +21,11 @@
 		look?: 'hover' | 'focus' | 'pressed';
 		/** The safe choice of a Sheet: the browser focuses it when the sheet opens. */
 		autofocus?: boolean;
+		/** Set only by SkipForNow: the data-skip mark the skip check reads. */
+		skip?: boolean;
 		onclick?: () => void;
 	};
-	let { label, kind = 'main', icon, iconOnly = false, sub, off = false, loading, chosen, look, autofocus, onclick }: Props = $props();
+	let { label, kind = 'main', icon, iconOnly = false, sub, off = false, loading, chosen, look, autofocus, skip, onclick }: Props = $props();
 </script>
 
 <!-- Only a Sheet's safe choice sets autofocus: the browser focuses it when the sheet opens (Modern Web Guidance: dialog). -->
@@ -40,6 +42,7 @@
 	aria-pressed={chosen}
 	aria-label={iconOnly && !loading ? label : undefined}
 	data-status={loading ? 'loading' : undefined}
+	data-skip={skip ? '' : undefined}
 	onclick={loading ? undefined : onclick}
 >
 	{#if loading}

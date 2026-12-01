@@ -61,6 +61,12 @@
 		color: var(--c-text-2);
 		border-style: dashed;
 	}
+	/* FR-54: the camera-on mark stands out in the sun colour the whole time the camera is on. */
+	.camera-on {
+		border-color: var(--c-action-press);
+		background: var(--c-action);
+		color: var(--c-on-action);
+	}
 	/* The exam countdown: numbers that do not jump. The last minute keeps its words and adds a thick warm edge. */
 	.time-left,
 	.last-minute {

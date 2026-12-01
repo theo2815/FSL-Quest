@@ -1,0 +1,32 @@
+<script lang="ts">
+	// The hold ring: the time left in the signing window, in seconds (FR-44). Never a percent, a score or an accuracy
+	// (FR-52): the ring is only drawn, and the words say the seconds.
+	type Props = {
+		/** The share of the window used, 0 to 1. It only draws the ring; it is never shown as a number. */
+		used: number;
+		/** The time left in words: "2 s left". */
+		text: string;
+	};
+	let { used, text }: Props = $props();
+</script>
+
+<span class="hold"><span class="ring" aria-hidden="true" style:--used="{Math.min(Math.max(used, 0), 1) * 360}deg"></span>{text}</span>
+
+<style>
+	.hold {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		font: 400 var(--text-md) / var(--leading-tight) var(--font-display);
+		font-variant-numeric: tabular-nums;
+		overflow-wrap: anywhere;
+	}
+	.ring {
+		flex: none;
+		inline-size: 3.5rem;
+		block-size: 3.5rem;
+		border-radius: 50%;
+		background: conic-gradient(var(--c-action) var(--used), var(--c-text) 0);
+		mask-image: radial-gradient(closest-side, transparent 66%, var(--c-text) 68%); /* only the mask's alpha counts */
+	}
+</style>
