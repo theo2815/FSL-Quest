@@ -137,3 +137,18 @@ test('bao: with Bao hidden, the words and the action beside him still work', asy
 	await action.click();
 	await expect(page.locator('[data-entry] [data-instruction]')).toBeVisible();
 });
+
+// Field (UB-14): an error shows only after the user leaves the field, never while typing or on first open (NFR-33).
+test('field: the error shows only after the user leaves the field', async ({ page }) => {
+	await page.goto('/gallery/ui/Field');
+	await page.locator('[data-entry]').waitFor();
+	const input = page.getByRole('textbox', { name: 'Class name', exact: true });
+	const error = page.locator('[data-entry]').getByText('Type a name for your class.');
+	await expect(error).toBeHidden();
+	await input.focus();
+	await input.fill('');
+	await expect(error, 'not while the user is still in the field').toBeHidden();
+	await input.blur();
+	await expect(error).toBeVisible();
+	await expect(input).toHaveAttribute('aria-invalid', 'true');
+});

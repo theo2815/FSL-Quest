@@ -1,0 +1,87 @@
+<script lang="ts">
+	// Gallery entry of ListRow: the whole row as one control (rest, hover, focus, pressed), off with its reason, a
+	// teacher's row, and plain rows with a status, notes and buttons.
+	import Button from './Button.svelte';
+	import ListRow from './ListRow.svelte';
+
+	let { t }: { t: (key: string) => string } = $props();
+
+	const looks = ['hover', 'focus', 'pressed'] as const;
+	const open = () => {};
+	const notStarted = $derived({ icon: 'circle', status: 'not-started', text: t('mark.notstarted') });
+</script>
+
+<div class="states">
+	<div class="cell">
+		<ListRow icon="book-open" title={t('cl.l1')} notes={[t('s53.l1.meta')]} status={notStarted} onopen={open} />
+		<small>rest: the whole row opens</small>
+	</div>
+	{#each looks as look (look)}
+		<div class="cell">
+			<ListRow icon="book-open" title={t('cl.l1')} notes={[t('s53.l1.meta')]} status={notStarted} onopen={open} {look} />
+			<small>{look}</small>
+		</div>
+	{/each}
+	<div class="cell">
+		<ListRow
+			icon="book-open"
+			title={t('cl.l2')}
+			notes={[t('s53.l2.meta')]}
+			status={{ icon: 'triangle-exclamation-point', status: 'late', tone: 'miss', text: t('s53.late') }}
+			onopen={open}
+		/>
+		<small>late</small>
+	</div>
+	<div class="cell">
+		<ListRow
+			icon="list-checks"
+			title={t('cl.e1')}
+			notes={[t('s53.e1.meta')]}
+			off
+			status={{ icon: 'download', status: 'not-downloaded', text: t('s10.need') }}
+		/>
+		<small>off, with its reason</small>
+	</div>
+	<div class="cell">
+		<ListRow
+			icon="sparkles"
+			title={t('s36.shuffle')}
+			text={t('s36.shuffle.text')}
+			notes={[t('s36.nopoints')]}
+			onopen={open}
+		/>
+		<small>a way to practise</small>
+	</div>
+	<div class="cell">
+		<ListRow
+			icon="book-open"
+			calm
+			title={t('cl.l1')}
+			notes={[t('s53.l1.meta')]}
+			status={{ icon: 'eye', status: 'published', text: t('s73b.l1.st') }}
+			onopen={open}
+		/>
+		<small>a teacher's row</small>
+	</div>
+	<div class="cell">
+		<ListRow title={t('s58.i3')} status={{ icon: 'x', status: 'miss', tone: 'miss', text: t('s13.miss') }} />
+		<small>an item with a status</small>
+	</div>
+	<div class="cell">
+		<ListRow title={t('s58.i4')} status={{ icon: 'x', status: 'not-passed', tone: 'miss', text: t('mark.notpassed') }}>
+			<Button kind="second" icon="flag" label={t('s57.flag')} />
+		</ListRow>
+		<small>with a button</small>
+	</div>
+	<div class="cell">
+		<ListRow
+			title={t('s58.i5')}
+			status={{ icon: 'camera-off', status: 'skipped', tone: 'miss', text: t('s58.skipped') }}
+			notes={[t('s88b.excuse.why'), t('s88b.redo.why')]}
+		>
+			<Button kind="second" icon="circle-dashed" label={t('s88b.excuse')} />
+			<Button kind="second" icon="refresh-cw" label={t('s88b.redo')} />
+		</ListRow>
+		<small>with notes and two buttons</small>
+	</div>
+</div>

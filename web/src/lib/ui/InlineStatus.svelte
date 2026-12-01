@@ -1,19 +1,15 @@
 <script lang="ts">
 	// A state said in a line: an icon and short words, so it reads without colour (NFR-26).
 	import Icon from './Icon.svelte';
+	import type { Mark } from './mark.ts';
 
-	type Props = {
-		icon: string;
-		text: string;
-		/** The colour: plain, right, miss (warm, never alarm red), locked or offline. */
-		tone?: 'plain' | 'right' | 'miss' | 'locked' | 'offline';
-		/** The state's name for the checks (data-status), such as "needs-internet". Defaults to the tone. */
-		status?: string;
-	};
-	let { icon, text, tone = 'plain', status }: Props = $props();
+	/** `inline`: a span, for inside a button, a card or a table cell, where a paragraph may not go. */
+	let { icon, text, tone = 'plain', status, inline = false }: Mark & { inline?: boolean } = $props();
 </script>
 
-<p class="status {tone}" data-status={status ?? tone}><Icon name={icon} /><span>{text}</span></p>
+<svelte:element this={inline ? 'span' : 'p'} class="status {tone}" data-status={status ?? tone}
+	><Icon name={icon} /><span>{text}</span></svelte:element
+>
 
 <style>
 	.status {
