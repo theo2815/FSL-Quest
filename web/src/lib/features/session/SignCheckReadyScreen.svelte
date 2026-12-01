@@ -13,25 +13,29 @@
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import SessionTop from './SessionTop.svelte';
+	import SignRow from './SignRow.svelte';
+	import { countKey, skipWords } from './main.ts';
 	import type { SignCheckReadyEvents, SignCheckReadyState } from './SignCheckReadyScreen.state.ts';
 
 	let { state, onClose, onStart, onSkip }: { state: SignCheckReadyState } & SignCheckReadyEvents = $props();
 
-	const sign = $derived({ sign: t(state.sign) });
+	// Signs in a row show all their signs, in order, in the word line and the demo.
+	const sign = $derived({ sign: state.row ? state.row.map((r) => t(r.sign)).join(', ') : t(state.sign) });
 </script>
 
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<FocusScreen>
 		{#snippet head()}
-			<ProgressBar value={state.count.n} max={state.count.total} text={t('s12a.count', state.count)} />
+			<ProgressBar value={state.count.n} max={state.count.total} text={t(countKey(state.header, 's12a.count'), state.count)} />
 		{/snippet}
 		{#snippet media()}
-			<p class="word">{t('s19.word', sign)}</p>
+			<p class="word">{t(state.row ? 's27.word' : 's19.word', { ...sign, signs: sign.sign })}</p>
 			<SignerBox kind="demo" text={t('s19.demo', sign)} />
 		{/snippet}
-		<CameraStep label={t('btn.skip')} onskip={onSkip}>
+		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			<CameraFrame
 				state="ready"
 				text={t('cam.guide')}
@@ -39,8 +43,16 @@
 				mirror={t('cam.mirror')}
 				tries={t('cam.try1', state.tries)}
 			/>
+			{#if state.row}
+				<SignRow row={state.row} />
+				<InlineStatus icon="info" text={t('s27.each')} />
+			{/if}
 			<Mascot use="next-step" line={t('s19.bubble')} />
-			<Instruction icon="play" text={t('s19.ins')} />
+			{#if state.row}
+				<Instruction icon="play" text={t('s27.ins', { n: state.row.length })} />
+			{:else}
+				<Instruction icon="play" text={t('s19.ins')} />
+			{/if}
 			<ActionRow><Button kind="go" icon="play" label={t('btn.start')} onclick={onStart} /></ActionRow>
 		</CameraStep>
 	</FocusScreen>

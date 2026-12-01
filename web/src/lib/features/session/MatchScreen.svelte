@@ -8,6 +8,7 @@
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import MatchBoard from '#lib/ui/MatchBoard.svelte';
 	import SessionTop from './SessionTop.svelte';
+	import { countKey } from './main.ts';
 	import type { MatchEvents, MatchItem, MatchState } from './MatchScreen.state.ts';
 
 	let { state, onClose, onPick }: { state: MatchState } & MatchEvents = $props();
@@ -25,7 +26,7 @@
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<FocusScreen>
 		{#snippet head()}
-			<ProgressBar value={state.count.n} max={state.count.total} text={t('s13.count', state.count)} />
+			<ProgressBar value={state.count.n} max={state.count.total} text={t(countKey(state.header, 's13.count'), state.count)} />
 		{/snippet}
 		<Instruction icon="list-checks" text={t('s14.ins')} />
 		<MatchBoard signs={state.signs.map(item)} meanings={state.meanings.map(item)} onpick={onPick} />

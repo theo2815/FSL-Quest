@@ -16,6 +16,7 @@
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
+	import { countKey, skipWords } from './main.ts';
 	import type { SignMissedEvents, SignMissedState } from './SignMissedScreen.state.ts';
 
 	let { state, onClose, onTryAgain, onSkip }: { state: SignMissedState } & SignMissedEvents = $props();
@@ -27,7 +28,7 @@
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<FocusScreen>
 		{#snippet head()}
-			<ProgressBar value={state.count.n} max={state.count.total} text={t('s12a.count', state.count)} />
+			<ProgressBar value={state.count.n} max={state.count.total} text={t(countKey(state.header, 's12a.count'), state.count)} />
 		{/snippet}
 		{#snippet media()}
 			{#if state.replay}
@@ -43,7 +44,7 @@
 				/>
 			{/if}
 		{/snippet}
-		<CameraStep label={t('btn.skip')} onskip={onSkip}>
+		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			{#if state.replay}
 				<h2>{t('s22b.title')}</h2>
 				<p>{t('s22b.msg')}</p>

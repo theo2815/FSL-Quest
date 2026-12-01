@@ -41,6 +41,16 @@ export const samples = {
 				result: { right: false, answer: 'letter.b' }
 			} satisfies WatchPickState,
 			leads: { onClose: 'scr-10a', onPick: null, onNext: 'scr-14' }
+		},
+		{
+			// SCR-27: the same screen as a Challenge item (FR-34, FR-128).
+			mockup: 'scr-27a',
+			state: {
+				header: { title: 's10.challenge', run: 'challenge' },
+				count: { n: 3, total: 10 },
+				options: [{ label: 'letter.a' }, { label: 'letter.b' }, { label: 'letter.c' }, { label: 'letter.d' }]
+			} satisfies WatchPickState,
+			leads: { onClose: 'scr-10b', onPick: null, onNext: null }
 		}
 	]
 } as const;

@@ -11,6 +11,7 @@
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
+	import { skipWords } from './main.ts';
 	import type { CameraPermissionEvents, CameraPermissionState } from './CameraPermissionScreen.state.ts';
 
 	let { state, onClose, onTurnOn, onSkip }: { state: CameraPermissionState } & CameraPermissionEvents = $props();
@@ -19,7 +20,7 @@
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<CardScreen>
-		<CameraStep label={t('btn.skip')} onskip={onSkip}>
+		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			<h2>{t('s16.title')}</h2>
 			<Facts
 				items={[

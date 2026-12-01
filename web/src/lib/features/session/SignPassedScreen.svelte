@@ -13,6 +13,7 @@
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
+	import { countKey, skipWords } from './main.ts';
 	import type { SignPassedEvents, SignPassedState } from './SignPassedScreen.state.ts';
 
 	let { state, onClose, onNext, onSkip }: { state: SignPassedState } & SignPassedEvents = $props();
@@ -22,13 +23,13 @@
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<FocusScreen>
 		{#snippet head()}
-			<ProgressBar value={state.count.n} max={state.count.total} text={t('s12a.count', state.count)} />
+			<ProgressBar value={state.count.n} max={state.count.total} text={t(countKey(state.header, 's12a.count'), state.count)} />
 		{/snippet}
 		{#snippet media()}
 			<RewardBurst word={t('s21.word')} line={t('s21.line', { sign: t(state.sign) })} />
 			<Mascot use="check-passed" line={t('s21.bubble')} />
 		{/snippet}
-		<CameraStep label={t('btn.skip')} onskip={onSkip}>
+		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			<Note kind="right" text={t('s21.status')} />
 			<Instruction icon="arrow-right" text={t('s21.ins')} />
 			<ActionRow><Button kind="go" icon="arrow-right" label={t('btn.next')} onclick={onNext} /></ActionRow>

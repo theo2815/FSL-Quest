@@ -89,24 +89,6 @@
     "ceb": "Sirad-i ang Challenge",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "ch.count3": {
-    "screen": "SCR-27",
-    "kind": "label",
-    "icon": null,
-    "en": "Item 3 of 10",
-    "fil": "Item 3 sa 10",
-    "ceb": "Item 3 sa 10",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "ch.count4": {
-    "screen": "SCR-27",
-    "kind": "label",
-    "icon": null,
-    "en": "Item 4 of 10",
-    "fil": "Item 4 sa 10",
-    "ceb": "Item 4 sa 10",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "fq.close": {
     "screen": "SCR-29",
     "kind": "label",
@@ -120,9 +102,9 @@
     "screen": "SCR-30",
     "kind": "label",
     "icon": null,
-    "en": "Item 12 of 20",
-    "fil": "Item 12 sa 20",
-    "ceb": "Item 12 sa 20",
+    "en": "Item {n} of {total}",
+    "fil": "Item {n} sa {total}",
+    "ceb": "Item {n} sa {total}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "fq.name": {
@@ -222,6 +204,15 @@
     "en": "E",
     "fil": "E",
     "ceb": "E",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "letter.k": {
+    "screen": "SCR-30",
+    "kind": "label",
+    "icon": null,
+    "en": "K",
+    "fil": "K",
+    "ceb": "K",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "match.s1": {
@@ -1371,9 +1362,9 @@
     "screen": "SCR-26",
     "kind": "label",
     "icon": null,
-    "en": "10 items: quiz questions and camera items",
-    "fil": "10 item: mga tanong at mga item sa camera",
-    "ceb": "10 ka item: mga pangutana ug mga item sa camera",
+    "en": "{n} items: quiz questions and camera items",
+    "fil": "{n} item: mga tanong at mga item sa camera",
+    "ceb": "{n} ka item: mga pangutana ug mga item sa camera",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s26.mastered": {
@@ -1434,9 +1425,9 @@
     "screen": "SCR-27",
     "kind": "label",
     "icon": null,
-    "en": "The 3 signs in order",
-    "fil": "Ang 3 senyas ayon sa ayos",
-    "ceb": "Ang 3 ka senyas sumala sa han-ay",
+    "en": "The {n} signs in order",
+    "fil": "Ang {n} senyas ayon sa ayos",
+    "ceb": "Ang {n} ka senyas sumala sa han-ay",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s27.each": {
@@ -1452,36 +1443,18 @@
     "screen": "SCR-27",
     "kind": "instruction",
     "icon": "play",
-    "en": "Watch the demo, then tap Start and sign all three.",
-    "fil": "Panoorin ang demo, saka i-tap ang Simulan at senyasin ang tatlo.",
-    "ceb": "Tan-awa ang demo, dayon i-tap ang Sugdi ug senyasi ang tulo.",
+    "en": "Watch the demo, then tap Start and sign all {n}.",
+    "fil": "Panoorin ang demo, saka i-tap ang Simulan at senyasin ang {n}.",
+    "ceb": "Tan-awa ang demo, dayon i-tap ang Sugdi ug senyasi ang {n}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s27.word": {
     "screen": "SCR-27",
     "kind": "label",
     "icon": null,
-    "en": "Signs in a row: A, B, C",
-    "fil": "Sunod-sunod na senyas: A, B, C",
-    "ceb": "Sunod-sunod nga senyas: A, B, C",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s27c.ins": {
-    "screen": "SCR-27",
-    "kind": "instruction",
-    "icon": "timer",
-    "en": "Sign B inside the box before the ring ends.",
-    "fil": "Senyasin ang B sa loob ng kahon bago maubos ang bilog.",
-    "ceb": "Senyasi ang B sulod sa kahon samtang wala pa mahuman ang lingin.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s27c.now": {
-    "screen": "SCR-27",
-    "kind": "label",
-    "icon": null,
-    "en": "Sign B now",
-    "fil": "Senyasin ang B ngayon",
-    "ceb": "Senyasi ang B karon",
+    "en": "Signs in a row: {signs}",
+    "fil": "Sunod-sunod na senyas: {signs}",
+    "ceb": "Sunod-sunod nga senyas: {signs}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s28a.bubble": {
@@ -1497,36 +1470,18 @@
     "screen": "SCR-28",
     "kind": "label",
     "icon": null,
-    "en": "Camera items: 4 of 4 passed",
-    "fil": "Mga item sa camera: 4 sa 4 ang pumasa",
-    "ceb": "Mga item sa camera: 4 sa 4 ang nakapasar",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s28a.opened": {
-    "screen": "SCR-28",
-    "kind": "label",
-    "icon": null,
-    "en": "Now open: the Final Quest",
-    "fil": "Bukas na: ang Final Quest",
-    "ceb": "Abli na: ang Final Quest",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s28a.points": {
-    "screen": "SCR-28",
-    "kind": "label",
-    "icon": null,
-    "en": "+90 points",
-    "fil": "+90 puntos",
-    "ceb": "+90 puntos",
+    "en": "Camera items: {n} of {total} passed",
+    "fil": "Mga item sa camera: {n} sa {total} ang pumasa",
+    "ceb": "Mga item sa camera: {n} sa {total} ang nakapasar",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s28a.quiz": {
     "screen": "SCR-28",
     "kind": "label",
     "icon": null,
-    "en": "Quiz questions: 5 of 6 right",
-    "fil": "Mga tanong: 5 sa 6 ang tama",
-    "ceb": "Mga pangutana: 5 sa 6 ang sakto",
+    "en": "Quiz questions: {n} of {total} right",
+    "fil": "Mga tanong: {n} sa {total} ang tama",
+    "ceb": "Mga pangutana: {n} sa {total} ang sakto",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s28a.status": {
@@ -1560,18 +1515,9 @@
     "screen": "SCR-28",
     "kind": "label",
     "icon": null,
-    "en": "Camera items: 3 passed, 1 skipped",
-    "fil": "Mga item sa camera: 3 pumasa, 1 nilaktawan",
-    "ceb": "Mga item sa camera: 3 nakapasar, 1 gilaktawan",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s28b.points": {
-    "screen": "SCR-28",
-    "kind": "label",
-    "icon": null,
-    "en": "+80 points",
-    "fil": "+80 puntos",
-    "ceb": "+80 puntos",
+    "en": "Camera items: {passed} passed, {skipped} skipped",
+    "fil": "Mga item sa camera: {passed} pumasa, {skipped} nilaktawan",
+    "ceb": "Mga item sa camera: {passed} nakapasar, {skipped} gilaktawan",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s28b.status": {
@@ -1614,18 +1560,9 @@
     "screen": "SCR-28",
     "kind": "label",
     "icon": null,
-    "en": "You need 4 of 6 right to complete it.",
-    "fil": "Kailangan ng 4 sa 6 na tama para matapos.",
-    "ceb": "Kinahanglan ang 4 sa 6 nga sakto aron mahuman.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s28c.quiz": {
-    "screen": "SCR-28",
-    "kind": "label",
-    "icon": null,
-    "en": "Quiz questions: 3 of 6 right",
-    "fil": "Mga tanong: 3 sa 6 ang tama",
-    "ceb": "Mga pangutana: 3 sa 6 ang sakto",
+    "en": "You need {n} of {total} right to complete it.",
+    "fil": "Kailangan ng {n} sa {total} na tama para matapos.",
+    "ceb": "Kinahanglan ang {n} sa {total} nga sakto aron mahuman.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s28c.status": {
@@ -1659,9 +1596,9 @@
     "screen": "SCR-29",
     "kind": "label",
     "icon": null,
-    "en": "The big test for FSL Alphabet",
-    "fil": "Ang malaking pagsusulit ng FSL Alphabet",
-    "ceb": "Ang dakong pagsulay sa FSL Alphabet",
+    "en": "The big test for {card}",
+    "fil": "Ang malaking pagsusulit ng {card}",
+    "ceb": "Ang dakong pagsulay sa {card}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s29.cert": {
@@ -1677,18 +1614,18 @@
     "screen": "SCR-29",
     "kind": "label",
     "icon": null,
-    "en": "20 items from the whole course",
-    "fil": "20 item mula sa buong kurso",
-    "ceb": "20 ka item gikan sa tibuok kurso",
+    "en": "{n} items from the whole course",
+    "fil": "{n} item mula sa buong kurso",
+    "ceb": "{n} ka item gikan sa tibuok kurso",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s29.pass": {
     "screen": "SCR-29",
     "kind": "label",
     "icon": null,
-    "en": "Pass with 16 of 20 or more",
-    "fil": "Pumasa sa 16 sa 20 o higit pa",
-    "ceb": "Pasar sa 16 sa 20 o labaw pa",
+    "en": "Pass with {n} of {total} or more",
+    "fil": "Pumasa sa {n} sa {total} o higit pa",
+    "ceb": "Pasar sa {n} sa {total} o labaw pa",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s29.retry": {
@@ -1763,15 +1700,6 @@
     "ceb": "Giihap nga wala nakapasar",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s30.word": {
-    "screen": "SCR-30",
-    "kind": "label",
-    "icon": null,
-    "en": "Sign: K",
-    "fil": "Senyasin: K",
-    "ceb": "Senyasi: K",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s30b.bubble": {
     "screen": "SCR-30",
     "kind": "message",
@@ -1794,18 +1722,18 @@
     "screen": "SCR-30",
     "kind": "label",
     "icon": null,
-    "en": "All 3 tries are used. Practise K after the quest.",
-    "fil": "Nagamit na ang 3 subok. Sanayin ang K pagkatapos ng quest.",
-    "ceb": "Nagamit na ang 3 ka sulay. Bansaya ang K human sa quest.",
+    "en": "All 3 tries are used. Practise {sign} after the quest.",
+    "fil": "Nagamit na ang 3 subok. Sanayin ang {sign} pagkatapos ng quest.",
+    "ceb": "Nagamit na ang 3 ka sulay. Bansaya ang {sign} human sa quest.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s30b.status": {
     "screen": "SCR-30",
     "kind": "label",
     "icon": null,
-    "en": "Item 12: Not passed",
-    "fil": "Item 12: Hindi pumasa",
-    "ceb": "Item 12: Wala nakapasar",
+    "en": "Item {n}: Not passed",
+    "fil": "Item {n}: Hindi pumasa",
+    "ceb": "Item {n}: Wala nakapasar",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s30b.title": {
@@ -1815,15 +1743,6 @@
     "en": "On to the next item",
     "fil": "Tuloy sa susunod na item",
     "ceb": "Padayon sa sunod nga item",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s31a.badge": {
-    "screen": "SCR-31",
-    "kind": "label",
-    "icon": null,
-    "en": "New badge: Alphabet Master",
-    "fil": "Bagong badge: Master ng Alpabeto",
-    "ceb": "Bag-ong badge: Master sa Alpabeto",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s31a.bubble": {
@@ -1857,18 +1776,9 @@
     "screen": "SCR-31",
     "kind": "label",
     "icon": null,
-    "en": "18 of 20 passed",
-    "fil": "18 sa 20 ang pumasa",
-    "ceb": "18 sa 20 ang nakapasar",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s31a.points": {
-    "screen": "SCR-31",
-    "kind": "label",
-    "icon": null,
-    "en": "+200 points",
-    "fil": "+200 puntos",
-    "ceb": "+200 puntos",
+    "en": "{n} of {total} passed",
+    "fil": "{n} sa {total} ang pumasa",
+    "ceb": "{n} sa {total} ang nakapasar",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s31a.see": {
@@ -1911,9 +1821,9 @@
     "screen": "SCR-31",
     "kind": "label",
     "icon": null,
-    "en": "14 of 20 passed. You need 16.",
-    "fil": "14 sa 20 ang pumasa. Kailangan ng 16.",
-    "ceb": "14 sa 20 ang nakapasar. Kinahanglan og 16.",
+    "en": "{n} of {total} passed. You need {need}.",
+    "fil": "{n} sa {total} ang pumasa. Kailangan ng {need}.",
+    "ceb": "{n} sa {total} ang nakapasar. Kinahanglan og {need}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s31b.ins": {
@@ -1938,9 +1848,9 @@
     "screen": "SCR-31",
     "kind": "label",
     "icon": null,
-    "en": "2 skipped camera items counted as not passed.",
-    "fil": "2 nilaktawang item sa camera ang bilang hindi pumasa.",
-    "ceb": "2 ka gilaktawang item sa camera ang giihap nga wala nakapasar.",
+    "en": "{n} skipped camera items counted as not passed.",
+    "fil": "{n} nilaktawang item sa camera ang bilang hindi pumasa.",
+    "ceb": "{n} ka gilaktawang item sa camera ang giihap nga wala nakapasar.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s31b.status": {

@@ -12,6 +12,8 @@
 	import HoldRing from '#lib/ui/HoldRing.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import SessionTop from './SessionTop.svelte';
+	import SignRow from './SignRow.svelte';
+	import { countKey, skipWords } from './main.ts';
 	import type { SigningEvents, SigningState } from './SigningScreen.state.ts';
 
 	let { state, onClose, onSkip }: { state: SigningState } & SigningEvents = $props();
@@ -23,7 +25,7 @@
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<FocusScreen>
 		{#snippet head()}
-			<ProgressBar value={state.count.n} max={state.count.total} text={t('s12a.count', state.count)} />
+			<ProgressBar value={state.count.n} max={state.count.total} text={t(countKey(state.header, 's12a.count'), state.count)} />
 		{/snippet}
 		{#snippet media()}
 			{#if state.noHands}
@@ -46,8 +48,9 @@
 				</CameraFrame>
 			{/if}
 		{/snippet}
-		<CameraStep label={t('btn.skip')} onskip={onSkip}>
+		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			<p class="word">{t('s19.word', sign)}</p>
+			{#if state.row}<SignRow row={state.row} />{/if}
 			{#if state.noHands}
 				<Instruction icon="eye" text={t('s20b.ins')} />
 			{:else}

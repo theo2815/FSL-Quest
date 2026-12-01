@@ -3,7 +3,7 @@
 	// second line; with a note said first; as the main button. There is no off state to show.
 	import CameraStep from './CameraStep.svelte';
 
-	let { t }: { t: (key: string) => string } = $props();
+	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
 
 	const looks = ['hover', 'focus', 'pressed'] as const;
 </script>
@@ -18,7 +18,7 @@
 		<small>with a second line</small>
 	</div>
 	<div class="cell">
-		<CameraStep label={t('btn.skip')} sub={t('s30.skipsub')} note={t('s30.note')}><p>{t('s30.word')}</p></CameraStep>
+		<CameraStep label={t('btn.skip')} sub={t('s30.skipsub')} note={t('s30.note')}><p>{t('s19.word', { sign: 'K' })}</p></CameraStep>
 		<small>with the note said first</small>
 	</div>
 	<div class="cell">
