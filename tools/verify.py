@@ -1,8 +1,8 @@
 """Run every machine check of one part of the code folder (UI build plan, § Checks a machine runs).
-Usage: python -X utf8 tools/verify.py shared|web
+Usage: python -X utf8 tools/verify.py shared|web|android
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
-The part android is added by the task that builds it. The self-tests are tools/selftest/run.py (shared),
+The part android (UB-07) runs the Gradle build and the unit tests; UB-08 to UB-10 add theirs. The self-tests are tools/selftest/run.py (shared),
 tools/selftest/web.py (the website walls) and tools/selftest/gallery.py (states.py and no_samples.py); the browser
 checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture).
 """
@@ -161,7 +161,26 @@ def web():
     ]
 
 
-PARTS = {'shared': shared, 'web': web}
+def gradle(*tasks):
+    """Run the Gradle wrapper in android/; it passes when it exits 0 and prints BUILD SUCCESSFUL."""
+    wrapper = ROOT / 'android' / ('gradlew.bat' if sys.platform == 'win32' else 'gradlew')
+    p = subprocess.run([str(wrapper), '--console=plain', *tasks], cwd=ROOT / 'android',
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    out = (p.stdout or '') + (p.stderr or '')
+    ok = p.returncode == 0 and re.search(r'^BUILD SUCCESSFUL', out, re.M) is not None
+    shown = [l for l in out.splitlines() if l.startswith('e: ') or l.endswith(' FAILED') or 'Error' in l]
+    return ok, [] if ok else (shown or out.strip().splitlines())[-25:]
+
+
+def android():
+    return [
+        # UB-07: the six modules build (a module that uses one it may not see does not compile), and every unit test passes.
+        ('build', lambda: gradle(':app:assembleDebug', ':app:assembleRelease')),
+        ('unit', lambda: gradle('test')),
+    ]
+
+
+PARTS = {'shared': shared, 'web': web, 'android': android}
 
 
 def main():

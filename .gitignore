@@ -27,6 +27,13 @@ web/test-results/
 web/playwright-report/
 web/vite.config.ts.timestamp-*
 
+# Android: Gradle and Kotlin output, and the laptop's SDK path
+android/.gradle/
+android/.kotlin/
+android/build/
+android/*/build/
+android/local.properties
+
 # OS and editor
 .DS_Store
 Thumbs.db
