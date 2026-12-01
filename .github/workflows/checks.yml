@@ -1,0 +1,119 @@
+# The machine checks of the UI build plan (tools/verify.py), run by GitHub on every push (UB-11, NFR-53).
+# A push runs a part's job when its folder changed, and all three when shared/, tools/ or .github/ changed.
+# Start it by hand from the Actions tab or `gh workflow run checks.yml`; `-f plant=true` breaks a copy of a text
+# file on the runner first, so that run must end red. Nothing planted is ever committed.
+name: checks
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      plant:
+        description: Break a copy of a text file first, so the run must end red
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shared: ${{ steps.pick.outputs.shared }}
+      web: ${{ steps.pick.outputs.web }}
+      android: ${{ steps.pick.outputs.android }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Pick the jobs
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PLANT: ${{ inputs.plant }}
+        run: |
+          # A start by hand, a new branch or a rewritten history (the old commit is gone) runs all three.
+          if [ "$EVENT" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          else
+            files=all
+          fi
+          all=false
+          if grep -qE '^(all$|shared/|tools/|\.github/)' <<< "$files"; then all=true; fi
+          for part in shared web android; do
+            run=$all
+            if grep -q "^$part/" <<< "$files"; then run=true; fi
+            # A planted run needs only the job it breaks.
+            if [ "$PLANT" = true ] && [ "$part" != shared ]; then run=false; fi
+            echo "$part=$run" >> "$GITHUB_OUTPUT"
+          done
+          cat "$GITHUB_OUTPUT"
+
+  shared:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Plant a mistake (started by hand with plant)
+        if: inputs.plant
+        run: |
+          python -X utf8 - <<'EOF'
+          import json, pathlib
+          p = pathlib.Path('shared/text/common.json')
+          d = json.loads(p.read_text('utf-8'))
+          key = next(iter(d))
+          del d[key]['ceb']
+          p.write_text(json.dumps(d, ensure_ascii=False, indent=2), 'utf-8')
+          print('planted: the Cebuano line of', key, 'is gone')
+          EOF
+      - run: python -X utf8 tools/verify.py shared
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # Playwright uses the Chrome the runner already has (channel: 'chrome'); no browser is downloaded.
+      - run: npm ci
+        working-directory: web
+      - run: python -X utf8 tools/verify.py web
+
+  android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      # basic: the free actions/cache provider; the default one is a proprietary preview on private repositories.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - name: Android platform 37.1
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null'
+      - run: python -X utf8 tools/verify.py android
