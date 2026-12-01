@@ -1,0 +1,132 @@
+<script lang="ts">
+	// One row of a list: class work, a way to practise, an exam item. An icon disc, a title, a line, a status. With
+	// `onopen` the whole row is one control; `off` is dashed and its status says why; buttons go in as children.
+	import type { Snippet } from 'svelte';
+	import Icon from './Icon.svelte';
+	import InlineStatus from './InlineStatus.svelte';
+	import type { Mark } from './mark.ts';
+
+	type Props = {
+		title: string;
+		/** The icon in the disc at the start. Leave it out for a plain row, such as an exam item. */
+		icon?: string;
+		/** The line under the title. */
+		text?: string;
+		/** Small lines, such as "Class lesson · due Dec 5" or what a button does. */
+		notes?: string[];
+		/** The row's state, an icon and words (NFR-26). On an `off` row it says why the row is off. */
+		status?: Mark;
+		/** The row cannot be opened now, such as class work that needs internet once. */
+		off?: boolean;
+		/** A teacher's row: a calm sand disc, never an island colour. */
+		calm?: boolean;
+		/** Gallery only: show the hover, focus or pressed look standing still. */
+		look?: 'hover' | 'focus' | 'pressed';
+		onopen?: () => void;
+		/** Buttons under the row, such as "Camera was wrong?". */
+		children?: Snippet;
+	};
+	let { title, icon, text, notes = [], status, off = false, calm = false, look, onopen, children }: Props = $props();
+</script>
+
+{#snippet inside()}
+	{#if icon}<span class="disc" class:calm><Icon name={icon} /></span>{/if}
+	<span class="body">
+		<span class="title">{title}</span>
+		{#if text}<span>{text}</span>{/if}
+		{#each notes as note (note)}<span class="note">{note}</span>{/each}
+		{#if status}<InlineStatus inline {...status} />{/if}
+	</span>
+{/snippet}
+
+{#if onopen && !off}
+	<button type="button" class="row open {look ? `is-${look}` : ''}" onclick={onopen}>{@render inside()}</button>
+{:else}
+	<div class="row" aria-disabled={off ? 'true' : undefined}>
+		{@render inside()}
+		{#if children}<span class="actions">{@render children()}</span>{/if}
+	</div>
+{/if}
+
+<style>
+	/* The disc stays beside the words at every width; buttons go under both. */
+	.row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: var(--space-3);
+		box-sizing: border-box;
+		inline-size: 100%;
+		min-block-size: var(--tap-min);
+		min-inline-size: 0;
+		margin: 0;
+		padding: var(--space-3) var(--space-4);
+		border: 0.125rem solid var(--c-locked-edge);
+		border-radius: var(--radius-lg);
+		background: var(--c-surface);
+		color: var(--c-text);
+		font: var(--text-md) / var(--leading-body) var(--font-body);
+		text-align: start;
+		overflow-wrap: anywhere;
+		hyphens: auto;
+	}
+	.open {
+		box-shadow: 0 0.25rem 0 var(--c-locked-edge);
+		cursor: pointer;
+		transition:
+			translate var(--dur-fast) var(--ease-out),
+			box-shadow var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fade);
+	}
+	.open:is(:hover, .is-hover) {
+		border-color: var(--c-text-2);
+	}
+	.open:is(:focus-visible, .is-focus) {
+		outline: var(--focus-ring) solid var(--c-focus);
+		outline-offset: var(--focus-gap);
+	}
+	.open:is(:active, .is-pressed) {
+		box-shadow: 0 0.0625rem 0 var(--c-locked-edge);
+		translate: 0 0.1875rem;
+	}
+	.row:has(.disc) {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+	.row[aria-disabled='true'] {
+		border-style: dashed;
+	}
+	.disc {
+		display: grid;
+		place-items: center;
+		inline-size: 3rem;
+		block-size: 3rem;
+		border-radius: 50%;
+		background: var(--c-island-1);
+	}
+	.calm {
+		background: var(--c-bg-2);
+	}
+	.body {
+		display: grid;
+		gap: var(--space-1);
+		min-inline-size: 0;
+	}
+	.title {
+		font: 400 var(--text-lg) / var(--leading-tight) var(--font-display);
+	}
+	.note {
+		font-size: var(--text-sm);
+		font-weight: var(--weight-strong);
+		color: var(--c-text-2);
+	}
+	/* Buttons take the full width on a phone and share a line when there is room. */
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		grid-column: 1 / -1;
+	}
+	.actions :global(.btn) {
+		flex: 1 1 10rem;
+	}
+</style>
