@@ -1,10 +1,10 @@
 """Run every machine check of one part of the code folder (UI build plan, § Checks a machine runs).
-Usage: python -X utf8 tools/verify.py shared
+Usage: python -X utf8 tools/verify.py shared|web
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
-The parts web and android are added by the tasks that build them. The self-test is tools/selftest/run.py.
+The part android is added by the task that builds it. The self-test is tools/selftest/run.py.
 """
-import hashlib, json, re, subprocess, sys
+import hashlib, json, re, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,7 +63,27 @@ def shared():
     ]
 
 
-PARTS = {'shared': shared}
+def npm(must_print, *args):
+    """Run npm or npx in web/; it passes when it exits 0 and its output matches must_print."""
+    tool = shutil.which(args[0] + '.cmd') or shutil.which(args[0])  # Windows has npm.cmd beside a shell script named npm
+    p = subprocess.run([tool, *args[1:]], cwd=ROOT / 'web', capture_output=True, text=True, encoding='utf-8')
+    out = (p.stdout or '') + (p.stderr or '')
+    ok = p.returncode == 0 and re.search(must_print, out, re.M) is not None
+    return ok, [] if ok else out.strip().splitlines()[-25:]
+
+
+def web():
+    return [
+        ('build', lambda: npm(r'Wrote site to "build"', 'npm', 'run', 'build')),
+        ('types', lambda: npm(r'COMPLETED \d+ FILES 0 ERRORS', 'npm', 'run', 'check')),
+        ('unit', lambda: npm(r'Tests\s+\d+ passed \(\d+\)$', 'npm', 'test')),
+        ('offline open', lambda: npm(r'^\s*1 passed', 'npx', 'playwright', 'test', '--reporter=line', '-g', 'offline open')),
+        # The other-hosts guard runs around every browser test, so the whole run is the check.
+        ('other hosts', lambda: npm(r'^\s*\d+ passed', 'npx', 'playwright', 'test', '--reporter=line')),
+    ]
+
+
+PARTS = {'shared': shared, 'web': web}
 
 
 def main():

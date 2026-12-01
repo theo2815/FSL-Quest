@@ -15,6 +15,17 @@ recordings/
 # Claude Code scheduler lock, rewritten every session
 .claude/scheduled_tasks.lock
 
+# Screenshots for review stay on the laptop (UI build plan § Suggested 11)
+review/
+
+# Website: packages, build and test output
+web/node_modules/
+web/.svelte-kit/
+web/build/
+web/test-results/
+web/playwright-report/
+web/vite.config.ts.timestamp-*
+
 # OS and editor
 .DS_Store
 Thumbs.db
