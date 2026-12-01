@@ -1,0 +1,58 @@
+<script lang="ts">
+	// SCR-15 Quiz result (F-11; FR-30, FR-31, FR-55, FR-57): under 60% Sign Check stays locked and the quiz can be tried
+	// again; 60% or more shows the stars and points and opens Sign Check. The count of right answers is the quiz, not a
+	// sign score.
+	import { t } from '#lib/data/text.svelte.ts';
+	import AppFrame from '#lib/ui/AppFrame.svelte';
+	import CardScreen from '#lib/ui/CardScreen.svelte';
+	import Mascot from '#lib/ui/Mascot.svelte';
+	import Stars from '#lib/ui/Stars.svelte';
+	import Facts from '#lib/ui/Facts.svelte';
+	import InlineStatus from '#lib/ui/InlineStatus.svelte';
+	import Instruction from '#lib/ui/Instruction.svelte';
+	import ActionRow from '#lib/ui/ActionRow.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import SessionTop from './SessionTop.svelte';
+	import type { QuizResultEvents, QuizResultState } from './QuizResultScreen.state.ts';
+
+	let { state, onClose, onRetry, onReview, onGo }: { state: QuizResultState } & QuizResultEvents = $props();
+</script>
+
+<AppFrame>
+	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
+	<CardScreen>
+		{#snippet mascot()}
+			{#if state.passed}
+				<Mascot pose="hooray" line={t('s15b.bubble')} />
+			{:else}
+				<Mascot pose="almost" line={t('s15a.bubble')} />
+			{/if}
+		{/snippet}
+		<h2>{t('s15a.title', { right: state.right, total: state.total })}</h2>
+		{#if state.passed}
+			<Stars count={state.passed.stars} text={t(`stars.${state.passed.stars}`)} />
+			<Facts big items={[{ icon: 'sparkles', text: t('s15b.points', { points: state.passed.points }) }]} />
+			<InlineStatus icon="lock-open" tone="right" status="open" text={t('s15b.open')} />
+			<Instruction icon="camera" text={t('s15b.ins')} />
+			<ActionRow><Button kind="go" icon="camera" label={t('s15b.go')} onclick={onGo} /></ActionRow>
+		{:else}
+			<p>{t('s15.need', { need: state.need, total: state.total })}</p>
+			<InlineStatus icon="lock" tone="locked" status="locked" text={t('s15a.locked')} />
+			<Instruction icon="rotate-ccw" text={t('s15a.ins')} />
+			<ActionRow>
+				<Button kind="go" icon="rotate-ccw" label={t('s15a.retry')} onclick={onRetry} />
+				<Button kind="second" icon="book-open" label={t('s15a.review')} onclick={onReview} />
+			</ActionRow>
+		{/if}
+	</CardScreen>
+</AppFrame>
+
+<style>
+	h2,
+	p {
+		margin: 0;
+	}
+	h2 {
+		font: var(--weight-body) var(--text-3xl) / var(--leading-tight) var(--font-display);
+	}
+</style>

@@ -1,0 +1,82 @@
+<script lang="ts">
+	// SCR-13 Quick Quiz: Watch & Pick (F-11; FR-28, FR-29, FR-52, FR-128): one tap answers; right or wrong and the right
+	// answer show at once, each with an icon and words; a miss is about the sign, in a warm colour, never a scolding.
+	// The options are one column on a phone, 2 x 2 when there is room.
+	import { t } from '#lib/data/text.svelte.ts';
+	import AppFrame from '#lib/ui/AppFrame.svelte';
+	import FocusScreen from '#lib/ui/FocusScreen.svelte';
+	import ProgressBar from '#lib/ui/ProgressBar.svelte';
+	import SignerBox from '#lib/ui/SignerBox.svelte';
+	import Mascot from '#lib/ui/Mascot.svelte';
+	import Note from '#lib/ui/Note.svelte';
+	import QuizOption from '#lib/ui/QuizOption.svelte';
+	import Instruction from '#lib/ui/Instruction.svelte';
+	import ActionRow from '#lib/ui/ActionRow.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import SessionTop from './SessionTop.svelte';
+	import type { WatchPickEvents, WatchPickState } from './WatchPickScreen.state.ts';
+
+	let { state, onClose, onPick, onNext }: { state: WatchPickState } & WatchPickEvents = $props();
+
+	const MARKS = { right: 'mark.right', miss: 'mark.notthis', answer: 'mark.answer' } as const;
+</script>
+
+<AppFrame>
+	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
+	<FocusScreen>
+		{#snippet head()}
+			<ProgressBar value={state.count.n} max={state.count.total} text={t('s13.count', state.count)} />
+		{/snippet}
+		{#snippet media()}
+			<SignerBox kind="photo" text={t('s13.media', { n: state.count.n })} />
+			{#if state.result?.right}
+				<Mascot pose="hooray" small line={t('s13.bubble.right')} />
+			{:else if state.result}
+				<Mascot pose="almost" line={t('s13.bubble.miss')} />
+			{/if}
+		{/snippet}
+		{#if state.result}
+			{@const answer = t(state.result.answer)}
+			{#if state.result.right}
+				<Note kind="right" text={t('s13.right', { answer })} />
+			{:else}
+				<Note kind="mistake" text={t('s13.miss', { answer })} />
+			{/if}
+		{:else}
+			<Instruction icon="circle-question-mark" text={t('s13.ins')} />
+		{/if}
+		<ul>
+			{#each state.options as option, i (option.label)}
+				<li>
+					<QuizOption
+						label={t(option.label)}
+						state={option.mark ?? (state.result ? 'off' : 'rest')}
+						mark={option.mark && t(MARKS[option.mark])}
+						onpick={() => onPick(i)}
+					/>
+				</li>
+			{/each}
+		</ul>
+		{#if state.result}
+			<Instruction icon="arrow-right" text={t('s13.ins.next')} />
+			<ActionRow><Button kind="go" icon="arrow-right" label={t('btn.next')} onclick={onNext} /></ActionRow>
+		{/if}
+	</FocusScreen>
+</AppFrame>
+
+<style>
+	/* One column on a phone, 2 x 2 from a tablet (the frame's own width, so it follows the text size). */
+	ul {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	@container app (min-width: 37.5em) {
+		ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>

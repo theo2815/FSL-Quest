@@ -1,0 +1,20 @@
+import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { Count, Header } from './main.ts';
+
+/** A sign or a meaning: a right pair, not a pair, or the first tap of a pair waiting for the second. */
+export type MatchItem = { label: TextKey; mark?: 'right' | 'miss'; chosen?: boolean };
+
+export type MatchState = {
+	header: Header;
+	/** Which question of the quiz's 5 (FR-128). */
+	count: Count;
+	/** Each sign names its small signer box ("Sign 1"). */
+	signs: MatchItem[];
+	meanings: MatchItem[];
+};
+
+export type MatchEvents = {
+	onClose: () => void;
+	/** Tap a sign, then its meaning. */
+	onPick: (side: 'sign' | 'meaning', index: number) => void;
+};
