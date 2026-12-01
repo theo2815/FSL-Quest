@@ -1,7 +1,8 @@
 # The machine checks of the UI build plan (tools/verify.py), run by GitHub on every push (UB-11, NFR-53).
 # A push runs a part's job when its folder changed, and all three when shared/, tools/ or .github/ changed.
-# Start it by hand from the Actions tab or `gh workflow run checks.yml`; `-f plant=true` breaks a copy of a text
-# file on the runner first, so that run must end red. Nothing planted is ever committed.
+# Start it by hand from the Actions tab or `gh workflow run checks.yml`; `-f plant=true` runs all three jobs and
+# breaks a copy of a text file on each runner first, so every job must end red. Nothing planted is ever committed.
+# A failed job keeps its report (and pictures) for 7 days: Actions, the run, Artifacts, or `gh run download <run>`.
 name: checks
 
 on:
@@ -33,7 +34,6 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
-          PLANT: ${{ inputs.plant }}
         run: |
           # A start by hand, a new branch or a rewritten history (the old commit is gone) runs all three.
           if [ "$EVENT" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
@@ -46,8 +46,6 @@ jobs:
           for part in shared web android; do
             run=$all
             if grep -q "^$part/" <<< "$files"; then run=true; fi
-            # A planted run needs only the job it breaks.
-            if [ "$PLANT" = true ] && [ "$part" != shared ]; then run=false; fi
             echo "$part=$run" >> "$GITHUB_OUTPUT"
           done
           cat "$GITHUB_OUTPUT"
@@ -62,7 +60,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Plant a mistake (started by hand with plant)
+      # The same step in every job (a YAML anchor): web and Android read every language line too.
+      - &plant
+        name: Plant a mistake (started by hand with plant)
         if: inputs.plant
         run: |
           python -X utf8 - <<'EOF'
@@ -94,7 +94,15 @@ jobs:
       # Playwright uses the Chrome the runner already has (channel: 'chrome'); no browser is downloaded.
       - run: npm ci
         working-directory: web
+      - *plant
       - run: python -X utf8 tools/verify.py web
+      # The browser tests' report and a picture of each failed test (playwright.config.ts).
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: web-test-results
+          path: web/test-results/
+          retention-days: 7
 
   android:
     needs: changes
@@ -106,14 +114,56 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      # The Gradle cache is setup-java's (free, on actions/cache). Its key must hash android/gradle/libs.versions.toml,
+      # which setup-gradle's basic cache leaves out (it reads gradle/*.versions.toml at the root only), and it also
+      # keeps the Android jar Robolectric downloads (249 MB) into the temp folder (android/app/build.gradle.kts).
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-      # basic: the free actions/cache provider; the default one is a proprietary preview on private repositories.
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+          cache-path: |
+            ~/.gradle/caches
+            /tmp/robolectric-m2
+      # Kept for its check of the Gradle wrapper; its own cache is off (the default one is a proprietary preview on
+      # private repositories).
       - uses: gradle/actions/setup-gradle@v6
         with:
-          cache-provider: basic
+          cache-disabled: true
+      # A download on every run: tried 3 times, so a network hiccup does not turn the run red.
       - name: Android platform 37.1
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null'
+        run: |
+          for try in 1 2 3; do
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null && exit 0
+            echo "sdkmanager failed (try $try of 3)"; sleep 15
+          done
+          exit 1
+      - *plant
       - run: python -X utf8 tools/verify.py android
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-test-reports
+          path: |
+            android/*/build/reports/tests/
+            android/*/build/test-results/
+          retention-days: 7
+      # Only after a failure: the gallery tests again with REVIEW set, which saves a picture of every entry.
+      - name: Pictures of the gallery entries
+        if: failure()
+        working-directory: android
+        env:
+          REVIEW: ci
+        run: ./gradlew --console=plain :app:testDebugUnitTest --tests 'ph.fslquest.app.gallery.GalleryChecksTest' || true
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-pictures
+          path: review/ci/android/
+          if-no-files-found: ignore
+          retention-days: 7
