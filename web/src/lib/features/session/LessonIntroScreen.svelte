@@ -24,7 +24,7 @@
 		{#snippet media()}
 			<SignerBox text={t('s11.video')} />
 			<InlineStatus icon="timer" text={t('s11.time')} />
-			<Mascot pose="look" line={t('s11.bubble')} />
+			<Mascot use="lesson-start" line={t('bao.lesson.start')} />
 		{/snippet}
 		<h2>{t('s11.title')}</h2>
 		<p>{t('s11.fsl')}</p>

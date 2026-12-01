@@ -17,6 +17,9 @@ export type LessonSummaryState = {
 	/** The next lesson's name, and whether this run opened it or it was open already (FR-59). */
 	next: TextKey;
 	opened?: boolean;
+	/** The next lesson's island, when this new completion opened it: Bao hops, crosses there and welcomes the learner
+	 * (FR-25, CH-11F). Left out, no crossing. `arrived`: the crossing already played for this completion (a revisit). */
+	island?: { n: number; topic: TextKey; arrived?: boolean };
 };
 
 export type LessonSummaryEvents = {

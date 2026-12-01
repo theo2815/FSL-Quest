@@ -1,9 +1,10 @@
 <script lang="ts" module>
 	// Bao's approved art and use catalog, read in place from shared/animations/bao/ (CH-11A).
 	import catalog from '#shared/animations/bao/catalog.json';
+	import walkCycle from '#shared/animations/bao/walk/bao-walk.json';
+	import swimCycle from '#shared/animations/bao/swim/bao-swim.json';
 
-	// Every picture and sheet as a built file, so the service worker keeps them all for offline use, even the travel
-	// sheets no screen draws yet (CH-11F).
+	// Every picture and sheet as a built file, so the service worker keeps them all for offline use.
 	const files = import.meta.glob<string>('#shared/animations/bao/**/*.{svg,png}', {
 		query: '?url',
 		import: 'default',
@@ -17,6 +18,8 @@
 	export type Face = keyof typeof catalog.assets.faces;
 	export type Use = keyof typeof catalog.uses;
 	const cues: Record<string, { blink?: string; travel?: string[] }> = catalog.cues;
+	// A sheet's frames play at the speed its cycle file gives (CH-14, CH-15).
+	const cycle = (c: { frames: number; fps: number }) => `${c.frames / c.fps}s`;
 </script>
 
 <script lang="ts">
@@ -24,6 +27,11 @@
 	// The words around it always carry the instruction, so the whole slot is hidden from screen readers and every
 	// screen works with it hidden (NFR-23; the gallery's character switch hides every [data-mascot] at once).
 	// Hello, Hooray and Wait play once, and only when motion is welcome; reduced motion shows the still at once.
+	// The completion crossing (CH-11F): a proud hop on this island, then walk, swim, walk to the next one, where the
+	// line turns into the welcome. Skip crossing, reduced motion (also switched on midway) and a revisit land him there.
+	import { onMount, untrack } from 'svelte';
+	import Button from './Button.svelte';
+
 	type Props = {
 		/** A still pose from the catalog's bodies, such as rest, look, hooray. */
 		pose?: Body;
@@ -32,15 +40,75 @@
 		/** A line of 12 words or fewer, in a speech bubble, with the use's portrait. */
 		line?: string;
 		small?: boolean;
+		/** With a use whose cue travels (lesson-completed) and a next island: the welcome there, the words of the
+		 * Skip crossing control, and whether the crossing already played for this completion (a revisit). */
+		crossing?: { arrival: string; skip: string; arrived?: boolean };
 	};
-	let { pose = 'standing', use, line, small = false }: Props = $props();
+	let { pose = 'standing', use, line, small = false, crossing }: Props = $props();
 
 	const chosen = $derived(use ? (catalog.uses[use] as { body: Body; face: Face; cue?: string }) : undefined);
 	const body = $derived(chosen?.body ?? pose);
 	const face = $derived(chosen?.face);
 	const cue = $derived(chosen?.cue);
 	const blink = $derived(cue ? (cues[cue]?.blink as Face | undefined) : undefined);
+
+	// still: the first paint, the same on the server and in the browser. Then hop and cross with motion, or away.
+	let phase = $state<'still' | 'hop' | 'cross' | 'away'>(untrack(() => crossing?.arrived) ? 'away' : 'still');
+	const moving = $derived(phase === 'hop' || phase === 'cross');
+	let root = $state<HTMLElement>();
+	onMount(() => {
+		if (!crossing) return;
+		const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+		if (phase === 'still') phase = motion.matches ? 'hop' : 'away';
+		const land = () => (phase = 'away');
+		motion.addEventListener('change', land);
+		return () => motion.removeEventListener('change', land);
+	});
+	// The hop ends on the standing Bao, the crossing on the route itself; the sheets' own steps are ignored.
+	function ended(e: AnimationEvent) {
+		if (phase === 'hop' && (e.target as Element).classList.contains('standing')) phase = 'cross';
+		else if (phase === 'cross' && e.target === e.currentTarget) phase = 'away';
+	}
+	// The Skip control leaves with the crossing, so keyboard focus goes on to the next control after Bao.
+	function skip() {
+		const next = [...document.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')].find(
+			(el) => !root!.contains(el) && root!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING
+		);
+		phase = 'away';
+		next?.focus();
+	}
 </script>
+
+{#if crossing && use}
+	{@const arrival = catalog.uses['lesson-arrival'] as { face: Face }}
+	{@const here = phase === 'away' ? arrival.face : face!}
+	<div
+		class="mascot crossing"
+		bind:this={root}
+		data-mascot={body}
+		data-face={here}
+		data-cue={moving ? cue : undefined}
+		data-phase={phase}
+		style:--walk={cycle(walkCycle)}
+		style:--swim={cycle(swimCycle)}
+		style:--walk-frames={walkCycle.frames}
+		style:--swim-frames={swimCycle.frames}
+	>
+		<p class="bubble" aria-hidden="true">
+			<span class="portrait"><img src={art[catalog.assets.faces[here]]} alt="" width="32" height="32" /></span>
+			{phase === 'away' ? crossing.arrival : line}
+		</p>
+		<div class="scene" aria-hidden="true">
+			<div class="route" onanimationend={ended}>
+				<img class="traveler standing" src={art[catalog.assets.bodies[body]]} alt="" width="240" height="240" />
+				<span class="traveler window walker" style:background-image="url({art[catalog.assets.travel.walk.sheet]})"></span>
+				<span class="traveler window swimmer" style:background-image="url({art[catalog.assets.travel.swim.sheet]})"></span>
+				<img class="traveler waterline" src={art[catalog.assets.travel.swim.waterline]} alt="" />
+			</div>
+		</div>
+		{#if phase !== 'away'}<Button kind="quiet" label={crossing.skip} onclick={skip} />{/if}
+	</div>
+{:else}
 
 <div class="mascot {cue ?? ''}" class:small data-mascot={body} data-face={face} data-cue={cue} aria-hidden="true">
 	<img class="body" src={art[catalog.assets.bodies[body]]} alt="" width="240" height="240" />
@@ -56,6 +124,7 @@
 		</p>
 	{/if}
 </div>
+{/if}
 
 <style>
 	.mascot {
@@ -150,6 +219,161 @@
 		60% {
 			translate: 0 -0.25rem;
 			rotate: 2deg;
+		}
+	}
+
+	/* The lesson island (CH-11F; the approved preview, _journal/2026-12-01-bao-completion-hop): Bao stands on this
+	   island on the left, the next one is on the right, the sea between. Decoration only, under no words. */
+	.crossing {
+		--bao: 6rem;
+		flex-direction: column;
+		align-items: center;
+		inline-size: 22rem;
+		max-inline-size: 100%;
+	}
+	.crossing .bubble {
+		flex: none;
+		align-self: stretch;
+		max-inline-size: none;
+	}
+	/* Nothing hangs outside the scene except the swim frames' empty lower edge, which the rounded clip trims. */
+	.scene {
+		container-type: inline-size;
+		position: relative;
+		align-self: stretch;
+		block-size: calc(var(--bao) + 3.25rem);
+		border-radius: var(--radius-md);
+		clip-path: inset(0 round var(--radius-md));
+		background: linear-gradient(to top, var(--c-sea-deep) 2.25rem, var(--c-surface) 2.25rem);
+		pointer-events: none;
+	}
+	/* The two islands. */
+	.scene::before,
+	.scene::after {
+		content: '';
+		position: absolute;
+		inset-block-end: 0;
+		inline-size: 32%;
+		block-size: 3rem;
+		border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+		background: var(--c-bg-2);
+	}
+	.scene::before {
+		inset-inline-start: -1%;
+	}
+	.scene::after {
+		inset-inline-end: -1%;
+	}
+	/* Bao's feet are on a point: this island at 15% (or half his width from the edge), then the same distance from
+	   the other edge once on the next island. */
+	.route {
+		--trip: calc(100cqi - 2 * max(15cqi, var(--bao) / 2));
+		position: absolute;
+		z-index: 1;
+		inset-block-end: 2.75rem;
+		inset-inline-start: max(15%, var(--bao) / 2);
+		inline-size: 0;
+		block-size: 0;
+	}
+	[data-phase='away'] .route {
+		translate: var(--trip) 0;
+	}
+	.traveler {
+		position: absolute;
+		inset-inline-end: 0;
+		inset-block-end: 0;
+		inline-size: var(--bao);
+		block-size: var(--bao);
+		translate: 50% 9%;
+	}
+	/* A window on the sheet: one frame wide, the sheet as its background, stepped frame by frame. */
+	.window,
+	.waterline {
+		display: none;
+	}
+	.window {
+		background-size: auto 100%;
+		background-repeat: no-repeat;
+	}
+	/* The swim frames draw Bao between 32 % and 70 % of their height: the sea reaches his middle. */
+	.swimmer {
+		translate: 50% 58%;
+	}
+	.waterline {
+		block-size: auto;
+		translate: 50% 70%;
+	}
+
+	/* Motion only when welcome. Without it the still shows, and the phase goes straight to away. */
+	@media (prefers-reduced-motion: no-preference) {
+		[data-phase='hop'] .standing {
+			animation: proud-hop 380ms ease-in-out;
+		}
+		[data-phase='cross'] .route {
+			animation: cross 2.6s linear;
+		}
+		[data-phase='cross'] .standing {
+			display: none;
+		}
+		[data-phase='cross'] :is(.walker, .swimmer, .waterline) {
+			display: block;
+		}
+		[data-phase='cross'] .waterline {
+			animation: wet 2.6s step-end;
+		}
+		[data-phase='cross'] .walker {
+			--frames: var(--walk-frames);
+			animation:
+				dry 2.6s step-end,
+				frames var(--walk) steps(var(--walk-frames), end) infinite;
+		}
+		[data-phase='cross'] .swimmer {
+			--frames: var(--swim-frames);
+			animation:
+				wet 2.6s step-end,
+				frames var(--swim) steps(var(--swim-frames), end) infinite;
+		}
+	}
+	/* Bao crouches, rises once and lands on both feet. */
+	@keyframes proud-hop {
+		15%,
+		86% {
+			scale: 1.03 0.95;
+		}
+		50% {
+			translate: 50% -7%;
+		}
+	}
+	@keyframes cross {
+		to {
+			translate: var(--trip) 0;
+		}
+	}
+	/* Walk on the first beach, swim from 21 % to 80 % of the way, walk up the next beach. */
+	@keyframes dry {
+		0%,
+		80%,
+		100% {
+			visibility: visible;
+		}
+		21% {
+			visibility: hidden;
+		}
+	}
+	@keyframes wet {
+		0%,
+		80%,
+		100% {
+			visibility: hidden;
+		}
+		21% {
+			visibility: visible;
+		}
+	}
+	/* With the sheet frames wide, 0 % shows the first frame and 100 % the last, so the cycle runs past it by one. */
+	@keyframes frames {
+		to {
+			background-position-x: calc(100% * var(--frames) / (var(--frames) - 1));
 		}
 	}
 </style>

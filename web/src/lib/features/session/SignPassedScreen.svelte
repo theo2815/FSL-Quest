@@ -27,7 +27,7 @@
 		{/snippet}
 		{#snippet media()}
 			<RewardBurst word={t('s21.word')} line={t('s21.line', { sign: t(state.sign) })} />
-			<Mascot pose="hooray" line={t('s21.bubble')} />
+			<Mascot use="check-passed" line={t('s21.bubble')} />
 		{/snippet}
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			<Note kind="right" text={t('s21.status')} />

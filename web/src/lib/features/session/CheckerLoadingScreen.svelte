@@ -24,7 +24,7 @@
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	{#if state.failed}
 		<CardScreen>
-			{#snippet mascot()}<Mascot pose="skip" line={t('s18b.bubble')} />{/snippet}
+			{#snippet mascot()}<Mascot use="camera-unavailable" line={t('s18b.bubble')} />{/snippet}
 			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} main onskip={onSkip}>
 				<ErrorState title={t('s18b.title')} text={t('s18b.msg')} />
 				<Instruction icon="skip-forward" text={t('s18b.ins')} />
@@ -38,7 +38,7 @@
 			{/snippet}
 			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 				<h2>{t('s18a.title')}</h2>
-				<Mascot pose="wait" line={t('s18a.bubble')} />
+				<Mascot use="checker-loading" line={t('s18a.bubble')} />
 				<Instruction icon="timer" text={t('s18a.ins')} />
 			</CameraStep>
 		</FocusScreen>

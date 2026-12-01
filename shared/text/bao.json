@@ -169,5 +169,32 @@
     "fil": "Maligayang pagdating sa {island}! Handa na sa {topic}?",
     "ceb": "Maayong pag-abot sa {island}! Andam na sa {topic}?",
     "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.lesson.island": {
+    "screen": "SCR-24",
+    "kind": "label",
+    "icon": null,
+    "en": "Island {n}",
+    "fil": "Isla {n}",
+    "ceb": "Isla {n}",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.lesson.topic.l2": {
+    "screen": "SCR-24",
+    "kind": "label",
+    "icon": null,
+    "en": "F to J",
+    "fil": "F hanggang J",
+    "ceb": "F hangtod J",
+    "draft": "Sample lesson data until S2 (the words of s10.l2). en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "bao.lesson.skip": {
+    "screen": "SCR-24",
+    "kind": "label",
+    "icon": null,
+    "en": "Skip crossing",
+    "fil": "Laktawan ang pagtawid",
+    "ceb": "Laktawan ang pagtabok",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
   }
 }

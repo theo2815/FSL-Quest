@@ -16,7 +16,8 @@ export const samples = {
 				points: 60,
 				badge: 'badge.first',
 				next: 's10.l2',
-				opened: true
+				opened: true,
+				island: { n: 2, topic: 'bao.lesson.topic.l2' }
 			} satisfies LessonSummaryState,
 			leads: { onClose: 'scr-10a', onContinue: 'scr-10b', onSeeBadge: 'scr-25' }
 		},

@@ -55,7 +55,7 @@
 				<!-- Until the FSL reviewer's words exist, the sign's tip holds their placeholder. -->
 				<Note kind="mistake" head={t('s22.tip')} text={t('reviewer.words')} />
 				<Note head={t('s22.hint.label')} text={t(state.hint)} />
-				<Mascot pose="almost" line={t('s15a.bubble')} />
+				<Mascot use="check-retry" line={t('bao.s22a')} />
 				<Instruction icon="refresh-cw" text={t('s22.ins')} />
 			{/if}
 			<ActionRow><Button kind="go" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>

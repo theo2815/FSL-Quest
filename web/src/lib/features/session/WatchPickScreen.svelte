@@ -31,9 +31,9 @@
 		{#snippet media()}
 			<SignerBox kind="photo" text={t('s13.media', { n: state.count.n })} />
 			{#if state.result?.right}
-				<Mascot pose="hooray" small line={t('s13.bubble.right')} />
+				<Mascot use="lesson-correct" small line={t('bao.lesson.correct')} />
 			{:else if state.result}
-				<Mascot pose="almost" line={t('s13.bubble.miss')} />
+				<Mascot use="lesson-retry" line={t('bao.lesson.retry')} />
 			{/if}
 		{/snippet}
 		{#if state.result}

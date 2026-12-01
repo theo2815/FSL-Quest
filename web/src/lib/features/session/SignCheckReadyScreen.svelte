@@ -47,7 +47,7 @@
 				<SignRow row={state.row} />
 				<InlineStatus icon="info" text={t('s27.each')} />
 			{/if}
-			<Mascot pose="look" line={t('s19.bubble')} />
+			<Mascot use="next-step" line={t('s19.bubble')} />
 			{#if state.row}
 				<Instruction icon="play" text={t('s27.ins', { n: state.row.length })} />
 			{:else}
