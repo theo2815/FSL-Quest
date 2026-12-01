@@ -4,7 +4,7 @@
 	import Button from './Button.svelte';
 	import ListRow from './ListRow.svelte';
 
-	let { t }: { t: (key: string) => string } = $props();
+	let { t }: { t: (key: string, slots?: Record<string, string>) => string } = $props();
 
 	const looks = ['hover', 'focus', 'pressed'] as const;
 	const open = () => {};
@@ -64,7 +64,7 @@
 		<small>a teacher's row</small>
 	</div>
 	<div class="cell">
-		<ListRow title={t('s58.i3')} status={{ icon: 'x', status: 'miss', tone: 'miss', text: t('s13.miss') }} />
+		<ListRow title={t('s58.i3')} status={{ icon: 'x', status: 'miss', tone: 'miss', text: t('s13.miss', { answer: 'B' }) }} />
 		<small>an item with a status</small>
 	</div>
 	<div class="cell">

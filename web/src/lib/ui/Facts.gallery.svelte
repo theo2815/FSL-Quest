@@ -2,7 +2,7 @@
 	// Gallery entry of Facts: a list of icon and line, with heads, and the big form.
 	import Facts from './Facts.svelte';
 
-	let { t }: { t: (key: string) => string } = $props();
+	let { t }: { t: (key: string, slots?: Record<string, number>) => string } = $props();
 </script>
 
 <div class="states">
@@ -26,7 +26,7 @@
 		<small>with heads</small>
 	</div>
 	<div class="cell">
-		<Facts big items={[{ icon: 'sparkles', text: t('s15b.points') }]} />
+		<Facts big items={[{ icon: 'sparkles', text: t('s15b.points', { points: 40 }) }]} />
 		<small>big</small>
 	</div>
 </div>

@@ -489,9 +489,9 @@
     "screen": "SCR-12",
     "kind": "label",
     "icon": null,
-    "en": "Sign 1 of 5",
-    "fil": "Senyas 1 sa 5",
-    "ceb": "Senyas 1 sa 5",
+    "en": "Sign {n} of {total}",
+    "fil": "Senyas {n} sa {total}",
+    "ceb": "Senyas {n} sa {total}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s12a.other1": {
@@ -615,9 +615,9 @@
     "screen": "SCR-13",
     "kind": "label",
     "icon": null,
-    "en": "Question 1 of 5",
-    "fil": "Tanong 1 sa 5",
-    "ceb": "Pangutana 1 sa 5",
+    "en": "Question {n} of {total}",
+    "fil": "Tanong {n} sa {total}",
+    "ceb": "Pangutana {n} sa {total}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s13.ins": {
@@ -642,36 +642,27 @@
     "screen": "SCR-13",
     "kind": "label",
     "icon": null,
-    "en": "Signer photo for question 1",
-    "fil": "Larawan ng signer para sa tanong 1",
-    "ceb": "Hulagway sa signer para sa pangutana 1",
+    "en": "Signer photo for question {n}",
+    "fil": "Larawan ng signer para sa tanong {n}",
+    "ceb": "Hulagway sa signer para sa pangutana {n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s13.miss": {
     "screen": "SCR-13",
     "kind": "message",
     "icon": null,
-    "en": "Not this one. The answer is B.",
-    "fil": "Hindi ito. B ang sagot.",
-    "ceb": "Dili kini. B ang tubag.",
+    "en": "Not this one. The answer is {answer}.",
+    "fil": "Hindi ito. {answer} ang sagot.",
+    "ceb": "Dili kini. {answer} ang tubag.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s13.right": {
     "screen": "SCR-13",
     "kind": "message",
     "icon": null,
-    "en": "Right! This sign is B.",
-    "fil": "Tama! B ang senyas na ito.",
-    "ceb": "Sakto! B kini nga senyas.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s14.count": {
-    "screen": "SCR-14",
-    "kind": "label",
-    "icon": null,
-    "en": "Question 4 of 5",
-    "fil": "Tanong 4 sa 5",
-    "ceb": "Pangutana 4 sa 5",
+    "en": "Right! This sign is {answer}.",
+    "fil": "Tama! {answer} ang senyas na ito.",
+    "ceb": "Sakto! {answer} kini nga senyas.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s14.ins": {
@@ -687,9 +678,9 @@
     "screen": "SCR-15",
     "kind": "message",
     "icon": null,
-    "en": "You need 3 of 5 right to open Sign Check.",
-    "fil": "Kailangan mo ng 3 sa 5 na tama para mabuksan ang Sign Check.",
-    "ceb": "Kinahanglan nimo ang 3 sa 5 nga sakto aron maablihan ang Sign Check.",
+    "en": "You need {need} of {total} right to open Sign Check.",
+    "fil": "Kailangan mo ng {need} sa {total} na tama para mabuksan ang Sign Check.",
+    "ceb": "Kinahanglan nimo ang {need} sa {total} nga sakto aron maablihan ang Sign Check.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15a.bubble": {
@@ -741,9 +732,9 @@
     "screen": "SCR-15",
     "kind": "label",
     "icon": null,
-    "en": "2 of 5 right",
-    "fil": "2 sa 5 ang tama",
-    "ceb": "2 sa 5 ang sakto",
+    "en": "{right} of {total} right",
+    "fil": "{right} sa {total} ang tama",
+    "ceb": "{right} sa {total} ang sakto",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15b.bubble": {
@@ -786,18 +777,9 @@
     "screen": "SCR-15",
     "kind": "label",
     "icon": null,
-    "en": "+40 points",
-    "fil": "+40 puntos",
-    "ceb": "+40 puntos",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s15b.title": {
-    "screen": "SCR-15",
-    "kind": "label",
-    "icon": null,
-    "en": "4 of 5 right",
-    "fil": "4 sa 5 ang tama",
-    "ceb": "4 sa 5 ang sakto",
+    "en": "+{points} points",
+    "fil": "+{points} puntos",
+    "ceb": "+{points} puntos",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s16.f1": {
