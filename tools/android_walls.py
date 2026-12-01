@@ -25,13 +25,13 @@ from rawtext import kotlin_split  # noqa: E402
 NETWORK = re.compile(r'(?<![\w.])(java\.net|javax\.net|okhttp3|okio|retrofit2|io\.ktor|io\.github\.jan\.supabase|io\.supabase'
                      r'|android\.net\.http|org\.apache\.http|com\.android\.volley|org\.chromium\.net|com\.google\.firebase'
                      r'|java\.nio\.channels\.SocketChannel)\b')
-ANDROID = re.compile(r'(?<![\w.])(android|androidx)\.\w')
+ANDROID = re.compile(r'(?<![\w.])(android|androidx)\.[\w.]*\w')
 FEATURE = re.compile(r'\bfeatures\.(\w+)')
 MATERIAL = re.compile(r'\bandroidx\.compose\.material3?\b')
 RAW_UI = re.compile(r'\b(clickable|combinedClickable|toggleable|triStateToggleable|selectable|BasicTextField'
                     r'|BasicSecureTextField|Dialog|Popup)\b')
 SOUND = re.compile(r'\b(MediaPlayer|SoundPool|AudioTrack|ToneGenerator|Ringtone|RingtoneManager|ExoPlayer|playSoundEffect)\b'
-                   r'|(?<![\w.])(android\.media|androidx\.media3?)\.\w')
+                   r'|(?<![\w.])(android\.media|androidx\.media3?)\.[\w.]*\w')
 API = re.compile(r'\bapi\s*\(')
 MATERIAL_DEP = re.compile(r'material3')
 TYPED_DEP = re.compile(r'\b\w*([iI]mplementation|[aA]pi|[cC]ompileOnly|[rR]untimeOnly|kapt|ksp)\s*\(\s*"')
