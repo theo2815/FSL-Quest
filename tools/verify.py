@@ -3,11 +3,11 @@ Usage: python -X utf8 tools/verify.py shared|web|android
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
 The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 the gallery checks. The self-tests are tools/selftest/run.py (shared),
-tools/selftest/web.py (the website walls), tools/selftest/android.py (the Android walls) and tools/selftest/gallery.py (states.py and no_samples.py); the browser
+tools/selftest/web.py (the website walls), tools/selftest/e2e_report.py (a report merged from CI's machines), tools/selftest/android.py (the Android walls) and tools/selftest/gallery.py (states.py and no_samples.py); the browser
 checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture), and so do the Android ones
 (android/app/src/test/kotlin/gallery/GallerySelfTest.kt).
 """
-import hashlib, json, re, shutil, subprocess, sys
+import hashlib, json, os, re, shutil, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -86,29 +86,54 @@ GALLERY_CHECKS = ['accessibility', 'overflow', 'targets', 'status', 'skip', 'no-
 _e2e = []
 
 
-def e2e():
-    """Run every browser test once (Playwright builds and serves both sites itself) and read its JSON report:
-    a list of (project, title, passed, annotations, error text)."""
-    if not _e2e:
-        npm(r'', 'npx', 'playwright', 'test')
-        report = json.loads((ROOT / 'web/test-results/results.json').read_text('utf-8'))
+def report_tests(report):
+    """The tests of a Playwright JSON report: a list of (project, title, passed, annotations, error text)."""
+    found = []
 
-        def walk(suite):
-            for child in suite.get('suites', []):
-                walk(child)
-            for spec in suite.get('specs', []):
-                for test in spec['tests']:
-                    results = test.get('results', [])
-                    # The report repeats a test's annotations on its result: keep each once.
-                    notes = list({(a['type'], a.get('description')): a for a in
-                                  test.get('annotations', []) + [a for r in results for a in r.get('annotations', [])]}.values())
-                    errors = re.sub(r'\x1b\[[0-9;]*m', '', '\n'.join(e.get('message', '') for r in results for e in r.get('errors', [])))
-                    _e2e.append((test['projectName'], spec['title'], spec['ok'], notes, errors))
-        for suite in report['suites']:
-            walk(suite)
+    def walk(suite):
+        for child in suite.get('suites', []):
+            walk(child)
+        for spec in suite.get('specs', []):
+            for test in spec['tests']:
+                results = test.get('results', [])
+                # The report repeats a test's annotations on its result: keep each once.
+                notes = list({(a['type'], a.get('description')): a for a in
+                              test.get('annotations', []) + [a for r in results for a in r.get('annotations', [])]}.values())
+                errors = re.sub(r'\x1b\[[0-9;]*m', '', '\n'.join(e.get('message', '') for r in results for e in r.get('errors', [])))
+                found.append((test['projectName'], spec['title'], spec['ok'], notes, errors))
+    for suite in report['suites']:
+        walk(suite)
+    return found
+
+
+def e2e():
+    """Run every browser test once (Playwright builds and serves both sites itself) and read its JSON report.
+    On CI the tests ran on several machines and E2E_REPORT names their merged report (UB-11d): it is read instead."""
+    if not _e2e:
+        merged = os.environ.get('E2E_REPORT')
+        if not merged:
+            npm(r'', 'npx', 'playwright', 'test')
+        _e2e.extend(report_tests(json.loads(Path(merged or ROOT / 'web/test-results/results.json').read_text('utf-8'))))
         if not _e2e:
             raise RuntimeError('Playwright ran no test')
     return _e2e
+
+
+def listed_tests():
+    """Every test Playwright would run, as (project, title): `--list` starts no server and runs nothing."""
+    tool = shutil.which('npx.cmd') or shutil.which('npx')
+    p = subprocess.run([tool, 'playwright', 'test', '--list', '--reporter=json'], cwd=ROOT / 'web', capture_output=True,
+                       text=True, encoding='utf-8', env={**os.environ, 'PLAYWRIGHT_JSON_OUTPUT_FILE': ''})
+    return [(t[0], t[1]) for t in report_tests(json.loads(p.stdout))]
+
+
+def browser_tests():
+    """Every listed test ran (a machine that never reported is not a pass) and every one passed."""
+    ran = {(t[0], t[1]) for t in e2e()}
+    bad = ['FAIL %s: never ran' % title for project, title in listed_tests() if (project, title) not in ran]
+    # With the first lines of each error: a CI run keeps no report to open.
+    bad += ['FAIL %s: %s' % (t[1], ' | '.join(t[4].splitlines()[:8])) for t in e2e() if not t[2]]
+    return not bad, bad
 
 
 def e2e_titled(prefix):
@@ -167,9 +192,9 @@ def web():
         ('gallery self-test', lambda: e2e_titled('self-test:')),
         # CH-11B: Bao's art offline, his first cues once, still under reduced motion, and hidden.
         ('bao', lambda: e2e_titled('bao:')),
-        # With the first lines of each error: a CI run keeps no report to open.
-        ('browser tests', lambda: (all(t[2] for t in e2e()), ['FAIL %s: %s' % (t[1], ' | '.join(t[4].splitlines()[:8]))
-                                                             for t in e2e() if not t[2]])),
+        ('browser tests', browser_tests),
+        # UB-11d: how a report merged from CI's machines is read; a machine that never reported is a FAIL.
+        ('report self-test', lambda: script('selftest/e2e_report.py')),
     ]
 
 
