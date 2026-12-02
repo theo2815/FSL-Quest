@@ -9,8 +9,8 @@
 		off?: boolean;
 		onclick?: () => void;
 	};
-	/** A cell: plain words, or marks (each an icon and words) with an optional button under them. */
-	export type Cell = string | { marks?: Mark[]; action?: CellAction };
+	/** A cell: plain words, or marks (each an icon and words) with one or more buttons under them. */
+	export type Cell = string | { marks?: Mark[]; action?: CellAction | CellAction[] };
 	export type Row = { head: string; cells: Cell[] };
 </script>
 
@@ -49,7 +49,7 @@
 							{:else}
 								<span class="stack">
 									{#each cell.marks ?? [] as mark, m (m)}<InlineStatus inline {...mark} />{/each}
-									{#if cell.action}<Button kind={cell.action.kind ?? 'second'} {...cell.action} />{/if}
+									{#each [cell.action ?? []].flat() as action, a (a)}<Button kind={action.kind ?? 'second'} {...action} />{/each}
 								</span>
 							{/if}
 						</td>

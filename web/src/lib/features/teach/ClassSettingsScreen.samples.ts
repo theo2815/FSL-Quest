@@ -1,5 +1,4 @@
-// The gallery's sample states of SCR-91 (never imported by the app). The class is a sample. The results are U9b: they
-// lead nowhere yet.
+// The gallery's sample states of SCR-91 (never imported by the app). The class is a sample.
 import type { ClassSettingsState } from './ClassSettingsScreen.state.ts';
 
 const leads = {
@@ -9,7 +8,7 @@ const leads = {
 	onCodeTools: 'scr-74a',
 	onWork: 'scr-73b',
 	onStudents: 'scr-75a',
-	onResults: null,
+	onResults: 'scr-87a',
 	onPractice: 'scr-36',
 	onProgress: 'scr-35a',
 	onSettings: 'scr-70'

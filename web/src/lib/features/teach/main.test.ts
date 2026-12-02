@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { courseName, examRow, pickRow, sections, signCheckOff, typeName, workLine, workMark, type ExamType } from './main.ts';
+import {
+	courseName,
+	examNotes,
+	examRow,
+	itemLine,
+	itemMark,
+	pickRow,
+	resultMarks,
+	sections,
+	signCheckOff,
+	typeName,
+	workLine,
+	workMark,
+	type ExamType
+} from './main.ts';
 
 // A sign in the lesson builder's list, SCR-78 (FR-82): ticked or not; a sign locked on the teacher's own map can still
 // be picked and says so; once 8 are picked, the others are off until one is unticked.
@@ -92,5 +106,65 @@ describe("the teacher's class sections", () => {
 		expect(links.map((l) => !!l.current)).toEqual([false, true, false, false]);
 		expect(links[1].onselect).toBeUndefined();
 		expect(links[0].onselect).toBe(go);
+	});
+});
+
+// The class's results, SCR-87 to SCR-89 (FR-100, FR-104, FR-108, FR-110, FR-111, NFR-26, NFR-42, NFR-43): each
+// state is an icon and words, a result is items right, never a percent.
+describe("the teacher's results", () => {
+	it('marks Results as current on the results pages', () => {
+		const go = () => {};
+		const links = sections('results', { onWork: go, onStudents: go, onClassSettings: go });
+		expect(links.map((l) => !!l.current)).toEqual([false, false, true, false]);
+		expect(links[2].onselect).toBeUndefined();
+	});
+
+	it.each([
+		['not-started', 'circle', 'Not started'],
+		['in-progress', 'circle-dot', 'In progress'],
+		['completed', 'circle-check', 'Completed'],
+		['mastered', 'star', 'Mastered']
+	] as const)('a lesson %s says so with the icon %s', (status, icon, text) => {
+		expect(resultMarks({ status })).toEqual([expect.objectContaining({ icon, status, text })]);
+	});
+	it("an exam shows the best attempt as items right, and marks the skipped camera items", () => {
+		expect(resultMarks({ status: 'best', right: 8, total: 10, skipped: 1 })).toEqual([
+			{ icon: 'star', tone: 'plain', status: 'best', text: '8 of 10 right' },
+			{ icon: 'camera-off', tone: 'plain', status: 'skipped', text: '1 Skipped (camera)' }
+		]);
+		const [best, ...rest] = resultMarks({ status: 'best', right: 9, total: 10 });
+		expect(best.text).not.toMatch(/%/);
+		expect(rest).toEqual([]);
+	});
+
+	it('an attempt with nothing to check says so', () => {
+		expect(examNotes({ skipped: 0, late: false, extra: 0 })).toEqual([
+			{ icon: 'circle-check', tone: 'plain', status: 'none', text: 'Nothing to check' }
+		]);
+	});
+	it('notes a skipped camera item, a late attempt and an extra attempt in words, never by colour alone', () => {
+		expect(examNotes({ skipped: 2, late: true, extra: 1 })).toEqual([
+			{ icon: 'camera-off', tone: 'plain', status: 'skipped', text: '2 Skipped (camera)' },
+			{ icon: 'timer', tone: 'plain', status: 'late', text: 'Received late' },
+			{ icon: 'info', tone: 'plain', status: 'extra', text: '1 extra attempt, not counted' }
+		]);
+	});
+
+	it.each([
+		['flagged', 'flag', 'Flagged: camera was wrong'],
+		['not-passed', 'circle-dashed', 'Not passed'],
+		['skipped', 'camera-off', 'Skipped (camera)']
+	] as const)('a camera item %s says so with the icon %s', (status, icon, text) => {
+		expect(itemMark(status)).toMatchObject({ icon, status, text });
+	});
+
+	it("names an exam's camera item by its number, a lesson's by its work", () => {
+		expect(itemLine({ work: { kind: 'exam', title: 'Alphabet Check 1' }, n: 4, sign: 'tr.a' })).toBe(
+			'Alphabet Check 1 · item 4 · Sign Check: A'
+		);
+		expect(itemLine({ work: { kind: 'lesson', title: 'Colors' }, sign: 'sg.red' })).toBe('Colors · Sign Check: Red');
+		expect(itemLine({ work: { kind: 'assigned', course: 'everyday', lesson: 3 }, sign: 's12b.word' })).toBe(
+			'Everyday FSL · Lesson 3 · Sign Check: Thank you'
+		);
 	});
 });

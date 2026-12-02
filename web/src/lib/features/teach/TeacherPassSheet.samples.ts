@@ -1,8 +1,8 @@
 // The gallery's sample states of SCR-90 (never imported by the app). The students, the work and the signs are samples.
-// The flags list is U9b: the pass and the cancel lead nowhere yet.
+// A pass leads to the flags list with nothing left to check.
 import type { TeacherPassState } from './TeacherPassSheet.state.ts';
 
-const leads = { onPass: null, onCancel: null } as const;
+const leads = { onPass: 'scr-89b', onCancel: 'scr-89a' } as const;
 const ana = { student: 'Ana Reyes', work: { kind: 'lesson', title: 'Colors' }, sign: 'sg.red' } as const;
 
 export const samples = {
