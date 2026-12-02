@@ -1,5 +1,6 @@
 <script lang="ts">
-	// Gallery entry of Field: every kind, and rest, focus, error (after the user left the field) and off with its reason.
+	// Gallery entry of Field: every kind (a name is one line, AF-10), and rest, focus, error (after the user left the
+	// field) and off with its reason.
 	// The first field holds an error that waits: tab out of it to see it (tests/gallery.spec.ts checks this).
 	import Field from './Field.svelte';
 
@@ -38,6 +39,14 @@
 	<div class="cell">
 		<Field label={t('s79.note')} kind="long" value={t('cl.note')} maxlength={500} hint={t('s79.count')} />
 		<small>long text with a count</small>
+	</div>
+	<div class="cell">
+		<Field label={t('s79.name')} kind="name" value="Greetings" maxlength={60} />
+		<small>name: one line, never a line break</small>
+	</div>
+	<div class="cell">
+		<Field label={t('s79.name')} kind="name" value="Greeting, thanks and goodbyes for our Grade 9 Narra FSL Club" maxlength={60} />
+		<small>name, 60 characters: wraps, never hidden</small>
 	</div>
 	<div class="cell">
 		<Field label={t('s50.label')} kind="code" hint={t('s50.hint')} />
