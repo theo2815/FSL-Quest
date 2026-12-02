@@ -26,7 +26,8 @@
 	.next {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		justify-items: start;
+		/* Full width wherever it sits, its button too, also in a parent that packs items to the start (AF-7). */
+		justify-self: stretch;
 		gap: var(--space-3);
 		padding: var(--space-4);
 		border: 0.1875rem solid var(--c-primary);
