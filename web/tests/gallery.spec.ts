@@ -244,3 +244,27 @@ test('install: the progress bar sits at the count its words give', async ({ page
 	await expect(bar).toHaveAttribute('max', '4');
 	await expect(bar).toHaveAccessibleName('Getting lessons ready for offline: 2 of 4 courses');
 });
+
+// SCR-38 and SCR-39 (AF-33, OS-15): the "Privacy notice" row opens the notice (SCR-03, which names RA 10173) for a
+// guest and for an account, with the network off (FR-14, NFR-01).
+test('privacy: the Privacy notice row opens the notice from Settings and Account, offline too', async ({ page, context }) => {
+	await page.goto('/gallery/screen/scr-38a');
+	await page.evaluate(() => navigator.serviceWorker.ready);
+	await context.setOffline(true);
+	for (const mockup of ['scr-38a', 'scr-38b', 'scr-39a', 'scr-39e']) {
+		await page.goto(`/gallery/screen/${mockup}`);
+		await page.locator('[data-entry]').getByRole('button', { name: /^Privacy notice/ }).click();
+		await expect(page, `${mockup}: the row opens SCR-03`).toHaveURL(/\/gallery\/screen\/scr-03(\?|$)/);
+		await expect(page.locator('[data-entry]').getByText('(RA 10173)'), `${mockup}: the notice names RA 10173`).toBeVisible();
+	}
+});
+
+// SCR-39a (AF-33, audit L783): on a laptop, Delete has its own row under Log out, never level with it.
+test('account: Delete sits in its own row, below Log out, at 1366 px', async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 900 });
+	await page.goto('/gallery/screen/scr-39a');
+	const entry = page.locator('[data-entry]');
+	const logOut = (await entry.getByRole('button', { name: 'Log out', exact: true }).boundingBox())!;
+	const remove = (await entry.getByRole('button', { name: 'Delete my account', exact: true }).boundingBox())!;
+	expect(remove.y, 'Delete starts below the bottom of Log out').toBeGreaterThan(logOut.y + logOut.height);
+});

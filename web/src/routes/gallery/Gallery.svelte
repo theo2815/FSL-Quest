@@ -75,7 +75,8 @@
 			{/each}
 		</main>
 	{:else if entry}
-		{#await entry.load() then Shown}
+		<!-- Keyed: while the next entry loads, the last screen must not get the next screen's state (a tap-through, AF-33). -->
+		{#key entry}{#await entry.load() then Shown}
 			{#if entry.kind === 'screen'}
 				<div data-entry={entry.path} data-screen={entry.screen}>
 					<Shown state={entry.sample?.state} {...events} />
@@ -89,7 +90,7 @@
 			{/if}
 		{:catch error}
 			<main class="piece"><h1>{entry.title}</h1><p>{String(error)}</p></main>
-		{/await}
+		{/await}{/key}
 	{:else}
 		<main class="piece"><h1>Not in the gallery: {path}</h1></main>
 	{/if}

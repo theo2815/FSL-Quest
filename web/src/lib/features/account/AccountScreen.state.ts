@@ -15,6 +15,8 @@ export type AccountEvents = {
 	onSaveName: (name: { first: string; last: string }) => void;
 	/** Opens the log out confirm, which warns first when results are not backed up (FR-09). */
 	onLogOut: () => void;
+	/** The "Privacy notice" row: the notice again (SCR-03, FR-14, OS-15). */
+	onPrivacy: () => void;
 	/** Opens the delete confirm (FR-11). */
 	onDelete: () => void;
 	onHome: () => void;

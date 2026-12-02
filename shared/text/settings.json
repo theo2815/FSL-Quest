@@ -62,6 +62,24 @@
     "ceb": "Kinahanglan og account",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s38.privacy": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "Privacy notice",
+    "fil": "Paunawa sa privacy",
+    "ceb": "Pahibalo sa privacy",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s38.privacy.text": {
+    "screen": "SCR-38",
+    "kind": "label",
+    "icon": null,
+    "en": "What we keep, and the Data Privacy Act (RA 10173)",
+    "fil": "Ang itinatago namin, at ang Data Privacy Act (RA 10173)",
+    "ceb": "Ang among gitipigan, ug ang Data Privacy Act (RA 10173)",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s38.teach": {
     "screen": "SCR-38",
     "kind": "label",
