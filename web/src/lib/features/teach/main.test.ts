@@ -164,7 +164,7 @@ describe("the teacher's results", () => {
 		);
 		expect(itemLine({ work: { kind: 'lesson', title: 'Colors' }, sign: 'sg.red' })).toBe('Colors · Sign Check: Red');
 		expect(itemLine({ work: { kind: 'assigned', course: 'everyday', lesson: 3 }, sign: 's12b.word' })).toBe(
-			'Everyday FSL · Lesson 3 · Sign Check: Thank you'
+			'Everyday FSL · Lesson 3 · Sign Check: Thank you'
 		);
 	});
 });
