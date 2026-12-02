@@ -4,7 +4,7 @@
 	import Button from './Button.svelte';
 	import ListRow from './ListRow.svelte';
 
-	let { t }: { t: (key: string, slots?: Record<string, string>) => string } = $props();
+	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
 
 	const looks = ['hover', 'focus', 'pressed'] as const;
 	const open = () => {};
@@ -64,18 +64,18 @@
 		<small>a teacher's row</small>
 	</div>
 	<div class="cell">
-		<ListRow title={t('s58.i3')} status={{ icon: 'x', status: 'miss', tone: 'miss', text: t('s13.miss', { answer: 'B' }) }} />
+		<ListRow title={t('s58.i1', { n: 3 })} status={{ icon: 'x', status: 'miss', tone: 'miss', text: t('s13.miss', { answer: 'B' }) }} />
 		<small>an item with a status</small>
 	</div>
 	<div class="cell">
-		<ListRow title={t('s58.i4')} status={{ icon: 'x', status: 'not-passed', tone: 'miss', text: t('mark.notpassed') }}>
+		<ListRow title={t('s58.i4', { n: 4, sign: 'A' })} status={{ icon: 'x', status: 'not-passed', tone: 'miss', text: t('mark.notpassed') }}>
 			<Button kind="second" icon="flag" label={t('s57.flag')} />
 		</ListRow>
 		<small>with a button</small>
 	</div>
 	<div class="cell">
 		<ListRow
-			title={t('s58.i5')}
+			title={t('s58.i4', { n: 5, sign: 'C' })}
 			status={{ icon: 'camera-off', status: 'skipped', tone: 'miss', text: t('s58.skipped') }}
 			notes={[t('s88b.excuse.why'), t('s88b.redo.why')]}
 		>

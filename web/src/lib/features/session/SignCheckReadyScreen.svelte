@@ -1,7 +1,9 @@
 <script lang="ts">
 	// SCR-19 Sign Check, ready (F-12; FR-39, FR-50, FR-54): the sign's name and the signer's demo come first, then the
 	// mirror view with a plain box as the hand guide (never a drawn hand, FR-21) and the camera-on mark. The character
-	// points at the guide from outside the camera view.
+	// points at the guide from outside the camera view. An exam item (SCR-56) says its 3 tries first and shows no
+	// character (FR-101); a redo (SCR-62) is that one item only, with no count, and the new result replaces the skip
+	// (FR-100).
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -14,9 +16,10 @@
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
+	import Note from '#lib/ui/Note.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import SignRow from './SignRow.svelte';
-	import { countKey, skipWords } from './main.ts';
+	import { countKey, skipWords, withBao } from './main.ts';
 	import type { SignCheckReadyEvents, SignCheckReadyState } from './SignCheckReadyScreen.state.ts';
 
 	let { state, onClose, onStart, onSkip }: { state: SignCheckReadyState } & SignCheckReadyEvents = $props();
@@ -29,13 +32,18 @@
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<FocusScreen>
 		{#snippet head()}
-			<ProgressBar value={state.count.n} max={state.count.total} text={t(countKey(state.header, 's12a.count'), state.count)} />
+			{#if state.header.run !== 'redo'}
+				<ProgressBar value={state.count.n} max={state.count.total} text={t(countKey(state.header, 's12a.count'), state.count)} />
+			{/if}
 		{/snippet}
 		{#snippet media()}
 			<p class="word">{t(state.row ? 's27.word' : 's19.word', { ...sign, signs: sign.sign })}</p>
 			<SignerBox kind="demo" text={t('s19.demo', sign)} />
 		{/snippet}
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
+			{#if state.header.run === 'redo'}
+				<InlineStatus icon="refresh-cw" status="redo" text={t('s62.only', { n: state.count.n })} />
+			{/if}
 			<CameraFrame
 				state="ready"
 				text={t('cam.guide')}
@@ -47,7 +55,8 @@
 				<SignRow row={state.row} />
 				<InlineStatus icon="info" text={t('s27.each')} />
 			{/if}
-			<Mascot use="next-step" line={t('s19.bubble')} />
+			{#if state.header.run === 'exam'}<Note text={t('s56b.note')} />{/if}
+			{#if withBao(state.header)}<Mascot use="next-step" line={t('s19.bubble')} />{/if}
 			{#if state.row}
 				<Instruction icon="play" text={t('s27.ins', { n: state.row.length })} />
 			{:else}

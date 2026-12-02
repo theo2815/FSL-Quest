@@ -1929,9 +1929,9 @@
     "screen": "SCR-56",
     "kind": "label",
     "icon": null,
-    "en": "12:40 left",
-    "fil": "12:40 na lang",
-    "ceb": "12:40 na lang",
+    "en": "{time} left",
+    "fil": "{time} na lang",
+    "ceb": "{time} na lang",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s56.timebar": {
@@ -1952,15 +1952,6 @@
     "ceb": "3 ka sulay. Human niana, wala kini nakapasar ug mopadayon ang exam.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s56b.time": {
-    "screen": "SCR-56",
-    "kind": "label",
-    "icon": null,
-    "en": "11:05 left",
-    "fil": "11:05 na lang",
-    "ceb": "11:05 na lang",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s56c.flag": {
     "screen": "SCR-56",
     "kind": "message",
@@ -1977,24 +1968,6 @@
     "en": "All 3 tries are used.",
     "fil": "Nagamit na ang lahat ng 3 subok.",
     "ceb": "Nagamit na ang tanan nga 3 ka sulay.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s56c.status": {
-    "screen": "SCR-56",
-    "kind": "label",
-    "icon": null,
-    "en": "Item 4: Not passed",
-    "fil": "Item 4: Hindi pumasa",
-    "ceb": "Item 4: Wala nakapasar",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s56c.time": {
-    "screen": "SCR-56",
-    "kind": "label",
-    "icon": null,
-    "en": "10:20 left",
-    "fil": "10:20 na lang",
-    "ceb": "10:20 na lang",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s56d.timer": {
@@ -2019,18 +1992,9 @@
     "screen": "SCR-56",
     "kind": "message",
     "icon": null,
-    "en": "Welcome back. The timer kept running. You are on item 7.",
-    "fil": "Maligayang pagbabalik. Tumakbo pa rin ang timer. Nasa item 7 ka.",
-    "ceb": "Maayong pagbalik. Nagdagan gihapon ang timer. Naa ka sa item 7.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s56g.count": {
-    "screen": "SCR-56",
-    "kind": "label",
-    "icon": null,
-    "en": "Item 7 of 10",
-    "fil": "Item 7 sa 10",
-    "ceb": "Item 7 sa 10",
+    "en": "Welcome back. The timer kept running. You are on item {n}.",
+    "fil": "Maligayang pagbabalik. Tumakbo pa rin ang timer. Nasa item {n} ka.",
+    "ceb": "Maayong pagbalik. Nagdagan gihapon ang timer. Naa ka sa item {n}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s56g.handin": {
@@ -2051,31 +2015,13 @@
     "ceb": "Walay internet. Padayon ang exam, ug naka-save ang imong mga tubag.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s56g.time": {
-    "screen": "SCR-56",
-    "kind": "label",
-    "icon": null,
-    "en": "0:58 left",
-    "fil": "0:58 na lang",
-    "ceb": "0:58 na lang",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s62.demo": {
-    "screen": "SCR-62",
-    "kind": "label",
-    "icon": null,
-    "en": "Signer demo of the letter C",
-    "fil": "Demo ng signer ng letrang C",
-    "ceb": "Demo sa signer sa letra nga C",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s62.only": {
     "screen": "SCR-62",
     "kind": "label",
     "icon": null,
-    "en": "Redo of item 5 only. The new result replaces the skip.",
-    "fil": "Item 5 lang ang uulitin. Papalitan ng bagong resulta ang nilaktawan.",
-    "ceb": "Item 5 ra ang usbon. Ilisan sa bag-ong resulta ang gilaktawan.",
+    "en": "Redo of item {n} only. The new result replaces the skip.",
+    "fil": "Item {n} lang ang uulitin. Papalitan ng bagong resulta ang nilaktawan.",
+    "ceb": "Item {n} ra ang usbon. Ilisan sa bag-ong resulta ang gilaktawan.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s62.skipsub": {
@@ -2085,15 +2031,6 @@
     "en": "It stays Skipped (camera)",
     "fil": "Mananatiling Nilaktawan (camera)",
     "ceb": "Magpabiling Gilaktawan (camera)",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s62.word": {
-    "screen": "SCR-62",
-    "kind": "label",
-    "icon": null,
-    "en": "Sign: C",
-    "fil": "Senyasin: C",
-    "ceb": "Senyasi: C",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "signer.demo": {

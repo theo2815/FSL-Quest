@@ -1,26 +1,29 @@
 <script lang="ts">
 	// SCR-17 Camera refused or not found (F-13, F-14; FR-45, FR-46, NFR-28): two of the three camera failures, each with
-	// how to fix it, "Try again" and "Skip for now", so a broken camera is never a dead end.
+	// how to fix it, "Try again" and "Skip for now", so a broken camera is never a dead end. In an exam (SCR-56) it says
+	// the timer keeps running, and shows no character.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
+	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
-	import { skipWords } from './main.ts';
+	import { skipWords, withBao } from './main.ts';
 	import type { CameraProblemEvents, CameraProblemState } from './CameraProblemScreen.state.ts';
 
 	let { state, onClose, onTryAgain, onSkip }: { state: CameraProblemState } & CameraProblemEvents = $props();
 </script>
 
+{#snippet bao()}<Mascot use="camera-unavailable" line={t('s17.bubble')} />{/snippet}
+
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
-	<CardScreen>
-		{#snippet mascot()}<Mascot use="camera-unavailable" line={t('s17.bubble')} />{/snippet}
+	<CardScreen mascot={withBao(state.header) ? bao : undefined}>
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			{#if state.problem === 'refused'}
 				<h2>{t('s17a.title')}</h2>
@@ -31,16 +34,22 @@
 						{ icon: 'globe', text: t('s17.web') }
 					]}
 				/>
+				{@render timer()}
 				<Instruction icon="skip-forward" text={t('s17a.ins')} />
 			{:else}
 				<h2>{t('s17b.title')}</h2>
 				<p>{t('s17b.msg')}</p>
+				{@render timer()}
 				<Instruction icon="skip-forward" text={t('s17b.ins')} />
 			{/if}
 			<ActionRow><Button kind="go" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
 		</CameraStep>
 	</CardScreen>
 </AppFrame>
+
+{#snippet timer()}
+	{#if state.header.timer}<InlineStatus icon="timer" status="time-left" text={t('s56d.timer')} />{/if}
+{/snippet}
 
 <style>
 	h2,
