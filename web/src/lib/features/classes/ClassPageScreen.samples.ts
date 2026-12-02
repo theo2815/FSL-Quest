@@ -1,14 +1,13 @@
 // The gallery's sample states of SCR-53 (never imported by the app). The class, its work and the dates are samples.
-// The leaderboard, my results and leaving open screens of UB-46, so they lead nowhere yet.
 import type { ClassPageState } from './ClassPageScreen.state.ts';
 
 const page = { className: 'Grade 9 FSL Club', teacher: 'Ms. Lea Cruz', offline: false, downloaded: true, leaderboard: true };
 const leads = {
 	onBack: 'scr-52',
 	onOpenWork: 'scr-54a',
-	onLeaderboard: null,
-	onResults: null,
-	onLeave: null,
+	onLeaderboard: 'scr-59a',
+	onResults: 'scr-61a',
+	onLeave: 'scr-63a',
 	onPractice: 'scr-36',
 	onProgress: 'scr-35a',
 	onSettings: 'scr-38a'

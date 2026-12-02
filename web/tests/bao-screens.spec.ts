@@ -82,6 +82,14 @@ test('bao: no Bao from the start of an exam to the end of its timer, nor on its 
 	}
 });
 
+// UB-46: never on the leaderboard, empty or not, nor on the flag, leave and removed sheets (screens-class: pose none).
+test('bao: no Bao on the class leaderboard, the flag, leaving or being removed', async ({ page }) => {
+	for (const state of ['scr-59a', 'scr-59b', 'scr-60a', 'scr-60b', 'scr-63a', 'scr-66']) {
+		await open(page, state);
+		await expect(bao(page), `${state}: no Bao`).toHaveCount(0);
+	}
+});
+
 test('bao: only Hello moves outside the lesson, once, and reduced motion keeps every screen still', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	for (const { state, cue } of MAPPED) {

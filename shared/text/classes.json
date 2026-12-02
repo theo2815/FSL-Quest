@@ -62,96 +62,6 @@
     "ceb": "Ms. Lea Cruz",
     "draft": "a sample name: shown the same in every language"
   },
-  "lb.ana": {
-    "screen": "SCR-59",
-    "kind": "label",
-    "icon": null,
-    "en": "Ana R.",
-    "fil": "Ana R.",
-    "ceb": "Ana R.",
-    "draft": "a sample name: shown the same in every language"
-  },
-  "lb.bea": {
-    "screen": "SCR-59",
-    "kind": "label",
-    "icon": null,
-    "en": "Bea M.",
-    "fil": "Bea M.",
-    "ceb": "Bea M.",
-    "draft": "a sample name: shown the same in every language"
-  },
-  "lb.jun": {
-    "screen": "SCR-59",
-    "kind": "label",
-    "icon": null,
-    "en": "Jun P.",
-    "fil": "Jun P.",
-    "ceb": "Jun P.",
-    "draft": "a sample name: shown the same in every language"
-  },
-  "lb.leo": {
-    "screen": "SCR-59",
-    "kind": "label",
-    "icon": null,
-    "en": "Leo D.",
-    "fil": "Leo D.",
-    "ceb": "Leo D.",
-    "draft": "a sample name: shown the same in every language"
-  },
-  "lb.maria": {
-    "screen": "SCR-59",
-    "kind": "label",
-    "icon": null,
-    "en": "Maria S.",
-    "fil": "Maria S.",
-    "ceb": "Maria S.",
-    "draft": "a sample name: shown the same in every language"
-  },
-  "lb.p120": {
-    "screen": "SCR-59",
-    "kind": "label",
-    "icon": null,
-    "en": "120 points",
-    "fil": "120 puntos",
-    "ceb": "120 ka puntos",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "lb.p150": {
-    "screen": "SCR-59",
-    "kind": "label",
-    "icon": null,
-    "en": "150 points",
-    "fil": "150 puntos",
-    "ceb": "150 ka puntos",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "lb.p180": {
-    "screen": "SCR-59",
-    "kind": "label",
-    "icon": null,
-    "en": "180 points",
-    "fil": "180 puntos",
-    "ceb": "180 ka puntos",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "lb.p60": {
-    "screen": "SCR-59",
-    "kind": "label",
-    "icon": null,
-    "en": "60 points",
-    "fil": "60 puntos",
-    "ceb": "60 ka puntos",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "lb.p90": {
-    "screen": "SCR-59",
-    "kind": "label",
-    "icon": null,
-    "en": "90 points",
-    "fil": "90 puntos",
-    "ceb": "90 ka puntos",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s50.from": {
     "screen": "SCR-50",
     "kind": "message",
@@ -1007,6 +917,15 @@
     "ceb": "Buhata ang buhat sa klase aron makakuha og puntos sa klase.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s59.points": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} points",
+    "fil": "{n} puntos",
+    "ceb": "{n} ka puntos",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s59.who": {
     "screen": "SCR-59",
     "kind": "label",
@@ -1056,9 +975,9 @@
     "screen": "SCR-60",
     "kind": "label",
     "icon": null,
-    "en": "Alphabet Check 1, item 4",
-    "fil": "Alphabet Check 1, item 4",
-    "ceb": "Alphabet Check 1, item 4",
+    "en": "{work}, item {n}",
+    "fil": "{work}, item {n}",
+    "ceb": "{work}, item {n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s60.msg": {
@@ -1110,9 +1029,9 @@
     "screen": "SCR-60",
     "kind": "label",
     "icon": null,
-    "en": "The sign: A",
-    "fil": "Ang senyas: A",
-    "ceb": "Ang senyas: A",
+    "en": "The sign: {sign}",
+    "fil": "Ang senyas: {sign}",
+    "ceb": "Ang senyas: {sign}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s60b.ins": {
@@ -1151,31 +1070,22 @@
     "ceb": "Ipadala kini inig balik nimo online.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s61.e0.i6": {
-    "screen": "SCR-61",
-    "kind": "label",
-    "icon": null,
-    "en": "Item 6 · Sign Check: HELLO",
-    "fil": "Item 6 · Sign Check: HELLO",
-    "ceb": "Item 6 · Sign Check: HELLO",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s61.e0.meta": {
     "screen": "SCR-61",
     "kind": "label",
     "icon": null,
-    "en": "Exam · best of 2 attempts",
-    "fil": "Exam · pinakamagaling sa 2 subok",
-    "ceb": "Exam · labing maayo sa 2 ka sulay",
+    "en": "Exam · best of {n} attempts",
+    "fil": "Exam · pinakamagaling sa {n} subok",
+    "ceb": "Exam · labing maayo sa {n} ka sulay",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s61.e0.res": {
     "screen": "SCR-61",
     "kind": "label",
     "icon": null,
-    "en": "9 of 9 right, 1 item left out",
-    "fil": "9 sa 9 tama, 1 item ang hindi isinama",
-    "ceb": "9 sa 9 husto, 1 ka item ang wala giapil",
+    "en": "{n} of {total} right. Left out: {out}",
+    "fil": "{n} sa {total} tama. Hindi isinama: {out}",
+    "ceb": "{n} sa {total} husto. Wala giapil: {out}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s61.e1.meta": {
@@ -1185,15 +1095,6 @@
     "en": "Exam · best of 1 attempt",
     "fil": "Exam · pinakamagaling sa 1 subok",
     "ceb": "Exam · labing maayo sa 1 ka sulay",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s61.e1.res": {
-    "screen": "SCR-61",
-    "kind": "label",
-    "icon": null,
-    "en": "8 of 10 right",
-    "fil": "8 sa 10 tama",
-    "ceb": "8 sa 10 husto",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s61.excused": {
@@ -1245,9 +1146,9 @@
     "screen": "SCR-61",
     "kind": "label",
     "icon": null,
-    "en": "Sign Check: RED",
-    "fil": "Sign Check: RED",
-    "ceb": "Sign Check: RED",
+    "en": "Sign Check: {sign}",
+    "fil": "Sign Check: {sign}",
+    "ceb": "Sign Check: {sign}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s61.redo": {
