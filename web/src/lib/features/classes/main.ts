@@ -1,7 +1,8 @@
 // What the class page and the class work start share: the names of an assigned public lesson and the line under a
-// piece of class work. And the rows of an exam's review.
+// piece of class work. And the rows of an exam's review and of My results.
 import { t, type TextKey } from '#lib/data/text.svelte.ts';
 import type { Mark } from '#lib/ui/mark.ts';
+import type { Tab } from '#lib/ui/NavTabs.svelte';
 
 /** The 4 public courses (FR-22). Named here too: a feature never imports another feature. */
 export type CourseId = 'alphabet' | 'everyday' | 'school' | 'health';
@@ -78,4 +79,81 @@ export function examRow(item: ExamItem): { title: string; mark: Mark; flag: bool
 		mark: { icon: r.icon, tone: r.tone, status: item.result, text: t(r.key, { answer: item.answer ? t(item.answer) : '' }) },
 		flag: item.kind === 'sign-check' && (item.result === 'not-passed' || item.result === 'skipped')
 	};
+}
+
+/** An item of class work the teacher or the student noted, as My results shows it (SCR-61). A class lesson's camera
+ * item has no number. */
+export type NotedItem = {
+	n?: number;
+	sign: TextKey;
+	/** teacher-pass: FR-111; redo, excused: FR-100; flagged: sent, waiting for the teacher (FR-110). */
+	note: 'teacher-pass' | 'redo' | 'excused' | 'flagged';
+};
+
+const NOTES = {
+	'teacher-pass': { icon: 'circle-check', tone: 'right', key: 's61.tpass', why: 's61.tpass.why' },
+	redo: { icon: 'refresh-cw', tone: 'plain', key: 's61.redo', why: undefined },
+	excused: { icon: 'circle-dashed', tone: 'plain', key: 's61.excused', why: 's61.excused.why' },
+	flagged: { icon: 'flag', tone: 'plain', key: 's61.flagwait', why: undefined }
+} as const;
+
+/** A noted item's row: its name, the decision as an icon and words, why, and whether "Redo item" shows on it. */
+export function notedRow(item: NotedItem): { title: string; mark: Mark; why?: string; redo: boolean } {
+	const m = NOTES[item.note];
+	const sign = t(item.sign);
+	return {
+		title: item.n ? t('s58.i4', { n: item.n, sign }) : t('s61.l2.sc', { sign }),
+		mark: { icon: m.icon, tone: m.tone, status: item.note, text: t(m.key) },
+		why: m.why && t(m.why),
+		redo: item.note === 'redo'
+	};
+}
+
+/** A piece of class work on My results (FR-113): an exam's best attempt and its items right, or a class lesson and
+ * how far it is done. */
+export type WorkResult = { title: string; items: NotedItem[] } & (
+	| { kind: 'exam'; attempts: number; result: Count; /** Items the teacher excused (FR-100). */ out?: number }
+	| { kind: 'lesson'; done?: 'completed' | 'mastered' }
+);
+
+const DONE = {
+	completed: { icon: 'circle-check', key: 'mark.completed' },
+	mastered: { icon: 'star', key: 'mark.mastered' }
+} as const;
+
+/** A piece of work's kind line, its count of items right (never a percent), and a finished lesson's mark. */
+export function resultLines(work: WorkResult): { meta: string; count?: string; mark?: Mark } {
+	if (work.kind === 'lesson') {
+		const d = work.done && DONE[work.done];
+		return { meta: t('s61.l2.meta'), mark: d && { icon: d.icon, tone: 'right', status: work.done, text: t(d.key) } };
+	}
+	return {
+		meta: work.attempts === 1 ? t('s61.e1.meta') : t('s61.e0.meta', { n: work.attempts }),
+		count: work.out ? t('s61.e0.res', { ...work.result, out: work.out }) : t('s57.res', work.result)
+	};
+}
+
+/** The class's section links (SCR-53, SCR-59, SCR-61): Class work, the leaderboard only while the teacher leaves it on
+ * (FR-107), My results. The current one has no callback. */
+export function sections(
+	current: 'work' | 'board' | 'results',
+	board: boolean,
+	on: { onWork?: () => void; onLeaderboard?: () => void; onResults?: () => void }
+): { label: string; icon: string; current?: boolean; onselect?: () => void }[] {
+	const all = [
+		{ id: 'work', label: t('s53.work'), icon: 'book-open', onselect: on.onWork },
+		...(board ? [{ id: 'board', label: t('s53.board'), icon: 'trophy', onselect: on.onLeaderboard }] : []),
+		{ id: 'results', label: t('s53.results'), icon: 'clipboard-list', onselect: on.onResults }
+	];
+	return all.map(({ id, label, icon, onselect }) => (id === current ? { label, icon, current: true } : { label, icon, onselect }));
+}
+
+/** The main tabs on a class page, with Home as this page (a class is reached from Home). */
+export function tabs(on: { onPractice: () => void; onProgress: () => void; onSettings: () => void }): Tab[] {
+	return [
+		{ label: t('nav.home'), icon: 'house', current: true },
+		{ label: t('nav.practice'), icon: 'rotate-ccw', onselect: on.onPractice },
+		{ label: t('nav.progress'), icon: 'trophy', onselect: on.onProgress },
+		{ label: t('nav.settings'), icon: 'settings', onselect: on.onSettings }
+	];
 }

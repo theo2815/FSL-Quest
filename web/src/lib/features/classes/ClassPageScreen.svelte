@@ -12,7 +12,7 @@
 	import ListRow from '#lib/ui/ListRow.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import { publicLesson, workLine, workMark } from './main.ts';
+	import { publicLesson, sections, tabs, workLine, workMark } from './main.ts';
 	import type { ClassPageEvents, ClassPageState } from './ClassPageScreen.state.ts';
 
 	let { state, onBack, onOpenWork, onLeaderboard, onResults, onLeave, onPractice, onProgress, onSettings }: {
@@ -27,11 +27,7 @@
 				? [{ status: 'ready-offline' as const, text: t('s52.ready') }]
 				: []
 	);
-	const links = $derived([
-		{ label: t('s53.work'), icon: 'book-open', current: true },
-		...(state.leaderboard ? [{ label: t('s53.board'), icon: 'trophy', onselect: onLeaderboard }] : []),
-		{ label: t('s53.results'), icon: 'clipboard-list', onselect: onResults }
-	]);
+	const links = $derived(sections('work', state.leaderboard, { onLeaderboard, onResults }));
 </script>
 
 {#snippet content()}
@@ -71,15 +67,7 @@
 		<TopBar title={state.className} exit={{ kind: 'back', label: t('btn.back'), onclick: onBack }} {chips} />
 	{/snippet}
 	{#snippet nav()}
-		<NavTabs
-			label={t('nav.label')}
-			tabs={[
-				{ label: t('nav.home'), icon: 'house', current: true },
-				{ label: t('nav.practice'), icon: 'rotate-ccw', onselect: onPractice },
-				{ label: t('nav.progress'), icon: 'trophy', onselect: onProgress },
-				{ label: t('nav.settings'), icon: 'settings', onselect: onSettings }
-			]}
-		/>
+		<NavTabs label={t('nav.label')} tabs={tabs({ onPractice, onProgress, onSettings })} />
 	{/snippet}
 	<InlineStatus icon="graduation-cap" text={t('s52.by', { name: state.teacher })} />
 	{#if state.downloaded && state.work.length}
