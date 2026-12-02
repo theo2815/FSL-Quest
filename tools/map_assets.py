@@ -5,7 +5,8 @@ Usage: python -X utf8 tools/map_assets.py [shared folder]
 Reads <shared>/animations/map/ (default shared/ of this repo) and its manifest.json, which names the kind of every SVG:
   {"files": {"island-open.svg": {"kind": "island"}, "water-1.svg": {"kind": "water"}, "palm.svg": {"kind": "prop"}}}
 Fails on: an SVG over the limit of its kind (KB = 1000 bytes; the limits are the plan's suggested ones, the art gate
-IM-3 and IM-4 sets the real ones), the set over its limit, an SVG with no manifest entry, a manifest entry that is not
+IM-3 and IM-4 sets the real ones), a screen or the whole set over its limit (D18-2: a screen is one course folder
+plus the shared files at the top level, 400 KB; the whole set 1,000 KB), an SVG with no manifest entry, a manifest entry that is not
 an SVG in the folder or has no known kind, any other file (only the SVGs ship; generated pictures stay in review/),
 a <text>, <script> or <image> element, a link to any file (the art works offline), and a folder with no SVG at all.
 Prints FAIL per finding, one PASS or FAIL summary line, then RESULT PASS or RESULT FAIL.
@@ -16,7 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KB = 1000
 LIMITS = {'island': 40 * KB, 'water': 20 * KB, 'mist': 20 * KB, 'prop': 10 * KB}  # mist is a layer, like the water
-SET_LIMIT = 400 * KB
+SCREEN_LIMIT = 400 * KB  # one course folder plus the shared top-level files: what one quest map loads (D18-2)
+SET_LIMIT = 1000 * KB  # every file in the folder, kept for offline use (D18-2)
 BANNED = re.compile(r'<\s*(?:\w+:)?(text|tspan|textPath|script|image)\b', re.I)  # text, code or a bitmap in the art
 OUTSIDE = re.compile(r'(?:href|src)\s*=\s*["\'](?!#)|url\(\s*["\']?(?!#)', re.I)  # a link to anything but an id in the file
 
@@ -53,6 +55,12 @@ def check(shared):
             fails.append('%s holds a <%s> element; the art has no text, code or bitmap in it' % (rel, m))
         if OUTSIDE.search(svg):
             fails.append('%s links to a file outside itself; the art must work offline' % rel)
+    shared_bytes = sum(p.stat().st_size for p in files if p.parent == folder)
+    for course in sorted({p.relative_to(folder).parts[0] for p in files if p.parent != folder}):
+        screen = shared_bytes + sum(p.stat().st_size for p in files if p.relative_to(folder).parts[0] == course and p.parent != folder)
+        if screen > SCREEN_LIMIT:
+            fails.append('the %s screen (its folder plus the shared files) is %d bytes; one screen is %d KB or less'
+                         % (course, screen, SCREEN_LIMIT // KB))
     if total > SET_LIMIT:
         fails.append('the map set is %d bytes; the whole set is %d KB or less' % (total, SET_LIMIT // KB))
     return fails, '%d SVGs, %d bytes in all' % (len(svgs), total)
@@ -91,9 +99,12 @@ PLANTS = [  # (what is planted, how, the FAIL line the check must print)
     ('a mist layer over 20 KB', lambda f: svg(f / 'mist.svg', 20 * KB + 1),
      r'^FAIL mist\.svg is 20001 bytes; the mist limit is 20 KB'),
     ('a prop over 10 KB', lambda f: svg(f / 'palm.svg', 10 * KB + 1), r'^FAIL palm\.svg is 10001 bytes; the prop limit is 10 KB'),
-    ('a set over 400 KB', lambda f: [svg(f / ('island-%d.svg' % i), 39 * KB) for i in range(11)] and manifest(
-        f, lambda m: m.update({'island-%d.svg' % i: {'kind': 'island'} for i in range(11)})),
-     r'^FAIL the map set is \d+ bytes; the whole set is 400 KB or less'),
+    ('a screen over 400 KB', lambda f: [svg(f / ('course/island-%d.svg' % i), 39 * KB) for i in range(11)] and manifest(
+        f, lambda m: m.update({'course/island-%d.svg' % i: {'kind': 'island'} for i in range(11)})),
+     r'^FAIL the course screen \(its folder plus the shared files\) is \d+ bytes; one screen is 400 KB or less'),
+    ('a set over 1,000 KB', lambda f: [svg(f / ('c%d/island-%d.svg' % (c, i)), 39 * KB) for c in range(4) for i in range(7)] and manifest(
+        f, lambda m: m.update({'c%d/island-%d.svg' % (c, i): {'kind': 'island'} for c in range(4) for i in range(7)})),
+     r'^FAIL the map set is \d+ bytes; the whole set is 1000 KB or less'),
     ('a <text> element', lambda f: svg(f / 'palm.svg', 0, '<text x="1">Lesson 1</text>'),
      r'^FAIL palm\.svg holds a <text> element'),
     ('a <script> element', lambda f: svg(f / 'palm.svg', 0, '<script>alert(1)</script>'),
