@@ -177,6 +177,32 @@ test('field: a class or lesson name is one line, with no line break', async ({ p
 	}
 });
 
+// The AF-10 follow-up: the name box fills its column as the long box did before AF-10; where a browser lacks
+// field-sizing (Firefox) a long name still shows whole; and an Enter that ends an IME composition is let through.
+test('field: a name box fills its column, shows a long name whole, and lets a composing Enter through', async ({ page }) => {
+	for (const [mockup, label] of [['scr-72a', 'Class name'], ['scr-79a', 'Lesson name']]) {
+		await page.setViewportSize({ width: 1366, height: 900 });
+		await page.goto(`/gallery/screen/${mockup}`);
+		const box = page.locator('[data-entry]').getByRole('textbox', { name: label, exact: true });
+		const fill = await box.evaluate((el) => {
+			const column = el.closest('.field')!.parentElement!;
+			const pad = getComputedStyle(column);
+			return { box: el.getBoundingClientRect().width, column: column.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight) };
+		});
+		expect.soft(fill.box, `${mockup}: the name box fills its column at 1366`).toBeGreaterThanOrEqual(fill.column - 1);
+		const composing = await box.evaluate((el) =>
+			el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }))
+		);
+		expect.soft(composing, `${mockup}: a composing Enter is not cancelled`).toBe(true);
+		// As in a browser without field-sizing: the box must still grow to show the whole name.
+		await page.setViewportSize({ width: 320, height: 800 });
+		await page.addStyleTag({ content: 'textarea { field-sizing: fixed !important; }' });
+		await box.fill('Grade 9 Filipino Sign Language Club of the Morning Section A');
+		const seen = await box.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+		expect.soft(seen.scroll, `${mockup}: without field-sizing the whole name shows`).toBeLessThanOrEqual(seen.client);
+	}
+});
+
 // ProgressBar and SignCard (AF-11, audit L203, L206, L392): every bar is drawn at least 12 px tall, a short count
 // shows one segment per step, the words above a bar are in ink, and Pause says its word.
 test('progress and sign card: a 12 px bar, segments for a count, ink words, Pause in words', async ({ page }) => {

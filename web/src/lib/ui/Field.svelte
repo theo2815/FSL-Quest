@@ -67,11 +67,13 @@
 	}
 </script>
 
-<div class="field" class:wide={wide || kind === 'long'}>
+<div class="field" class:wide={wide || kind === 'long' || kind === 'name'}>
 	<label class="label" for={id}>{label}</label>
 	{#if kind === 'long' || kind === 'name'}
 		<!-- A name is a one-line box, not an input: an input hides the end of a long name at 320 px and 200% text (the
-		     overflow check of UB-52), so this box wraps instead and grows a line only when the name needs one (AF-10). -->
+		     overflow check of UB-52), so this box wraps instead and grows a line only when the name needs one (AF-10).
+		     data-value feeds the hidden copy that sets that height where field-sizing is missing (Firefox). -->
+		<div class="grow" data-value={kind === 'name' ? value : undefined}>
 		<textarea
 			{id}
 			class="input {look ? `is-${look}` : ''}"
@@ -84,9 +86,10 @@
 			aria-describedby={described}
 			{autocomplete}
 			oninput={input}
-			onkeydown={(e) => kind === 'name' && e.key === 'Enter' && e.preventDefault()}
+			onkeydown={(e) => kind === 'name' && e.key === 'Enter' && !e.isComposing && e.preventDefault()}
 			onblur={() => (gone = true)}
 		></textarea>
+		</div>
 	{:else}
 		<input
 			{id}
@@ -137,7 +140,8 @@
 		font-size: var(--text-sm);
 		color: var(--c-text-2);
 	}
-	.input {
+	.input,
+	.grow[data-value]::after {
 		box-sizing: border-box;
 		inline-size: 100%;
 		min-inline-size: 0; /* a date field has a wide built-in minimum; at 200% text it pushed the page sideways (UI-12) */
@@ -155,7 +159,21 @@
 	}
 	textarea.name {
 		resize: none;
-		field-sizing: content; /* where unsupported, the box stays one line and scrolls down instead */
+		field-sizing: content;
+	}
+	/* The name box grows with the name: by field-sizing where the browser has it, and everywhere by a hidden copy of the
+	   name in the same grid cell, which stretches the box to its height (Firefox has no field-sizing yet; AF-10 fix). */
+	.grow {
+		display: grid;
+	}
+	.grow > textarea,
+	.grow[data-value]::after {
+		grid-area: 1 / 1;
+	}
+	.grow[data-value]::after {
+		content: attr(data-value) ' ';
+		visibility: hidden;
+		white-space: pre-wrap;
 	}
 	.input:is(:focus-visible, .is-focus) {
 		outline: var(--focus-ring) solid var(--c-focus);
