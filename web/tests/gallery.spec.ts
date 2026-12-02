@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { globSync, readFileSync } from 'node:fs';
-import { blockOtherHosts, CHECKS, FIXTURES, galleryEntries, LANGS, runChecks } from './gallery-checks.ts';
+import { blockOtherHosts, CHECKS, FIXTURES, galleryEntries, LANGS, phoneScreens, runChecks } from './gallery-checks.ts';
 
 // Runs against the gallery build (playwright.config.ts, project gallery). Every test fails if a request left the app.
 let otherHosts: string[] = [];
@@ -165,6 +165,33 @@ test('burst: plays once with full motion, then stops', async ({ page }) => {
 	expect(found.count, 'the burst moves with full motion').toBeGreaterThan(0);
 	expect(found.once, 'every part of the burst plays once').toBe(true);
 	await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), { timeout: 3000 }).toBe(0);
+});
+
+// The review pictures (AF-2, the audit's pattern 22): a phone picture is taken one screen at a time, and the tab bar
+// pinned to the bottom of each screen hides no strip of the page.
+test('pictures: the phone screens cover the whole page, and the tab bar hides no strip', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto('/gallery/screen/scr-52');
+	await page.locator('[data-entry]').waitFor();
+	const tops = await phoneScreens(page);
+	const bar = (await page.locator('[data-entry]').getByRole('navigation').boundingBox())!;
+	const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+	expect(tops.length, 'SCR-52 is longer than one phone screen').toBeGreaterThan(1);
+	expect(tops[0]).toBe(0);
+	expect(tops.at(-1), 'the last screen ends at the bottom of the page').toBe(end);
+	for (let i = 1; i < tops.length; i++) {
+		expect(tops[i] - tops[i - 1], `screen ${i + 1} starts where the tab bar covered screen ${i}`).toBeLessThanOrEqual(800 - bar.height);
+	}
+	// A sheet taller than the screen scrolls inside itself: its screens reach its last button.
+	await page.goto('/gallery/screen/scr-88b');
+	await page.locator('[data-entry]').waitFor({ state: 'attached' });
+	const sheetTops = await phoneScreens(page);
+	const sheetEnd = await page.evaluate(() => {
+		const sheet = document.querySelector('dialog:modal')!;
+		return sheet.scrollHeight - sheet.clientHeight;
+	});
+	expect(sheetEnd, 'the SCR-88b sheet is taller than a phone screen').toBeGreaterThan(0);
+	expect(sheetTops.at(-1), 'the last screen ends at the bottom of the sheet').toBe(sheetEnd);
 });
 
 // CameraStep (UB-15): "Skip for now" sits under the camera frame, never on the camera view (FR-45, NFR-28).

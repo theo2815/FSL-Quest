@@ -173,20 +173,54 @@ async function motion(page: Page) {
 	});
 }
 
+/** Where each screen of a phone picture starts (AF-2, the audit's pattern 22). A full-page picture draws the tab bar
+ *  pinned to the bottom across the middle of the page, so a long page is taken one screen at a time, as a phone
+ *  shows it, and each screen starts where the bar covered the one before. An open sheet holds the page still and
+ *  scrolls inside itself, so then the screens step through the sheet. */
+export async function phoneScreens(page: Page): Promise<number[]> {
+	return page.evaluate(() => {
+		const sheet = document.querySelector('dialog:modal');
+		const box = sheet ?? document.documentElement;
+		box.scrollTo({ top: 0, behavior: 'instant' });
+		const screen = sheet ? sheet.clientHeight : innerHeight;
+		const end = box.scrollHeight - screen;
+		if (end <= 0) return [0];
+		// shortcut: only bars pinned to the bottom of the page are measured; measure the top too if a top bar is ever pinned.
+		const pinned = sheet
+			? []
+			: [...document.querySelectorAll('body *')]
+					.filter((el) => ['fixed', 'sticky'].includes(getComputedStyle(el).position))
+					.map((el) => el.getBoundingClientRect())
+					.filter((r) => r.height && r.bottom >= innerHeight - 1 && r.top > innerHeight / 2);
+		// 40 px repeat at each seam, so a line cut by the seam is whole on one of the two screens.
+		const step = Math.floor(Math.min(screen, ...pinned.map((r) => r.top))) - 40;
+		const tops: number[] = [];
+		for (let top = 0; top < end; top += step) tops.push(top);
+		return [...tops, end];
+	});
+}
+
 /** Pictures for the review folder, when REVIEW=<task> is set: 360 and 1366 px in English, 360 px in the others,
- *  and a grey one at 360 px in English (a state must read without colour). */
+ *  and a grey one at 360 px in English (a state must read without colour). A long phone picture comes in screens:
+ *  <name>-360.png, then <name>-360-2.png and on. */
 async function pictures(page: Page, entry: Entry, lang: Lang) {
 	const task = process.env.REVIEW;
 	if (!task) return;
 	const file = (suffix: string) => `../review/${task}/web/${entry.path.replace('/', '-')}-${lang}-${suffix}.png`;
-	for (const width of lang === 'en' ? [360, 1366] : [360]) {
-		await page.setViewportSize({ width, height: HEIGHT });
-		await page.screenshot({ path: file(String(width)), fullPage: true });
-	}
+	const phone = async (suffix: string) => {
+		await page.setViewportSize({ width: 360, height: HEIGHT });
+		for (const [i, top] of (await phoneScreens(page)).entries()) {
+			await page.evaluate((y) => (document.querySelector('dialog:modal') ?? document.documentElement).scrollTo({ top: y, behavior: 'instant' }), top);
+			await page.screenshot({ path: file(i ? `${suffix}-${i + 1}` : suffix) });
+		}
+	};
+	await phone('360');
 	if (lang !== 'en') return;
-	await page.setViewportSize({ width: 360, height: HEIGHT });
-	const grey = await page.addStyleTag({ content: 'html { filter: grayscale(1) }' });
-	await page.screenshot({ path: file('360-grey'), fullPage: true });
+	await page.setViewportSize({ width: 1366, height: HEIGHT });
+	await page.screenshot({ path: file('1366'), fullPage: true });
+	// An open sheet is a modal dialog in the top layer, which the filter on html does not reach.
+	const grey = await page.addStyleTag({ content: 'html, dialog, ::backdrop { filter: grayscale(1) }' });
+	await phone('360-grey');
 	await grey.evaluate((node) => (node as Element).remove());
 }
 
