@@ -68,7 +68,7 @@
 		{:else}
 			<Instruction icon="eye" text={t('s12.ins')} />
 		{/if}
-		<ActionRow>
+		<ActionRow sticky>
 			<Button kind="go" icon="arrow-right" label={t('btn.next')} onclick={onNext} />
 			{#if state.media === 'missing'}
 				<Button kind="second" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} />

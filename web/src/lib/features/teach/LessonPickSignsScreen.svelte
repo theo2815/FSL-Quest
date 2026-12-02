@@ -46,16 +46,17 @@
 			{/each}
 		{/if}
 		{#snippet tray()}
-			<p class="count">{t('s78.count', { n: state.picked.length })}</p>
 			{#if state.picked.length}
 				<ol>
 					{#each state.picked as word (word)}<li>{t(word)}</li>{/each}
 				</ol>
 			{/if}
+			{#if state.status === 'full'}<InlineStatus icon="info" status="full" text={t('s78c.full')} />{/if}
+		{/snippet}
+		{#snippet bar()}
+			<p class="count">{t('s78.count', { n: state.picked.length })}</p>
 			{#if state.status === 'few'}
 				<InlineStatus icon="triangle-exclamation-point" tone="miss" status="few" text={t('s78b.err')} />
-			{:else if state.status === 'full'}
-				<InlineStatus icon="info" status="full" text={t('s78c.full')} />
 			{/if}
 			<Button icon="arrow-right" label={t('btn.next')} off={state.status === 'few'} onclick={onNext} />
 		{/snippet}
