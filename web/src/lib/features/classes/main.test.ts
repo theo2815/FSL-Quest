@@ -23,7 +23,7 @@ describe('class work lines', () => {
 	});
 
 	it('names an assigned public lesson by its course and number', () => {
-		expect(publicLesson('everyday', 3)).toBe('Everyday FSL · Lesson 3');
+		expect(publicLesson('everyday', 3)).toBe('Everyday FSL · Lesson 3');
 	});
 });
 

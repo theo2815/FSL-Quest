@@ -13,7 +13,8 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import { publicLesson, sections, tabs, workLine, workMark } from './main.ts';
-	import type { ClassPageEvents, ClassPageState } from './ClassPageScreen.state.ts';
+	import type { Mark } from '#lib/ui/mark.ts';
+	import type { ClassPageEvents, ClassPageState, ClassWork } from './ClassPageScreen.state.ts';
 
 	let { state, onBack, onOpenWork, onLeaderboard, onResults, onLeave, onPractice, onProgress, onSettings }: {
 		state: ClassPageState;
@@ -28,6 +29,15 @@
 				: []
 	);
 	const links = $derived(sections('work', state.leaderboard, { onLeaderboard, onResults }));
+
+	// An exam must be on the device before it opens (FR-96), so its row says whether it is.
+	function mark(work: ClassWork): Mark {
+		const exam = work.kind === 'exam' && work.status !== 'completed';
+		if (!state.downloaded)
+			return { icon: 'download', tone: 'offline', status: 'not-downloaded', text: t(exam ? 's53c.exam' : 's10.need') };
+		const m = workMark(work.status);
+		return exam ? { ...m, text: t('s53.e1.dl', { mark: m.text }) } : m;
+	}
 </script>
 
 {#snippet content()}
@@ -46,9 +56,7 @@
 						icon={ICONS[work.kind]}
 						title={work.kind === 'assigned' ? publicLesson(work.course, work.lesson) : work.title}
 						notes={[workLine(work.kind, work.status, work.date)]}
-						status={state.downloaded
-							? workMark(work.status)
-							: { icon: 'download', tone: 'offline', status: 'not-downloaded', text: t('s10.need') }}
+						status={mark(work)}
 						off={!state.downloaded}
 						onopen={state.downloaded ? () => onOpenWork(i) : undefined}
 					/>
@@ -56,10 +64,6 @@
 			{/each}
 		</ul>
 	{/if}
-	<div class="leave">
-		<Button kind="warn" icon="log-out" label={t('s53.leave')} off={state.offline} onclick={onLeave} />
-		{#if state.offline}<InlineStatus icon="wifi-off" status="needs-internet" text={t('s39e.need')} />{/if}
-	</div>
 {/snippet}
 
 <AppFrame>
@@ -75,6 +79,11 @@
 	{:else}
 		{@render content()}
 	{/if}
+	<!-- Leaving is rare and has its own confirm (SCR-63): a quiet button at the very bottom, never inside the work list. -->
+	<div class="leave">
+		<Button kind="quiet" icon="log-out" label={t('s53.leave')} off={state.offline} onclick={onLeave} />
+		{#if state.offline}<InlineStatus icon="wifi-off" status="needs-internet" text={t('s39e.need')} />{/if}
+	</div>
 </AppFrame>
 
 <style>
