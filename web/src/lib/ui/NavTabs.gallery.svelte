@@ -23,7 +23,7 @@
 
 {#snippet frame(tabs: Tab[], name: string)}
 	<div class="cell">
-		<div class="shot">
+		<div class="shot phone">
 			<AppFrame>
 				{#snippet top()}<TopBar title={t('s08.title')} />{/snippet}
 				{#snippet nav()}<NavTabs label={t('nav.label')} {tabs} />{/snippet}
@@ -38,3 +38,12 @@
 	{@render frame(looks, 'Home this page; Practice hover; Progress focus; Settings pressed')}
 	{@render frame(rest, 'Progress this page; the others at rest')}
 </div>
+
+<style>
+	/* A screen-high box that scrolls, as on a phone: the bottom tabs stick to its bottom edge. Without it the second
+	   frame starts below the fold, and the sticky tabs sit at its top, over the page title. */
+	.shot.phone {
+		block-size: 36rem;
+		overflow-y: auto;
+	}
+</style>

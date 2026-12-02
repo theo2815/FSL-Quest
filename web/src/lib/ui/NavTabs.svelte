@@ -28,7 +28,7 @@
 			onclick={tab.onselect}
 		>
 			<span class="pill"><Icon name={tab.icon} /></span>
-			<span>{tab.label}</span>
+			<span class="word">{tab.label}</span>
 		</button>
 	{/each}
 </nav>
@@ -36,8 +36,8 @@
 <style>
 	.tabs {
 		display: flex;
-		gap: var(--space-1);
-		padding: var(--space-1) var(--space-2) calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
+		/* No gap and a thin edge: each word gets its whole quarter, so "Pagsasanay" (77 px) fits on one line from 320 px. */
+		padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
 		border-block-start: 0.125rem solid var(--c-locked-edge);
 		background: var(--c-surface);
 	}
@@ -74,15 +74,28 @@
 		border-radius: var(--radius-pill);
 		transition: background-color var(--dur-fade);
 	}
+	/* Room for two lines under every icon, so the bar keeps one height and the icons stay in line in every language
+	   ("Mga Setting"). A break inside a word is the last resort: only a word wider than the whole tab (under 320 px, or
+	   large text) breaks, which beats a bar that scrolls sideways. */
+	.word {
+		display: block;
+		max-inline-size: 100%;
+		min-block-size: calc(2em * var(--leading-tight));
+	}
 	button:is(:hover, .is-hover) .pill {
 		background: var(--c-bg-2);
 	}
+	/* The ring hugs the tab, so the first and last tab keep their whole ring inside the thin edge of the bar. */
 	button:is(:focus-visible, .is-focus) {
 		outline: var(--focus-ring) solid var(--c-focus);
-		outline-offset: var(--focus-gap);
+		outline-offset: 0;
 	}
 	button:is(:active, .is-pressed) {
 		translate: 0 0.125rem;
+	}
+	/* Pressed: a darker pill than hover, on this page's tab too. */
+	button:is(:active, .is-pressed) .pill {
+		background: var(--c-sea-deep);
 	}
 	/* This page: the sea pill and the dark word. */
 	button[aria-current='page'] {
@@ -105,6 +118,9 @@
 		button {
 			flex: none;
 			padding-block: var(--space-2);
+		}
+		.word {
+			min-block-size: 0;
 		}
 	}
 	@container app (min-width: 64em) {

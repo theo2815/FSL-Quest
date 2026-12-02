@@ -10,7 +10,8 @@
 	]);
 </script>
 
-<div class="states">
+<!-- Full-width cells: the bar takes the width a lesson screen gives it, so the laptop picture shows it at its real size. -->
+<div class="frames">
 	{#each [0, 1, 2] as now (now)}
 		<div class="cell">
 			<StepParts label={t('lesson.parts')} {parts} {now} done={t('mark.completed')} />

@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The section links of a class page (Class work, Leaderboard, My results; a teacher's Work, Students, Results).
-	// The current one is marked by a line that takes no space, so it shows in grey and in forced colours, and a screen
-	// reader hears "current page". Above the content on a phone and a tablet; a side list beside it from 64em of
-	// AppFrame. Like a tab, a link is a callback: a screen never moves itself.
+	// The current one has the NavTabs look: the sea pill, dark words and a bold ring inside its edge, so it shows in grey
+	// and in forced colours, and a screen reader hears "current page". A grid above the content on a phone and a tablet
+	// (two columns on a phone, so long Cebuano words never stack four chips in a column); a side list beside it from
+	// 64em of AppFrame. Like a tab, a link is a callback: a screen never moves itself.
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 
@@ -39,20 +40,20 @@
 		min-inline-size: 0;
 	}
 	.subnav {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		/* 140 px columns: the longest word, "Leaderboard" (94 px), fits beside its icon, two columns from 320 px. */
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
 		gap: var(--space-2);
 	}
 	button {
-		position: relative;
-		display: inline-flex;
+		display: flex;
 		align-items: center;
-		gap: var(--space-2);
+		gap: var(--space-1);
 		box-sizing: border-box;
 		max-inline-size: 100%;
 		min-block-size: var(--tap-min);
 		margin: 0;
-		padding-inline: var(--space-3);
+		padding-inline: var(--space-2);
 		border: 0;
 		border-radius: var(--radius-md);
 		background: var(--c-surface);
@@ -66,18 +67,16 @@
 	button:hover {
 		background: var(--c-bg-2);
 	}
+	button[aria-current='page'] {
+		outline: 0.1875rem solid var(--c-primary);
+		outline-offset: -0.1875rem;
+		background: var(--c-island-1);
+		color: var(--c-text);
+	}
+	/* After the current look, so the focus ring wins on the current link too. */
 	button:focus-visible {
 		outline: var(--focus-ring) solid var(--c-focus);
 		outline-offset: var(--focus-gap);
-	}
-	button[aria-current='page'] {
-		color: var(--c-link);
-	}
-	button[aria-current='page']::after {
-		content: '';
-		position: absolute;
-		inset: auto var(--space-2) 0.25rem;
-		border-block-end: 0.1875rem solid currentColor;
 	}
 	@container app (min-width: 64em) {
 		.subpage:has(> .body) {
@@ -86,7 +85,7 @@
 			align-items: start;
 		}
 		.subpage:has(> .body) .subnav {
-			flex-direction: column;
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 </style>
