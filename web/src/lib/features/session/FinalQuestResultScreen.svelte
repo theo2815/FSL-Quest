@@ -24,7 +24,7 @@
 	<CardScreen>
 		{#snippet mascot()}
 			{#if state.passed}
-				<Mascot pose="proud" line={t('s31a.bubble')} />
+				<Mascot use="quest-passed" line={t('s31a.bubble')} />
 			{:else}
 				<Mascot pose="almost" line={t('s31b.bubble')} />
 			{/if}

@@ -1,0 +1,106 @@
+import { expect, test, type Page } from '@playwright/test';
+import { globSync, readFileSync } from 'node:fs';
+import { blockOtherHosts } from './gallery-checks.ts';
+
+// Bao on the screens outside the lesson (CH-11D), in the gallery build: each state the catalog maps shows its pose,
+// face and line, only Hello moves and only once, reduced motion keeps him still, and with Bao hidden every one of
+// these screens keeps its instruction and a way forward. He stands beside the certificate, never on it, and greets
+// only on the first Home and quest-map visit. shortcut: no timed exam screen exists yet (SCR-56, U9); add it to the
+// no-Bao list when it lands.
+let otherHosts: string[] = [];
+test.beforeEach(async ({ context, baseURL }) => {
+	otherHosts = await blockOtherHosts(context, baseURL!);
+});
+test.afterEach(() => {
+	expect(otherHosts, 'other hosts: requests that left the app').toEqual([]);
+});
+
+const root = new URL('../../', import.meta.url);
+const catalog = JSON.parse(readFileSync(new URL('shared/animations/bao/catalog.json', root), 'utf-8')) as {
+	uses: Record<string, { body: string; face: string; cue?: string; states: Record<string, string> }>;
+};
+const english: Record<string, string> = {};
+for (const f of globSync('shared/text/*.json', { cwd: root })) {
+	const lines = JSON.parse(readFileSync(new URL(f.replaceAll('\\', '/'), root), 'utf-8')) as Record<string, { en: string }>;
+	for (const [key, line] of Object.entries(lines)) english[key] = line.en;
+}
+const USES = ['welcome', 'next-step', 'offline', 'quest-ready', 'quest-passed', 'empty-progress'];
+// The lesson's own states (SCR-19) belong to CH-11F.
+const MAPPED = USES.flatMap((use) =>
+	Object.entries(catalog.uses[use].states)
+		.filter(([state]) => state !== 'scr-19')
+		.map(([state, line]) => ({ use, state, line, ...catalog.uses[use] }))
+);
+const bao = (page: Page) => page.locator('[data-entry] [data-mascot]');
+const open = async (page: Page, state: string, query = '') => {
+	await page.goto(`/gallery/screen/${state}${query}`);
+	// A sheet's entry box itself takes no room, so wait for it in the page, not on screen.
+	await page.locator('[data-entry]').waitFor({ state: 'attached' });
+};
+const baoAnimations = (page: Page) =>
+	page.evaluate(() =>
+		document
+			.getAnimations()
+			.filter((a) => (a.effect as KeyframeEffect).target?.closest('[data-mascot]'))
+			.map((a) => ({ cue: (a.effect as KeyframeEffect).target!.closest('[data-cue]')?.getAttribute('data-cue'), iterations: a.effect!.getComputedTiming().iterations }))
+	);
+
+test('bao: every screen state outside the lesson shows its catalog pose, face and line', async ({ page }) => {
+	expect(MAPPED.map((m) => m.state).sort()).toEqual(['scr-01', 'scr-02', 'scr-09a', 'scr-10a', 'scr-26', 'scr-29a', 'scr-31a', 'scr-32', 'scr-35b', 'scr-36b', 'scr-40']);
+	for (const { use, state, line, body, face } of MAPPED) {
+		await open(page, state);
+		await expect(bao(page), `${state} (${use})`).toHaveCount(1);
+		await expect(bao(page), state).toBeVisible();
+		await expect(bao(page), state).toHaveAttribute('data-mascot', body);
+		await expect(bao(page), state).toHaveAttribute('data-face', face);
+		await expect(bao(page).locator('.bubble'), state).toHaveText(english[line]);
+		const broken = await bao(page).evaluate(async (el) => {
+			const imgs = [...el.querySelectorAll('img')];
+			await Promise.all(imgs.map((img) => img.decode().catch(() => undefined)));
+			return imgs.filter((img) => img.naturalWidth === 0).length;
+		});
+		expect(broken, `${state}: pictures that did not load`).toBe(0);
+	}
+});
+
+test('bao: he greets only on the first visit and stays off the certificate paper', async ({ page }) => {
+	for (const state of ['scr-09b', 'scr-10b']) {
+		await open(page, state);
+		await expect(bao(page), `${state}: no Bao`).toHaveCount(0);
+	}
+	await open(page, 'scr-32');
+	await expect(bao(page)).toBeVisible();
+	await expect(page.locator('[data-entry] article [data-mascot]'), 'Bao beside the certificate, never on it').toHaveCount(0);
+});
+
+test('bao: only Hello moves outside the lesson, once, and reduced motion keeps every screen still', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	for (const { state, cue } of MAPPED) {
+		await open(page, state);
+		const found = await baoAnimations(page);
+		expect([...new Set(found.map((a) => a.cue))], `${state}: cues that play`).toEqual(cue ? [cue] : []);
+		expect(found.every((a) => a.iterations === 1), `${state}: every cue plays once`).toBe(true);
+	}
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	for (const { state } of MAPPED) {
+		await open(page, state);
+		expect(await baoAnimations(page), `${state}: Bao moves under reduced motion`).toEqual([]);
+	}
+});
+
+test('bao: with Bao hidden, every mapped screen keeps its instruction and a way forward', async ({ page }) => {
+	for (const { state } of MAPPED) {
+		await open(page, state, '?character=off');
+		await expect(bao(page), state).toBeHidden();
+		await expect(page.locator('[data-entry] [data-instruction]').filter({ visible: true }).first(), `${state}: instruction`).toBeVisible();
+		// The way forward: some visible control still leads to another screen.
+		const controls = page.locator('[data-entry] :is(button, a[href]):not(:disabled)').filter({ visible: true });
+		let led = false;
+		for (let i = 0; !led && i < (await controls.count()); i++) {
+			await controls.nth(i).click();
+			led = await page.waitForURL((url) => !url.pathname.endsWith(`/${state}`), { timeout: 1500 }).then(() => true, () => false);
+			if (!led) await open(page, state, '?character=off');
+		}
+		expect(led, `${state}: no control leads on with Bao hidden`).toBe(true);
+	}
+});

@@ -190,7 +190,8 @@ def web():
         *[(check, lambda check=check: gallery_check(check)) for check in GALLERY_CHECKS],
         ('languages', languages),
         ('gallery self-test', lambda: e2e_titled('self-test:')),
-        # CH-11B: Bao's art offline, his first cues once, still under reduced motion, and hidden.
+        # CH-11B: Bao's art offline, his first cues once, still under reduced motion, and hidden. CH-11F and CH-11D:
+        # his lesson moments and crossing (bao-lesson.spec.ts) and his catalog uses elsewhere (bao-screens.spec.ts).
         ('bao', lambda: e2e_titled('bao:')),
         ('browser tests', browser_tests),
         # UB-11d: how a report merged from CI's machines is read; a machine that never reported is a FAIL.

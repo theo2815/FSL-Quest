@@ -21,7 +21,7 @@
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<CardScreen>
-		{#snippet mascot()}<Mascot pose="ready" line={t('s29.bubble')} />{/snippet}
+		{#snippet mascot()}<Mascot use="quest-ready" line={t('s29.bubble')} />{/snippet}
 		<h2>{t('s29.title')}</h2>
 		<InlineStatus icon="trophy" text={t('s29.card', { card: t(state.card) })} />
 		<Facts
