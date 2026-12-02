@@ -1,6 +1,8 @@
 <script lang="ts">
 	// Gallery entry of SkipForNow, each in a CameraStep (which always draws it): plain, hover, focus, pressed; with a
-	// second line; with a note said first; as the main button. There is no off state to show.
+	// second line; with a note said first; as the main button; in the sticky bar beside the step's button (AF-6). There
+	// is no off state to show.
+	import Button from './Button.svelte';
 	import CameraStep from './CameraStep.svelte';
 
 	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
@@ -24,5 +26,12 @@
 	<div class="cell">
 		<CameraStep label={t('btn.skip')} main><p>{t('s18b.ins')}</p></CameraStep>
 		<small>as the main button</small>
+	</div>
+	<div class="cell">
+		<CameraStep label={t('btn.skip')}>
+			<p>{t('s19.ins')}</p>
+			{#snippet actions()}<Button kind="go" icon="play" label={t('btn.start')} />{/snippet}
+		</CameraStep>
+		<small>in the sticky bar, with the step's button</small>
 	</div>
 </div>

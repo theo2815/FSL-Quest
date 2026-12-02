@@ -38,7 +38,7 @@
 			]}
 		/>
 		<Instruction icon="play" text={t('s11.ins')} />
-		<ActionRow><Button kind="go" icon="play" label={t('btn.start')} onclick={onStart} /></ActionRow>
+		<ActionRow sticky><Button kind="go" icon="play" label={t('btn.start')} onclick={onStart} /></ActionRow>
 	</FocusScreen>
 </AppFrame>
 

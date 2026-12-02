@@ -17,6 +17,8 @@
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
+		/* A taller neighbour (Skip with its note) never stretches a button. */
+		align-items: flex-start;
 		gap: var(--space-3);
 	}
 	/* Each button takes a share of the row and wraps to its own full-width line when the row is under about 2 x 14rem. */

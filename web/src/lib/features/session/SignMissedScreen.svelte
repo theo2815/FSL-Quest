@@ -13,7 +13,6 @@
 	import Note from '#lib/ui/Note.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
-	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import { countKey, skipWords } from './main.ts';
@@ -58,7 +57,7 @@
 				<Mascot use="check-retry" line={t('bao.s22a')} />
 				<Instruction icon="refresh-cw" text={t('s22.ins')} />
 			{/if}
-			<ActionRow><Button kind="go" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
+			{#snippet actions()}<Button kind="go" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} />{/snippet}
 		</CameraStep>
 	</FocusScreen>
 </AppFrame>

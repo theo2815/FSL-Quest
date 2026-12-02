@@ -13,7 +13,6 @@
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
-	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Note from '#lib/ui/Note.svelte';
@@ -62,7 +61,7 @@
 			{:else}
 				<Instruction icon="play" text={t('s19.ins')} />
 			{/if}
-			<ActionRow><Button kind="go" icon="play" label={t('btn.start')} onclick={onStart} /></ActionRow>
+			{#snippet actions()}<Button kind="go" icon="play" label={t('btn.start')} onclick={onStart} />{/snippet}
 		</CameraStep>
 	</FocusScreen>
 </AppFrame>

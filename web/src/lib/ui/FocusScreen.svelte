@@ -37,6 +37,13 @@
 		max-inline-size: 40rem;
 		margin-inline: auto;
 	}
+	/* One column on a phone and a tablet either way, so the columns lend their boxes to the page (the same gap): a
+	   sticky bar inside one then stays in view over the whole screen, not only over its own column (AF-6). */
+	@container app (max-width: 63.99em) {
+		.col {
+			display: contents;
+		}
+	}
 	@container app (min-width: 64em) {
 		.focus:is(.two, .wide) {
 			max-inline-size: 64rem;
