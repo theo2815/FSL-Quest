@@ -1,23 +1,26 @@
 <script lang="ts" module>
 	import type { Mark } from './mark.ts';
 
-	/** A button in a cell, such as "Remove" or "Open". */
+	/** A row button, such as "Remove" or "Open". Every row button is quiet and compact; the strong button lives only in
+	 * the confirm Sheet it opens (OS-2). `warn` (a step that changes a student) keeps the warm word colour. */
 	export type CellAction = {
 		label: string;
 		icon?: string;
-		kind?: 'main' | 'second' | 'warn';
+		kind?: 'warn';
 		off?: boolean;
 		onclick?: () => void;
 	};
-	/** A cell: plain words, or marks (each an icon and words) with one or more buttons under them. */
+	/** A cell: plain words, or marks (each an icon and words) with one or more row buttons after them. A score mark
+	 * ("8 of 10 right") takes the `trophy` icon, never the star, which means lesson stars and Mastered. */
 	export type Cell = string | { marks?: Mark[]; action?: CellAction | CellAction[] };
 	export type Row = { head: string; cells: Cell[] };
 </script>
 
 <script lang="ts">
 	// A table of students or results (Modern Web Guidance: responsive table). From 37.5em of its own width it is a real
-	// table; under that each row is one card, the header row is hidden and every value shows its column's name, so
-	// nothing scrolls sideways (NFR-37). It follows its own width, so it is right in any frame.
+	// table; under that each row is one card, the header row is hidden and every value shows its column's name on the
+	// same line, so nothing scrolls sideways (NFR-37). It follows its own width, so it is right in any frame. Row buttons
+	// sit at the end of their cell, so in the last column they line up on the right of every row.
 	import Button from './Button.svelte';
 	import InlineStatus from './InlineStatus.svelte';
 
@@ -43,13 +46,20 @@
 					<th scope="row">{row.head}</th>
 					{#each row.cells as cell, c (c)}
 						<td>
-							{#if cell !== ''}<span class="label">{columns[c + 1]}</span>{/if}
+							<!-- A cell of only buttons needs no name in the card: the buttons say what they do. -->
+							{#if cell !== '' && (typeof cell === 'string' || cell.marks?.length)}<span class="label">{columns[c + 1]}</span>{/if}
 							{#if typeof cell === 'string'}
 								<span>{cell}</span>
 							{:else}
 								<span class="stack">
 									{#each cell.marks ?? [] as mark, m (m)}<InlineStatus inline {...mark} />{/each}
-									{#each [cell.action ?? []].flat() as action, a (a)}<Button kind={action.kind ?? 'second'} {...action} />{/each}
+									{#if cell.action}
+										<span class="acts">
+											{#each [cell.action].flat() as { kind, ...action }, a (a)}
+												<span class:warn={kind === 'warn'}><Button kind="quiet" {...action} /></span>
+											{/each}
+										</span>
+									{/if}
 								</span>
 							{/if}
 						</td>
@@ -110,9 +120,22 @@
 		display: none;
 	}
 	.stack {
-		display: inline-grid;
-		gap: var(--space-1);
-		justify-items: start;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-3);
+	}
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-inline-start: auto; /* after marks, at the cell's end, so the buttons line up row under row */
+	}
+	.acts:only-child {
+		margin-inline-start: 0; /* a cell of only buttons starts under its column's name */
+	}
+	.warn :global(.btn.quiet) {
+		--btn-fg: var(--c-miss);
 	}
 	/* As a real table, heads and buttons keep whole words, so a column is never one letter wide ("Ope/n"). */
 	@container (min-width: 37.5em) {
@@ -120,6 +143,10 @@
 		td :global(.btn) {
 			overflow-wrap: normal;
 			hyphens: manual;
+		}
+		/* A row button stays on one line ("Gipasar sa magtutudlo"); several buttons wrap as whole buttons. */
+		td :global(.btn) {
+			white-space: nowrap;
 		}
 	}
 	/* Under 37.5em: one card per row, each value with its column's name. */
@@ -159,16 +186,20 @@
 		tbody th {
 			font: 400 var(--text-lg) / var(--leading-tight) var(--font-display);
 		}
+		/* "Joined Nov 20": the name and its value share a line, and wrap only when they must. */
+		td {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			column-gap: var(--space-2);
+		}
 		.label {
 			display: block;
 			font-weight: var(--weight-strong);
 			color: var(--c-text-2);
 		}
-		.stack {
-			display: grid;
-		}
-		td :global(.btn) {
-			inline-size: 100%;
+		.acts {
+			margin-inline-start: 0;
 		}
 	}
 </style>

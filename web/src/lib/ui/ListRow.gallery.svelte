@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Gallery entry of ListRow: the whole row as one control (rest, hover, focus, pressed), off with its reason, a
-	// teacher's row, and plain rows with a status, notes and buttons.
+	// teacher's row, and plain rows with a status, notes and buttons (quiet row buttons, each with its line under it).
 	import Button from './Button.svelte';
 	import ListRow from './ListRow.svelte';
 
@@ -77,11 +77,11 @@
 		<ListRow
 			title={t('s58.i4', { n: 5, sign: 'C' })}
 			status={{ icon: 'camera-off', status: 'skipped', tone: 'miss', text: t('s58.skipped') }}
-			notes={[t('s88b.excuse.why'), t('s88b.redo.why')]}
-		>
-			<Button kind="second" icon="circle-dashed" label={t('s88b.excuse')} />
-			<Button kind="second" icon="refresh-cw" label={t('s88b.redo')} />
-		</ListRow>
-		<small>with notes and two buttons</small>
+			actions={[
+				{ icon: 'eye-off', label: t('s88b.excuse'), note: t('s88b.excuse.why') },
+				{ icon: 'refresh-cw', label: t('s88b.redo'), note: t('s88b.redo.why') }
+			]}
+		/>
+		<small>two row buttons, each with its line</small>
 	</div>
 </div>
