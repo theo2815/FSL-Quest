@@ -998,33 +998,6 @@
     "ceb": "Kinahanglan og internet sa pag-assign og leksyon.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s82.count0": {
-    "screen": "SCR-82",
-    "kind": "label",
-    "icon": null,
-    "en": "0 signs picked",
-    "fil": "0 senyas ang napili",
-    "ceb": "0 ka senyas ang napili",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s82.count2": {
-    "screen": "SCR-82",
-    "kind": "label",
-    "icon": null,
-    "en": "2 signs picked",
-    "fil": "2 senyas ang napili",
-    "ceb": "2 ka senyas ang napili",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s82.count6": {
-    "screen": "SCR-82",
-    "kind": "label",
-    "icon": null,
-    "en": "6 signs picked",
-    "fil": "6 senyas ang napili",
-    "ceb": "6 ka senyas ang napili",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s82.ins": {
     "screen": "SCR-82",
     "kind": "instruction",
@@ -1317,9 +1290,9 @@
     "screen": "SCR-83",
     "kind": "label",
     "icon": null,
-    "en": "Time limit: 20 minutes",
-    "fil": "Takdang oras: 20 minuto",
-    "ceb": "Gitakdang oras: 20 minuto",
+    "en": "Time limit: {n} minutes",
+    "fil": "Takdang oras: {n} minuto",
+    "ceb": "Gitakdang oras: {n} minuto",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s83c.lockwhy": {
@@ -1335,9 +1308,9 @@
     "screen": "SCR-83",
     "kind": "label",
     "icon": null,
-    "en": "Open now. Closes Dec 8, 5:00 PM.",
-    "fil": "Bukas na. Magsasara sa Dec 8, 5:00 PM.",
-    "ceb": "Abli na. Mosira sa Dec 8, 5:00 PM.",
+    "en": "Open now. Closes {date}.",
+    "fil": "Bukas na. Magsasara sa {date}.",
+    "ceb": "Abli na. Mosira sa {date}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s83c.save": {
@@ -1353,9 +1326,9 @@
     "screen": "SCR-83",
     "kind": "label",
     "icon": null,
-    "en": "Signs: A, B, C, D, E, J",
-    "fil": "Mga senyas: A, B, C, D, E, J",
-    "ceb": "Mga senyas: A, B, C, D, E, J",
+    "en": "Signs: {signs}",
+    "fil": "Mga senyas: {signs}",
+    "ceb": "Mga senyas: {signs}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s83c.title": {
@@ -1371,9 +1344,9 @@
     "screen": "SCR-83",
     "kind": "label",
     "icon": null,
-    "en": "Question types: Watch & Pick, Match, Sign Check",
-    "fil": "Mga uri ng tanong: Watch & Pick, Match, Sign Check",
-    "ceb": "Mga klase sa pangutana: Watch & Pick, Match, Sign Check",
+    "en": "Question types: {types}",
+    "fil": "Mga uri ng tanong: {types}",
+    "ceb": "Mga klase sa pangutana: {types}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s83d.ins": {
@@ -2626,5 +2599,32 @@
     "fil": "Z",
     "ceb": "Z",
     "draft": "a sample value or a letter, the same in all three languages"
+  },
+  "s82.count": {
+    "screen": "SCR-82",
+    "kind": "label",
+    "icon": null,
+    "en": "Signs picked: {n}",
+    "fil": "Napiling senyas: {n}",
+    "ceb": "Napili nga senyas: {n}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s90.item": {
+    "screen": "SCR-90",
+    "kind": "label",
+    "icon": null,
+    "en": "{work} · Sign Check: {sign}",
+    "fil": "{work} · Sign Check: {sign}",
+    "ceb": "{work} · Sign Check: {sign}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "sg.red": {
+    "screen": "SCR-90",
+    "kind": "label",
+    "icon": null,
+    "en": "Red",
+    "fil": "Pula",
+    "ceb": "Pula",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   }
 }
