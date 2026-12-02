@@ -20,6 +20,8 @@ c-link c-surface normal
 # Buttons
 c-on-primary c-primary normal
 c-on-action c-action normal
+c-on-primary c-primary-press normal   # chosen main button (AF-4)
+c-on-action c-action-press normal     # chosen go button (AF-4)
 
 # Islands carry only --c-text
 c-text c-island-1 normal
