@@ -74,7 +74,8 @@ jobs:
         with:
           python-version: '3.12'
       # The same step in every job (a YAML anchor): web and Android read every language line too. A job with no
-      # matrix has no shard, so plant_shard reaches only that one browser-test machine.
+      # matrix has no shard, so plant_shard reaches only that one browser-test machine. Every common line goes, not
+      # one: each machine then holds Cebuano tests that use one (only the shell's start page uses the first key).
       - &plant
         name: Plant a mistake (started by hand with plant)
         if: inputs.plant || (matrix.shard && inputs.plant_shard == matrix.shard)
@@ -83,10 +84,10 @@ jobs:
           import json, pathlib
           p = pathlib.Path('shared/text/common.json')
           d = json.loads(p.read_text('utf-8'))
-          key = next(iter(d))
-          del d[key]['ceb']
+          for key in d:
+              del d[key]['ceb']
           p.write_text(json.dumps(d, ensure_ascii=False, indent=2), 'utf-8')
-          print('planted: the Cebuano line of', key, 'is gone')
+          print('planted: the Cebuano line of all', len(d), 'keys of common.json is gone')
           EOF
       - run: python -X utf8 tools/verify.py shared
 
