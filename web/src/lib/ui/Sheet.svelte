@@ -52,7 +52,8 @@
 		inline-size: min(100% - 2 * var(--space-4), 30rem);
 		max-inline-size: none;
 		max-block-size: calc(100dvh - 2 * var(--space-4));
-		padding: var(--space-5);
+		--pad-end: var(--space-5);
+		padding: var(--space-5) var(--space-5) var(--pad-end);
 		border: 0.1875rem solid var(--c-text);
 		border-radius: var(--radius-lg);
 		background: var(--c-surface);
@@ -60,6 +61,7 @@
 		box-shadow: 0 var(--press-depth) 0 var(--c-text);
 		overflow-wrap: anywhere;
 		hyphens: auto;
+		scroll-padding-block-end: 9rem; /* a focused field scrolls into view above the sticky buttons */
 	}
 	/* Only while open: a display on a closed dialog would show it. */
 	.sheet[open] {
@@ -80,14 +82,25 @@
 		font: 400 var(--text-xl) / var(--leading-tight) var(--font-display);
 		text-wrap: balance;
 	}
+	/* The buttons stack at full width, the main one first, so no label wraps beside another (AF-5). The area sticks to
+	   the bottom of a sheet that scrolls, so the safe choice ("Not now") is always in view. It covers the sheet's
+	   bottom padding too, so no scrolled line shows under the buttons. */
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
+		position: sticky;
+		inset-block-end: calc(-1 * var(--pad-end));
+		z-index: 1;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
-		margin-block-start: var(--space-2);
+		margin-block-end: calc(-1 * var(--pad-end));
+		padding-block: var(--space-2) var(--pad-end);
+		background: var(--c-surface);
 	}
-	.actions > :global(*) {
-		flex: 1 1 12rem;
+	/* A short screen keeps the buttons in their own place: there they would cover most of the sheet. */
+	@media (height < 30em) {
+		.actions {
+			position: static;
+		}
 	}
 	/* A bottom sheet on a phone: the full width, at the bottom, in reach of the thumb. */
 	@media (width < 37.5em) {
@@ -95,7 +108,7 @@
 			inline-size: 100%;
 			max-block-size: calc(100dvh - var(--space-7));
 			margin-block-end: 0;
-			padding-block-end: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+			--pad-end: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
 			border-block-end: 0;
 			border-end-start-radius: 0;
 			border-end-end-radius: 0;
