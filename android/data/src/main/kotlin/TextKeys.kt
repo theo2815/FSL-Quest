@@ -497,6 +497,7 @@ object TextKeys {
     val s42c_title = TextKey("s42c.title")
     val s50_from = TextKey("s50.from")
     val s50_hint = TextKey("s50.hint")
+    val s50_hint_n = TextKey("s50.hint.n")
     val s50_ins = TextKey("s50.ins")
     val s50_label = TextKey("s50.label")
     val s50_title = TextKey("s50.title")
