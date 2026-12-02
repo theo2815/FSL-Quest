@@ -177,7 +177,7 @@ def other_hosts():
 
 
 def web():
-    return [
+    quick = [
         # The walls (UB-04); tools/selftest/web.py proves each one stops its planted mistake.
         ('deps', lambda: script('deps.py', ROOT / 'web/package.json', TOOLS / 'deps-allowed.json')),
         ('walls', lambda: npm(r'\A\s*\Z', 'npx', 'eslint', '.', '--max-warnings', '0')),  # ESLint prints nothing when clean
@@ -189,6 +189,12 @@ def web():
         # svelte-check prints the machine line only under Claude Code (CLAUDECODE=1), the human one everywhere else.
         ('types', lambda: npm(r'COMPLETED \d+ FILES 0 ERRORS|svelte-check found 0 errors', 'npm', 'run', 'check')),
         ('unit', lambda: npm(r'Tests\s+\d+ passed \(\d+\)$', 'npm', 'test')),
+    ]
+    # CI on main after a merge sets E2E_REPORT=off: its pull request ran the browser tests on the same code.
+    if os.environ.get('E2E_REPORT') == 'off':
+        print('INFO browser tests left out (E2E_REPORT=off): main after a merge')
+        return quick
+    return quick + [
         # The browser tests run once (e2e above); each line below reads its part of the report.
         ('offline open', lambda: e2e_titled('offline open')),
         ('other hosts', other_hosts),
