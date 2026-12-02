@@ -21,7 +21,7 @@
 		<TopBar title={t(state.title)} exit={{ kind: 'close', label: t('fq.close'), onclick: onClose }} />
 	{/snippet}
 	<CardScreen>
-		{#snippet mascot()}<Mascot pose="proud" line={t('s32.bubble')} />{/snippet}
+		{#snippet mascot()}<Mascot use="quest-passed" line={t('s32.bubble')} />{/snippet}
 		<article aria-labelledby="cert-title">
 			<p class="brand">{t('brand')}</p>
 			<h2 id="cert-title">{t('cert.title')}</h2>

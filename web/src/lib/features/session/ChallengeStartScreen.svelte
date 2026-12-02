@@ -19,7 +19,7 @@
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<CardScreen>
-		{#snippet mascot()}<Mascot pose="ready" line={t('s26.bubble')} />{/snippet}
+		{#snippet mascot()}<Mascot use="quest-ready" line={t('s26.bubble')} />{/snippet}
 		<h2>{t('s26.title')}</h2>
 		<Facts
 			items={[
