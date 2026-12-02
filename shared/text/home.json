@@ -296,19 +296,10 @@
     "ceb": "Walay signal diri. Mogana gihapon ang mga leksyon!",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s40.ins": {
+  "s40.more": {
     "screen": "SCR-40",
     "kind": "instruction",
     "icon": "wifi-off",
-    "en": "Connect to the internet, then try again.",
-    "fil": "Kumonekta sa internet, saka subukan ulit.",
-    "ceb": "Pagkonektar sa internet, dayon sulayi pag-usab.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s40.more": {
-    "screen": "SCR-40",
-    "kind": "label",
-    "icon": null,
     "en": "You are offline. Lessons, quizzes and Sign Check still work.",
     "fil": "Offline ka. Gumagana pa rin ang mga aralin, quiz at Sign Check.",
     "ceb": "Offline ka. Mogana gihapon ang mga leksyon, quiz ug Sign Check.",
