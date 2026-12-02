@@ -1,0 +1,16 @@
+{
+  "files": {
+    "island-open.svg": {
+      "kind": "island"
+    },
+    "palm.svg": {
+      "kind": "prop"
+    },
+    "mist.svg": {
+      "kind": "mist"
+    },
+    "water.svg": {
+      "kind": "water"
+    }
+  }
+}
