@@ -22,6 +22,6 @@
 	</div>
 	<div class="cell">
 		<ErrorState title={t('s18b.title')} text={t('s18b.msg')} />
-		<small>no button</small>
+		<small>no button: the page gives the way forward</small>
 	</div>
 </div>

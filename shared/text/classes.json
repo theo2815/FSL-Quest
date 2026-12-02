@@ -435,9 +435,9 @@
     "screen": "SCR-53",
     "kind": "instruction",
     "icon": "refresh-cw",
-    "en": "Check back later. New work shows here by itself.",
-    "fil": "Bumalik mamaya. Kusang lalabas dito ang bagong gawain.",
-    "ceb": "Balik unya. Kusang mogawas dinhi ang bag-ong buhat.",
+    "en": "New work will show up here by itself.",
+    "fil": "Kusang lalabas dito ang bagong gawain.",
+    "ceb": "Kusang mogawas dinhi ang bag-ong buhat.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53b.title": {

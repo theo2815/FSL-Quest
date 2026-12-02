@@ -54,6 +54,10 @@
 		float: left;
 		inline-size: 100%;
 	}
+	/* "The signs are always FSL" is a product promise, not a muted state: ink, not grey. */
+	.group :global([data-status='fsl']) {
+		color: var(--c-text);
+	}
 	.hint {
 		margin: 0;
 		color: var(--c-text-2);

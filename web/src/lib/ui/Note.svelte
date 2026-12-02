@@ -6,7 +6,7 @@
 		right: { icon: 'circle-check', status: 'right' },
 		teacher: { icon: 'graduation-cap', status: undefined }, // FR-84: the teacher's note, as typed (FR-20)
 		private: { icon: 'shield-check', status: 'private' }, // FR-115, RA 10173: the personal-data reminder
-		under18: { icon: 'info', status: undefined } // SCR-03: the under-18 line
+		under18: { icon: 'shield-check', status: undefined } // SCR-03: the under-18 line, marked like the reminder
 	} as const;
 	export type NoteKind = keyof typeof KINDS;
 	/** Every kind, for the gallery. */
@@ -70,22 +70,19 @@
 	.right > :global(.icon) {
 		color: var(--c-right);
 	}
-	/* The personal-data reminder comes first and stands out by a border, an icon and words, not alarm red. */
-	.private {
+	/* The personal-data reminder and the under-18 line come first and stand out by a border, a shield and words, not
+	   alarm red. */
+	.private,
+	.under18 {
 		padding: var(--space-3) var(--space-4);
 		border: 0.1875rem solid var(--c-primary);
 		border-radius: var(--radius-md);
 		background: var(--c-bg-2);
 		font-weight: var(--weight-strong);
 	}
-	.private > :global(.icon) {
+	.private > :global(.icon),
+	.under18 > :global(.icon) {
 		color: var(--c-primary);
-	}
-	.under18 {
-		border: 0;
-		border-radius: var(--radius-md);
-		background: var(--c-bg-2);
-		font-weight: var(--weight-strong);
 	}
 	.teacher {
 		grid-template-columns: minmax(0, 1fr);

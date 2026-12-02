@@ -25,7 +25,12 @@
 </div>
 
 <style>
+	/* One comfortable card on a laptop, centred in the page column. */
 	.empty {
+		box-sizing: border-box;
+		inline-size: 100%;
+		max-inline-size: 32rem;
+		margin-inline: auto;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		justify-items: center;
@@ -39,9 +44,14 @@
 		overflow-wrap: anywhere;
 		hyphens: auto;
 	}
-	/* The character and the instruction line up with the centred words. */
+	/* The character and the instruction line up with the centred words; the instruction's icon sits above its line,
+	   so it never reads as a stray bullet or a button. */
 	.empty :global(:is([data-mascot], [data-instruction])) {
 		justify-content: center;
+	}
+	.empty :global([data-instruction]) {
+		flex-direction: column;
+		align-items: center;
 	}
 	.title {
 		margin: 0;
