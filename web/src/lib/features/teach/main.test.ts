@@ -1,5 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { sections, workLine, workMark } from './main.ts';
+import { courseName, pickRow, sections, workLine, workMark } from './main.ts';
+
+// A sign in the lesson builder's list, SCR-78 (FR-82): ticked or not; a sign locked on the teacher's own map can still
+// be picked and says so; once 8 are picked, the others are off until one is unticked.
+describe("the lesson builder's sign rows", () => {
+	it('a picked sign is chosen and never off, even when the list is full', () => {
+		expect(pickRow({ word: 'sg.hello' }, ['sg.hello'], true)).toEqual({ label: 'Hello', chosen: true, off: false });
+	});
+	it('a sign not picked is off only when the list is full', () => {
+		expect(pickRow({ word: 'sg.book' }, ['sg.hello'], false)).toMatchObject({ chosen: false, off: false });
+		expect(pickRow({ word: 'sg.book' }, ['sg.hello'], true)).toMatchObject({ chosen: false, off: true });
+	});
+	it('a sign locked on your map says so with the lock icon, and can still be picked', () => {
+		expect(pickRow({ word: 'sg.teacher', locked: true }, [], false)).toEqual({
+			label: 'Teacher',
+			chosen: false,
+			off: false,
+			sub: { icon: 'lock', tone: 'locked', status: 'locked', text: 'Locked on your map. You can still pick it.' }
+		});
+	});
+	it('an off sign never says "You can still pick it"', () => {
+		expect(pickRow({ word: 'sg.book', locked: true }, ['sg.hello'], true)).toEqual({ label: 'Book', chosen: false, off: true });
+	});
+	it('names a course', () => {
+		expect(courseName('school')).toBe('FSL for School');
+	});
+});
 
 // A piece of class work on the teacher's class page, SCR-73 (FR-81, FR-85, FR-86, FR-89, FR-108).
 describe("the teacher's class work", () => {

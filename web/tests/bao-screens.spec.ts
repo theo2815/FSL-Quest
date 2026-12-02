@@ -103,6 +103,14 @@ test("bao: no Bao on the teacher's forms, lists, table and sheets", async ({ pag
 	}
 });
 
+// UB-53: never in a builder (screens-class: character on teacher screens), not even beside "No sign matches".
+test('bao: no Bao in the lesson builder or when assigning a lesson', async ({ page }) => {
+	for (const state of ['scr-78a', 'scr-78b', 'scr-78c', 'scr-78d', 'scr-79a', 'scr-79b', 'scr-79c', 'scr-81a', 'scr-81b', 'scr-81c']) {
+		await open(page, state);
+		await expect(bao(page), `${state}: no Bao`).toHaveCount(0);
+	}
+});
+
 test('bao: only Hello moves outside the lesson, once, and reduced motion keeps every screen still', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	for (const { state, cue } of MAPPED) {
