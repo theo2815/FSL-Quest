@@ -28,8 +28,13 @@
 <style>
 	.skip {
 		display: grid;
-		justify-items: start;
+		justify-items: stretch;
 		gap: var(--space-2);
+	}
+	/* One width for Skip on every camera step: the step's own button width, capped as in ActionRow, so the stack never
+	   jumps between a full-width button and a shrink-wrapped one. */
+	.skip > :global(button) {
+		max-inline-size: 24rem;
 	}
 	.note {
 		display: flex;

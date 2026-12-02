@@ -290,6 +290,33 @@ test('camera step: "Skip for now" sits under the frame, never on it', async ({ p
 	}
 });
 
+// Camera pieces (AF-12, audit L356, L403, L617, L640, L693, L892): every camera-trouble screen stacks "Try again" and
+// "Skip for now" at one width; the Mirror view and Camera on tags share one row, in Cebuano too; the hold ring is big.
+test('camera pieces: one width for Skip, one tag row, a 72 px hold ring', async ({ page }) => {
+	for (const width of [360, 1366]) {
+		await page.setViewportSize({ width, height: 800 });
+		for (const id of ['scr-17b', 'scr-18b', 'scr-56d', 'scr-56f']) {
+			await page.goto(`/gallery/screen/${id}`);
+			const step = page.locator('[data-entry] [data-camera-step]');
+			await step.waitFor();
+			const skip = await step.locator('[data-skip]').boundingBox();
+			const other = await step.locator('button:not([data-skip])').last().boundingBox();
+			expect(Math.abs(skip!.width - other!.width), `${id} at ${width} px: Skip as wide as Try again`).toBeLessThan(1);
+		}
+	}
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto('/gallery/ui/CameraFrame?lang=ceb');
+	const frames = page.locator('[data-entry] [data-camera]:not([data-camera=off]):not([data-camera=getting-ready])');
+	await frames.first().waitFor();
+	for (const frame of await frames.all()) {
+		const tops = await frame.locator('.top > *').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+		expect(tops.length, 'two tags in the top row').toBe(2);
+		expect(Math.abs(tops[0] - tops[1]), 'the two tags share one row').toBeLessThan(16);
+	}
+	const ring = await page.locator('[data-entry] .ring').first().boundingBox();
+	expect(ring!.width, 'the hold ring is at least 72 px').toBeGreaterThanOrEqual(72);
+});
+
 // SCR-42a (AF-27): the download shows a real progress bar that sits at the count its words give (NFR-26).
 test('install: the progress bar sits at the count its words give', async ({ page }) => {
 	await page.goto('/gallery/screen/scr-42a');
