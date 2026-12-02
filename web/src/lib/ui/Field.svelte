@@ -51,8 +51,14 @@
 
 	function input(event: Event) {
 		const box = event.currentTarget as HTMLInputElement | HTMLTextAreaElement;
-		// A name never holds a line break: a pasted one becomes a space (AF-10).
-		if (kind === 'name' && /[\r\n]/.test(box.value)) box.value = box.value.replace(/\r?\n|\r/g, ' ');
+		// A name never holds a line break: a pasted one (or a phone keyboard's Enter, which can skip keydown) becomes a
+		// space, and the cursor stays where it was (AF-10).
+		if (kind === 'name' && /[\r\n]/.test(box.value)) {
+			const flat = (text: string) => text.replace(/\r?\n|\r/g, ' ');
+			const at = flat(box.value.slice(0, box.selectionStart ?? box.value.length)).length;
+			box.value = flat(box.value);
+			box.setSelectionRange(at, at);
+		}
 		value = box.value;
 		oninput?.(value);
 	}

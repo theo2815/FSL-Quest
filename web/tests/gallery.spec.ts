@@ -169,6 +169,11 @@ test('field: a class or lesson name is one line, with no line break', async ({ p
 		await expect(box, `${mockup}: Enter adds no line break`).toHaveValue(`${typed}2`);
 		await box.fill('Grade 9\nFSL Club');
 		await expect(box, `${mockup}: a pasted line break becomes a space`).toHaveValue('Grade 9 FSL Club');
+		// A phone keyboard's Enter can skip keydown: the break mid-name becomes a space and the cursor stays there.
+		await box.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(7, 7));
+		await page.keyboard.insertText('\n');
+		await page.keyboard.insertText('X');
+		await expect(box, `${mockup}: the cursor stays where the break was`).toHaveValue('Grade 9 X FSL Club');
 	}
 });
 
