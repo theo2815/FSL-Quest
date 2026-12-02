@@ -1,16 +1,128 @@
 {
   "files": {
-    "island-open.svg": {
-      "kind": "island"
+    "fsl-alphabet/stepping-stone-islet.svg": {
+      "kind": "island",
+      "course": "fsl-alphabet",
+      "route": 1
     },
-    "palm.svg": {
-      "kind": "prop"
+    "fsl-alphabet/windbent-palm.svg": {
+      "kind": "island",
+      "course": "fsl-alphabet",
+      "route": 2
+    },
+    "fsl-alphabet/twin-peaks.svg": {
+      "kind": "island",
+      "course": "fsl-alphabet",
+      "route": 3
+    },
+    "fsl-alphabet/terrace-island.svg": {
+      "kind": "island",
+      "course": "fsl-alphabet",
+      "route": 4
+    },
+    "fsl-alphabet/stone-arch.svg": {
+      "kind": "island",
+      "course": "fsl-alphabet",
+      "route": 5
+    },
+    "fsl-alphabet/gathering-tree.svg": {
+      "kind": "island",
+      "course": "fsl-alphabet",
+      "route": 6
+    },
+    "everyday-fsl/welcome-jetty.svg": {
+      "kind": "island",
+      "course": "everyday-fsl",
+      "route": 1
+    },
+    "everyday-fsl/conversation-tree.svg": {
+      "kind": "island",
+      "course": "everyday-fsl",
+      "route": 2
+    },
+    "everyday-fsl/family-home.svg": {
+      "kind": "island",
+      "course": "everyday-fsl",
+      "route": 3
+    },
+    "everyday-fsl/fruit-market.svg": {
+      "kind": "island",
+      "course": "everyday-fsl",
+      "route": 4
+    },
+    "fsl-for-school/schoolhouse.svg": {
+      "kind": "island",
+      "course": "fsl-for-school",
+      "route": 1
+    },
+    "fsl-for-school/outdoor-classroom.svg": {
+      "kind": "island",
+      "course": "fsl-for-school",
+      "route": 2
+    },
+    "fsl-for-school/reading-nook.svg": {
+      "kind": "island",
+      "course": "fsl-for-school",
+      "route": 3
+    },
+    "fsl-for-school/school-garden.svg": {
+      "kind": "island",
+      "course": "fsl-for-school",
+      "route": 4
+    },
+    "fsl-for-healthcare/checkup-station.svg": {
+      "kind": "island",
+      "course": "fsl-for-healthcare",
+      "route": 1
+    },
+    "fsl-for-healthcare/rest-cove.svg": {
+      "kind": "island",
+      "course": "fsl-for-healthcare",
+      "route": 2
+    },
+    "fsl-for-healthcare/barangay-clinic.svg": {
+      "kind": "island",
+      "course": "fsl-for-healthcare",
+      "route": 3
+    },
+    "fsl-for-healthcare/consultation-table.svg": {
+      "kind": "island",
+      "course": "fsl-for-healthcare",
+      "route": 4
+    },
+    "challenge.svg": {
+      "kind": "island",
+      "role": "challenge"
+    },
+    "final-quest.svg": {
+      "kind": "island",
+      "role": "final-quest"
+    },
+    "water-1.svg": {
+      "kind": "water"
+    },
+    "water-2.svg": {
+      "kind": "water"
     },
     "mist.svg": {
       "kind": "mist"
     },
+    "palm.svg": {
+      "kind": "prop"
+    },
+    "flag.svg": {
+      "kind": "prop"
+    },
+    "boat.svg": {
+      "kind": "prop"
+    },
+    "island-open.svg": {
+      "kind": "island",
+      "note": "IM-3 sample; IM-8 deletes it (D18-1)"
+    },
     "water.svg": {
-      "kind": "water"
+      "kind": "water",
+      "note": "IM-3 sample; IM-8 deletes it (D18-1)"
     }
   }
 }
