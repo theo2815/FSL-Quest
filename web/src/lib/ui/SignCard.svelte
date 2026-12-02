@@ -41,7 +41,7 @@
 			{#if halfLabel || pauseLabel}
 				<div class="tools">
 					{#if halfLabel}<Button kind="second" icon="timer" label={halfLabel} chosen={half} onclick={onhalf} />{/if}
-					{#if pauseLabel}<Button kind="second" iconOnly icon="pause" label={pauseLabel} onclick={onpause} />{/if}
+					{#if pauseLabel}<Button kind="second" icon="pause" label={pauseLabel} onclick={onpause} />{/if}
 				</div>
 			{/if}
 		</div>
@@ -93,9 +93,11 @@
 	.col {
 		gap: var(--space-3);
 	}
+	/* Side by side, the video stops at 26rem so the words beside it reach about as far down (audit L394); the words
+	   keep at least 20rem. */
 	@container (min-width: 40em) {
 		.grid {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-columns: minmax(0, 26rem) minmax(20rem, 1fr);
 		}
 	}
 	.tools {
