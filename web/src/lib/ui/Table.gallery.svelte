@@ -3,7 +3,7 @@
 	// full width and in a phone-wide box, so both forms are seen at every window width.
 	import Table, { type Row } from './Table.svelte';
 
-	let { t }: { t: (key: string) => string } = $props();
+	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
 
 	const students: Row[] = $derived(
 		[
@@ -19,14 +19,29 @@
 		{
 			head: t('tc.ana'),
 			cells: [
-				t('tr.a1of2'),
-				{ marks: [{ icon: 'star', status: 'best', tone: 'right', text: t('tr.r8') }] },
-				{ marks: [{ icon: 'camera-off', status: 'skipped', tone: 'miss', text: t('s87.skip1') }], action: { label: t('s88.open'), icon: 'eye' } }
+				t('tr.a1of2', { n: 1, total: 2 }),
+				{ marks: [{ icon: 'star', status: 'best', text: t('s57.res', { n: 8, total: 10 }) }] },
+				{ marks: [{ icon: 'camera-off', status: 'skipped', text: t('s87.skip1', { n: 1 }) }], action: { label: t('s88.open'), icon: 'eye' } }
 			]
 		},
 		{
 			head: t('tc.bea'),
-			cells: [t('tr.a2of2'), { marks: [{ icon: 'star', status: 'best', tone: 'right', text: t('tr.r9') }] }, '']
+			cells: [t('tr.a1of2', { n: 2, total: 2 }), { marks: [{ icon: 'star', status: 'best', text: t('s57.res', { n: 9, total: 10 }) }] }, '']
+		}
+	]);
+	const items: Row[] = $derived([
+		{
+			head: t('tc.jun'),
+			cells: [
+				{ marks: [{ icon: 'camera-off', status: 'skipped', text: t('s58.skipped') }] },
+				{
+					action: [
+						{ label: t('s88b.excuse'), icon: 'circle-dashed' },
+						{ label: t('s88b.redo'), icon: 'refresh-cw' },
+						{ label: t('s61.tpass'), icon: 'circle-check' }
+					]
+				}
+			]
 		}
 	]);
 </script>
@@ -44,6 +59,7 @@
 		results,
 		'with states and an empty cell'
 	)}
+	{@render both(t('s87.flags'), [t('s87.h.student'), t('s89.h.item'), t('s88.h.act')], items, 'with several row buttons')}
 </div>
 
 <style>

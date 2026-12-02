@@ -7,5 +7,5 @@
 
 <div class="states">
 	<div class="cell"><ResultLine text={t('s57.res', { n: 7, total: 10 })} /><small>big</small></div>
-	<div class="cell"><ResultLine text={t('tr.r7')} small /><small>small</small></div>
+	<div class="cell"><ResultLine text={t('s57.res', { n: 7, total: 10 })} small /><small>small</small></div>
 </div>

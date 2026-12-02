@@ -1443,9 +1443,9 @@
     "screen": "SCR-87",
     "kind": "label",
     "icon": null,
-    "en": "5 students · best attempt shown",
-    "fil": "5 estudyante · pinakamahusay na subok ang ipinapakita",
-    "ceb": "5 ka estudyante · labing maayo nga sulay ang gipakita",
+    "en": "{n} students · best attempt shown",
+    "fil": "{n} estudyante · pinakamahusay na subok ang ipinapakita",
+    "ceb": "{n} ka estudyante · labing maayo nga sulay ang gipakita",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s87.examres": {
@@ -1497,9 +1497,9 @@
     "screen": "SCR-87",
     "kind": "label",
     "icon": null,
-    "en": "1 Skipped (camera)",
-    "fil": "1 Nilaktawan (camera)",
-    "ceb": "1 Gilaktawan (camera)",
+    "en": "{n} Skipped (camera)",
+    "fil": "{n} Nilaktawan (camera)",
+    "ceb": "{n} Gilaktawan (camera)",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s87.title": {
@@ -1569,9 +1569,9 @@
     "screen": "SCR-87",
     "kind": "message",
     "icon": null,
-    "en": "Offline. This is the copy saved Dec 9, 4:12 PM.",
-    "fil": "Offline. Ito ang kopyang na-save noong Dec 9, 4:12 PM.",
-    "ceb": "Offline. Kini ang kopya nga na-save niadtong Dec 9, 4:12 PM.",
+    "en": "Offline. This is the copy saved {date}.",
+    "fil": "Offline. Ito ang kopyang na-save noong {date}.",
+    "ceb": "Offline. Kini ang kopya nga na-save niadtong {date}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88.best": {
@@ -1583,22 +1583,13 @@
     "ceb": "Ang labing maayo nga sulay ang ihap.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s88.cap": {
-    "screen": "SCR-88",
-    "kind": "label",
-    "icon": null,
-    "en": "5 students",
-    "fil": "5 estudyante",
-    "ceb": "5 ka estudyante",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s88.extra": {
     "screen": "SCR-88",
     "kind": "label",
     "icon": null,
-    "en": "1 extra attempt, not counted",
-    "fil": "1 sobrang subok, hindi binilang",
-    "ceb": "1 ka sobra nga sulay, wala giihap",
+    "en": "{n} extra attempt, not counted",
+    "fil": "{n} sobrang subok, hindi binilang",
+    "ceb": "{n} ka sobra nga sulay, wala giihap",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88.h.act": {
@@ -1659,9 +1650,9 @@
     "screen": "SCR-88",
     "kind": "label",
     "icon": null,
-    "en": "Exam · closed Dec 8, 5:00 PM · 2 attempts each",
-    "fil": "Exam · nagsara Dec 8, 5:00 PM · 2 subok bawat isa",
-    "ceb": "Exam · nasira Dec 8, 5:00 PM · 2 ka sulay matag usa",
+    "en": "Exam · closed {date} · {n} attempts each",
+    "fil": "Exam · nagsara {date} · {n} subok bawat isa",
+    "ceb": "Exam · nasira {date} · {n} ka sulay matag usa",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88.none": {
@@ -1695,9 +1686,9 @@
     "screen": "SCR-88",
     "kind": "label",
     "icon": null,
-    "en": "Ended on the phone: Dec 8, 5:00 PM",
-    "fil": "Natapos sa phone: Dec 8, 5:00 PM",
-    "ceb": "Nahuman sa phone: Dec 8, 5:00 PM",
+    "en": "Ended on the phone: {date}",
+    "fil": "Natapos sa phone: {date}",
+    "ceb": "Nahuman sa phone: {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88b.excuse": {
@@ -1758,54 +1749,36 @@
     "screen": "SCR-88",
     "kind": "label",
     "icon": null,
-    "en": "Our server got it: Dec 8, 6:15 PM",
-    "fil": "Natanggap ng aming server: Dec 8, 6:15 PM",
-    "ceb": "Nadawat sa among server: Dec 8, 6:15 PM",
+    "en": "Our server got it: {date}",
+    "fil": "Natanggap ng aming server: {date}",
+    "ceb": "Nadawat sa among server: {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88b.start": {
     "screen": "SCR-88",
     "kind": "label",
     "icon": null,
-    "en": "Started on the phone: Dec 8, 4:40 PM",
-    "fil": "Nagsimula sa phone: Dec 8, 4:40 PM",
-    "ceb": "Nagsugod sa phone: Dec 8, 4:40 PM",
+    "en": "Started on the phone: {date}",
+    "fil": "Nagsimula sa phone: {date}",
+    "ceb": "Nagsugod sa phone: {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88b.title": {
     "screen": "SCR-88",
     "kind": "label",
     "icon": null,
-    "en": "Jun Perez · attempt 1 of 2",
-    "fil": "Jun Perez · subok 1 sa 2",
-    "ceb": "Jun Perez · sulay 1 sa 2",
+    "en": "{name} · attempt {n} of {total}",
+    "fil": "{name} · subok {n} sa {total}",
+    "ceb": "{name} · sulay {n} sa {total}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88c.at1": {
     "screen": "SCR-88",
     "kind": "label",
     "icon": null,
-    "en": "Attempt 1 · phone A · started Dec 8, 9:10 AM · 9 of 10 right",
-    "fil": "Subok 1 · phone A · nagsimula Dec 8, 9:10 AM · 9 sa 10 tama",
-    "ceb": "Sulay 1 · phone A · nagsugod Dec 8, 9:10 AM · 9 sa 10 sakto",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s88c.at2": {
-    "screen": "SCR-88",
-    "kind": "label",
-    "icon": null,
-    "en": "Attempt 2 · phone B · started Dec 8, 9:40 AM · 10 of 10 right",
-    "fil": "Subok 2 · phone B · nagsimula Dec 8, 9:40 AM · 10 sa 10 tama",
-    "ceb": "Sulay 2 · phone B · nagsugod Dec 8, 9:40 AM · 10 sa 10 sakto",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s88c.at3": {
-    "screen": "SCR-88",
-    "kind": "label",
-    "icon": null,
-    "en": "Attempt 3 · phone A · started Dec 8, 11:05 AM · 8 of 10 right",
-    "fil": "Subok 3 · phone A · nagsimula Dec 8, 11:05 AM · 8 sa 10 tama",
-    "ceb": "Sulay 3 · phone A · nagsugod Dec 8, 11:05 AM · 8 sa 10 sakto",
+    "en": "Attempt {n} · phone {device} · started {date} · {result}",
+    "fil": "Subok {n} · phone {device} · nagsimula {date} · {result}",
+    "ceb": "Sulay {n} · phone {device} · nagsugod {date} · {result}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88c.bestmark": {
@@ -1848,18 +1821,18 @@
     "screen": "SCR-88",
     "kind": "label",
     "icon": null,
-    "en": "Maria Santos · 3 attempts arrived",
-    "fil": "Maria Santos · 3 subok ang dumating",
-    "ceb": "Maria Santos · 3 ka sulay ang niabot",
+    "en": "{name} · {n} attempts arrived",
+    "fil": "{name} · {n} subok ang dumating",
+    "ceb": "{name} · {n} ka sulay ang niabot",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88c.why": {
     "screen": "SCR-88",
     "kind": "message",
     "icon": null,
-    "en": "3 attempts came from 2 phones. The exam allows 2, so the 2 earliest count.",
-    "fil": "3 subok mula sa 2 phone. 2 lang ang puwede, kaya ang 2 pinakauna ang bilang.",
-    "ceb": "3 ka sulay gikan sa 2 ka phone. 2 ra ang tugot, busa ang 2 nga una ang ihap.",
+    "en": "{n} attempts came from {phones} phones. The exam allows {allowed}, so the {allowed} earliest count.",
+    "fil": "{n} subok mula sa {phones} phone. {allowed} lang ang puwede, kaya ang {allowed} pinakauna ang bilang.",
+    "ceb": "{n} ka sulay gikan sa {phones} ka phone. {allowed} ra ang tugot, busa ang {allowed} nga una ang ihap.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88d.bubble": {
@@ -1880,15 +1853,6 @@
     "ceb": "Mogawas diri ang mga sulay inig abli sa exam.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s88d.meta": {
-    "screen": "SCR-88",
-    "kind": "label",
-    "icon": null,
-    "en": "Exam · opens Dec 8, 9:00 AM",
-    "fil": "Exam · magbubukas Dec 8, 9:00 AM",
-    "ceb": "Exam · moabli Dec 8, 9:00 AM",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s88d.title": {
     "screen": "SCR-88",
     "kind": "label",
@@ -1902,46 +1866,28 @@
     "screen": "SCR-89",
     "kind": "label",
     "icon": null,
-    "en": "Camera was wrong: 1 flag",
-    "fil": "Mali ang camera: 1 flag",
-    "ceb": "Sayop ang camera: 1 ka flag",
+    "en": "Flagged as camera was wrong: {n}",
+    "fil": "Na-flag na mali ang camera: {n}",
+    "ceb": "Gi-flag nga sayop ang camera: {n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s89.capitems": {
     "screen": "SCR-89",
     "kind": "label",
     "icon": null,
-    "en": "Missed or skipped camera items: 3",
-    "fil": "Mga camera item na hindi pumasa o nilaktawan: 3",
-    "ceb": "Mga camera item nga wala nakapasar o gilaktawan: 3",
+    "en": "Missed or skipped camera items: {n}",
+    "fil": "Mga camera item na hindi pumasa o nilaktawan: {n}",
+    "ceb": "Mga camera item nga wala nakapasar o gilaktawan: {n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s89.colors": {
-    "screen": "SCR-89",
-    "kind": "label",
-    "icon": null,
-    "en": "Colors · Sign Check: RED",
-    "fil": "Colors · Sign Check: RED",
-    "ceb": "Colors · Sign Check: RED",
-    "draft": "a sample value or a letter, the same in all three languages"
   },
   "s89.e4": {
     "screen": "SCR-89",
     "kind": "label",
     "icon": null,
-    "en": "Alphabet Check 1 · item 4 · Sign Check: A",
-    "fil": "Alphabet Check 1 · item 4 · Sign Check: A",
-    "ceb": "Alphabet Check 1 · item 4 · Sign Check: A",
-    "draft": "a sample value or a letter, the same in all three languages"
-  },
-  "s89.e5": {
-    "screen": "SCR-89",
-    "kind": "label",
-    "icon": null,
-    "en": "Alphabet Check 1 · item 5 · Sign Check: C",
-    "fil": "Alphabet Check 1 · item 5 · Sign Check: C",
-    "ceb": "Alphabet Check 1 · item 5 · Sign Check: C",
-    "draft": "a sample value or a letter, the same in all three languages"
+    "en": "{work} · item {n} · Sign Check: {sign}",
+    "fil": "{work} · item {n} · Sign Check: {sign}",
+    "ceb": "{work} · item {n} · Sign Check: {sign}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s89.flagged": {
     "screen": "SCR-89",
@@ -1977,15 +1923,6 @@
     "en": "A flag holds only the name, the sign and the item. Never a video or a picture.",
     "fil": "Pangalan, senyas at item lang ang laman ng flag. Walang video o larawan.",
     "ceb": "Ngalan, senyas ug item ra ang sulod sa flag. Walay video o hulagway.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s89.ty": {
-    "screen": "SCR-89",
-    "kind": "label",
-    "icon": null,
-    "en": "Everyday FSL · Lesson 3 · Sign Check: THANK YOU",
-    "fil": "Everyday FSL · Aralin 3 · Sign Check: THANK YOU",
-    "ceb": "Everyday FSL · Leksyon 3 · Sign Check: THANK YOU",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s89b.bubble": {
@@ -2474,40 +2411,22 @@
     "ceb": "A",
     "draft": "a sample value or a letter, the same in all three languages"
   },
-  "tr.a0of2": {
-    "screen": "SCR-88",
-    "kind": "label",
-    "icon": null,
-    "en": "0 of 2",
-    "fil": "0 sa 2",
-    "ceb": "0 sa 2",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "tr.a1of2": {
     "screen": "SCR-88",
     "kind": "label",
     "icon": null,
-    "en": "1 of 2",
-    "fil": "1 sa 2",
-    "ceb": "1 sa 2",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "tr.a2of2": {
-    "screen": "SCR-88",
-    "kind": "label",
-    "icon": null,
-    "en": "2 of 2",
-    "fil": "2 sa 2",
-    "ceb": "2 sa 2",
+    "en": "{n} of {total}",
+    "fil": "{n} sa {total}",
+    "ceb": "{n} sa {total}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "tr.a3got": {
     "screen": "SCR-88",
     "kind": "label",
     "icon": null,
-    "en": "3 arrived, 2 count",
-    "fil": "3 ang dumating, 2 ang bilang",
-    "ceb": "3 ang niabot, 2 ang ihap",
+    "en": "{n} arrived, {count} count",
+    "fil": "{n} ang dumating, {count} ang bilang",
+    "ceb": "{n} ang niabot, {count} ang ihap",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "tr.b": {
@@ -2554,42 +2473,6 @@
     "fil": "J",
     "ceb": "J",
     "draft": "a sample value or a letter, the same in all three languages"
-  },
-  "tr.r10": {
-    "screen": "SCR-87",
-    "kind": "label",
-    "icon": null,
-    "en": "10 of 10 right",
-    "fil": "10 sa 10 tama",
-    "ceb": "10 sa 10 sakto",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "tr.r7": {
-    "screen": "SCR-87",
-    "kind": "label",
-    "icon": null,
-    "en": "7 of 10 right",
-    "fil": "7 sa 10 tama",
-    "ceb": "7 sa 10 sakto",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "tr.r8": {
-    "screen": "SCR-87",
-    "kind": "label",
-    "icon": null,
-    "en": "8 of 10 right",
-    "fil": "8 sa 10 tama",
-    "ceb": "8 sa 10 sakto",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "tr.r9": {
-    "screen": "SCR-87",
-    "kind": "label",
-    "icon": null,
-    "en": "9 of 10 right",
-    "fil": "9 sa 10 tama",
-    "ceb": "9 sa 10 sakto",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "tr.z": {
     "screen": "SCR-82",

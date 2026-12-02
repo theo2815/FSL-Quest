@@ -1,5 +1,5 @@
 // The gallery's sample states of SCR-83 (never imported by the app). The exam, the dates, the times and the numbers are
-// samples. The exam results are U9b: they lead nowhere yet.
+// samples.
 import type { ExamRulesState } from './ExamRulesScreen.state.ts';
 
 const leads = { onBack: 'scr-82a', onPublish: 'scr-73b', onSave: null, onCancelExam: null } as const;
@@ -32,7 +32,7 @@ export const samples = {
 				signs: ['tr.a', 'tr.b', 'tr.c', 'tr.d', 'tr.e', 'tr.j'],
 				types: ['watch-pick', 'match', 'sign-check']
 			} satisfies ExamRulesState,
-			leads: { ...leads, onBack: null, onCancelExam: 'scr-84a' }
+			leads: { ...leads, onBack: null, onSave: 'scr-88a', onCancelExam: 'scr-84a' }
 		},
 		{ mockup: 'scr-83d', state: { status: 'offline', ...rules } satisfies ExamRulesState, leads: { ...leads, onPublish: null } }
 	]

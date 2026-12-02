@@ -1,5 +1,5 @@
 // The gallery's sample states of SCR-75 (never imported by the app). The class, the code, the names and the dates are
-// samples. The results are U9b: they lead nowhere yet.
+// samples.
 import type { StudentsState } from './StudentsScreen.state.ts';
 
 const page = { className: 'Grade 9 FSL Club', code: 'HX7RP3' };
@@ -8,7 +8,7 @@ const leads = {
 	onCopy: null,
 	onRemove: 'scr-76a',
 	onWork: 'scr-73b',
-	onResults: null,
+	onResults: 'scr-87a',
 	onClassSettings: 'scr-91a',
 	onPractice: 'scr-36',
 	onProgress: 'scr-35a',

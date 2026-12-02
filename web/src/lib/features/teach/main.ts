@@ -75,8 +75,11 @@ export type TeachWork =
 	| { kind: 'assigned'; course: CourseId; lesson: number; status: 'assigned'; date: string; done: Done }
 	| { kind: 'exam'; title: string; status: 'not-open'; date: string };
 
+/** What names a piece of class work: its title as typed (FR-20), or an assigned public lesson's course and number. */
+export type WorkName = { kind: 'lesson' | 'exam'; title: string } | { kind: 'assigned'; course: CourseId; lesson: number };
+
 /** The work's name: as typed, or "Everyday FSL · Lesson 3" for an assigned public lesson. */
-export function workTitle(work: TeachWork): string {
+export function workTitle(work: WorkName): string {
 	return work.kind === 'assigned' ? t('s53.a1', { course: courseName(work.course), n: work.lesson }) : work.title;
 }
 
@@ -98,7 +101,7 @@ export function workMark(work: TeachWork): Mark {
 
 /** The class's section links: Work, Students, Results, Settings. The current one has no callback. */
 export function sections(
-	current: 'work' | 'students' | 'settings',
+	current: 'work' | 'students' | 'results' | 'settings',
 	on: { onWork?: () => void; onStudents?: () => void; onResults?: () => void; onClassSettings?: () => void }
 ): { label: string; icon: string; current?: boolean; onselect?: () => void }[] {
 	const all = [
@@ -108,6 +111,63 @@ export function sections(
 		{ id: 'settings', label: t('nav.settings'), icon: 'settings', onselect: on.onClassSettings }
 	];
 	return all.map(({ id, label, icon, onselect }) => (id === current ? { label, icon, current: true } : { label, icon, onselect }));
+}
+
+/**
+ * A student's result on one piece of class work (FR-108): its state, or for an exam the best attempt as items right,
+ * with how many camera items were skipped. Never a percent.
+ */
+export type WorkResult =
+	| { status: 'not-started' | 'in-progress' | 'completed' | 'mastered' }
+	| { status: 'best'; right: number; total: number; skipped?: number };
+
+const STATES = {
+	'not-started': { icon: 'circle', key: 'mark.notstarted', tone: 'plain' },
+	'in-progress': { icon: 'circle-dot', key: 'mark.inprogress', tone: 'plain' },
+	completed: { icon: 'circle-check', key: 'mark.completed', tone: 'right' },
+	mastered: { icon: 'star', key: 'mark.mastered', tone: 'right' }
+} as const;
+
+const skippedMark = (n: number): Mark => ({ icon: 'camera-off', tone: 'plain', status: 'skipped', text: t('s87.skip1', { n }) });
+
+/** A result cell of the class progress (SCR-87): an icon and words for each state, skipped camera items marked. */
+export function resultMarks(result: WorkResult): Mark[] {
+	if (result.status !== 'best') {
+		const { icon, key, tone } = STATES[result.status];
+		return [{ icon, tone, status: result.status, text: t(key) }];
+	}
+	const best: Mark = { icon: 'star', tone: 'plain', status: 'best', text: t('s57.res', { n: result.right, total: result.total }) };
+	return result.skipped ? [best, skippedMark(result.skipped)] : [best];
+}
+
+/** What an exam's results note for one student (SCR-88): skipped camera items, a late attempt (NFR-42), extra attempts (NFR-43). */
+export function examNotes(s: { skipped: number; late: boolean; extra: number }): Mark[] {
+	const notes: Mark[] = [];
+	if (s.skipped) notes.push(skippedMark(s.skipped));
+	if (s.late) notes.push({ icon: 'timer', tone: 'plain', status: 'late', text: t('s88.late') });
+	if (s.extra) notes.push({ icon: 'info', tone: 'plain', status: 'extra', text: t('s88.extra', { n: s.extra }) });
+	return notes.length ? notes : [{ icon: 'circle-check', tone: 'plain', status: 'none', text: t('s88.nonotes') }];
+}
+
+/** A camera item the teacher checks: flagged "camera was wrong" (FR-110), not passed, or skipped (FR-111). */
+export type ItemStatus = 'flagged' | 'not-passed' | 'skipped';
+
+const ITEMS = {
+	flagged: { icon: 'flag', key: 's89.flagged', tone: 'plain' },
+	'not-passed': { icon: 'circle-dashed', key: 'mark.notpassed', tone: 'miss' },
+	skipped: { icon: 'camera-off', key: 's58.skipped', tone: 'plain' }
+} as const;
+
+export function itemMark(status: ItemStatus): Mark {
+	const { icon, key, tone } = ITEMS[status];
+	return { icon, tone, status, text: t(key) };
+}
+
+/** A camera item by its work and sign; an exam's also by its number: "Alphabet Check 1 · item 4 · Sign Check: A". */
+export function itemLine(item: { work: WorkName; n?: number; sign: TextKey }): string {
+	const work = workTitle(item.work);
+	const sign = t(item.sign);
+	return item.n === undefined ? t('s90.item', { work, sign }) : t('s89.e4', { work, n: item.n, sign });
 }
 
 /** The main tabs on a class page, with Home as this page (a class is reached from Home). */

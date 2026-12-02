@@ -120,6 +120,18 @@ test("bao: no Bao in the exam builder, the class settings or the teacher's sheet
 	}
 });
 
+// UB-59: never in a results table or the attempt sheet; only beside an empty state (screens-class).
+test('bao: no Bao in the results tables or the attempt sheet', async ({ page }) => {
+	for (const state of ['87a', '87c', '87d', '88a', '88b', '88c', '89a'].map((s) => `scr-${s}`)) {
+		await open(page, state);
+		await expect(bao(page), `${state}: no Bao`).toHaveCount(0);
+	}
+	for (const state of ['87b', '88d', '89b'].map((s) => `scr-${s}`)) {
+		await open(page, state);
+		await expect(bao(page), `${state}: Bao beside the empty state`).toHaveCount(1);
+	}
+});
+
 test('bao: only Hello moves outside the lesson, once, and reduced motion keeps every screen still', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	for (const { state, cue } of MAPPED) {
