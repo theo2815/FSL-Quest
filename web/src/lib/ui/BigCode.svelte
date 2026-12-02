@@ -13,7 +13,8 @@
 		off?: boolean;
 		/** The state in words, such as "Code on. New students can join." It must be given when the code is off. */
 		state?: string;
-		/** The words of the copy button, such as "Copy code". Leave it out for no copy button. */
+		/** The words of the copy button, such as "Copy code". Leave it out for no copy button. Hidden while the code is off,
+		    so nobody hands out a code that cannot be used (AF-9). */
 		copy?: string;
 		oncopy?: () => void;
 		/** More buttons beside "Copy code", such as "Code tools". */
@@ -28,9 +29,9 @@
 	{#if state}
 		<InlineStatus icon={off ? 'lock' : 'lock-open'} status={off ? 'code-off' : 'code-on'} text={state} />
 	{/if}
-	{#if copy || children}
+	{#if (copy && !off) || children}
 		<div class="actions">
-			{#if copy}<Button icon="copy" label={copy} onclick={oncopy} />{/if}
+			{#if copy && !off}<Button icon="copy" label={copy} onclick={oncopy} />{/if}
 			{@render children?.()}
 		</div>
 	{/if}
@@ -86,5 +87,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-3);
+		inline-size: 100%;
+	}
+	/* As in ActionRow: full width on a phone, side by side up to 24rem each when there is room (AF-9). The class is
+	   doubled to beat Button's own max-inline-size in any CSS order. */
+	.actions.actions > :global(*) {
+		flex: 1 1 14rem;
+		max-inline-size: 24rem;
 	}
 </style>

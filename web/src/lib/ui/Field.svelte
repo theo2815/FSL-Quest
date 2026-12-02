@@ -115,6 +115,7 @@
 		font-weight: var(--weight-strong);
 	}
 	.hint {
+		margin-block-start: var(--space-1); /* with the grid gap, 8 px under the field (AF-9) */
 		font-size: var(--text-sm);
 		color: var(--c-text-2);
 	}
