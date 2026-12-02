@@ -6,7 +6,7 @@
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
-	import Loading from '#lib/ui/Loading.svelte';
+	import ProgressBar from '#lib/ui/ProgressBar.svelte';
 	import ErrorState from '#lib/ui/ErrorState.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import type { InstallEvents, InstallState } from './InstallSheet.state.ts';
@@ -18,7 +18,10 @@
 	{#if state.status === 'downloading'}
 		<Mascot pose="wait" line={t('s42.bubble')} />
 		<Instruction icon="download" text={t('s42.ins')} />
-		<Loading text={t('s42.loading', { done: state.done, total: state.total })} />
+		<!-- role=status keeps the count announced as it moves, as the old Loading line did. -->
+		<div role="status">
+			<ProgressBar value={state.done} max={state.total} text={t('s42.loading', { done: state.done, total: state.total })} />
+		</div>
 	{:else if state.status === 'ready'}
 		<Mascot pose="look" line={t('s42b.bubble')} />
 		<Instruction icon="circle-check" text={t('s42b.ins')} />

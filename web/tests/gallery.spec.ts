@@ -210,3 +210,13 @@ test('camera step: "Skip for now" sits under the frame, never on it', async ({ p
 		}
 	}
 });
+
+// SCR-42a (AF-27): the download shows a real progress bar that sits at the count its words give (NFR-26).
+test('install: the progress bar moves with the count and says it in words', async ({ page }) => {
+	await page.goto('/gallery/screen/scr-42a');
+	const bar = page.locator('[data-entry] progress');
+	await expect(bar).toHaveCount(1);
+	await expect(bar).toHaveAttribute('value', '2');
+	await expect(bar).toHaveAttribute('max', '4');
+	await expect(bar).toHaveAccessibleName('Getting lessons ready for offline: 2 of 4 courses');
+});

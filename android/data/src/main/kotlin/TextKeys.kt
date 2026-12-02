@@ -477,7 +477,6 @@ object TextKeys {
     val s39e_ins = TextKey("s39e.ins")
     val s39e_need = TextKey("s39e.need")
     val s40_bubble = TextKey("s40.bubble")
-    val s40_ins = TextKey("s40.ins")
     val s40_more = TextKey("s40.more")
     val s40_title = TextKey("s40.title")
     val s42_add = TextKey("s42.add")
