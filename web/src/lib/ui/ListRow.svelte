@@ -1,7 +1,8 @@
 <script lang="ts">
 	// One row of a list: class work, a way to practise, an exam item. An icon disc, a title, a line, a status. With
 	// `onopen` the whole row is one control; `off` is dashed and its status says why; buttons go in as children.
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
+	import Button from './Button.svelte';
 	import Icon from './Icon.svelte';
 	import InlineStatus from './InlineStatus.svelte';
 	import type { Mark } from './mark.ts';
@@ -25,8 +26,11 @@
 		onopen?: () => void;
 		/** Buttons under the row, such as "Camera was wrong?". */
 		children?: Snippet;
+		/** Row buttons, quiet unless a kind is given, each with an optional short line under it saying what it does
+		 * (such as "Leaves this item out of the score."). They come after the children. */
+		actions?: (ComponentProps<typeof Button> & { note?: string })[];
 	};
-	let { title, icon, text, notes = [], status, off = false, calm = false, look, onopen, children }: Props = $props();
+	let { title, icon, text, notes = [], status, off = false, calm = false, look, onopen, children, actions = [] }: Props = $props();
 </script>
 
 {#snippet inside()}
@@ -44,7 +48,14 @@
 {:else}
 	<div class="row" aria-disabled={off ? 'true' : undefined}>
 		{@render inside()}
-		{#if children}<span class="actions">{@render children()}</span>{/if}
+		{#if children || actions.length}
+			<span class="actions">
+				{@render children?.()}
+				{#each actions as { note, ...button }, a (a)}
+					<span class="act"><Button kind="quiet" {...button} />{#if note}<span class="note">{note}</span>{/if}</span>
+				{/each}
+			</span>
+		{/if}
 	</div>
 {/if}
 
@@ -128,5 +139,12 @@
 	}
 	.actions :global(.btn) {
 		flex: 1 1 10rem;
+	}
+	/* A button with its line under it: the pair takes the button's place in the row. */
+	.act {
+		display: grid;
+		flex: 1 1 10rem;
+		gap: var(--space-1);
+		align-content: start;
 	}
 </style>

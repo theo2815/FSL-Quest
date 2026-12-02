@@ -20,13 +20,13 @@
 			head: t('tc.ana'),
 			cells: [
 				t('tr.a1of2', { n: 1, total: 2 }),
-				{ marks: [{ icon: 'star', status: 'best', text: t('s57.res', { n: 8, total: 10 }) }] },
+				{ marks: [{ icon: 'trophy', status: 'best', text: t('s57.res', { n: 8, total: 10 }) }] },
 				{ marks: [{ icon: 'camera-off', status: 'skipped', text: t('s87.skip1', { n: 1 }) }], action: { label: t('s88.open'), icon: 'eye' } }
 			]
 		},
 		{
 			head: t('tc.bea'),
-			cells: [t('tr.a1of2', { n: 2, total: 2 }), { marks: [{ icon: 'star', status: 'best', text: t('s57.res', { n: 9, total: 10 }) }] }, '']
+			cells: [t('tr.a1of2', { n: 2, total: 2 }), { marks: [{ icon: 'trophy', status: 'best', text: t('s57.res', { n: 9, total: 10 }) }] }, '']
 		}
 	]);
 	const items: Row[] = $derived([
@@ -36,7 +36,7 @@
 				{ marks: [{ icon: 'camera-off', status: 'skipped', text: t('s58.skipped') }] },
 				{
 					action: [
-						{ label: t('s88b.excuse'), icon: 'circle-dashed' },
+						{ label: t('s88b.excuse'), icon: 'eye-off' },
 						{ label: t('s88b.redo'), icon: 'refresh-cw' },
 						{ label: t('s61.tpass'), icon: 'circle-check' }
 					]
