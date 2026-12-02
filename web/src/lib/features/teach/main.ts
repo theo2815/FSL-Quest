@@ -1,6 +1,6 @@
 // What the teacher's class screens share: a piece of class work's line and state, an assigned public lesson's name,
-// the class's section links and the main tabs.
-import { t } from '#lib/data/text.svelte.ts';
+// a course's name, a sign row of the lesson builder, the class's section links and the main tabs.
+import { t, type TextKey } from '#lib/data/text.svelte.ts';
 import type { Mark } from '#lib/ui/mark.ts';
 import type { Tab } from '#lib/ui/NavTabs.svelte';
 
@@ -13,6 +13,31 @@ const COURSES = {
 	school: 'course.school',
 	health: 'course.health'
 } as const;
+
+/** The 4 courses in their order on Home. */
+export const COURSE_IDS = Object.keys(COURSES) as CourseId[];
+
+export function courseName(course: CourseId): string {
+	return t(COURSES[course]);
+}
+
+/**
+ * A sign of the app's list in the lesson builder (FR-82): its meaning in the text language. shortcut: the meaning's
+ * text key stands for the sign until S2 gives each sign its own ID.
+ */
+export type PickSign = { word: TextKey; /** Not yet unlocked on the teacher's own map; it can still be picked. */ locked?: boolean };
+
+/**
+ * A sign's row: ticked or not; off once 8 are picked (`full`) and it is not one of them (the tray says why); a locked
+ * sign that can be picked says so.
+ */
+export function pickRow(sign: PickSign, picked: readonly TextKey[], full: boolean) {
+	const chosen = picked.includes(sign.word);
+	const off = full && !chosen;
+	const sub: Mark | undefined =
+		sign.locked && !off ? { icon: 'lock', tone: 'locked', status: 'locked', text: t('s78.locked') } : undefined;
+	return { label: t(sign.word), chosen, off, ...(sub && { sub }) };
+}
 
 /** "3 of 5 students done": counted in students, never a percent (FR-108). */
 export type Done = { n: number; total: number };
@@ -29,7 +54,7 @@ export type TeachWork =
 
 /** The work's name: as typed, or "Everyday FSL · Lesson 3" for an assigned public lesson. */
 export function workTitle(work: TeachWork): string {
-	return work.kind === 'assigned' ? t('s53.a1', { course: t(COURSES[work.course]), n: work.lesson }) : work.title;
+	return work.kind === 'assigned' ? t('s53.a1', { course: courseName(work.course), n: work.lesson }) : work.title;
 }
 
 /** The kind and the date in one line: "Class lesson · due Dec 5", "Exam · opens Dec 8, 9:00 AM". */

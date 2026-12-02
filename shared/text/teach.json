@@ -539,6 +539,15 @@
     "ceb": "Kinahanglan og internet sa pagtangtang og estudyante.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s78.count": {
+    "screen": "SCR-78",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} of 8 picked",
+    "fil": "{n} sa 8 ang napili",
+    "ceb": "{n} sa 8 ang napili",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s78.count2": {
     "screen": "SCR-78",
     "kind": "label",
@@ -546,24 +555,6 @@
     "en": "2 of 8 picked",
     "fil": "2 sa 8 ang napili",
     "ceb": "2 sa 8 ang napili",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s78.count4": {
-    "screen": "SCR-78",
-    "kind": "label",
-    "icon": null,
-    "en": "4 of 8 picked",
-    "fil": "4 sa 8 ang napili",
-    "ceb": "4 sa 8 ang napili",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s78.count8": {
-    "screen": "SCR-78",
-    "kind": "label",
-    "icon": null,
-    "en": "8 of 8 picked",
-    "fil": "8 sa 8 ang napili",
-    "ceb": "8 sa 8 ang napili",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s78.hint": {
@@ -692,6 +683,15 @@
     "ceb": "50 sa 500 ka character. Makita kini sa estudyante sama sa imong gi-type.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s79.count.n": {
+    "screen": "SCR-79",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} of 500 characters. Students see it as you typed it.",
+    "fil": "{n} sa 500 na character. Makikita ito ng estudyante gaya ng tinype mo.",
+    "ceb": "{n} sa 500 ka character. Makita kini sa estudyante sama sa imong gi-type.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s79.down": {
     "screen": "SCR-79",
     "kind": "label",
@@ -813,9 +813,9 @@
     "screen": "SCR-79",
     "kind": "label",
     "icon": null,
-    "en": "Signs locked: 3 students have results.",
-    "fil": "Naka-lock ang senyas: may resulta na ang 3 estudyante.",
-    "ceb": "Naka-lock ang senyas: naa nay resulta ang 3 ka estudyante.",
+    "en": "Signs locked: {n} students have results.",
+    "fil": "Naka-lock ang senyas: may resulta na ang {n} estudyante.",
+    "ceb": "Naka-lock ang senyas: naa nay resulta ang {n} ka estudyante.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s79b.pub": {
@@ -917,22 +917,13 @@
     "ceb": "Pagpili og kurso ug leksyon, dayon i-tap ang I-assign.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s81.l1": {
+  "s81.l": {
     "screen": "SCR-81",
     "kind": "label",
     "icon": null,
-    "en": "Lesson 1",
-    "fil": "Aralin 1",
-    "ceb": "Leksyon 1",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s81.l2": {
-    "screen": "SCR-81",
-    "kind": "label",
-    "icon": null,
-    "en": "Lesson 2",
-    "fil": "Aralin 2",
-    "ceb": "Leksyon 2",
+    "en": "Lesson {n}",
+    "fil": "Aralin {n}",
+    "ceb": "Leksyon {n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s81.l3": {
@@ -942,15 +933,6 @@
     "en": "Lesson 3",
     "fil": "Aralin 3",
     "ceb": "Leksyon 3",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s81.l4": {
-    "screen": "SCR-81",
-    "kind": "label",
-    "icon": null,
-    "en": "Lesson 4",
-    "fil": "Aralin 4",
-    "ceb": "Leksyon 4",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s81.lesson": {
@@ -978,6 +960,15 @@
     "en": "Already assigned, due Dec 6",
     "fil": "Naitakda na, due Dis 6",
     "ceb": "Na-assign na, due Dis 6",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s81b.already.d": {
+    "screen": "SCR-81",
+    "kind": "label",
+    "icon": null,
+    "en": "Already assigned, due {date}",
+    "fil": "Naitakda na, due {date}",
+    "ceb": "Na-assign na, due {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s81b.ins": {
