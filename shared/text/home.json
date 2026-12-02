@@ -539,24 +539,6 @@
     "ceb": "5 ka estudyante",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s71.c2.n": {
-    "screen": "SCR-71",
-    "kind": "label",
-    "icon": null,
-    "en": "12 students",
-    "fil": "12 estudyante",
-    "ceb": "12 ka estudyante",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s71.hi": {
-    "screen": "SCR-71",
-    "kind": "label",
-    "icon": null,
-    "en": "Welcome back, Lea",
-    "fil": "Maligayang pagbabalik, Lea",
-    "ceb": "Maayong pagbalik, Lea",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s71.ins": {
     "screen": "SCR-71",
     "kind": "instruction",
@@ -573,6 +555,15 @@
     "en": "Classes I joined",
     "fil": "Mga klaseng sinalihan ko",
     "ceb": "Mga klase nga akong giapilan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s71.n": {
+    "screen": "SCR-71",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} students",
+    "fil": "{n} estudyante",
+    "ceb": "{n} ka estudyante",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s71.nojoin": {

@@ -90,6 +90,19 @@ test('bao: no Bao on the class leaderboard, the flag, leaving or being removed',
 	}
 });
 
+// UB-52: on the teacher's screens only in an empty state or the first-time tip (scr-71b, scr-73a, scr-75b), never on a
+// form, the work list, the students table or a sheet (screens-class: character on teacher screens).
+test("bao: no Bao on the teacher's forms, lists, table and sheets", async ({ page }) => {
+	for (const state of ['scr-71a', 'scr-72a', 'scr-72b', 'scr-72c', 'scr-73b', 'scr-73c', 'scr-74a', 'scr-74b', 'scr-74c', 'scr-74d', 'scr-75a', 'scr-76a', 'scr-76b']) {
+		await open(page, state);
+		await expect(bao(page), `${state}: no Bao`).toHaveCount(0);
+	}
+	for (const state of ['scr-71b', 'scr-73a', 'scr-75b']) {
+		await open(page, state);
+		await expect(bao(page), `${state}: Bao beside the empty state`).toHaveCount(1);
+	}
+});
+
 test('bao: only Hello moves outside the lesson, once, and reduced motion keeps every screen still', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	for (const { state, cue } of MAPPED) {
