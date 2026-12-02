@@ -3,6 +3,8 @@
 # main is protected (UB-11c): a task branch merges only when these jobs of its head commit are green (AGENTS.md).
 # Start it by hand from the Actions tab or `gh workflow run checks.yml`; `-f plant=true` runs all three jobs and
 # breaks a copy of a text file on each runner first, so every job must end red. Nothing planted is ever committed.
+# The website's browser tests run on 4 machines (web-browser, UB-11d); the job web reads their merged report and is
+# the one main requires. `-f plant_shard=<1 to 4>` breaks only that machine's copy, so web must end red from one part.
 # A failed job keeps its report (and pictures) for 7 days: Actions, the run, Artifacts, or `gh run download <run>`.
 name: checks
 
@@ -14,6 +16,10 @@ on:
         description: Break a copy of a text file first, so the run must end red
         type: boolean
         default: false
+      plant_shard:
+        description: Break it on this one browser-test machine only (1 to 4; 0 is none)
+        type: number
+        default: 0
 
 permissions:
   contents: read
@@ -67,27 +73,35 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      # The same step in every job (a YAML anchor): web and Android read every language line too.
+      # The same step in every job (a YAML anchor): web and Android read every language line too. A job with no
+      # matrix has no shard, so plant_shard reaches only that one browser-test machine. Every common line goes, not
+      # one: each machine then holds Cebuano tests that use one (only the shell's start page uses the first key).
       - &plant
         name: Plant a mistake (started by hand with plant)
-        if: inputs.plant
+        if: inputs.plant || (matrix.shard && inputs.plant_shard == matrix.shard)
         run: |
           python -X utf8 - <<'EOF'
           import json, pathlib
           p = pathlib.Path('shared/text/common.json')
           d = json.loads(p.read_text('utf-8'))
-          key = next(iter(d))
-          del d[key]['ceb']
+          for key in d:
+              del d[key]['ceb']
           p.write_text(json.dumps(d, ensure_ascii=False, indent=2), 'utf-8')
-          print('planted: the Cebuano line of', key, 'is gone')
+          print('planted: the Cebuano line of all', len(d), 'keys of common.json is gone')
           EOF
       - run: python -X utf8 tools/verify.py shared
 
-  web:
+  # The browser tests, split by test over 4 machines (fullyParallel in playwright.config.ts). One machine ran them all
+  # in 17 minutes at 65 of 168 states, against a 20-minute limit (UB-11d). Each machine builds both sites itself.
+  web-browser:
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -102,14 +116,61 @@ jobs:
       - run: npm ci
         working-directory: web
       - *plant
-      - run: python -X utf8 tools/verify.py web
-      # The browser tests' report and a picture of each failed test (playwright.config.ts).
+      - name: Browser tests, part ${{ matrix.shard }} of 4
+        working-directory: web
+        run: |
+          echo "$(nproc) cores"
+          npx playwright test --shard=${{ matrix.shard }}/4 --reporter=blob,line
+      # The report the job web merges, also after a failure (a missing one is a test that never ran).
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: web-blob-${{ matrix.shard }}
+          path: web/blob-report/
+          retention-days: 1
+      # A picture of each failed test (playwright.config.ts).
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: web-test-results
+          name: web-test-results-${{ matrix.shard }}
           path: web/test-results/
           retention-days: 7
+
+  # The job main requires: every other website check, and the browser tests read from the merged report of the 4
+  # machines. It fails when a machine failed, was cancelled or sent no report (as QuickPitik's gate job).
+  web:
+    needs: [changes, web-browser]
+    if: always() && needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - *plant
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: web-blob-*
+          path: web/blob-reports/
+          merge-multiple: true
+      - name: Merge the reports of the 4 machines
+        working-directory: web
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
+        run: npx playwright merge-reports --reporter json blob-reports
+      - run: python -X utf8 tools/verify.py web
+        env:
+          E2E_REPORT: web/test-results/results.json
+      - name: Every browser-test machine passed
+        run: '[ "${{ needs.web-browser.result }}" = success ]'
 
   android:
     needs: changes
