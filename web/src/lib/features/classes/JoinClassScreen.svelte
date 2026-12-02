@@ -1,12 +1,12 @@
 <script lang="ts">
 	// SCR-50 Join a class (F-24; FR-72, FR-75, FR-78, FR-125, NFR-21): one code field, not six boxes, so pasting and
-	// the keyboard's autofill work. A guest is asked to sign up first; offline and after 10 wrong codes the field is off.
+	// the keyboard's autofill work. A guest is asked to sign up first. Offline and after 10 wrong codes the field is
+	// gone and the card says why once (AF-34).
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
-	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import ErrorState from '#lib/ui/ErrorState.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -23,7 +23,7 @@
 	const INS = {
 		type: ['key-round', 's50.ins'],
 		wrong: ['pencil', 's50b.ins'],
-		wait: ['timer', 's50c.ins'],
+		wait: ['graduation-cap', 's50c.ins'],
 		offline: ['wifi-off', 's50e.ins']
 	} as const;
 	const chips = $derived(
@@ -58,16 +58,17 @@
 			<h2>{t('s50.title')}</h2>
 			{#if screen.status === 'type'}<p>{t('s50.from')}</p>{/if}
 			{#if screen.status === 'wait'}<ErrorState icon="timer" title={t('s50c.title')} text={t('s50c.msg')} />{/if}
-			{#if screen.status === 'offline'}<InlineStatus icon="wifi-off" status="needs-internet" text={t('s39e.need')} />{/if}
-			<Field
-				label={t('s50.label')}
-				kind="code"
-				bind:value={code}
-				hint={screen.status === 'type' ? t('s50.hint') : undefined}
-				error={screen.status === 'wrong' ? t('s50b.err') : undefined}
-				left={screen.status === 'wrong'}
-				off={screen.status === 'wait' ? t('s50c.title') : screen.status === 'offline' ? t('s50e.msg') : undefined}
-			/>
+			{#if screen.status === 'type' || screen.status === 'wrong'}
+				<!-- The hint stays in the wrong state, and counts the characters as they are typed (AF-34). -->
+				<Field
+					label={t('s50.label')}
+					kind="code"
+					bind:value={code}
+					hint={t('s50.hint.n', { n: code.length })}
+					error={screen.status === 'wrong' ? t('s50b.err') : undefined}
+					left={screen.status === 'wrong'}
+				/>
+			{/if}
 			<Instruction icon={ins[0]} text={t(ins[1])} />
 			{#if screen.status === 'type' || screen.status === 'wrong'}
 				<ActionRow><Button kind="go" icon="arrow-right" label={t('btn.next')} onclick={() => onNext(code)} /></ActionRow>

@@ -80,6 +80,15 @@
     "ceb": "Mga letra ug numero. Walay 0, O, 1, I o L.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s50.hint.n": {
+    "screen": "SCR-50",
+    "kind": "message",
+    "icon": null,
+    "en": "{n} of 6 characters. Letters and numbers. There is no 0, O, 1, I or L.",
+    "fil": "{n} sa 6 na character. Mga letra at numero. Walang 0, O, 1, I o L.",
+    "ceb": "{n} sa 6 ka character. Mga letra ug numero. Walay 0, O, 1, I o L.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s50.ins": {
     "screen": "SCR-50",
     "kind": "instruction",
@@ -128,10 +137,10 @@
   "s50c.ins": {
     "screen": "SCR-50",
     "kind": "instruction",
-    "icon": "timer",
-    "en": "Wait 1 hour, then try the code again.",
-    "fil": "Maghintay ng 1 oras, saka subukan ulit ang code.",
-    "ceb": "Paghulat og 1 ka oras, dayon sulayi pag-usab ang code.",
+    "icon": "graduation-cap",
+    "en": "Ask your teacher to check the code.",
+    "fil": "Hilingin sa guro mo na suriin ang code.",
+    "ceb": "Pangutan-a ang imong magtutudlo nga susihon ang code.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s50c.msg": {
