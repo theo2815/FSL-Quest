@@ -38,7 +38,7 @@
 		z-index: 1;
 		padding-block: var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
 		border-block-start: 0.125rem solid var(--c-locked-edge);
-		background: var(--c-bg);
+		background: var(--bar-bg, var(--c-bg)); /* a card hands in its own fill (CardScreen) */
 	}
 	/* A row that gets the keyboard focus is scrolled into view above the bar, never under it. */
 	:global(html):has(.sticky) {

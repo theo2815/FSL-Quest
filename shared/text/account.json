@@ -260,6 +260,15 @@
     "ceb": "Na-master nimo ang imong unang leksyon!",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s07.b.bubble": {
+    "screen": "SCR-07",
+    "kind": "message",
+    "icon": null,
+    "en": "Look how far you came!",
+    "fil": "Ang layo na ng narating mo!",
+    "ceb": "Layo na kaayo imong naabot!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29); the words of s24.bubble (AF-25)"
+  },
   "s07.b.title": {
     "screen": "SCR-07",
     "kind": "label",
@@ -277,6 +286,15 @@
     "fil": "Galing! Gusto mo bang itago ito nang ligtas?",
     "ceb": "Nindot kaayo! Gusto nimo kini tipigan nga luwas?",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s07.c.bubble": {
+    "screen": "SCR-07",
+    "kind": "message",
+    "icon": null,
+    "en": "This is it. Show what you learned!",
+    "fil": "Ito na. Ipakita ang natutunan mo!",
+    "ceb": "Mao na ni. Ipakita ang imong nakat-onan!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29); the words of s29.bubble (AF-25)"
   },
   "s07.c.title": {
     "screen": "SCR-07",
@@ -300,9 +318,9 @@
     "screen": "SCR-07",
     "kind": "instruction",
     "icon": "cloud-check",
-    "en": "Sign up to back up your progress, or tap Not now.",
-    "fil": "Mag-sign up para ma-back up, o i-tap ang Hindi muna.",
-    "ceb": "Mag-sign up aron ma-back up, o i-tap ang Dili sa karon.",
+    "en": "Sign up to back up your progress.",
+    "fil": "Mag-sign up para ma-back up.",
+    "ceb": "Mag-sign up aron ma-back up.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s07.why": {
@@ -318,9 +336,9 @@
     "screen": "SCR-08",
     "kind": "message",
     "icon": null,
-    "en": "Psst! Browsers sometimes forget things.",
-    "fil": "Psst! Minsan nakakalimot ang mga browser.",
-    "ceb": "Psst! Usahay malimot ang mga browser.",
+    "en": "Your browser can clear this progress.",
+    "fil": "Puwedeng burahin ng browser mo ang progresong ito.",
+    "ceb": "Mahimong papason sa imong browser kini nga progreso.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s08.ins": {

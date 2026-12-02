@@ -11,10 +11,12 @@
 	let { state, onSignUp, onNotNow }: { state: SignUpReminderState } & SignUpReminderEvents = $props();
 
 	const TITLES = { lesson: 's07.a.title', topic: 's07.b.title', final: 's07.c.title' } as const;
+	// Each moment has its own Bao line, so the third reminder does not read as the first again (AF-25).
+	const BUBBLES = { lesson: 's07.bubble', topic: 's07.b.bubble', final: 's07.c.bubble' } as const;
 </script>
 
 <Sheet open title={t(TITLES[state.moment])} onclose={onNotNow}>
-	<Mascot pose="rest" line={t('s07.bubble')} />
+	<Mascot pose="rest" line={t(BUBBLES[state.moment])} />
 	<Instruction icon="cloud-check" text={t('s07.ins')} />
 	<!-- Before a Final Quest the reason is the certificate, which needs an account (FR-63). -->
 	<p>{t(state.moment === 'final' ? 's07.c.why' : 's07.why')}</p>
