@@ -71,6 +71,21 @@
 			)
 			0 0 / calc(100% + var(--gap)) 100%; /* only the mask's alpha counts */
 	}
+	/* A contrast theme drops backgrounds and shadows, which would leave one flat block: there the bar takes the
+	   theme's own colours, an edge and a highlighted fill. */
+	@media (forced-colors: active) {
+		progress {
+			forced-color-adjust: none;
+			border: 0.0625rem solid CanvasText;
+			background: Canvas;
+		}
+		progress::-webkit-progress-value {
+			background: Highlight;
+		}
+		progress::-moz-progress-bar {
+			background: Highlight;
+		}
+	}
 	/* Two rules: a browser drops a whole rule that names another browser's part. */
 	.steps::-webkit-progress-value {
 		border-radius: 0;

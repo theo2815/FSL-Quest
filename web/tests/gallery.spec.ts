@@ -189,7 +189,7 @@ test('progress and sign card: a 12 px bar, segments for a count, ink words, Paus
 			drawn: getComputedStyle(el).appearance,
 			max: Number(el.getAttribute('max')),
 			mask: getComputedStyle(el).maskImage,
-			words: el.previousElementSibling ? getComputedStyle(el.previousElementSibling).color : null
+			words: el.getAttribute('aria-labelledby') ? getComputedStyle(document.getElementById(el.getAttribute('aria-labelledby')!)!).color : null
 		}))
 	);
 	const ink = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--p-ink'));
