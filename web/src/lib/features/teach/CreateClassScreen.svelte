@@ -32,11 +32,11 @@
 	{/snippet}
 	<CardScreen>
 		<h2>{t('s72.title')}</h2>
-		<!-- 60 characters, as the mockup draws it; no requirement names a longest name (plan § Fields for AR-2). The long
-		     kind wraps: a one-line field hid most of a 60-character name at 320 px and 200% text (UB-52 overflow check). -->
+		<!-- 60 characters, as the mockup draws it; no requirement names a longest name (plan § Fields for AR-2). The name
+		     kind is one line that wraps a long name and never takes a line break (AF-10). -->
 		<Field
 			label={t('s72.label')}
-			kind="long"
+			kind="name"
 			bind:value={name}
 			maxlength={60}
 			hint={screen.status === 'type' ? t('s72.hint') : undefined}

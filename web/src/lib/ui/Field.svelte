@@ -6,8 +6,9 @@
 
 	type Props = {
 		label: string;
-		/** text, search, number, date, time, long (several lines; its hint is the count line), code (the class code). */
-		kind?: 'text' | 'search' | 'number' | 'date' | 'time' | 'long' | 'code';
+		/** text, search, number, date, time, long (several lines; its hint is the count line), name (a class, lesson or
+		    exam name: one line that never takes a line break), code (the class code). */
+		kind?: 'text' | 'search' | 'number' | 'date' | 'time' | 'long' | 'name' | 'code';
 		value?: string;
 		hint?: string;
 		/** What is wrong and what to do. Shown once the user has left the field. */
@@ -49,24 +50,32 @@
 	const code = $derived(kind === 'code');
 
 	function input(event: Event) {
-		value = (event.currentTarget as HTMLInputElement | HTMLTextAreaElement).value;
+		const box = event.currentTarget as HTMLInputElement | HTMLTextAreaElement;
+		// A name never holds a line break: a pasted one becomes a space (AF-10).
+		if (kind === 'name' && /[\r\n]/.test(box.value)) box.value = box.value.replace(/\r?\n|\r/g, ' ');
+		value = box.value;
 		oninput?.(value);
 	}
 </script>
 
 <div class="field" class:wide={kind === 'long'}>
 	<label class="label" for={id}>{label}</label>
-	{#if kind === 'long'}
+	{#if kind === 'long' || kind === 'name'}
+		<!-- A name is a one-line box, not an input: an input hides the end of a long name at 320 px and 200% text (the
+		     overflow check of UB-52), so this box wraps instead and grows a line only when the name needs one (AF-10). -->
 		<textarea
 			{id}
 			class="input {look ? `is-${look}` : ''}"
-			rows="3"
+			class:name={kind === 'name'}
+			rows={kind === 'name' ? 1 : 3}
 			{value}
 			{maxlength}
 			disabled={!!off}
 			aria-invalid={shown ? 'true' : undefined}
 			aria-describedby={described}
+			{autocomplete}
 			oninput={input}
+			onkeydown={(e) => kind === 'name' && e.key === 'Enter' && e.preventDefault()}
 			onblur={() => (gone = true)}
 		></textarea>
 	{:else}
@@ -134,6 +143,10 @@
 	}
 	textarea.input {
 		resize: vertical;
+	}
+	textarea.name {
+		resize: none;
+		field-sizing: content; /* where unsupported, the box stays one line and scrolls down instead */
 	}
 	.input:is(:focus-visible, .is-focus) {
 		outline: var(--focus-ring) solid var(--c-focus);
