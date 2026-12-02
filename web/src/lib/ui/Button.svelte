@@ -109,6 +109,8 @@
 		--btn-bg: var(--c-action);
 		--btn-fg: var(--c-on-action);
 		--btn-edge: var(--c-action-press);
+		/* An ink outline: in grey the sun face is 1.44 to 1 on the page, so without it the go button reads as off. */
+		border-color: var(--c-text);
 	}
 	.second,
 	.warn {
@@ -123,7 +125,7 @@
 		border-color: var(--c-miss);
 	}
 	.quiet {
-		--btn-bg: transparent;
+		--btn-bg: color-mix(in srgb, var(--c-bg-2) 60%, transparent); /* a faint pill, so it reads as a button */
 		--btn-fg: var(--c-link);
 		--edge: 0px;
 		margin-block-end: 0;
@@ -135,6 +137,9 @@
 	.icon-only {
 		padding: 0;
 		inline-size: var(--tap-min);
+	}
+	.quiet.icon-only {
+		border: 0.0625rem solid var(--c-link);
 	}
 	.icon-only :global(.icon svg) {
 		inline-size: 1.5rem;
@@ -155,11 +160,18 @@
 	.btn:is(:hover, .is-hover) {
 		--edge: calc(var(--press-depth) + 0.125rem);
 	}
-	:is(.second, .warn, .quiet):is(:hover, .is-hover) {
+	:is(.second, .warn, .quiet):is(:hover, .is-hover, :active, .is-pressed) {
 		--btn-bg: var(--c-bg-2);
 	}
 	.btn:is(:active, .is-pressed) {
 		--edge: var(--press-depth-down);
+	}
+	/* The filled kinds also step toward their edge colour, so a touch screen shows more than a shift. */
+	:is(.main, .go):not(:disabled):is(:hover, .is-hover) {
+		background: color-mix(in srgb, var(--btn-bg) 70%, var(--btn-edge));
+	}
+	:is(.main, .go):not(:disabled):is(:active, .is-pressed) {
+		background: color-mix(in srgb, var(--btn-bg) 45%, var(--btn-edge));
 	}
 	.quiet:is(:hover, .is-hover, :active, .is-pressed) {
 		--edge: 0px;
@@ -168,18 +180,19 @@
 		--btn-bg: var(--c-bg-2);
 		translate: 0 0.125rem;
 	}
-	/* Chosen (a toggle that is on): it stays pressed down and shows a check. */
+	/* Chosen (a toggle that is on): it stays pressed down, shows a check and changes its fill. */
 	.btn[aria-pressed='true'] {
 		--edge: var(--press-depth-down);
+		--btn-bg: var(--btn-edge);
 	}
-	.second[aria-pressed='true'] {
+	.warn[aria-pressed='true'] {
+		--btn-bg: var(--c-miss-fill);
+		--btn-fg: var(--c-text);
+	}
+	:is(.second, .quiet)[aria-pressed='true'] {
 		--btn-bg: var(--c-island-1);
 		--btn-fg: var(--c-text);
 		border-color: var(--c-text);
-	}
-	.quiet[aria-pressed='true'] {
-		--btn-bg: var(--c-bg-2);
-		--btn-fg: var(--c-text);
 	}
 	/* Off: flat, dashed, locked colours, no hover or press. */
 	.btn:disabled {
@@ -191,20 +204,10 @@
 		text-decoration: none;
 		cursor: not-allowed;
 	}
-	/* Loading: the main colours and edge, a turning circle and the words (still under reduced motion). */
+	/* Loading: the kind's own colours, a turning circle and the words (still under reduced motion). */
 	.is-loading {
-		--btn-bg: var(--c-primary);
-		--btn-fg: var(--c-on-primary);
-		--btn-edge: var(--c-primary-press);
-		--edge: var(--press-depth);
-		border-color: transparent;
 		text-decoration: none;
 		cursor: progress;
-	}
-	.go.is-loading {
-		--btn-bg: var(--c-action);
-		--btn-fg: var(--c-on-action);
-		--btn-edge: var(--c-action-press);
 	}
 	.spin {
 		display: inline-flex;
