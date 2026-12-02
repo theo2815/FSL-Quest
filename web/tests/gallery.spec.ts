@@ -177,6 +177,35 @@ test('field: a class or lesson name is one line, with no line break', async ({ p
 	}
 });
 
+// ProgressBar and SignCard (AF-11, audit L203, L206, L392): every bar is drawn at least 12 px tall, a short count
+// shows one segment per step, the words above a bar are in ink, and Pause says its word.
+test('progress and sign card: a 12 px bar, segments for a count, ink words, Pause in words', async ({ page }) => {
+	await page.goto('/gallery/ui/ProgressBar');
+	const bars = page.locator('[data-entry] progress');
+	await bars.first().waitFor();
+	const look = await bars.evaluateAll((els) =>
+		els.map((el) => ({
+			height: el.getBoundingClientRect().height,
+			drawn: getComputedStyle(el).appearance,
+			max: Number(el.getAttribute('max')),
+			mask: getComputedStyle(el).maskImage,
+			words: el.previousElementSibling ? getComputedStyle(el.previousElementSibling).color : null
+		}))
+	);
+	const ink = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--p-ink'));
+	const [r, g, b] = [1, 3, 5].map((i) => parseInt(ink.trim().slice(i, i + 2), 16));
+	expect(look.length, 'bars in the ProgressBar entry').toBe(5);
+	for (const bar of look) {
+		expect(bar.drawn, "drawn by hand, not the browser's thin line").toBe('none');
+		expect(bar.height, 'at least 12 px tall').toBeGreaterThanOrEqual(12);
+		expect(bar.mask !== 'none', `segments only for a short count (max ${bar.max})`).toBe(bar.max <= 20);
+		if (bar.words) expect(bar.words, 'the words above the bar are in ink').toBe(`rgb(${r}, ${g}, ${b})`);
+	}
+	await page.goto('/gallery/ui/SignCard');
+	const pause = page.locator('[data-entry]').getByRole('button', { name: 'Pause' }).first();
+	await expect(pause, 'Pause shows its word').toHaveText('Pause');
+});
+
 // RewardBurst (UB-15): with full motion it plays once, then everything stops; it never loops (NFR-23).
 test('burst: plays once with full motion, then stops', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
