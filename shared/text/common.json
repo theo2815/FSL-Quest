@@ -103,8 +103,8 @@
     "kind": "label",
     "icon": null,
     "en": "Log in or sign up",
-    "fil": "Mag-log in o mag-sign up",
-    "ceb": "Mag-log in o mag-sign up",
+    "fil": "Mag-log in o mag-sign\u00a0up",
+    "ceb": "Mag-log in o mag-sign\u00a0up",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "btn.next": {
