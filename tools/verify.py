@@ -68,6 +68,11 @@ def shared():
         ('generated', lambda: script('gen_android.py', '--check')),
         # CH-11: Bao's approved art and use catalog (shared/animations/bao/); --selftest proves it.
         ('bao', lambda: script('bao_assets.py')),
+        # IM-2: the island map art's sizes, no text or link in it, and its manifest; the self-test proves the check.
+        # shortcut: with no map folder yet the art check only says so; IM-3 adds the folder, then it always runs.
+        ('map', lambda: script('map_assets.py') if (SHARED / 'animations/map').is_dir()
+            else (True, ['INFO map: no shared/animations/map/ yet (IM-3 adds it)'])),
+        ('map self-test', lambda: script('map_assets.py', '--selftest')),
     ]
 
 
