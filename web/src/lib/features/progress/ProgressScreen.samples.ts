@@ -1,0 +1,45 @@
+// The gallery's sample states of SCR-35 (never imported by the app). The numbers are samples.
+import type { ProgressState } from './ProgressScreen.state.ts';
+
+export const samples = {
+	marker: 'FSLQ-SAMPLE',
+	list: [
+		{
+			mockup: 'scr-35a',
+			state: {
+				offline: false,
+				backup: 'backed-up',
+				next: { name: 's09b.next.name', started: true },
+				done: {
+					stars: { n: 14, total: 36 },
+					points: 320,
+					badges: { n: 2, total: 6 },
+					courses: [
+						{ id: 'alphabet', percent: 100, status: 'completed' },
+						{ id: 'everyday', percent: 40, status: 'in-progress' },
+						{ id: 'school', percent: 0, status: 'not-started' },
+						{ id: 'health', percent: 0, status: 'not-started' }
+					],
+					badgeList: [
+						{ id: 'first', earned: true },
+						{ id: 'alpha', earned: true },
+						{ id: 'perfect', earned: false },
+						{ id: 'camera', earned: false },
+						{ id: 'health', earned: false },
+						{ id: 'quest', earned: false }
+					]
+				}
+			} satisfies ProgressState,
+			leads: { onOpenCourse: 'scr-10b', onNext: 'scr-10b', onHome: 'scr-09b', onPractice: 'scr-36', onSettings: 'scr-38a' }
+		},
+		{
+			mockup: 'scr-35b',
+			state: {
+				offline: false,
+				backup: 'on-phone',
+				next: { name: 's09.next.name', started: false }
+			} satisfies ProgressState,
+			leads: { onOpenCourse: null, onNext: 'scr-10a', onHome: 'scr-09a', onPractice: 'scr-36b', onSettings: 'scr-38b' }
+		}
+	]
+} as const;

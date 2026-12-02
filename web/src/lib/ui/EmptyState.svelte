@@ -3,14 +3,14 @@
 	// depend on it (NFR-23).
 	import type { Snippet } from 'svelte';
 	import Instruction from './Instruction.svelte';
-	import Mascot, { type Body } from './Mascot.svelte';
+	import Mascot, { type Body, type Use } from './Mascot.svelte';
 
 	type Props = {
 		title: string;
 		/** What to do: an icon and a line of 12 words or fewer. */
 		icon: string;
 		text: string;
-		mascot?: { pose: Body; line?: string };
+		mascot?: { pose?: Body; use?: Use; line?: string };
 		/** The one way forward: a Button. */
 		children?: Snippet;
 	};

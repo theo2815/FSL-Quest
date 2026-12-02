@@ -471,9 +471,9 @@
     "screen": "SCR-39",
     "kind": "label",
     "icon": null,
-    "en": "2 results are not backed up yet",
-    "fil": "Hindi pa naka-back up ang 2 resulta",
-    "ceb": "Wala pa ma-back up ang 2 ka resulta",
+    "en": "{n} results are not backed up yet",
+    "fil": "Hindi pa naka-back up ang {n} resulta",
+    "ceb": "Wala pa ma-back up ang {n} ka resulta",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s39c.wait": {

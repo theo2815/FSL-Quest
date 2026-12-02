@@ -51,6 +51,16 @@ export const samples = {
 				options: [{ label: 'letter.a' }, { label: 'letter.b' }, { label: 'letter.c' }, { label: 'letter.d' }]
 			} satisfies WatchPickState,
 			leads: { onClose: 'scr-10b', onPick: null, onNext: null }
+		},
+		{
+			// SCR-37: the same screen in a practice set, "Review my mistakes" (FR-67, FR-69).
+			mockup: 'scr-37',
+			state: {
+				header: { title: 's31b.review', run: 'practice' },
+				count: { n: 2, total: 5 },
+				options: [{ label: 'letter.b' }, { label: 'letter.c' }, { label: 'letter.d' }, { label: 'letter.e' }]
+			} satisfies WatchPickState,
+			leads: { onClose: 'scr-36', onPick: null, onNext: null }
 		}
 	]
 } as const;

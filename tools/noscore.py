@@ -9,7 +9,7 @@ import json, re, sys
 from pathlib import Path
 
 BANNED = re.compile(r'%|\b(score|percent|confidence|accuracy|translat\w*|iskor|porsiyento|porsyento|marka|kumpiyansa)\b', re.I)
-ALLOWED = {'s35.p0', 's35.p40', 's35.p100'}  # SCR-35 "40% finished" is course progress (FR-65), not a sign score
+ALLOWED = {'s35.p'}  # SCR-35 "{n}% finished" is course progress (FR-65), not a sign score
 
 
 def num(screen):

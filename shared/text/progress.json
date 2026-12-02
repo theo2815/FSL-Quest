@@ -111,18 +111,18 @@
     "screen": "SCR-35",
     "kind": "label",
     "icon": null,
-    "en": "2 badges",
-    "fil": "2 badge",
-    "ceb": "2 ka badge",
+    "en": "{n} badges",
+    "fil": "{n} badge",
+    "ceb": "{n} ka badge",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s35.badges.of": {
     "screen": "SCR-35",
     "kind": "label",
     "icon": null,
-    "en": "of 6",
-    "fil": "sa 6",
-    "ceb": "sa 6",
+    "en": "of {total}",
+    "fil": "sa {total}",
+    "ceb": "sa {total}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s35.courses": {
@@ -143,40 +143,22 @@
     "ceb": "I-tap ang usa ka kurso aron makita ang quest map niini.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s35.p0": {
+  "s35.p": {
     "screen": "SCR-35",
     "kind": "label",
     "icon": null,
-    "en": "0% finished",
-    "fil": "0% tapos",
-    "ceb": "0% nahuman",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s35.p100": {
-    "screen": "SCR-35",
-    "kind": "label",
-    "icon": null,
-    "en": "100% finished",
-    "fil": "100% tapos",
-    "ceb": "100% nahuman",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s35.p40": {
-    "screen": "SCR-35",
-    "kind": "label",
-    "icon": null,
-    "en": "40% finished",
-    "fil": "40% tapos",
-    "ceb": "40% nahuman",
+    "en": "{n}% finished",
+    "fil": "{n}% tapos",
+    "ceb": "{n}% nahuman",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s35.points": {
     "screen": "SCR-35",
     "kind": "label",
     "icon": null,
-    "en": "320 points",
-    "fil": "320 puntos",
-    "ceb": "320 ka puntos",
+    "en": "{n} points",
+    "fil": "{n} puntos",
+    "ceb": "{n} ka puntos",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s35.points.best": {
@@ -192,18 +174,18 @@
     "screen": "SCR-35",
     "kind": "label",
     "icon": null,
-    "en": "14 stars",
-    "fil": "14 na bituin",
-    "ceb": "14 ka bituon",
+    "en": "{n} stars",
+    "fil": "{n} na bituin",
+    "ceb": "{n} ka bituon",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s35.stars.of": {
     "screen": "SCR-35",
     "kind": "label",
     "icon": null,
-    "en": "of 36 in all",
-    "fil": "sa 36 lahat",
-    "ceb": "sa 36 tanan",
+    "en": "of {total} in all",
+    "fil": "sa {total} lahat",
+    "ceb": "sa {total} tanan",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s35.title": {
