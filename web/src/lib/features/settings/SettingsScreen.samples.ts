@@ -3,7 +3,7 @@ import type { SettingsState } from './SettingsScreen.state.ts';
 
 const loggedIn = { lang: 'en', offline: false, backup: 'backed-up', name: 'Ana Reyes', teacher: false, tip: false } satisfies SettingsState;
 const tabs = { onHome: 'scr-09b', onPractice: 'scr-36', onProgress: 'scr-35a' } as const;
-const none = { onLang: null, onTeacher: null, onAccount: null, onLogin: null, onCreateClass: null, onNotNow: null } as const;
+const none = { onLang: null, onTeacher: null, onAccount: null, onLogin: null, onPrivacy: 'scr-03', onCreateClass: null, onNotNow: null } as const;
 
 export const samples = {
 	marker: 'FSLQ-SAMPLE',

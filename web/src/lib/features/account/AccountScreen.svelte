@@ -11,6 +11,7 @@
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import ListRow from '#lib/ui/ListRow.svelte';
 	import type { AccountEvents, AccountState } from './AccountScreen.state.ts';
 
 	// `state` is renamed: beside the $state rune, Svelte would read `$state` as a store of it.
@@ -19,6 +20,7 @@
 		onBack,
 		onSaveName,
 		onLogOut,
+		onPrivacy,
 		onDelete,
 		onHome,
 		onPractice,
@@ -47,8 +49,10 @@
 			title={t('s38.account')}
 			exit={{ kind: 'back', label: t('btn.back'), onclick: onBack }}
 			chips={[
-				...(screen.offline ? [{ status: 'offline' as const, text: t('chip.offline') }] : []),
-				{ status: screen.backup, text: t(screen.backup === 'waiting' ? 'chip.waiting' : 'chip.backedup') }
+				screen.offline
+					? // One chip offline: the "Offline" label (FR-125) carries the backup state too (FR-126), not two that say nearly the same.
+						{ status: 'offline' as const, text: t(screen.backup === 'waiting' ? 's39e.waiting' : 's39e.saved') }
+					: { status: screen.backup, text: t(screen.backup === 'waiting' ? 'chip.waiting' : 'chip.backedup') }
 			]}
 		/>
 	{/snippet}
@@ -81,12 +85,15 @@
 			{/if}
 		</Group>
 		<Group title={t('s39.signin')} icon="user">
-			<ActionRow>
-				<Button kind="second" icon="log-out" label={t('s39.logout')} onclick={onLogOut} />
-				<Button kind="warn" icon="trash" label={t('s39.delete')} off={screen.offline} onclick={onDelete} />
-			</ActionRow>
-			{#if screen.offline}<InlineStatus icon="wifi-off" tone="offline" status="needs-internet" text={need ?? ''} />{/if}
+			<ActionRow><Button kind="second" icon="log-out" label={t('s39.logout')} onclick={onLogOut} /></ActionRow>
+			<ListRow icon="shield-check" title={t('s38.privacy')} text={t('s38.privacy.text')} onopen={onPrivacy} />
 		</Group>
+		<!-- Delete has its own row at the bottom, never level with Log out; the line repeats what its confirm deletes. -->
+		<div class="delete">
+			<ActionRow><Button kind="warn" icon="trash" label={t('s39.delete')} off={screen.offline} onclick={onDelete} /></ActionRow>
+			{#if screen.offline}<InlineStatus icon="wifi-off" tone="offline" status="needs-internet" text={need ?? ''} />{/if}
+			<p>{t('s39d.gone')}</p>
+		</div>
 	</div>
 </AppFrame>
 
@@ -97,5 +104,13 @@
 		gap: var(--space-4);
 		inline-size: 100%;
 		max-inline-size: 40em;
+	}
+	.delete {
+		display: grid;
+		gap: var(--space-2);
+		margin-block-start: var(--space-4);
+	}
+	p {
+		margin: 0;
 	}
 </style>

@@ -9,12 +9,12 @@ export const samples = {
 		{
 			mockup: 'scr-39a',
 			state: { first: 'Ana', last: 'Reyes', offline: false, backup: 'backed-up' } satisfies AccountState,
-			leads: { onBack: 'scr-38a', onSaveName: null, onLogOut: 'scr-39b', onDelete: 'scr-39d', ...tabs }
+			leads: { onBack: 'scr-38a', onSaveName: null, onLogOut: 'scr-39b', onPrivacy: 'scr-03', onDelete: 'scr-39d', ...tabs }
 		},
 		{
 			mockup: 'scr-39e',
 			state: { first: 'Ana', last: 'Reyes', offline: true, backup: 'waiting' } satisfies AccountState,
-			leads: { onBack: 'scr-38a', onSaveName: null, onLogOut: 'scr-39c', onDelete: null, ...tabs }
+			leads: { onBack: 'scr-38a', onSaveName: null, onLogOut: 'scr-39c', onPrivacy: 'scr-03', onDelete: null, ...tabs }
 		}
 	]
 } as const;

@@ -592,5 +592,23 @@
     "fil": "Kailangan ng internet",
     "ceb": "Kinahanglan og internet",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39e.saved": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Offline, backed up",
+    "fil": "Offline, naka-back up",
+    "ceb": "Offline, na-back up na",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39e.waiting": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Offline, not backed up yet",
+    "fil": "Offline, hindi pa naka-back up",
+    "ceb": "Offline, wala pa ma-back up",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   }
 }
