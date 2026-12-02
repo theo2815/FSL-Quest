@@ -309,9 +309,9 @@
     "screen": "SCR-53",
     "kind": "label",
     "icon": null,
-    "en": "{course} · Lesson {n}",
-    "fil": "{course} · Aralin {n}",
-    "ceb": "{course} · Leksyon {n}",
+    "en": "{course} · Lesson {n}",
+    "fil": "{course} · Aralin {n}",
+    "ceb": "{course} · Leksyon {n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.a1.meta": {
@@ -330,6 +330,15 @@
     "en": "Leaderboard",
     "fil": "Leaderboard",
     "ceb": "Leaderboard",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53.e1.dl": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "{mark} · Downloaded",
+    "fil": "{mark} · Na-download na",
+    "ceb": "{mark} · Na-download na",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.e1.meta": {
@@ -456,6 +465,15 @@
     "en": "No class work yet",
     "fil": "Wala pang gawain sa klase",
     "ceb": "Wala pay buhat sa klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s53c.exam": {
+    "screen": "SCR-53",
+    "kind": "label",
+    "icon": null,
+    "en": "Go online once before the exam opens",
+    "fil": "Mag-online minsan bago bumukas ang exam",
+    "ceb": "Pag-online kausa sa dili pa maabli ang exam",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53c.ins": {
