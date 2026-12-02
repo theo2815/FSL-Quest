@@ -28,6 +28,23 @@ const returning = {
 	]
 } satisfies HomeState;
 
+// SCR-52: logged in with one class. The class, the teacher, the work and the dates are samples.
+const withClass = {
+	...returning,
+	next: { name: 'cl.l1', started: false },
+	classes: [
+		{
+			name: 'Grade 9 FSL Club',
+			teacher: 'Ms. Lea Cruz',
+			work: [
+				{ title: 'Greetings', status: 'not-started', date: 'Dec 5' },
+				{ title: 'Alphabet Check 1', status: 'not-open', date: 'Dec 8' }
+			],
+			ready: true
+		}
+	]
+} satisfies HomeState;
+
 const tabs = { onPractice: 'scr-36', onProgress: 'scr-35a', onSettings: 'scr-38a' } as const;
 const guestTabs = { onPractice: 'scr-36b', onProgress: 'scr-35b', onSettings: 'scr-38b' } as const;
 
@@ -42,6 +59,11 @@ export const samples = {
 			mockup: 'scr-41-waiting',
 			state: { ...returning, backup: 'waiting' } satisfies HomeState,
 			leads: { onNext: 'scr-10b', onOpenCourse: 'scr-10b', ...tabs }
+		},
+		{
+			mockup: 'scr-52',
+			state: withClass,
+			leads: { onNext: 'scr-54a', onOpenCourse: 'scr-10b', ...tabs, onOpenClass: 'scr-53a', onJoinClass: 'scr-50a' }
 		}
 	]
 } as const;
