@@ -30,12 +30,15 @@
 		<b>{label}</b>
 		{#if text}<span>{text}</span>{/if}
 	</span>
-	{#if off}
-		<InlineStatus inline icon="lock" status="locked" text={off} />
-	{:else}
-		<InlineStatus inline icon={on ? 'circle-check' : 'circle'} tone={on ? 'right' : 'plain'} status={on ? 'on' : 'off'} text={on ? onWord : offWord} />
-	{/if}
-	<input class="switch" type="checkbox" role="switch" checked={on} disabled={!!off} onchange={change} />
+	<!-- The state word and the switch wrap as one, so the word never stays behind when the switch drops (AF-9). -->
+	<span class="state">
+		{#if off}
+			<InlineStatus inline icon="lock" status="locked" text={off} />
+		{:else}
+			<InlineStatus inline icon={on ? 'circle-check' : 'circle'} tone={on ? 'right' : 'plain'} status={on ? 'on' : 'off'} text={on ? onWord : offWord} />
+		{/if}
+		<input class="switch" type="checkbox" role="switch" checked={on} disabled={!!off} onchange={change} />
+	</span>
 </label>
 
 <style>
@@ -44,8 +47,14 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2) var(--space-3);
+		box-sizing: border-box;
 		min-block-size: var(--tap-min);
 		min-inline-size: 0;
+		/* A visible box, as on ChoiceRow, so the whole row reads as the tap target (NFR-27, AF-9). */
+		padding: var(--space-2) var(--space-3);
+		border: 0.125rem solid var(--c-locked-edge);
+		border-radius: var(--radius-md);
+		background: var(--c-surface);
 		color: var(--c-text);
 		overflow-wrap: anywhere;
 		hyphens: auto;
@@ -55,7 +64,6 @@
 	.is-focus {
 		outline: var(--focus-ring) solid var(--c-focus);
 		outline-offset: var(--focus-gap);
-		border-radius: var(--radius-md);
 	}
 	.row:has(input:disabled) {
 		cursor: not-allowed;
@@ -64,6 +72,13 @@
 		display: grid;
 		gap: var(--space-1);
 		flex: 1 1 12rem;
+		min-inline-size: 0;
+	}
+	.state {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
 		min-inline-size: 0;
 	}
 	b {
