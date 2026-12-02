@@ -4,7 +4,7 @@
 	import TopBar from './TopBar.svelte';
 	import StepParts from './StepParts.svelte';
 
-	let { t }: { t: (key: string) => string } = $props();
+	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
 	const parts = $derived([
 		{ label: t('part.learn'), icon: 'book-open' },
 		{ label: t('part.quiz'), icon: 'list-checks' },
@@ -39,7 +39,7 @@
 		<div class="shot">
 			<TopBar
 				title={t('s08.title')}
-				chips={[{ status: 'time-left', text: t('s56.time') }]}
+				chips={[{ status: 'time-left', text: t('s56.time', { time: '12:40' }) }]}
 				time={{ value: 760, max: 1200, label: t('s56.timebar') }}
 			/>
 		</div>
@@ -49,7 +49,7 @@
 		<div class="shot">
 			<TopBar
 				title={t('s08.title')}
-				chips={[{ status: 'last-minute', text: t('s56b.time') }]}
+				chips={[{ status: 'last-minute', text: t('s56.time', { time: '0:40' }) }]}
 				time={{ value: 40, max: 1200, label: t('s56.timebar') }}
 			/>
 		</div>

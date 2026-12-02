@@ -10,6 +10,9 @@ export type WatchPickState = {
 	options: { label: TextKey; mark?: 'right' | 'miss' | 'answer' }[];
 	/** Set once answered: right or wrong, with the right answer, shows at once (FR-29). */
 	result?: { right: boolean; answer: TextKey };
+	/** An exam reopened after the app closed: the timer kept running, and it goes on at `count`, the next unanswered
+	 * item (NFR-41). */
+	resumed?: boolean;
 };
 
 export type WatchPickEvents = {
@@ -18,4 +21,6 @@ export type WatchPickEvents = {
 	onPick: (index: number) => void;
 	/** The next question, once answered. */
 	onNext: () => void;
+	/** An exam's "Hand in now", in its last minute (FR-98). */
+	onHandIn: () => void;
 };

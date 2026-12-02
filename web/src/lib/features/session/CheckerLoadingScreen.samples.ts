@@ -14,6 +14,12 @@ export const samples = {
 			mockup: 'scr-18b',
 			state: { header: { title: 's10.l1', cameraOff: true }, failed: true } satisfies CheckerLoadingState,
 			leads: { onClose: 'scr-10a', onTryAgain: 'scr-18a', onSkip: 'scr-23' }
+		},
+		{
+			// SCR-56: the sign check is not working in an exam; skipping is the main way on (FR-45, FR-99).
+			mockup: 'scr-56f',
+			state: { header: { title: { typed: 'Alphabet Check 1' }, run: 'exam', timer: { left: 665, limit: 1200 }, cameraOff: true }, failed: true } satisfies CheckerLoadingState,
+			leads: { onClose: null, onTryAgain: 'scr-56b', onSkip: 'scr-56g' }
 		}
 	]
 } as const;

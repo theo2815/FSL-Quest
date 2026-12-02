@@ -1,5 +1,5 @@
-// The gallery's sample state of SCR-19 (never imported by the app). The sign and the counts are samples until the
-// lesson content exists.
+// The gallery's sample states of SCR-19, and of SCR-27, SCR-30, SCR-56 and SCR-62 (never imported by the app). The
+// sign and the counts are samples until the lesson content exists.
 import type { SignCheckReadyState } from './SignCheckReadyScreen.state.ts';
 
 export const samples = {
@@ -41,6 +41,28 @@ export const samples = {
 				tries: { n: 1, total: 3 }
 			} satisfies SignCheckReadyState,
 			leads: { onClose: 'scr-10b', onStart: 'scr-30b', onSkip: 'scr-30b' }
+		},
+		{
+			// SCR-56: an exam camera item: the countdown, 3 tries, no character; the skip is saved as Skipped (camera).
+			mockup: 'scr-56b',
+			state: {
+				header: { title: { typed: 'Alphabet Check 1' }, run: 'exam', timer: { left: 665, limit: 1200 } },
+				count: { n: 4, total: 10 },
+				sign: 'letter.a',
+				tries: { n: 1, total: 3 }
+			} satisfies SignCheckReadyState,
+			leads: { onClose: null, onStart: 'scr-56c', onSkip: 'scr-56g' }
+		},
+		{
+			// SCR-62: the one exam item the teacher allowed again (FR-100); no timer. My results (SCR-61) comes with UB-46.
+			mockup: 'scr-62',
+			state: {
+				header: { title: { typed: 'Alphabet Check 1' }, run: 'redo' },
+				count: { n: 5, total: 10 },
+				sign: 'letter.c',
+				tries: { n: 1, total: 3 }
+			} satisfies SignCheckReadyState,
+			leads: { onClose: null, onStart: null, onSkip: null }
 		}
 	]
 } as const;

@@ -3,7 +3,7 @@ import type { Count, Header, RowSign } from './main.ts';
 
 export type SignCheckReadyState = {
 	header: Header;
-	/** Which sign of the Sign Check. */
+	/** Which sign of the Sign Check. In a redo (SCR-62), `n` is the exam item's number and no count shows. */
 	count: Count;
 	/** The one sign asked for, by its name in the text language ("A", "Thank you"). Sign Check checks only this sign
 	 * (FR-41). */

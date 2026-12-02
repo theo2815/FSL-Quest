@@ -5,8 +5,7 @@ import { blockOtherHosts } from './gallery-checks.ts';
 // Bao on the screens outside the lesson (CH-11D), in the gallery build: each state the catalog maps shows its pose,
 // face and line, only Hello moves and only once, reduced motion keeps him still, and with Bao hidden every one of
 // these screens keeps its instruction and a way forward. He stands beside the certificate, never on it, and greets
-// only on the first Home and quest-map visit. shortcut: no timed exam screen exists yet (SCR-56, U9); add it to the
-// no-Bao list when it lands.
+// only on the first Home and quest-map visit, and never from the start of an exam to the end of its timer.
 let otherHosts: string[] = [];
 test.beforeEach(async ({ context, baseURL }) => {
 	otherHosts = await blockOtherHosts(context, baseURL!);
@@ -71,6 +70,16 @@ test('bao: he greets only on the first visit and stays off the certificate paper
 	await open(page, 'scr-32');
 	await expect(bao(page)).toBeVisible();
 	await expect(page.locator('[data-entry] article [data-mascot]'), 'Bao beside the certificate, never on it').toHaveCount(0);
+});
+
+// Every drawn state of a timed exam (UB-45): the start, the items, handing in, the review and a redo (screens-class).
+const EXAM = ['55a', '55b', '55c', '55d', '55e', '56a', '56b', '56c', '56d', '56e', '56f', '56g', '57a', '57b', '58a', '58b', '62'];
+
+test('bao: no Bao from the start of an exam to the end of its timer, nor on its results or a redo', async ({ page }) => {
+	for (const state of EXAM.map((s) => `scr-${s}`)) {
+		await open(page, state);
+		await expect(bao(page), `${state}: no Bao`).toHaveCount(0);
+	}
 });
 
 test('bao: only Hello moves outside the lesson, once, and reduced motion keeps every screen still', async ({ page }) => {

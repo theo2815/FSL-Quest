@@ -3,8 +3,8 @@
 import { t, type TextKey } from '#lib/data/text.svelte.ts';
 
 export type Header = {
-	/** The lesson's name, such as "Lesson 1 · A to E". */
-	title: TextKey;
+	/** The lesson's name, such as "Lesson 1 · A to E", or a teacher's title as typed (FR-20), such as an exam's. */
+	title: TextKey | { typed: string };
 	/** The lesson part now (FR-26): 0 Learn, 1 Quick Quiz, 2 Sign Check. Left out, the parts are not shown. */
 	part?: 0 | 1 | 2;
 	/** The offline chip (FR-125). */
@@ -12,10 +12,14 @@ export type Header = {
 	/** The "Camera off" chip, when a camera step cannot use the camera or the demo plays (FR-54). */
 	cameraOff?: boolean;
 	/** A Challenge or a Final Quest run of these screens (SCR-27, SCR-30): it names the close button and counts items.
-	 * A practice set (SCR-37, FR-69): "Practice: no points", and it counts signs. Left out, a lesson. */
-	run?: 'challenge' | 'final' | 'practice';
+	 * A practice set (SCR-37, FR-69): "Practice: no points", and it counts signs. An exam (SCR-56): no close button
+	 * while the timer runs. A redo of one exam item (SCR-62, FR-100): no timer. Left out, a lesson. */
+	run?: 'challenge' | 'final' | 'practice' | 'exam' | 'redo';
 	/** The backup chip (SCR-41, FR-126): a guest's results stay on this phone; an account's are backed up. */
 	backup?: 'on-phone' | 'backed-up';
+	/** An exam's countdown, always in view (FR-98): the seconds left of its time limit. A sample holds a fixed value;
+	 * a screen never reads the clock. */
+	timer?: { left: number; limit: number };
 };
 
 /** "Sign 2 of 5", "Question 4 of 5". */
@@ -24,11 +28,31 @@ export type Count = { n: number; total: number };
 /** One sign of signs in a row (FR-34): each is checked on its own, so each has its own mark. */
 export type RowSign = { sign: TextKey; mark: 'passed' | 'now' | 'up-next' };
 
-/** The count line's words: a lesson's own ("Sign 2 of 5"), "Item 12 of 20" in a Challenge or a Final Quest, or a
- * practice set's "Sign 2 of 5". */
+/** The top bar's title: the app's own words in the text language, a teacher's as typed (FR-20). */
+export const headerTitle = (header: Header): string =>
+	typeof header.title === 'string' ? t(header.title) : header.title.typed;
+
+/** The count line's words: a lesson's own ("Sign 2 of 5"), "Item 12 of 20" in a Challenge, a Final Quest or an exam,
+ * or a practice set's "Sign 2 of 5". */
 export const countKey = (header: Header, lesson: TextKey): TextKey =>
 	header.run === 'practice' ? 's37.count' : header.run ? 'fq.count' : lesson;
 
-/** In a Final Quest every "Skip for now" says first that a skip counts as not passed (FR-38). */
+/** Before the skip, it says what a skip records: in a Final Quest that it counts as not passed (FR-38); in an exam
+ * that it is saved as "Skipped (camera)" (FR-99); in a redo that the item stays skipped (FR-100). */
 export const skipWords = (header: Header): { sub?: string; note?: string } =>
-	header.run === 'final' ? { sub: t('s30.skipsub'), note: t('s30.note') } : {};
+	header.run === 'final'
+		? { sub: t('s30.skipsub'), note: t('s30.note') }
+		: header.run === 'exam'
+			? { sub: t('s56.skipsub') }
+			: header.run === 'redo'
+				? { sub: t('s62.skipsub') }
+				: {};
+
+/** No character from the start of an exam to the end of its timer, nor on a redo of an exam item (screens-class). */
+export const withBao = (header: Header): boolean => header.run !== 'exam' && header.run !== 'redo';
+
+/** The countdown chip: "12:40 left"; from one minute left it is the last minute, said by its own chip look. */
+export function countdown(left: number): { status: 'time-left' | 'last-minute'; text: string } {
+	const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+	return { status: left <= 60 ? 'last-minute' : 'time-left', text: t('s56.time', { time }) };
+}

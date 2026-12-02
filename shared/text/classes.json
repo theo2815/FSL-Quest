@@ -642,9 +642,9 @@
     "screen": "SCR-55",
     "kind": "message",
     "icon": null,
-    "en": "Attempt 1 of 2. Your best attempt counts.",
-    "fil": "Subok 1 sa 2. Ang pinakamagaling mong subok ang bibilang.",
-    "ceb": "Sulay 1 sa 2. Ang imong labing maayong sulay ang maihap.",
+    "en": "Attempt {n} of {total}. Your best attempt counts.",
+    "fil": "Subok {n} sa {total}. Ang pinakamagaling mong subok ang bibilang.",
+    "ceb": "Sulay {n} sa {total}. Ang imong labing maayong sulay ang maihap.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s55.ins": {
@@ -660,9 +660,9 @@
     "screen": "SCR-55",
     "kind": "label",
     "icon": null,
-    "en": "10 items: quiz questions and camera items",
-    "fil": "10 item: mga tanong sa quiz at camera item",
-    "ceb": "10 ka item: mga pangutana sa quiz ug camera item",
+    "en": "{n} items: quiz questions and camera items",
+    "fil": "{n} item: mga tanong sa quiz at camera item",
+    "ceb": "{n} ka item: mga pangutana sa quiz ug camera item",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s55.offline": {
@@ -678,9 +678,9 @@
     "screen": "SCR-55",
     "kind": "label",
     "icon": null,
-    "en": "Open now. Closes Dec 8, 5:00 PM.",
-    "fil": "Bukas na. Magsasara Dis 8, 5:00 PM.",
-    "ceb": "Abli na. Masira Dis 8, 5:00 PM.",
+    "en": "Open now. Closes {date}.",
+    "fil": "Bukas na. Magsasara {date}.",
+    "ceb": "Abli na. Masira {date}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s55.skip": {
@@ -696,9 +696,9 @@
     "screen": "SCR-55",
     "kind": "label",
     "icon": null,
-    "en": "Time limit: 20 minutes",
-    "fil": "Limitasyon sa oras: 20 minuto",
-    "ceb": "Limitasyon sa oras: 20 ka minuto",
+    "en": "Time limit: {n} minutes",
+    "fil": "Limitasyon sa oras: {n} minuto",
+    "ceb": "Limitasyon sa oras: {n} ka minuto",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s55b.ins": {
@@ -723,9 +723,9 @@
     "screen": "SCR-55",
     "kind": "label",
     "icon": null,
-    "en": "Not open yet. Opens Dec 8, 9:00 AM.",
-    "fil": "Hindi pa bukas. Bubukas Dis 8, 9:00 AM.",
-    "ceb": "Wala pa maabli. Maabli Dis 8, 9:00 AM.",
+    "en": "Not open yet. Opens {date}.",
+    "fil": "Hindi pa bukas. Bubukas {date}.",
+    "ceb": "Wala pa maabli. Maabli {date}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s55c.ins": {
@@ -786,18 +786,18 @@
     "screen": "SCR-55",
     "kind": "message",
     "icon": null,
-    "en": "You used 2 of 2 attempts. Your best attempt counts.",
-    "fil": "Nagamit mo ang 2 sa 2 subok. Ang pinakamagaling mong subok ang bibilang.",
-    "ceb": "Nagamit nimo ang 2 sa 2 ka sulay. Ang imong labing maayong sulay ang maihap.",
+    "en": "You used {n} of {total} attempts. Your best attempt counts.",
+    "fil": "Nagamit mo ang {n} sa {total} subok. Ang pinakamagaling mong subok ang bibilang.",
+    "ceb": "Nagamit nimo ang {n} sa {total} ka sulay. Ang imong labing maayong sulay ang maihap.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s55e.closed": {
     "screen": "SCR-55",
     "kind": "label",
     "icon": null,
-    "en": "Closed Dec 8, 5:00 PM",
-    "fil": "Sarado na Dis 8, 5:00 PM",
-    "ceb": "Sirado na Dis 8, 5:00 PM",
+    "en": "Closed {date}",
+    "fil": "Sarado na {date}",
+    "ceb": "Sirado na {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s55e.ins": {
@@ -849,18 +849,18 @@
     "screen": "SCR-57",
     "kind": "label",
     "icon": null,
-    "en": "7 of 10 right",
-    "fil": "7 sa 10 tama",
-    "ceb": "7 sa 10 husto",
+    "en": "{n} of {total} right",
+    "fil": "{n} sa {total} tama",
+    "ceb": "{n} sa {total} husto",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s57.review": {
     "screen": "SCR-57",
     "kind": "label",
     "icon": null,
-    "en": "Your answers open on Dec 8, 5:00 PM.",
-    "fil": "Mabubuksan ang mga sagot mo sa Dis 8, 5:00 PM.",
-    "ceb": "Maabli ang imong mga tubag sa Dis 8, 5:00 PM.",
+    "en": "Your answers open on {date}.",
+    "fil": "Mabubuksan ang mga sagot mo sa {date}.",
+    "ceb": "Maabli ang imong mga tubag sa {date}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s57.sent": {
@@ -876,9 +876,9 @@
     "screen": "SCR-57",
     "kind": "message",
     "icon": null,
-    "en": "1 item is Skipped (camera). It counts as not passed until your teacher looks.",
-    "fil": "1 item ang Nilaktawan (camera). Hindi ito pumasa hanggang tingnan ng guro mo.",
-    "ceb": "1 ka item ang Gilaktawan (camera). Wala kini nakapasar hangtod tan-awon sa imong magtutudlo.",
+    "en": "Skipped (camera): {n}. Each counts as not passed until your teacher looks.",
+    "fil": "{n} item ang Nilaktawan (camera). Hindi ito pumasa hanggang tingnan ng guro mo.",
+    "ceb": "{n} ka item ang Gilaktawan (camera). Wala kini nakapasar hangtod tan-awon sa imong magtutudlo.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s57.title": {
@@ -930,45 +930,27 @@
     "screen": "SCR-58",
     "kind": "label",
     "icon": null,
-    "en": "Item 1 · Watch & Pick",
-    "fil": "Item 1 · Watch & Pick",
-    "ceb": "Item 1 · Watch & Pick",
+    "en": "Item {n} · Watch & Pick",
+    "fil": "Item {n} · Watch & Pick",
+    "ceb": "Item {n} · Watch & Pick",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s58.i2": {
     "screen": "SCR-58",
     "kind": "label",
     "icon": null,
-    "en": "Item 2 · Match",
-    "fil": "Item 2 · Match",
-    "ceb": "Item 2 · Match",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s58.i3": {
-    "screen": "SCR-58",
-    "kind": "label",
-    "icon": null,
-    "en": "Item 3 · Watch & Pick",
-    "fil": "Item 3 · Watch & Pick",
-    "ceb": "Item 3 · Watch & Pick",
+    "en": "Item {n} · Match",
+    "fil": "Item {n} · Match",
+    "ceb": "Item {n} · Match",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s58.i4": {
     "screen": "SCR-58",
     "kind": "label",
     "icon": null,
-    "en": "Item 4 · Sign Check: A",
-    "fil": "Item 4 · Sign Check: A",
-    "ceb": "Item 4 · Sign Check: A",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s58.i5": {
-    "screen": "SCR-58",
-    "kind": "label",
-    "icon": null,
-    "en": "Item 5 · Sign Check: C",
-    "fil": "Item 5 · Sign Check: C",
-    "ceb": "Item 5 · Sign Check: C",
+    "en": "Item {n} · Sign Check: {sign}",
+    "fil": "Item {n} · Sign Check: {sign}",
+    "ceb": "Item {n} · Sign Check: {sign}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s58.ins": {
@@ -984,9 +966,9 @@
     "screen": "SCR-58",
     "kind": "label",
     "icon": null,
-    "en": "Items 6 to 10",
-    "fil": "Item 6 hanggang 10",
-    "ceb": "Item 6 hangtod 10",
+    "en": "Items {from} to {to}",
+    "fil": "Item {from} hanggang {to}",
+    "ceb": "Item {from} hangtod {to}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s58.skipped": {
