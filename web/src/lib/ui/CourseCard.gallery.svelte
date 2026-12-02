@@ -1,9 +1,9 @@
 <script lang="ts">
-	// Gallery entry of CourseCard: rest, hover, focus, pressed, "You are here", locked, loading; the 4 islands; a class
+	// Gallery entry of CourseCard: rest, hover, focus, pressed, "You are here", course progress, locked, loading; the 4 islands; a class
 	// card and a teacher's class card.
 	import CourseCard from './CourseCard.svelte';
 
-	let { t }: { t: (key: string) => string } = $props();
+	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
 
 	const looks = ['hover', 'focus', 'pressed'] as const;
 	const notStarted = $derived([{ icon: 'circle', status: 'not-started', text: t('mark.notstarted') }]);
@@ -30,6 +30,16 @@
 			marks={[{ icon: 'circle-dot', status: 'in-progress', text: t('mark.inprogress') }]}
 		/>
 		<small>you are here</small>
+	</div>
+	<div class="cell">
+		<CourseCard
+			island={2}
+			title={t('course.everyday')}
+			text={t('s35.p', { n: 40 })}
+			progress={40}
+			marks={[{ icon: 'circle-dot', status: 'in-progress', text: t('mark.inprogress') }]}
+		/>
+		<small>course progress</small>
 	</div>
 	<div class="cell">
 		<CourseCard island={2} locked title={t('course.everyday')} text={t('course.opens')} marks={locked} />

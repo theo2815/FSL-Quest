@@ -13,6 +13,8 @@
 		text: string;
 		/** The marks under the line: an icon and words each (NFR-26). */
 		marks?: Mark[];
+		/** How much of the course is done, 0 to 100 (FR-65): a bar under `text`, which says it in words. */
+		progress?: number;
 		/** The picture's icon; a locked card always shows the lock. */
 		icon?: string;
 		/** A course island 1 to 4, a class the user joined, or a class the user teaches. */
@@ -26,7 +28,7 @@
 		look?: 'hover' | 'focus' | 'pressed';
 		onopen?: () => void;
 	};
-	let { title, text, marks = [], icon = 'tree-palm', island = 1, current = false, locked = false, loading, look, onopen }: Props =
+	let { title, text, progress, marks = [], icon = 'tree-palm', island = 1, current = false, locked = false, loading, look, onopen }: Props =
 		$props();
 </script>
 
@@ -35,6 +37,7 @@
 	<span class="body">
 		<span class="title">{title}</span>
 		<span class="text">{text}</span>
+		{#if progress !== undefined}<progress max="100" value={progress} aria-hidden="true"></progress>{/if}
 		{#each marks as mark (mark.text)}
 			<span class="meta"><InlineStatus inline {...mark} /></span>
 		{/each}
@@ -124,6 +127,11 @@
 	}
 	.text {
 		color: var(--c-text-2);
+	}
+	/* The browser's own bar, only tinted, as in ProgressBar; the words above already say it. */
+	progress {
+		inline-size: 100%;
+		accent-color: var(--c-primary);
 	}
 	.meta :global(.status) {
 		color: var(--c-text);

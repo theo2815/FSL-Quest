@@ -66,9 +66,9 @@
     "screen": "SCR-36",
     "kind": "label",
     "icon": null,
-    "en": "5 signs you missed lately",
-    "fil": "5 sign na namali mo kamakailan",
-    "ceb": "5 ka sign nga nasayop nimo bag-o lang",
+    "en": "{n} signs you missed lately",
+    "fil": "{n} sign na namali mo kamakailan",
+    "ceb": "{n} ka sign nga nasayop nimo bag-o lang",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s36.safe": {

@@ -1,7 +1,8 @@
 <script lang="ts">
 	// SCR-13 Quick Quiz: Watch & Pick (F-11; FR-28, FR-29, FR-52, FR-128): one tap answers; right or wrong and the right
 	// answer show at once, each with an icon and words; a miss is about the sign, in a warm colour, never a scolding.
-	// The options are one column on a phone, 2 x 2 when there is room.
+	// The options are one column on a phone, 2 x 2 when there is room. In a practice set (SCR-37) it says practice never
+	// lowers the stars (FR-69).
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -9,6 +10,7 @@
 	import SignerBox from '#lib/ui/SignerBox.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Note from '#lib/ui/Note.svelte';
+	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import QuizOption from '#lib/ui/QuizOption.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import ActionRow from '#lib/ui/ActionRow.svelte';
@@ -20,6 +22,7 @@
 	let { state, onClose, onPick, onNext }: { state: WatchPickState } & WatchPickEvents = $props();
 
 	const MARKS = { right: 'mark.right', miss: 'mark.notthis', answer: 'mark.answer' } as const;
+	const practice = $derived(state.header.run === 'practice');
 </script>
 
 <AppFrame>
@@ -29,7 +32,7 @@
 			<ProgressBar value={state.count.n} max={state.count.total} text={t(countKey(state.header, 's13.count'), state.count)} />
 		{/snippet}
 		{#snippet media()}
-			<SignerBox kind="photo" text={t('s13.media', { n: state.count.n })} />
+			<SignerBox kind="photo" text={t(practice ? 's37.media' : 's13.media', { n: state.count.n })} />
 			{#if state.result?.right}
 				<Mascot use="lesson-correct" small line={t('bao.lesson.correct')} />
 			{:else if state.result}
@@ -58,6 +61,7 @@
 				</li>
 			{/each}
 		</ul>
+		{#if practice}<InlineStatus icon="shield-check" status="safe" text={t('s36.safe')} />{/if}
 		{#if state.result}
 			<Instruction icon="arrow-right" text={t('s13.ins.next')} />
 			<ActionRow><Button kind="go" icon="arrow-right" label={t('btn.next')} onclick={onNext} /></ActionRow>
