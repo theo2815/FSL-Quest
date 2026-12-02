@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { globSync, readFileSync } from 'node:fs';
 import { blockOtherHosts, CHECKS, FIXTURES, galleryEntries, LANGS, phoneScreens, runChecks } from './gallery-checks.ts';
 
@@ -315,6 +315,32 @@ test('camera pieces: one width for Skip, one tag row, a 72 px hold ring', async 
 	}
 	const ring = await page.locator('[data-entry] .ring').first().boundingBox();
 	expect(ring!.width, 'the hold ring is at least 72 px').toBeGreaterThanOrEqual(72);
+});
+
+// Quiz options and Match (AF-13, audit L366 to L369, L379, L380): a miss has a dashed edge and right a solid one, so the
+// two differ in grey; a status line never changes a row's height or moves its words; the Match tile is big, the board capped.
+test('quiz option and match: a dashed miss, steady rows, a big tile, a capped board', async ({ page }) => {
+	const heights = (rows: Locator) => rows.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+	const wordTops = (board: Locator) =>
+		board.locator('.words').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top - el.closest('.option')!.getBoundingClientRect().top)));
+	for (const [width, lang] of [[360, 'en'], [360, 'fil'], [360, 'ceb'], [320, 'fil'], [1366, 'en']] as const) {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto(`/gallery/ui/QuizOption?lang=${lang}`);
+		const options = page.locator('[data-entry] .option');
+		await options.first().waitFor();
+		expect(new Set(await heights(options)).size, `${lang} at ${width} px: every option is one height`).toBe(1);
+		const edge = (status: string) => page.locator(`[data-entry] .option[data-status=${status}]`).evaluate((el) => getComputedStyle(el).borderTopStyle);
+		expect([await edge('right'), await edge('miss')], 'right solid, miss dashed').toEqual(['solid', 'dashed']);
+		await page.goto(`/gallery/ui/MatchBoard?lang=${lang}`);
+		const rest = page.locator('[data-entry] .match').first();
+		const marked = page.locator('[data-entry] .match').last();
+		await rest.waitFor();
+		expect(await heights(marked.locator('.option')), `${lang} at ${width} px: marks keep the Match rows' height`).toEqual(await heights(rest.locator('.option')));
+		expect(await wordTops(marked), `${lang} at ${width} px: the letters stay put`).toEqual(await wordTops(rest));
+		const tile = (await rest.locator('.signer').first().boundingBox())!;
+		expect(tile.width, 'the Match tile is at least 112 px wide (it was 80)').toBeGreaterThanOrEqual(112);
+		expect((await rest.boundingBox())!.width, 'the Match board is at most 40rem wide').toBeLessThanOrEqual(640);
+	}
 });
 
 // SCR-42a (AF-27): the download shows a real progress bar that sits at the count its words give (NFR-26).

@@ -12,7 +12,7 @@
 	{#each looks as look (look)}
 		<div class="cell"><QuizOption letter={t('letter.a')} label={t('s12b.word')} {look} /><small>{look}</small></div>
 	{/each}
-	<div class="cell"><QuizOption label={t('s12b.word')} chosen mark={t('mark.chosen')} /><small>chosen (Match: the first tap)</small></div>
+	<div class="cell"><QuizOption letter={t('letter.a')} label={t('s12b.word')} chosen mark={t('mark.chosen')} /><small>chosen (Match: the first tap)</small></div>
 	<div class="cell"><QuizOption letter={t('letter.a')} label={t('s12b.word')} state="right" mark={t('mark.right')} /><small>right</small></div>
 	<div class="cell"><QuizOption letter={t('letter.b')} label={t('s12a.word')} state="miss" mark={t('mark.notthis')} /><small>miss: warm, a cross, words</small></div>
 	<div class="cell"><QuizOption letter={t('letter.a')} label={t('s12b.word')} state="answer" mark={t('mark.answer')} /><small>the answer, after a miss</small></div>
