@@ -8,7 +8,7 @@
 		title: string;
 		text: string;
 		icon?: string;
-		/** One or two Buttons: the way forward. */
+		/** One or two Buttons: the way forward. Left out only where the page itself gives one (a Skip, a sheet's buttons). */
 		children?: Snippet;
 	};
 	let { title, text, icon = 'triangle-exclamation-point', children }: Props = $props();
