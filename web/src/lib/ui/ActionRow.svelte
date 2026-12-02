@@ -29,7 +29,7 @@
 		max-inline-size: 24rem;
 	}
 	/* Sticky, not fixed: at the end of the page the bar is back in its own place, so it never hides the last line. It
-	   sits on the page background with the bottom tabs' top line (NavTabs).
+	   sits on the page background (a card's fill inside a card) with the bottom tabs' top line (NavTabs).
 	   shortcut: it sticks to the bottom edge of the screen, so on a main screen the bottom tabs would cover it; give it
 	   the tabs' height as an offset when a screen with tabs needs the bar. */
 	.sticky {
