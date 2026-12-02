@@ -27,7 +27,7 @@
 </script>
 
 <div class="cam" class:off data-camera={state}>
-	<div class="row">
+	<div class="row top">
 		{#if mirror && !off}<span class="tag"><Icon name="eye" />{mirror}</span>{/if}
 		<StatusChip status={off ? 'camera-off' : 'camera-on'} text={camera} />
 	</div>
@@ -40,7 +40,7 @@
 			{text}
 		{/if}
 	</div>
-	<div class="row">
+	<div class="row bottom">
 		{@render children?.()}
 		{#if tries}<span class="tag">{tries}</span>{/if}
 	</div>
@@ -69,6 +69,23 @@
 		align-items: center;
 		gap: var(--space-2);
 		min-inline-size: 0;
+	}
+	/* The two tags stay on one line (FR-50, FR-54): in a narrow frame or a long language each wraps its own words. */
+	.top {
+		flex-wrap: nowrap;
+	}
+	/* The bottom row is centred in every state: the hold ring sits bottom centre, where a signer looking at their hands
+	   still sees it, and the tries tag keeps one place from ready to signing. */
+	.bottom {
+		justify-content: center;
+	}
+	/* Getting ready: a lighter view than the slate camera box, so the wait does not read as a dull dead screen. */
+	[data-camera='getting-ready'] {
+		background: var(--c-island-1);
+		color: var(--c-text);
+	}
+	[data-camera='getting-ready'] .guide {
+		border-color: var(--c-text);
 	}
 	.tag {
 		display: inline-flex;
@@ -111,7 +128,8 @@
 		background: var(--c-surface);
 		text-align: start;
 	}
-	.alert :global(.status) {
+	.alert :global(.status),
+	.alert :global([data-status]) {
 		color: var(--c-text);
 	}
 </style>
