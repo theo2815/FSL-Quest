@@ -30,6 +30,12 @@ export type HomeState = {
 		work: { title: string; status: 'not-started' | 'not-open'; date: string }[];
 		ready: boolean;
 	}[];
+	/**
+	 * Teacher mode on (SCR-71, FR-13, FR-71): the classes the user teaches, above the classes they joined. Each says its
+	 * name as typed (FR-20), how many students, and whether its code is on (FR-75). Empty: "Create your first class".
+	 * Left out: no teacher mode.
+	 */
+	teaching?: { name: string; students: number; codeOn: boolean }[];
 };
 
 export type HomeEvents = {
@@ -44,4 +50,8 @@ export type HomeEvents = {
 	onOpenClass?: (index: number) => void;
 	/** SCR-50. */
 	onJoinClass?: () => void;
+	/** A class the user teaches, by its place in `teaching`: its class page (SCR-73). */
+	onOpenTeachClass?: (index: number) => void;
+	/** SCR-72. */
+	onCreateClass?: () => void;
 };

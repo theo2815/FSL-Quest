@@ -201,9 +201,9 @@
     "screen": "SCR-73",
     "kind": "label",
     "icon": null,
-    "en": "Assigned. 1 of 5 students done.",
-    "fil": "Naitakda. Tapos na ang 1 sa 5 estudyante.",
-    "ceb": "Na-assign. Nahuman na ang 1 sa 5 ka estudyante.",
+    "en": "Assigned. {n} of {total} students done.",
+    "fil": "Naitakda. Tapos na ang {n} sa {total} estudyante.",
+    "ceb": "Na-assign. Nahuman na ang {n} sa {total} ka estudyante.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s73b.ins": {
@@ -213,6 +213,15 @@
     "en": "Tap a lesson to change it, or add new work.",
     "fil": "I-tap ang aralin para baguhin, o magdagdag ng bagong gawain.",
     "ceb": "I-tap ang leksyon aron usbon, o pagdugang og bag-ong buluhaton.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73b.l1.n": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Published. {n} of {total} students done.",
+    "fil": "Naka-publish. Tapos na ang {n} sa {total} estudyante.",
+    "ceb": "Na-publish. Nahuman na ang {n} sa {total} ka estudyante.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s73b.l1.st": {

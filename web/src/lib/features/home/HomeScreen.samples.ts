@@ -45,7 +45,20 @@ const withClass = {
 	]
 } satisfies HomeState;
 
+// SCR-71: teacher mode on. The teacher, the classes and the counts are samples.
+const teacher = { ...returning, name: 'Lea' } satisfies HomeState;
+const teaching = {
+	...teacher,
+	teaching: [
+		{ name: 'Grade 9 FSL Club', students: 5, codeOn: true },
+		{ name: 'Grade 8 Sign Buddies', students: 12, codeOn: false }
+	],
+	classes: []
+} satisfies HomeState;
+
 const tabs = { onPractice: 'scr-36', onProgress: 'scr-35a', onSettings: 'scr-38a' } as const;
+// A teacher's Settings tab opens Settings with teacher mode on (SCR-70).
+const teachTabs = { ...tabs, onSettings: 'scr-70' } as const;
 const guestTabs = { onPractice: 'scr-36b', onProgress: 'scr-35b', onSettings: 'scr-38b' } as const;
 
 export const samples = {
@@ -64,6 +77,16 @@ export const samples = {
 			mockup: 'scr-52',
 			state: withClass,
 			leads: { onNext: 'scr-54a', onOpenCourse: 'scr-10b', ...tabs, onOpenClass: 'scr-53a', onJoinClass: 'scr-50a' }
+		},
+		{
+			mockup: 'scr-71a',
+			state: teaching,
+			leads: { onNext: 'scr-10b', onOpenCourse: 'scr-10b', ...teachTabs, onOpenTeachClass: 'scr-73b', onCreateClass: 'scr-72a', onJoinClass: 'scr-50a' }
+		},
+		{
+			mockup: 'scr-71b',
+			state: { ...teacher, teaching: [] } satisfies HomeState,
+			leads: { onNext: 'scr-10b', onOpenCourse: 'scr-10b', ...teachTabs, onCreateClass: 'scr-72a' }
 		}
 	]
 } as const;
