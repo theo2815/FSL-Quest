@@ -72,10 +72,10 @@
 			island="class"
 			icon="users"
 			title={t('cl.name')}
-			text={t('s52.by')}
+			text={t('s52.by', { name: 'Ms. Lea Cruz' })}
 			marks={[
-				{ icon: 'book-open', status: 'not-started', text: t('s52.l1') },
-				{ icon: 'lock', status: 'not-open', text: t('s52.e1') },
+				{ icon: 'book-open', status: 'not-started', text: t('s52.l1', { work: t('cl.l1'), date: 'Dec 5' }) },
+				{ icon: 'lock', status: 'not-open', text: t('s52.e1', { work: t('cl.e1'), date: 'Dec 8' }) },
 				{ icon: 'download', status: 'downloaded', text: t('s52.ready') }
 			]}
 		/>

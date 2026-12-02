@@ -435,9 +435,9 @@
     "screen": "SCR-52",
     "kind": "label",
     "icon": null,
-    "en": "Teacher: Ms. Lea Cruz",
-    "fil": "Guro: Ms. Lea Cruz",
-    "ceb": "Magtutudlo: Ms. Lea Cruz",
+    "en": "Teacher: {name}",
+    "fil": "Guro: {name}",
+    "ceb": "Magtutudlo: {name}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s52.classes": {
@@ -453,9 +453,9 @@
     "screen": "SCR-52",
     "kind": "label",
     "icon": null,
-    "en": "Alphabet Check 1: opens Dec 8",
-    "fil": "Alphabet Check 1: bubukas Dis 8",
-    "ceb": "Alphabet Check 1: maabli Dis 8",
+    "en": "{work}: opens {date}",
+    "fil": "{work}: bubukas {date}",
+    "ceb": "{work}: maabli {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s52.ins": {
@@ -471,9 +471,9 @@
     "screen": "SCR-52",
     "kind": "label",
     "icon": null,
-    "en": "Greetings: not started, due Dec 5",
-    "fil": "Greetings: hindi pa nasisimulan, due Dis 5",
-    "ceb": "Greetings: wala pa nasugdi, due Dis 5",
+    "en": "{work}: not started, due {date}",
+    "fil": "{work}: hindi pa nasisimulan, due {date}",
+    "ceb": "{work}: wala pa nasugdi, due {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s52.ready": {

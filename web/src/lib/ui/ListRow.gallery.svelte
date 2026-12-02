@@ -13,12 +13,12 @@
 
 <div class="states">
 	<div class="cell">
-		<ListRow icon="book-open" title={t('cl.l1')} notes={[t('s53.l1.meta')]} status={notStarted} onopen={open} />
+		<ListRow icon="book-open" title={t('cl.l1')} notes={[t('s53.l1.meta', { date: 'Dec 5' })]} status={notStarted} onopen={open} />
 		<small>rest: the whole row opens</small>
 	</div>
 	{#each looks as look (look)}
 		<div class="cell">
-			<ListRow icon="book-open" title={t('cl.l1')} notes={[t('s53.l1.meta')]} status={notStarted} onopen={open} {look} />
+			<ListRow icon="book-open" title={t('cl.l1')} notes={[t('s53.l1.meta', { date: 'Dec 5' })]} status={notStarted} onopen={open} {look} />
 			<small>{look}</small>
 		</div>
 	{/each}
@@ -26,7 +26,7 @@
 		<ListRow
 			icon="book-open"
 			title={t('cl.l2')}
-			notes={[t('s53.l2.meta')]}
+			notes={[t('s53.l2.meta', { date: 'Nov 30' })]}
 			status={{ icon: 'triangle-exclamation-point', status: 'late', tone: 'miss', text: t('s53.late') }}
 			onopen={open}
 		/>
@@ -36,7 +36,7 @@
 		<ListRow
 			icon="list-checks"
 			title={t('cl.e1')}
-			notes={[t('s53.e1.meta')]}
+			notes={[t('s53.e1.meta', { date: 'Dec 8, 9:00 AM' })]}
 			off
 			status={{ icon: 'download', status: 'not-downloaded', text: t('s10.need') }}
 		/>
@@ -57,7 +57,7 @@
 			icon="book-open"
 			calm
 			title={t('cl.l1')}
-			notes={[t('s53.l1.meta')]}
+			notes={[t('s53.l1.meta', { date: 'Dec 5' })]}
 			status={{ icon: 'eye', status: 'published', text: t('s73b.l1.st') }}
 			onopen={open}
 		/>

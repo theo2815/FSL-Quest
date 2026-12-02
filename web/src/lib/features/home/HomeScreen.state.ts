@@ -19,6 +19,17 @@ export type HomeState = {
 	next: { name: TextKey; started: boolean };
 	/** In order. A locked course says what opens it (FR-23); `current` is the one the user is in. */
 	courses: { id: CourseId; status: Status; current?: boolean }[];
+	/**
+	 * Logged in with classes (SCR-52, FR-81): the classes the user joined, above the courses, with "Join a class".
+	 * Each says its teacher, its work (the name as typed, FR-20, and a date as shown) and whether it is ready offline
+	 * (FR-124). Left out: Home as SCR-09 draws it.
+	 */
+	classes?: {
+		name: string;
+		teacher: string;
+		work: { title: string; status: 'not-started' | 'not-open'; date: string }[];
+		ready: boolean;
+	}[];
 };
 
 export type HomeEvents = {
@@ -29,4 +40,8 @@ export type HomeEvents = {
 	onPractice: () => void;
 	onProgress: () => void;
 	onSettings: () => void;
+	/** A class card, by its place in `classes`: the class page (SCR-53). */
+	onOpenClass?: (index: number) => void;
+	/** SCR-50. */
+	onJoinClass?: () => void;
 };

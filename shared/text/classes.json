@@ -390,18 +390,18 @@
     "screen": "SCR-53",
     "kind": "label",
     "icon": null,
-    "en": "Everyday FSL · Lesson 3",
-    "fil": "Everyday FSL · Aralin 3",
-    "ceb": "Everyday FSL · Leksyon 3",
+    "en": "{course} · Lesson {n}",
+    "fil": "{course} · Aralin {n}",
+    "ceb": "{course} · Leksyon {n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.a1.meta": {
     "screen": "SCR-53",
     "kind": "label",
     "icon": null,
-    "en": "Assigned lesson · due Dec 6",
-    "fil": "Itinakdang aralin · due Dis 6",
-    "ceb": "Gi-assign nga leksyon · due Dis 6",
+    "en": "Assigned lesson · due {date}",
+    "fil": "Itinakdang aralin · due {date}",
+    "ceb": "Gi-assign nga leksyon · due {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.board": {
@@ -417,9 +417,9 @@
     "screen": "SCR-53",
     "kind": "label",
     "icon": null,
-    "en": "Exam · opens Dec 8, 9:00 AM",
-    "fil": "Exam · bubukas Dis 8, 9:00 AM",
-    "ceb": "Exam · maabli Dis 8, 9:00 AM",
+    "en": "Exam · opens {date}",
+    "fil": "Exam · bubukas {date}",
+    "ceb": "Exam · maabli {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.ins": {
@@ -435,27 +435,27 @@
     "screen": "SCR-53",
     "kind": "label",
     "icon": null,
-    "en": "Class lesson · done Nov 28",
-    "fil": "Aralin ng klase · tapos Nob 28",
-    "ceb": "Leksyon sa klase · nahuman Nob 28",
+    "en": "Class lesson · done {date}",
+    "fil": "Aralin ng klase · tapos {date}",
+    "ceb": "Leksyon sa klase · nahuman {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.l1.meta": {
     "screen": "SCR-53",
     "kind": "label",
     "icon": null,
-    "en": "Class lesson · due Dec 5",
-    "fil": "Aralin ng klase · due Dis 5",
-    "ceb": "Leksyon sa klase · due Dis 5",
+    "en": "Class lesson · due {date}",
+    "fil": "Aralin ng klase · due {date}",
+    "ceb": "Leksyon sa klase · due {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.l2.meta": {
     "screen": "SCR-53",
     "kind": "label",
     "icon": null,
-    "en": "Class lesson · was due Nov 30",
-    "fil": "Aralin ng klase · due noong Nob 30",
-    "ceb": "Leksyon sa klase · due kaniadtong Nob 30",
+    "en": "Class lesson · was due {date}",
+    "fil": "Aralin ng klase · due noong {date}",
+    "ceb": "Leksyon sa klase · due kaniadtong {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.late": {
@@ -579,9 +579,9 @@
     "screen": "SCR-54",
     "kind": "message",
     "icon": null,
-    "en": "4 signs: Learn, Quick Quiz, then Sign Check",
-    "fil": "4 na senyas: Learn, Quick Quiz, saka Sign Check",
-    "ceb": "4 ka senyas: Learn, Quick Quiz, dayon Sign Check",
+    "en": "{n} signs: Learn, Quick Quiz, then Sign Check",
+    "fil": "{n} na senyas: Learn, Quick Quiz, saka Sign Check",
+    "ceb": "{n} ka senyas: Learn, Quick Quiz, dayon Sign Check",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s54.skip": {
@@ -615,9 +615,9 @@
     "screen": "SCR-54",
     "kind": "label",
     "icon": null,
-    "en": "Due Dec 6",
-    "fil": "Due Dis 6",
-    "ceb": "Due Dis 6",
+    "en": "Due {date}",
+    "fil": "Due {date}",
+    "ceb": "Due {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s54b.msg": {
