@@ -41,6 +41,7 @@
 		grid-template-rows: repeat(var(--rows), auto);
 		gap: var(--space-3);
 		inline-size: 100%;
+		max-inline-size: 40rem; /* on a laptop a cell stays near the size of its tile */
 	}
 	ul {
 		display: grid;
@@ -57,5 +58,14 @@
 	/* A sign option is the small box with its mark under it, so two columns still fit at 320 px. */
 	li :global(.option) {
 		padding: var(--space-2);
+	}
+	/* The sign fills its cell, up to 12rem, so a hand shape can be seen (it was 5rem; OS-4). */
+	li :global(.signer.small) {
+		inline-size: 100%;
+		max-inline-size: 12rem;
+	}
+	/* A mark can take two lines in a cell ("Hindi magkapareha"), so both are kept free and the rows never grow. */
+	li :global(.mark) {
+		min-block-size: 2.5em;
 	}
 </style>

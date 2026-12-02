@@ -39,7 +39,8 @@
 >
 	{#if letter}<span class="letter">{letter}</span>{/if}
 	{#if children}{@render children()}{:else}<span class="words">{label}</span>{/if}
-	{#if mark}<span class="mark">{#if icon}<Icon name={icon} />{/if}{mark}</span>{/if}
+	<!-- The status line is always there, empty until a mark comes, so a row never grows after an answer. -->
+	<span class="mark">{#if mark}{#if icon}<Icon name={icon} />{/if}{mark}{/if}</span>
 </button>
 
 <style>
@@ -48,7 +49,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-2) var(--space-3);
+		align-content: center;
+		gap: var(--space-1) var(--space-3);
 		box-sizing: border-box;
 		inline-size: 100%;
 		min-block-size: var(--tap-min);
@@ -85,12 +87,16 @@
 		background: var(--c-bg-2);
 		font: 400 var(--text-lg) / 1 var(--font-display);
 	}
+	/* Its own line under the words. The icon sits in the text, so a long mark wraps between words, not inside one. */
 	.mark {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		margin-inline-start: auto;
+		flex-basis: 100%;
+		min-block-size: 1.25em;
 		font-size: var(--text-md);
+		text-align: end;
+	}
+	.mark :global(.icon) {
+		margin-inline-end: var(--space-1);
+		vertical-align: middle;
 	}
 	.mark :global(.icon svg) {
 		inline-size: 1.25em;
@@ -113,6 +119,10 @@
 		border-color: var(--c-primary);
 		background: var(--c-bg-2);
 	}
+	/* The tile keeps its own colour, so a chosen row still shows its letter tile. */
+	.option[aria-pressed='true'] .letter {
+		background: var(--c-surface);
+	}
 	.option:disabled {
 		--edge: 0px;
 		translate: 0;
@@ -127,7 +137,9 @@
 		border-color: var(--c-right);
 		background: var(--c-right-fill);
 	}
+	/* A miss has a dashed edge and right a solid one: in grey their fills match, so the edge tells them apart (NFR-26). */
 	.option[data-status='miss'] {
+		border-style: dashed;
 		border-color: var(--c-miss);
 		background: var(--c-miss-fill);
 	}
