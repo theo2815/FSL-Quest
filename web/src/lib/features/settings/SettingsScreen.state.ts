@@ -24,6 +24,8 @@ export type SettingsEvents = {
 	onAccount: () => void;
 	/** A guest's "Log in or sign up": the privacy notice (SCR-03). */
 	onLogin: () => void;
+	/** The "Privacy notice" row, for a guest and an account alike: the notice again (SCR-03, FR-14, OS-15). */
+	onPrivacy: () => void;
 	/** The tip's "Create your first class" (SCR-72). */
 	onCreateClass: () => void;
 	/** The tip's "Not now". */
