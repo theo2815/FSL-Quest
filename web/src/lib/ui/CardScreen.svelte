@@ -49,11 +49,12 @@
 		}
 	}
 	@container app (min-width: 64em) {
+		/* Bao stands at the card's top edge in a narrow column, his line under him, so the two read as one group (AF-7). */
 		.cardscreen.has-mascot {
-			grid-template-columns: auto minmax(0, 34rem);
+			grid-template-columns: minmax(0, 12rem) minmax(0, 34rem);
 			justify-content: center;
-			align-items: center;
-			gap: var(--space-6);
+			align-items: start;
+			gap: var(--space-5);
 		}
 	}
 </style>
