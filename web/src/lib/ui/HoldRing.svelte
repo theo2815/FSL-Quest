@@ -23,8 +23,8 @@
 	}
 	.ring {
 		flex: none;
-		inline-size: 3.5rem;
-		block-size: 3.5rem;
+		inline-size: 4.5rem;
+		block-size: 4.5rem;
 		border-radius: 50%;
 		background: conic-gradient(var(--c-action) var(--used), var(--c-text) 0);
 		mask-image: radial-gradient(closest-side, transparent 66%, var(--c-text) 68%); /* only the mask's alpha counts */
