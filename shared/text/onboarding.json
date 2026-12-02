@@ -66,9 +66,9 @@
     "screen": "SCR-02",
     "kind": "instruction",
     "icon": "play",
-    "en": "Tap Start learning. No account needed.",
-    "fil": "I-tap ang Magsimulang matuto. Hindi kailangan ng account.",
-    "ceb": "I-tap ang Sugdi ang pagtuon. Dili kinahanglan og account.",
+    "en": "No account needed.",
+    "fil": "Hindi kailangan ng account.",
+    "ceb": "Dili kinahanglan og account.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s02.lead": {

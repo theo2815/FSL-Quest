@@ -88,6 +88,7 @@
 		font: 400 var(--text-lg) / var(--leading-tight) var(--font-display);
 		letter-spacing: 0.01em;
 		text-align: center;
+		text-wrap: balance; /* a two-line label never leaves one word alone (AF-24) */
 		overflow-wrap: anywhere;
 		hyphens: auto;
 		cursor: pointer;
@@ -151,7 +152,7 @@
 	}
 	.stack {
 		display: grid;
-		text-align: start;
+		text-align: center;
 	}
 	.sub {
 		font: var(--weight-strong) var(--text-sm) / var(--leading-tight) var(--font-body);
