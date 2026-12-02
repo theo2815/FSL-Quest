@@ -4,7 +4,8 @@
 # Start it by hand from the Actions tab or `gh workflow run checks.yml`; `-f plant=true` runs all three jobs and
 # breaks a copy of a text file on each runner first, so every job must end red. Nothing planted is ever committed.
 # The website's browser tests run on 4 machines (web-browser, UB-11d); the job web reads their merged report and is
-# the one main requires. `-f plant_shard=<1 to 4>` breaks only that machine's copy, so web must end red from one part.
+# the one main requires. A push to main (a merge) runs only the quick checks: its pull request ran the browser tests on
+# the same code, and only one task merges at a time (owner, 2026-12-03). `-f plant_shard=<1 to 4>` breaks only that machine's copy, so web must end red from one part.
 # A failed job keeps its report (and pictures) for 7 days: Actions, the run, Artifacts, or `gh run download <run>`.
 name: checks
 
@@ -92,10 +93,11 @@ jobs:
       - run: python -X utf8 tools/verify.py shared
 
   # The browser tests, split by test over 4 machines (fullyParallel in playwright.config.ts). One machine ran them all
-  # in 17 minutes at 65 of 168 states, against a 20-minute limit (UB-11d). Each machine builds both sites itself.
+  # in 17 minutes at 65 of 168 states, against a 20-minute limit (UB-11d). Each machine builds both sites itself and
+  # runs 2 tests at a time on its 2 cores (owner, 2026-12-03). Not on a push to main (above).
   web-browser:
     needs: changes
-    if: needs.changes.outputs.web == 'true'
+    if: needs.changes.outputs.web == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -120,7 +122,7 @@ jobs:
         working-directory: web
         run: |
           echo "$(nproc) cores"
-          npx playwright test --shard=${{ matrix.shard }}/4 --reporter=blob,line
+          npx playwright test --shard=${{ matrix.shard }}/4 --workers=2 --reporter=blob,line
       # The report the job web merges, also after a failure (a missing one is a test that never ran).
       - uses: actions/upload-artifact@v7
         if: always()
@@ -137,12 +139,15 @@ jobs:
           retention-days: 7
 
   # The job main requires: every other website check, and the browser tests read from the merged report of the 4
-  # machines. It fails when a machine failed, was cancelled or sent no report (as QuickPitik's gate job).
+  # machines. It fails when a machine failed, was cancelled or sent no report (as QuickPitik's gate job). On a push to
+  # main the machines do not run, and verify.py leaves the browser tests out (E2E_REPORT=off).
   web:
     needs: [changes, web-browser]
     if: always() && needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      AFTER_MERGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -157,19 +162,22 @@ jobs:
         working-directory: web
       - *plant
       - uses: actions/download-artifact@v8
+        if: env.AFTER_MERGE != 'true'
         with:
           pattern: web-blob-*
           path: web/blob-reports/
           merge-multiple: true
       - name: Merge the reports of the 4 machines
+        if: env.AFTER_MERGE != 'true'
         working-directory: web
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
         run: npx playwright merge-reports --reporter json blob-reports
       - run: python -X utf8 tools/verify.py web
         env:
-          E2E_REPORT: web/test-results/results.json
+          E2E_REPORT: ${{ env.AFTER_MERGE == 'true' && 'off' || 'web/test-results/results.json' }}
       - name: Every browser-test machine passed
+        if: env.AFTER_MERGE != 'true'
         run: '[ "${{ needs.web-browser.result }}" = success ]'
 
   android:
