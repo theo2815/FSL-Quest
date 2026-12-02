@@ -8,7 +8,6 @@
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
-	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import type { CheckNameEvents, CheckNameState } from './CheckNameScreen.state.ts';
 
@@ -40,12 +39,14 @@
 			label={t('s04.first')}
 			bind:value={first}
 			autocomplete="given-name"
+			wide
 			error={empty ? t('s04.err') : undefined}
 			left={screen.left || tried}
 		/>
-		<Field label={t('s04.last')} bind:value={last} autocomplete="family-name" />
+		<Field label={t('s04.last')} bind:value={last} autocomplete="family-name" wide />
 		{#if screen.backedUp}<InlineStatus icon="cloud-check" text={t('s04.moved')} />{/if}
-		<ActionRow><Button kind="go" icon="check" label={t('s04.save')} onclick={save} /></ActionRow>
+		<!-- No ActionRow: its 24rem cap is for wide pages; in this narrow card the fields and the button fill it (AF-25). -->
+		<Button kind="go" icon="check" label={t('s04.save')} onclick={save} />
 	</CardScreen>
 </AppFrame>
 

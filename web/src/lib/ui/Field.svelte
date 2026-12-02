@@ -21,6 +21,8 @@
 		min?: number;
 		max?: number;
 		autocomplete?: HTMLInputElement['autocomplete'];
+		/** Fills its column past the usual 28rem, for a field in a narrow card (AF-25). */
+		wide?: boolean;
 		/** Gallery only: show the focus look standing still. */
 		look?: 'focus';
 		oninput?: (value: string) => void;
@@ -37,6 +39,7 @@
 		min,
 		max,
 		autocomplete,
+		wide = false,
 		look,
 		oninput
 	}: Props = $props();
@@ -64,7 +67,7 @@
 	}
 </script>
 
-<div class="field" class:wide={kind === 'long'}>
+<div class="field" class:wide={wide || kind === 'long'}>
 	<label class="label" for={id}>{label}</label>
 	{#if kind === 'long' || kind === 'name'}
 		<!-- A name is a one-line box, not an input: an input hides the end of a long name at 320 px and 200% text (the

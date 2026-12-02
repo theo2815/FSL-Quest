@@ -41,6 +41,7 @@
 		border: 0.125rem solid var(--c-locked-edge);
 		border-radius: var(--radius-lg);
 		background: var(--c-surface);
+		--bar-bg: var(--c-surface); /* a sticky ActionRow in the card takes the card's fill, not the page's (AF-25) */
 		box-shadow: var(--shadow-card);
 	}
 	@container app (min-width: 37.5em) {
