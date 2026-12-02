@@ -39,6 +39,29 @@ export function pickRow(sign: PickSign, picked: readonly TextKey[], full: boolea
 	return { label: t(sign.word), chosen, off, ...(sub && { sub }) };
 }
 
+/** A sign of the app's list in the exam builder (FR-91): its meaning, and whether it is on the camera list (FR-47). */
+export type ExamSign = { word: TextKey; camera: boolean };
+
+/** A sign's row: ticked or not; a sign not on the camera list says so (Watch & Pick and Match only). */
+export function examRow(sign: ExamSign, picked: readonly TextKey[]) {
+	const sub: Mark | undefined = sign.camera ? undefined : { icon: 'camera-off', tone: 'plain', status: 'no-camera', text: t('s82.oncam') };
+	return { label: t(sign.word), chosen: picked.includes(sign.word), ...(sub && { sub }) };
+}
+
+/** Sign Check is off when signs are picked and none of them is on the camera list (FR-91); the screen says why. */
+export function signCheckOff(signs: readonly ExamSign[], picked: readonly TextKey[]): boolean {
+	return picked.length > 0 && !signs.some((s) => s.camera && picked.includes(s.word));
+}
+
+/** The question types of an exam (FR-91). */
+const TYPES = { 'watch-pick': 's82.wp', match: 's82.match', 'sign-check': 's82.sc' } as const;
+export type ExamType = keyof typeof TYPES;
+export const EXAM_TYPES = Object.keys(TYPES) as ExamType[];
+
+export function typeName(type: ExamType): string {
+	return t(TYPES[type]);
+}
+
 /** "3 of 5 students done": counted in students, never a percent (FR-108). */
 export type Done = { n: number; total: number };
 
@@ -75,7 +98,7 @@ export function workMark(work: TeachWork): Mark {
 
 /** The class's section links: Work, Students, Results, Settings. The current one has no callback. */
 export function sections(
-	current: 'work' | 'students',
+	current: 'work' | 'students' | 'settings',
 	on: { onWork?: () => void; onStudents?: () => void; onResults?: () => void; onClassSettings?: () => void }
 ): { label: string; icon: string; current?: boolean; onselect?: () => void }[] {
 	const all = [

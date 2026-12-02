@@ -111,6 +111,15 @@ test('bao: no Bao in the lesson builder or when assigning a lesson', async ({ pa
 	}
 });
 
+// UB-58: never in the exam builder, nor on the pass, cancel and export sheets or the class settings (screens-class).
+test("bao: no Bao in the exam builder, the class settings or the teacher's sheets", async ({ page }) => {
+	const states = ['82a', '82b', '82c', '83a', '83b', '83c', '83d', '84a', '84b', '90a', '90b', '90c', '91a', '91b', '92a', '92b', '92c'];
+	for (const state of states.map((s) => `scr-${s}`)) {
+		await open(page, state);
+		await expect(bao(page), `${state}: no Bao`).toHaveCount(0);
+	}
+});
+
 test('bao: only Hello moves outside the lesson, once, and reduced motion keeps every screen still', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	for (const { state, cue } of MAPPED) {

@@ -1,5 +1,5 @@
 // The gallery's sample states of SCR-73 (never imported by the app). The class, the code, the work and the dates are
-// samples. The builders, the results, the class settings and the export are U8b and U9: they lead nowhere yet.
+// samples. The results are U9b: they lead nowhere yet.
 import type { TeachClassState } from './TeachClassScreen.state.ts';
 
 const page = { className: 'Grade 9 FSL Club', code: 'HX7RP3', codeOn: true, offline: false };
@@ -14,13 +14,13 @@ const leads = {
 	onCopy: null,
 	onCodeTools: 'scr-74a',
 	onOpenWork: null,
-	onNewLesson: null,
-	onAssign: null,
-	onNewExam: null,
-	onExport: null,
+	onNewLesson: 'scr-78a',
+	onAssign: 'scr-81a',
+	onNewExam: 'scr-82a',
+	onExport: 'scr-92a',
 	onStudents: 'scr-75a',
 	onResults: null,
-	onClassSettings: null,
+	onClassSettings: 'scr-91a',
 	onPractice: 'scr-36',
 	onProgress: 'scr-35a',
 	onSettings: 'scr-70'
