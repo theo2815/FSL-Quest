@@ -26,12 +26,15 @@
 		onpick?: () => void;
 	};
 	let { label, letter, state = 'rest', mark, chosen, look, children, onpick }: Props = $props();
+	// One character is the answer itself (a letter of Watch & Pick or Match): it sits centred and big (audit L569).
+	const solo = $derived(!children && [...(label ?? '')].length === 1);
 	const icon = $derived(state === 'rest' || state === 'off' ? (chosen ? 'check' : undefined) : MARKS[state]);
 </script>
 
 <button
 	type="button"
 	class="option {look ? `is-${look}` : ''}"
+	class:solo
 	disabled={state !== 'rest'}
 	aria-pressed={chosen}
 	data-status={state === 'rest' || state === 'off' ? undefined : state}
@@ -77,6 +80,12 @@
 		flex: 1 1 8rem;
 		min-inline-size: 0;
 	}
+	.solo {
+		text-align: center;
+	}
+	.solo .words {
+		font: 400 var(--text-2xl) / 1 var(--font-display);
+	}
 	.letter {
 		display: grid;
 		place-items: center;
@@ -93,6 +102,9 @@
 		min-block-size: 1.25em;
 		font-size: var(--text-md);
 		text-align: end;
+	}
+	.solo .mark {
+		text-align: center;
 	}
 	.mark :global(.icon) {
 		margin-inline-end: var(--space-1);
