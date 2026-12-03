@@ -2,11 +2,12 @@
 	// SCR-31 Final Quest result (F-16; FR-31, FR-37, FR-38, FR-52, FR-55, FR-56, FR-58, FR-60, NFR-23): passed, with the
 	// burst (still under reduced motion), the points, a new badge and the certificate; or not passed, counted in items
 	// with what is needed and the skips that counted, in the warm colour, never a scolding word. Never a percent.
-	import { t } from '#lib/data/text.svelte.ts';
+	import { t, type TextKey } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import RewardBurst from '#lib/ui/RewardBurst.svelte';
+	import Badge from '#lib/ui/Badge.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
@@ -31,12 +32,14 @@
 		{/snippet}
 		{#if state.passed}
 			<RewardBurst icon="trophy" word={t('s21.word')} line={t('s31a.line', state.items)} />
-			<h2>{t('s31a.title')}</h2>
+			{#if state.badge}
+				<!-- Every badge name key has its rule beside it as <name>.rule (progress.json, session.json). -->
+				<Badge earned name={t(state.badge)} rule={t(`${state.badge}.rule` as TextKey)} state={t('badge.earned')} />
+			{/if}
 			<Facts
 				big
 				items={[
 					...(state.points ? [{ icon: 'sparkles', text: t('s15b.points', { points: state.points }) }] : []),
-					...(state.badge ? [{ icon: 'award', text: t('s24.badge', { badge: t(state.badge) }) }] : []),
 					{ icon: 'graduation-cap', text: t('s31a.cert') }
 				]}
 			/>

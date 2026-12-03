@@ -14,7 +14,7 @@
 </script>
 
 <div class="badge" class:earned data-status={earned ? 'earned' : 'not-earned'}>
-	<span class="medal"><Icon name={earned ? icon : 'lock'} /></span>
+	<span class="medal"><Icon name={icon} /></span>
 	<span class="name">{name}</span>
 	<span class="rule">{rule}</span>
 	<span class="state"><Icon name={earned ? 'circle-check' : 'circle'} /><span>{state}</span></span>
@@ -59,6 +59,10 @@
 	.medal :global(.icon svg) {
 		inline-size: 3rem;
 		block-size: 3rem;
+	}
+	/* Not yet: the badge's own picture, faded, so it shows what to aim for (AF-21, audit L763); the words say the state. */
+	.badge:not(.earned) .medal :global(.icon) {
+		opacity: 0.6;
 	}
 	.name {
 		font: 400 var(--text-lg) / var(--leading-tight) var(--font-display);

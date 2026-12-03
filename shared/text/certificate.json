@@ -71,6 +71,15 @@
     "ceb": "I-tap ang Padayon aron mobalik sa Home.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s32.word": {
+    "screen": "SCR-32",
+    "kind": "label",
+    "icon": null,
+    "en": "Completed!",
+    "fil": "Tapos na!",
+    "ceb": "Nahuman na!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s33.bubble": {
     "screen": "SCR-33",
     "kind": "message",
