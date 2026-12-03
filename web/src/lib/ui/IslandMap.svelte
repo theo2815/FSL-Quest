@@ -62,6 +62,9 @@
 	.map > :global(:nth-child(even)) { justify-self: end; }
 	.chart { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 	.chart > :global(*), .chart > :global(:nth-child(even)) { inline-size: min(100%, 17rem); justify-self: center; }
+	/* A narrow cell: the mark's icon goes above its word before a word breaks (Filipino "Hindi pa nasisimulan"). */
+	.chart :global(.label) { padding-inline: var(--space-2); }
+	.chart :global(.mark) { flex-wrap: wrap; justify-content: center; }
 	/* Seen once under the chart, still read out with each locked island. */
 	.chart :global(.opens) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	/* Too narrow for two islands' labels (320 px at 200% text, NFR-25): one column. */
