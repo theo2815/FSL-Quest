@@ -64,3 +64,65 @@ test('a hidden tab stops the motion', async ({ page }) => {
 	});
 	await expect.poll(() => animations(sea)).toBe(0);
 });
+
+// The quest map as a sea of islands (IM-9, SCR-10). Audit § 5 and lines 373 to 375 and 495.
+test('SCR-10: the Pause choice is still there after a reload', async ({ page }) => {
+	await page.goto('/gallery/screen/scr-10a');
+	const sea = page.locator('[data-entry] .sea');
+	await expect.poll(() => animations(sea)).toBeGreaterThan(0);
+	await sea.getByRole('button', { name: 'Pause motion' }).click();
+	await expect.poll(() => animations(sea)).toBe(0);
+	await page.reload();
+	await expect(sea.getByRole('button', { name: 'Play motion' })).toBeVisible();
+	await page.waitForTimeout(500);
+	expect(await animations(sea)).toBe(0);
+});
+
+test('SCR-10: one island button per step in lesson order, each mark an icon and a word, Bao on your next island', async ({ page }) => {
+	const islands = (p = page) => p.locator('[data-entry] button.island');
+	await page.goto('/gallery/screen/scr-10b');
+	await expect(islands()).toHaveText([/Lesson 1/, /Lesson 2/, /Lesson 3/, /Challenge/, /Final Quest/]);
+	const marks = await islands().locator('.mark').evaluateAll((els) =>
+		els.map((el) => [el.getAttribute('data-status'), !!el.querySelector('svg'), el.textContent?.trim()])
+	);
+	expect(marks).toEqual([
+		['mastered', true, 'Mastered'],
+		['completed', true, 'Completed'],
+		['in-progress', true, 'In progress'],
+		['locked', true, 'Locked'],
+		['locked', true, 'Locked']
+	]);
+	// Tab order is lesson order: each Tab lands on the next island.
+	await islands().first().focus();
+	for (const name of [/Lesson 2/, /Lesson 3/, /Challenge/, /Final Quest/]) {
+		await page.keyboard.press('Tab');
+		await expect(page.locator(':focus')).toHaveText(name);
+	}
+	await expect(islands().nth(2)).toHaveAttribute('aria-current', 'step');
+	await expect(page.locator('[data-entry] [data-mascot]')).toHaveCount(0);
+
+	await page.goto('/gallery/screen/scr-10a');
+	await expect(islands().first().locator('.mark')).toHaveText('Not started');
+	await expect(page.locator('[data-entry] [aria-current="step"] [data-mascot]')).toHaveCount(1);
+});
+
+test('SCR-10: your next island is in view when the map opens', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 640 });
+	await page.goto('/gallery/screen/scr-10b');
+	await expect(page.locator('[data-entry] [aria-current="step"] .label')).toBeInViewport({ ratio: 1 });
+});
+
+test('SCR-10: the map uses two columns at 1366 px, one on a phone', async ({ page }) => {
+	const columns = () => page.locator('[data-entry] .sea .map').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+	await page.setViewportSize({ width: 1366, height: 900 });
+	await page.goto('/gallery/screen/scr-10a');
+	expect(await columns()).toBe(2);
+	await page.setViewportSize({ width: 360, height: 640 });
+	await expect.poll(columns).toBe(1);
+});
+
+test('SCR-10: island words are real text in Cebuano', async ({ page }) => {
+	await page.goto('/gallery/screen/scr-10a?lang=ceb');
+	await expect(page.locator('[data-entry] button.island').first()).toContainText('Leksyon 1');
+	await expect(page.locator('[data-entry] button.island .scene').first()).toHaveAttribute('aria-hidden', 'true');
+});

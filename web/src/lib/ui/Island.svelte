@@ -13,6 +13,7 @@
 <script lang="ts">
 	// One lesson's island on the map: one real button, in lesson order. The art is decoration; the name, the mark and
 	// what opens a locked island are real text. Only the palm, the flag and the mist move; the button and label never do.
+	import type { Snippet } from 'svelte';
 	import Mascot from './Mascot.svelte';
 	import Icon from './Icon.svelte';
 	import StatusChip from './StatusChip.svelte';
@@ -37,11 +38,13 @@
 		prop?: 'palm' | 'flag';
 		/** Bao stands on the island. */
 		bao?: boolean;
+		/** Bao with a line, on the island's shore above its label (the screen picks his use; IM-9). */
+		guide?: Snippet;
 		/** Gallery only: show the hover, focus or pressed look standing still. */
 		look?: 'hover' | 'focus' | 'pressed';
 		onopen?: () => void;
 	};
-	let { status, word, name, art, opens, next, needsInternet, prop, bao = false, look, onopen }: Props = $props();
+	let { status, word, name, art, opens, next, needsInternet, prop, bao = false, guide, look, onopen }: Props = $props();
 	const locked = $derived(status === 'locked');
 </script>
 
@@ -59,6 +62,7 @@
 		{#if bao}<span class="bao"><Mascot small /></span>{/if}
 		{#if locked}<img class="mist" src={mapFile('mist.svg')} alt="" />{/if}
 	</span>
+	{#if guide}<span class="guide">{@render guide()}</span>{/if}
 	<span class="label" data-instruction>
 		{#if next}<span class="here"><Icon name="arrow-right" />{next}</span>{/if}
 		<strong class="name">{name}</strong>
@@ -93,6 +97,10 @@
 	.bao { position: absolute; inset-block-end: 22%; inset-inline-start: 44%; }
 	.mist { position: absolute; inline-size: 104%; inset-inline-start: -2%; inset-block-end: 14%; opacity: .9; }
 	.locked :is(.land, .prop) { filter: saturate(.25); }
+	/* Bao's feet on the shore, his line beside him; in the flow, so a long line pushes the label down, never under it. */
+	.guide { position: relative; display: block; box-sizing: border-box; inline-size: 100%; padding-inline: 10% 4%; margin-block-start: -2.5rem; }
+	/* Opened at your next island (IM-9), clear of the tabs that sit on top of the page's end. */
+	.island[aria-current='step'] { scroll-margin-block: 6rem; }
 
 	.label {
 		display: grid;
