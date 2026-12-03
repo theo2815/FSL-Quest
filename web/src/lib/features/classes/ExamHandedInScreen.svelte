@@ -68,7 +68,7 @@
 				{/each}
 			</ul>
 		{/if}
-		<Instruction icon="arrow-left" text={t(state.flag?.length ? 's57.ins' : state.sent ? 's55d.ins' : 's57b.ins')} />
+		<Instruction icon="arrow-left" text={t(!state.sent ? 's57b.ins' : state.flag?.length ? 's57.ins' : 's55d.ins')} />
 		<ActionRow><Button kind="go" icon="arrow-left" label={t('s57.back')} onclick={onBack} /></ActionRow>
 	</CardScreen>
 </AppFrame>
