@@ -497,3 +497,26 @@ test('course card: one icon per course, a visible loading band, a pressed look, 
 	const bar = await page.locator('[data-entry] .card progress').evaluate((el) => [el.getBoundingClientRect().height, getComputedStyle(el).appearance]);
 	expect.soft(bar, "ProgressBar's bar: 12 px, drawn by hand").toEqual([12, 'none']);
 });
+
+// Challenge and Final Quest screens (AF-31, audit L716, L719, L721, L723): "Not completed yet" is said once, and at half
+// or less Bao says the softer line; no Tip row until the FSL reviewer's words exist; "Sign up with Google" on one line.
+test('U5 screens: said once, a softer line at half, no placeholder tip, Sign up on one line', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	const entry = page.locator('[data-entry]');
+	await page.goto('/gallery/screen/scr-28c');
+	await entry.locator('h2').waitFor();
+	const words = await entry.innerText();
+	expect.soft(words.split('Not completed yet').length - 1, 'scr-28c: "Not completed yet" once').toBe(1);
+	await expect.soft(entry.locator('[data-mascot] .bubble'), 'scr-28c at 3 of 6: the softer line').toHaveText("Nice try. Let's go again.");
+	await page.goto('/gallery/screen/scr-30b');
+	await entry.locator('h2').waitFor();
+	await expect.soft(entry, "scr-30b: no Tip row with the FSL reviewer's placeholder").not.toContainText(/Tip|FSL reviewer/);
+	await page.setViewportSize({ width: 1366, height: 900 });
+	for (const lang of ['en', 'fil', 'ceb']) {
+		await page.goto(`/gallery/screen/scr-29b?lang=${lang}`);
+		const buttons = entry.locator('.actions button');
+		await buttons.first().waitFor();
+		const heights = await buttons.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+		expect.soft(heights, `scr-29b in ${lang} at 1366 px: Start and Sign up, each on one line`).toEqual([heights[0], heights[0]]);
+	}
+});

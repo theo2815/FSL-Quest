@@ -7,6 +7,8 @@ export type ItemNotPassedState = {
 	count: Count;
 	/** The sign of the item, to practise after the run (FR-41: only the sign that was asked). */
 	sign: TextKey;
+	/** The FSL reviewer's tip for the sign; left out until the reviewer has written it, and then no tip row shows. */
+	tip?: TextKey;
 };
 
 export type ItemNotPassedEvents = {
