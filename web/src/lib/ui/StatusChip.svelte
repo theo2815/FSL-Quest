@@ -49,17 +49,23 @@
 		inline-size: 1.25em;
 		block-size: 1.25em;
 	}
+	/* Three tones with a fill, so a state is told by more than the icon (AF-15): calm stays white with a tan edge;
+	   "something is off" is tan with a dark edge (dashed while it waits); good is leaf. Each keeps its icon and words. */
 	.offline,
-	.needs-internet {
-		color: var(--c-offline);
+	.needs-internet,
+	.camera-off,
+	.waiting {
 		border-color: var(--c-offline);
-	}
-	:is(.backed-up, .ready-offline, .published) :global(.icon) {
-		color: var(--c-right);
+		background: var(--c-locked);
 	}
 	.waiting {
-		color: var(--c-text-2);
 		border-style: dashed;
+	}
+	.backed-up,
+	.ready-offline,
+	.published {
+		border-color: var(--c-right);
+		background: var(--c-right-fill);
 	}
 	/* FR-54: the camera-on mark stands out in the sun colour the whole time the camera is on. */
 	.camera-on {
@@ -67,14 +73,17 @@
 		background: var(--c-action);
 		color: var(--c-on-action);
 	}
-	/* The exam countdown: numbers that do not jump. The last minute keeps its words and adds a thick warm edge. */
+	/* The exam countdown (FR-98): big, 48 px tall, numbers that do not jump. The last minute keeps its size, so the
+	   bar does not move, and adds a coral fill and a heavier edge drawn inside the chip; it never flashes. */
 	.time-left,
 	.last-minute {
-		font-size: var(--text-md);
+		min-block-size: var(--tap-min);
+		font-size: var(--text-lg);
 		font-variant-numeric: tabular-nums;
 	}
 	.last-minute {
-		border: 0.1875rem solid var(--c-miss);
-		color: var(--c-miss);
+		border-color: var(--c-miss);
+		background: var(--c-miss-fill);
+		box-shadow: inset 0 0 0 0.125rem var(--c-miss);
 	}
 </style>
