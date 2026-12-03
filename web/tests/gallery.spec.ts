@@ -655,3 +655,57 @@ test('redo: the keep-the-better line is in view above Start', async ({ page }) =
 	const start = page.locator('[data-entry]').getByRole('button', { name: 'Start' });
 	expect((await line.boundingBox())!.y).toBeLessThan((await start.boundingBox())!.y);
 });
+
+// SCR-73 (AF-41, audit L1008, L1011, L1014): the ways to add work come before the work: at 360 by 800 "New lesson" is on
+// the first screen, above the bottom tabs, and at 1366 all four sit beside the code card. The work is a table with a count bar and the due
+// marks, the class tab says "Class settings", and offline the four are off, keep their words, and one line says why.
+test('teacher class page: the four actions before the work and beside the code; the work as a table', async ({ page }) => {
+	const actions = ['New lesson', 'Assign a public lesson', 'New exam', 'Export grades'];
+	const entry = page.locator('[data-entry]');
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto('/gallery/screen/scr-73b');
+	const first = entry.getByRole('button', { name: 'New lesson' });
+	await expect(first).toBeInViewport({ ratio: 1 });
+	const hit = await first.evaluate((b) => {
+		const r = b.getBoundingClientRect();
+		const top = document.elementFromPoint(r.left + r.width / 2, r.bottom - 2);
+		return !!top && b.contains(top);
+	});
+	expect(hit, 'the bottom tabs do not cover New lesson').toBe(true);
+	const table = entry.getByRole('table');
+	const tableTop = (await table.boundingBox())!.y;
+	for (const name of actions) expect((await entry.getByRole('button', { name }).boundingBox())!.y, name).toBeLessThan(tableTop);
+	await page.setViewportSize({ width: 1366, height: 800 });
+	const code = (await entry.getByRole('region', { name: 'Class code' }).boundingBox())!;
+	for (const name of actions) {
+		const box = (await entry.getByRole('button', { name }).boundingBox())!;
+		expect(box.x, `${name} beside the code card`).toBeGreaterThanOrEqual(code.x + code.width);
+		expect(box.y, `${name} beside the code card`).toBeLessThan(code.y + code.height);
+	}
+	await expect(table.locator('thead th')).toHaveText(['Title', 'Type', 'Date', 'Status', 'Progress', 'Options']);
+	await expect(table.locator('progress')).toHaveCount(2);
+	await expect(table.getByText('3 of 5 students done')).toBeVisible();
+	await expect(table.locator('[data-status="overdue"]')).toHaveText('Overdue');
+	await expect(table.locator('[data-status="due-soon"]')).toHaveText('Due soon');
+	await expect(entry.getByRole('button', { name: 'Class settings' })).toBeVisible();
+	await page.goto('/gallery/screen/scr-73c');
+	for (const name of actions) await expect(entry.getByRole('button', { name }), name).toBeDisabled();
+	await expect(entry.locator('[data-instruction]')).toHaveText(['Connect to publish, change the code or remove students.']);
+	await expect(entry.locator('[data-status="needs-internet"]')).toHaveCount(0);
+});
+
+// SCR-74 (AF-41, audit L1021, L1024): "Done" has more room above it than Copy and Reset have between them, and the
+// switch says the students already in the class stay.
+test('code tools: Done set apart from Reset; the join switch says the students stay', async ({ page }) => {
+	for (const width of [360, 1366]) {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/gallery/screen/scr-74a');
+		const sheet = page.getByRole('dialog');
+		const box = async (name: string) => (await sheet.getByRole('button', { name }).boundingBox())!;
+		const [copy, reset, done] = [await box('Copy code'), await box('Reset code'), await box('Done')];
+		const between = reset.y - (copy.y + copy.height);
+		expect(done.y - (reset.y + reset.height), `${width}: room above Done`).toBeGreaterThanOrEqual(between + 8);
+		await expect(sheet.getByRole('switch')).toBeVisible();
+		await expect(sheet).toContainText('Students already in the class stay.');
+	}
+});

@@ -44,6 +44,17 @@
 			]
 		}
 	]);
+	const work: Row[] = $derived([
+		{
+			head: t('s53.a1', { course: t('course.everyday'), n: 3 }),
+			cells: [
+				t('s73.t.assigned'),
+				t('s73.d.due', { date: t('tc.d27') }),
+				{ marks: [{ icon: 'eye', status: 'assigned', text: t('s73.st.asg') }, { icon: 'timer', tone: 'miss', status: 'overdue', text: t('s73.late') }] },
+				{ progress: { value: 3, max: 5, text: t('s73.done', { n: 3, total: 5 }) }, action: { label: t('s88.open'), icon: 'arrow-right' } }
+			]
+		}
+	]);
 </script>
 
 {#snippet both(caption: string, columns: string[], rows: Row[], name: string)}
@@ -58,6 +69,12 @@
 		[t('s87.h.student'), t('s88.h.att'), t('s88.h.best'), t('s88.h.notes')],
 		results,
 		'with states and an empty cell'
+	)}
+	{@render both(
+		t('s73.work'),
+		[t('s73.h.title'), t('s73.h.type'), t('s73.h.date'), t('s73.h.status'), t('s73.h.prog')],
+		work,
+		'with a count bar'
 	)}
 	{@render both(t('s87.flags'), [t('s87.h.student'), t('s89.h.item'), t('s88.h.act')], items, 'with several row buttons')}
 </div>

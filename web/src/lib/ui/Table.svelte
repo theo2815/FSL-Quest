@@ -10,9 +10,10 @@
 		off?: boolean;
 		onclick?: () => void;
 	};
-	/** A cell: plain words, or marks (each an icon and words) with one or more row buttons after them. A score mark
-	 * ("8 of 10 right") takes the `trophy` icon, never the star, which means lesson stars and Mastered. */
-	export type Cell = string | { marks?: Mark[]; action?: CellAction | CellAction[] };
+	/** A cell: plain words, or marks (each an icon and words) and a count bar with one or more row buttons after them.
+	 * A score mark ("8 of 10 right") takes the `trophy` icon, never the star, which means lesson stars and Mastered.
+	 * The bar is a ProgressBar: its words ("3 of 5 students done") above it, never a percent (FR-108). */
+	export type Cell = string | { marks?: Mark[]; progress?: { value: number; max: number; text: string }; action?: CellAction | CellAction[] };
 	export type Row = { head: string; cells: Cell[] };
 </script>
 
@@ -23,6 +24,7 @@
 	// sit at the end of their cell, so in the last column they line up on the right of every row.
 	import Button from './Button.svelte';
 	import InlineStatus from './InlineStatus.svelte';
+	import ProgressBar from './ProgressBar.svelte';
 
 	type Props = {
 		/** What the table holds, such as "5 students". */
@@ -47,12 +49,13 @@
 					{#each row.cells as cell, c (c)}
 						<td>
 							<!-- A cell of only buttons needs no name in the card: the buttons say what they do. -->
-							{#if cell !== '' && (typeof cell === 'string' || cell.marks?.length)}<span class="label">{columns[c + 1]}</span>{/if}
+							{#if cell !== '' && (typeof cell === 'string' || cell.marks?.length || cell.progress)}<span class="label">{columns[c + 1]}</span>{/if}
 							{#if typeof cell === 'string'}
 								<span>{cell}</span>
 							{:else}
 								<span class="stack">
 									{#each cell.marks ?? [] as mark, m (m)}<InlineStatus inline {...mark} />{/each}
+									{#if cell.progress}<span class="bar"><ProgressBar {...cell.progress} /></span>{/if}
 									{#if cell.action}
 										<span class="acts">
 											{#each [cell.action].flat() as { kind, ...action }, a (a)}
@@ -124,6 +127,10 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1) var(--space-3);
+	}
+	/* The bar keeps a readable length beside its words; a row button after it wraps under it when the cell is narrow. */
+	.bar {
+		flex: 1 1 10rem;
 	}
 	.acts {
 		display: flex;

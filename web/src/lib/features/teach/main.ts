@@ -73,14 +73,17 @@ export function typeName(type: ExamType): string {
 /** "3 of 5 students done": counted in students, never a percent (FR-108). */
 export type Done = { n: number; total: number };
 
+/** Due within the next days, or past its due date: handed in, since a feature never reads the clock. */
+export type Due = 'soon' | 'overdue';
+
 /**
  * A piece of class work as its teacher sees it (FR-81, FR-86, FR-89): a class lesson, published or a draft, with a
  * due date or none; an assigned public lesson, by its course and number; an exam, with its open time. The title is
  * as typed (FR-20); a date is as shown.
  */
 export type TeachWork =
-	| { kind: 'lesson'; title: string; status: 'published' | 'draft'; date?: string; done?: Done }
-	| { kind: 'assigned'; course: CourseId; lesson: number; status: 'assigned'; date: string; done: Done }
+	| { kind: 'lesson'; title: string; status: 'published' | 'draft'; date?: string; done?: Done; due?: Due }
+	| { kind: 'assigned'; course: CourseId; lesson: number; status: 'assigned'; date: string; done: Done; due?: Due }
 	| { kind: 'exam'; title: string; status: 'not-open'; date: string };
 
 /** What names a piece of class work: its title as typed (FR-20), or an assigned public lesson's course and number. */
@@ -91,23 +94,43 @@ export function workTitle(work: WorkName): string {
 	return work.kind === 'assigned' ? t('s53.a1', { course: courseName(work.course), n: work.lesson }) : work.title;
 }
 
-/** The kind and the date in one line: "Class lesson · due Dec 5", "Exam · opens Dec 8, 9:00 AM". */
-export function workLine(work: TeachWork): string {
-	if (work.kind === 'exam') return t('s53.e1.meta', { date: work.date });
-	if (work.kind === 'assigned') return t('s53.a1.meta', { date: work.date });
-	return work.date ? t('s53.l1.meta', { date: work.date }) : t('s73b.l2.meta');
-}
+const KINDS = { lesson: 's73.t.lesson', assigned: 's73.t.assigned', exam: 's73.t.exam' } as const;
 
-/** The work's state: an icon and words (NFR-26), with how many students are done. */
+/** The work's state: an icon and words (NFR-26). */
 export function workMark(work: TeachWork): Mark {
-	const done = 'done' in work && work.done ? work.done : { n: 0, total: 0 };
-	if (work.status === 'published') return { icon: 'eye', tone: 'plain', status: work.status, text: t('s73b.l1.n', done) };
-	if (work.status === 'assigned') return { icon: 'eye', tone: 'plain', status: work.status, text: t('s73b.a1.st', done) };
+	if (work.status === 'published') return { icon: 'eye', tone: 'plain', status: work.status, text: t('s73.st.pub') };
+	if (work.status === 'assigned') return { icon: 'eye', tone: 'plain', status: work.status, text: t('s73.st.asg') };
 	if (work.status === 'draft') return { icon: 'pencil', tone: 'plain', status: work.status, text: t('s73b.l2.st') };
 	return { icon: 'lock', tone: 'locked', status: work.status, text: t('s53.notopen') };
 }
 
-/** The class's section links: Work, Students, Results, Settings. The current one has no callback. */
+const DUE = {
+	soon: { icon: 'timer', tone: 'plain', status: 'due-soon', key: 's73.soon' },
+	overdue: { icon: 'timer', tone: 'miss', status: 'overdue', key: 's73.late' }
+} as const;
+
+/**
+ * The work as a row of the class page's table (SCR-73, AF-41): its title, kind, date, state with a due-soon or overdue
+ * mark, how many students are done as words and a bar, counted in students, never a percent (FR-108), and "Open", to
+ * its builder or its results, in a column of its own so it lines up on every row.
+ */
+export function workRow(work: TeachWork, onclick?: () => void) {
+	const date = work.kind === 'exam' ? t('s73.d.opens', { date: work.date }) : work.date ? t('s73.d.due', { date: work.date }) : t('s73.d.none');
+	const marks: Mark[] = [workMark(work)];
+	// A due mark only on work students can see that has a due date, so it never contradicts "No due date" or a draft.
+	if ('due' in work && work.due && work.date && work.status !== 'draft') {
+		const { key, ...mark } = DUE[work.due];
+		marks.push({ ...mark, text: t(key) });
+	}
+	const done = 'done' in work && work.done && work.done.total > 0 ? work.done : undefined; // no bar before anyone joins
+	const action = { label: t('s88.open'), icon: 'arrow-right', ...(onclick && { onclick }) };
+	return {
+		head: workTitle(work),
+		cells: [t(KINDS[work.kind]), date, { marks }, done ? { progress: { value: done.n, max: done.total, text: t('s73.done', done) } } : '', { action }]
+	};
+}
+
+/** The class's section links: Work, Students, Results, Class settings. The current one has no callback. */
 export function sections(
 	current: 'work' | 'students' | 'results' | 'settings',
 	on: { onWork?: () => void; onStudents?: () => void; onResults?: () => void; onClassSettings?: () => void }
@@ -116,7 +139,7 @@ export function sections(
 		{ id: 'work', label: t('s73.work'), icon: 'book-open', onselect: on.onWork },
 		{ id: 'students', label: t('s73.students'), icon: 'users', onselect: on.onStudents },
 		{ id: 'results', label: t('s73.results'), icon: 'clipboard-list', onselect: on.onResults },
-		{ id: 'settings', label: t('nav.settings'), icon: 'settings', onselect: on.onClassSettings }
+		{ id: 'settings', label: t('s73.clsettings'), icon: 'settings', onselect: on.onClassSettings }
 	];
 	return all.map(({ id, label, icon, onselect }) => (id === current ? { label, icon, current: true } : { label, icon, onselect }));
 }
