@@ -778,6 +778,7 @@ object TextKeys {
     val s75_h_joined = TextKey("s75.h.joined")
     val s75_h_name = TextKey("s75.h.name")
     val s75_ins = TextKey("s75.ins")
+    val s75_remove_why = TextKey("s75.remove.why")
     val s75b_bubble = TextKey("s75b.bubble")
     val s75b_ins = TextKey("s75b.ins")
     val s75b_title = TextKey("s75b.title")

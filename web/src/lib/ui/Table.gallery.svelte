@@ -12,7 +12,7 @@
 			['tc.jun', 'tc.d21']
 		].map(([name, joined]) => ({
 			head: t(name),
-			cells: [t(joined), { action: { label: t('btn.remove'), icon: 'user-minus', kind: 'warn' as const } }]
+			cells: [t(joined), { action: { label: t('btn.remove'), icon: 'user-minus', kind: 'warn' as const, note: t('s75.remove.why') }, beside: true }]
 		}))
 	);
 	const results: Row[] = $derived([
@@ -75,7 +75,7 @@
 {/snippet}
 
 <div class="frames">
-	{@render both(t('s71.c1.n'), [t('s75.h.name'), t('s75.h.joined'), t('s75.h.act')], students, 'with a row button')}
+	{@render both(t('s71.c1.n'), [t('s75.h.name'), t('s75.h.joined'), t('s75.h.act')], students, 'with a row button and its line, beside the name in the card')}
 	{@render both(
 		t('s71.c1.n'),
 		[t('s87.h.student'), t('s88.h.att'), t('s88.h.best'), t('s88.h.notes')],

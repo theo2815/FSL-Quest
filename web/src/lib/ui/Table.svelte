@@ -2,22 +2,25 @@
 	import type { Mark } from './mark.ts';
 
 	/** A row button, such as "Remove" or "Open". Every row button is quiet and compact; the strong button lives only in
-	 * the confirm Sheet it opens (OS-2). `warn` (a step that changes a student) keeps the warm word colour. */
+	 * the confirm Sheet it opens (OS-2). `warn` (a step that changes a student) keeps the warm word colour. `note` is a
+	 * short line under the button saying what it does ("Takes the student out of this class."). */
 	export type CellAction = {
 		label: string;
 		icon?: string;
 		kind?: 'warn';
 		off?: boolean;
+		note?: string;
 		onclick?: () => void;
 	};
 	/** A cell: plain words, or marks (each an icon and words) and a count bar with one or more row buttons after them.
 	 * A score mark ("8 of 10 right") takes the `trophy` icon, never the star, which means lesson stars and Mastered.
 	 * The bar is a ProgressBar: its words ("3 of 5 students done") above it, never a percent (FR-108). `under` puts the
 	 * row buttons under the marks instead of beside them, so a column of results stays as narrow as its widest line
-	 * (SCR-87's "1 Skipped (camera)" under the score). */
+	 * (SCR-87's "1 Skipped (camera)" under the score). `beside` puts a cell of one row button beside the row's name in the
+	 * card, so the name and its button share the card's first line (SCR-75's Remove). */
 	export type Cell =
 		| string
-		| { marks?: Mark[]; progress?: { value: number; max: number; text: string }; action?: CellAction | CellAction[]; under?: boolean };
+		| { marks?: Mark[]; progress?: { value: number; max: number; text: string }; action?: CellAction | CellAction[]; under?: boolean; beside?: boolean };
 	export type Row = { head: string; cells: Cell[] };
 </script>
 
@@ -48,10 +51,10 @@
 		</thead>
 		<tbody>
 			{#each rows as row, r (r)}
-				<tr>
+				<tr class:split={row.cells.some((cell) => typeof cell === 'object' && cell.beside)}>
 					<th scope="row">{row.head}</th>
 					{#each row.cells as cell, c (c)}
-						<td>
+						<td class:beside={typeof cell === 'object' && cell.beside}>
 							<!-- A cell of only buttons needs no name in the card: the buttons say what they do. -->
 							{#if cell !== '' && (typeof cell === 'string' || cell.marks?.length || cell.progress)}<span class="label">{columns[c + 1]}</span>{/if}
 							{#if typeof cell === 'string'}
@@ -62,8 +65,10 @@
 									{#if cell.progress}<span class="bar"><ProgressBar {...cell.progress} /></span>{/if}
 									{#if cell.action}
 										<span class="acts">
-											{#each [cell.action].flat() as { kind, ...action }, a (a)}
-												<span class:warn={kind === 'warn'}><Button kind="quiet" {...action} /></span>
+											{#each [cell.action].flat() as { kind, note, ...action }, a (a)}
+												<span class="act" class:warn={kind === 'warn'}>
+													<Button kind="quiet" {...action} />{#if note}<span class="note">{note}</span>{/if}
+												</span>
 											{/each}
 										</span>
 									{/if}
@@ -153,6 +158,18 @@
 	.acts:only-child {
 		margin-inline-start: 0; /* a cell of only buttons starts under its column's name */
 	}
+	/* A button with its line under it: the pair takes the button's place in the row. */
+	.act {
+		display: grid;
+		gap: var(--space-1);
+		justify-items: start;
+	}
+	.note {
+		justify-self: stretch;
+		font-size: var(--text-sm);
+		font-weight: var(--weight-strong);
+		color: var(--c-text-2);
+	}
 	.warn :global(.btn.quiet) {
 		--btn-fg: var(--c-miss);
 	}
@@ -219,6 +236,29 @@
 		}
 		.acts {
 			margin-inline-start: 0;
+		}
+		/* The name and its one row button share the card's first line; every other value goes full width under them. */
+		.split {
+			grid-template-columns: minmax(0, 1fr) auto;
+			column-gap: var(--space-3);
+		}
+		.split > * {
+			grid-column: 1 / -1;
+		}
+		/* The name sits level with its button, whatever the line under the button adds. */
+		.split > th {
+			display: flex;
+			grid-column: 1;
+			align-self: start;
+			align-items: center;
+			min-block-size: var(--tap-min);
+		}
+		.split > .beside {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.beside .note {
+			contain: inline-size; /* the line wraps under its button and never takes the name's room */
 		}
 	}
 </style>

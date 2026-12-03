@@ -2915,6 +2915,15 @@
     "ceb": "{n} sa {total}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s75.remove.why": {
+    "screen": "SCR-75",
+    "kind": "message",
+    "icon": null,
+    "en": "Remove takes the student out of this class.",
+    "fil": "Kapag inalis, wala na ang estudyante sa klaseng ito.",
+    "ceb": "Kon tangtangon, wala na ang estudyante sa kini nga klase.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s79d.title": {
     "screen": "SCR-79",
     "kind": "label",

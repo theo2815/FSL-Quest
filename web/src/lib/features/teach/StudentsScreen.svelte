@@ -21,7 +21,14 @@
 	const rows = $derived(
 		state.students.map((s, i) => ({
 			head: s.name,
-			cells: [s.joined, t('s75.done', { n: s.done, total: state.work }), { action: { label: t('btn.remove'), icon: 'user-minus', kind: 'warn' as const, onclick: () => onRemove(i) } }]
+			cells: [
+				s.joined,
+				t('s75.done', { n: s.done, total: state.work }),
+				{
+					action: { label: t('btn.remove'), icon: 'user-minus', kind: 'warn' as const, note: t('s75.remove.why'), onclick: () => onRemove(i) },
+					beside: true
+				}
+			]
 		}))
 	);
 </script>
