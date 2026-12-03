@@ -709,3 +709,63 @@ test('code tools: Done set apart from Reset; the join switch says the students s
 		await expect(sheet).toContainText('Students already in the class stay.');
 	}
 });
+
+// SCR-82 to SCR-92 (AF-42, audit L1074 to L1115): the tray counts the camera items; Publish opens a recap of what goes
+// live, with a warning when the window is shorter than the time limit; "Stop this exam for students" sits under Save;
+// the cancel confirm counts the students; the teacher's pass shows the item's result first and opens unticked with Pass
+// off (OS-20); the class settings buttons stop short of a banner; the export names its columns (OS-25) and its file.
+test('exam builder and class settings: camera count, publish recap, stop under Save, unticked pass, export columns', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto('/gallery/screen/scr-82a');
+	await expect(entry.getByRole('region', { name: 'Picked signs' })).toContainText('Camera items: 5, without camera: 1');
+
+	await page.goto('/gallery/screen/scr-83a');
+	await entry.getByLabel('Time limit (minutes)').fill('30');
+	await entry.getByRole('button', { name: 'Publish' }).click();
+	const recap = page.getByRole('dialog', { name: 'Publish this exam?' });
+	await expect(recap).toBeVisible();
+	for (const line of ['Alphabet Check 2', 'Signs picked: 6', 'Time limit: 30 minutes', 'Opens', 'Thu, Dec 10, 9:00 AM', 'Thu, Dec 10, 5:00 PM'])
+		await expect(recap, line).toContainText(line);
+	await expect(recap.locator('[data-status="window-short"]')).toHaveCount(0);
+	await recap.getByRole('button', { name: 'Publish' }).click();
+	await expect(page, 'the recap Publish publishes').toHaveURL(/\/gallery\/screen\/scr-73b(\?|$)/);
+	await page.goto('/gallery/screen/scr-83e');
+	await expect(page.getByRole('dialog').locator('[data-status="window-short"]')).toHaveText('The exam is open for less time than its time limit.');
+
+	await page.setViewportSize({ width: 1366, height: 800 });
+	// Item 4 (audit L1088): with the close-time error, the Closes Time box stays level with its Date box.
+	await page.goto('/gallery/screen/scr-83b');
+	const closes = entry.getByRole('group', { name: 'Closes' });
+	const [date, time] = [(await closes.getByLabel('Date').boundingBox())!, (await closes.getByLabel('Time').boundingBox())!];
+	expect(Math.abs(time.y - date.y), 'Time level with Date').toBeLessThanOrEqual(1);
+	await page.goto('/gallery/screen/scr-83c');
+	const save = (await entry.getByRole('button', { name: 'Save changes' }).boundingBox())!;
+	const stop = (await entry.getByRole('button', { name: 'Stop this exam for students' }).boundingBox())!;
+	expect(stop.y, 'Stop sits under Save').toBeGreaterThanOrEqual(save.y + save.height);
+	await expect(entry.getByRole('button', { name: 'Cancel exam' })).toHaveCount(0);
+
+	await page.goto('/gallery/screen/scr-84a');
+	await expect(page.getByRole('dialog')).toContainText('3 handed in, 2 taking it now');
+	await page.goto('/gallery/screen/scr-84b');
+	await expect(page.getByRole('dialog')).not.toContainText('taking it now');
+
+	await page.goto('/gallery/screen/scr-90d');
+	const pass = page.getByRole('dialog');
+	await expect(pass.getByRole('checkbox')).not.toBeChecked();
+	await expect(pass.getByRole('button', { name: 'Pass' })).toBeDisabled();
+	const result = (await pass.locator('[data-status="not-passed"]').boundingBox())!;
+	expect(result.y, 'the result before the effects').toBeLessThan((await pass.getByRole('list').boundingBox())!.y);
+	await pass.getByRole('checkbox').check();
+	await expect(pass.getByRole('button', { name: 'Pass' })).toBeEnabled();
+
+	await page.goto('/gallery/screen/scr-91a');
+	for (const name of ['Open leaderboard', 'Code tools'])
+		expect((await entry.getByRole('button', { name }).boundingBox())!.width, name).toBeLessThanOrEqual(24 * 16);
+
+	await page.goto('/gallery/screen/scr-92a');
+	await expect(page.getByRole('dialog')).toContainText(
+		'Columns: student name and one result per item. Skipped, excused and teacher-passed items are marked in words.'
+	);
+	await expect(page.getByRole('dialog')).toContainText('File name: Grade 9 FSL Club grades.xlsx');
+});

@@ -2,7 +2,8 @@
 	// SCR-83 Exam builder, time and rules (F-42; FR-92 to FR-96, FR-103, FR-130): the time limit in minutes, the open and
 	// close date and time in Philippine time (and the screen says so), attempts, shuffle; "Publish". After the open time
 	// the signs, the question types and the time limit are locked, with the reason; "Cancel exam" opens SCR-84. Offline
-	// what was set stays and "Publish" is off, with the reason in words (FR-125). No character in a builder.
+	// what was set stays and "Publish" is off, with the reason in words (FR-125). No character in a builder. "Publish" first
+	// opens a recap sheet of what goes live, and only the sheet's own "Publish" publishes (audit L1079).
 	import { dateWords, oneLine, t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
@@ -15,7 +16,8 @@
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import { typeName } from './main.ts';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import { typeName, whenWords, windowShort } from './main.ts';
 	import type { ExamRulesEvents, ExamRulesState } from './ExamRulesScreen.state.ts';
 
 	// `state` is renamed: beside the $state rune, Svelte would read `$state` as a store of it.
@@ -27,6 +29,8 @@
 	const open = $derived(screen.status === 'open' ? screen : undefined);
 	const offline = $derived(screen.status === 'offline');
 	const typed = () => $state.snapshot(rules);
+	// svelte-ignore state_referenced_locally
+	let recap = $state(screen.status !== 'open' && !!screen.recap);
 </script>
 
 {#snippet when(title: string, at: { date: string; time: string }, error?: string)}
@@ -65,7 +69,10 @@
 			<Field label={t('s83.att')} kind="number" bind:value={rules.attempts} min={1} max={10} hint={t('s83.atthint')} />
 			<ActionRow>
 				<Button icon="check" label={t('s83c.save')} onclick={() => onSave(typed())} />
-				<Button kind="warn" icon="x" label={t('s83c.cancel')} onclick={onCancelExam} />
+			</ActionRow>
+			<!-- Under Save and on its own, so it is never read as "discard my edits" (audit L1085). Opens SCR-84 (FR-130). -->
+			<ActionRow>
+				<Button kind="warn" icon="x" label={t('s83c.stop')} onclick={onCancelExam} />
 			</ActionRow>
 		{:else}
 			{#if screen.status === 'new'}<Instruction icon="timer" text={t('s83.ins')} />{/if}
@@ -83,13 +90,40 @@
 				<InlineStatus icon="download" text={t('s83.dl')} />
 			{/if}
 			<ActionRow>
-				<Button icon="eye" label={t('s79.publish')} off={offline} onclick={() => onPublish(typed())} />
+				<Button icon="eye" label={t('s79.publish')} off={offline} onclick={() => (recap = true)} />
 			</ActionRow>
 		{/if}
 	</FocusScreen>
 </AppFrame>
 
+<!-- The recap reads the same values Publish hands over, so what the teacher checks is what goes live. -->
+<Sheet open={recap} title={t('s83e.title')} onclose={() => (recap = false)}>
+	<p><strong>{screen.title}</strong></p>
+	<Facts
+		items={[
+			{ icon: 'type', text: t('s82.count', { n: screen.signs.length }) },
+			{ icon: 'timer', text: t('s83c.limit', { n: rules.limit }) },
+			{ icon: 'lock-open', head: t('s83.opens'), text: whenWords(rules.opens) },
+			{ icon: 'lock', head: t('s83.closes'), text: whenWords(rules.closes) },
+			{ icon: 'refresh-cw', head: t('s83.att'), text: rules.attempts }
+		]}
+	/>
+	{#if windowShort(rules)}
+		<InlineStatus icon="triangle-exclamation-point" tone="miss" status="window-short" text={t('s83e.short')} />
+	{/if}
+	<Instruction icon="eye" text={t('s83e.ins')} />
+	{#snippet actions()}
+		<Button icon="eye" label={t('s79.publish')} onclick={() => onPublish(typed())} />
+		<Button kind="second" label={t('btn.back')} autofocus onclick={() => (recap = false)} />
+	{/snippet}
+</Sheet>
+
 <style>
+	/* The exam's name on the recap, as typed. */
+	p {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
 	.step {
 		margin: 0;
 		font-weight: var(--weight-strong);

@@ -4,7 +4,7 @@ import type { CancelExamState } from './CancelExamSheet.state.ts';
 export const samples = {
 	marker: 'FSLQ-SAMPLE',
 	list: [
-		{ mockup: 'scr-84a', state: { title: 'Alphabet Check 1', offline: false } satisfies CancelExamState, leads: { onKeep: 'scr-83c', onCancelExam: 'scr-88a' } },
+		{ mockup: 'scr-84a', state: { title: 'Alphabet Check 1', offline: false, counts: { done: 3, now: 2 } } satisfies CancelExamState, leads: { onKeep: 'scr-83c', onCancelExam: 'scr-88a' } },
 		{ mockup: 'scr-84b', state: { title: 'Alphabet Check 1', offline: true } satisfies CancelExamState, leads: { onKeep: 'scr-83c', onCancelExam: null } }
 	]
 } as const;

@@ -8,7 +8,9 @@ const rules = {
 	opens: { date: '2026-12-10', time: '09:00' },
 	closes: { date: '2026-12-10', time: '17:00' },
 	attempts: '2',
-	shuffle: true
+	shuffle: true,
+	title: 'Alphabet Check 2',
+	signs: ['tr.a', 'tr.b', 'tr.c', 'tr.d', 'tr.e', 'tr.j']
 } as const;
 
 export const samples = {
@@ -29,11 +31,16 @@ export const samples = {
 				closes: { date: '2026-12-08', time: '17:00' },
 				title: 'Alphabet Check 1',
 				closesAt: 'Dec 8, 5:00 PM',
-				signs: ['tr.a', 'tr.b', 'tr.c', 'tr.d', 'tr.e', 'tr.j'],
 				types: ['watch-pick', 'match', 'sign-check']
 			} satisfies ExamRulesState,
 			leads: { ...leads, onBack: null, onSave: 'scr-88a', onCancelExam: 'scr-84a' }
 		},
-		{ mockup: 'scr-83d', state: { status: 'offline', ...rules } satisfies ExamRulesState, leads: { ...leads, onPublish: null } }
+		{ mockup: 'scr-83d', state: { status: 'offline', ...rules } satisfies ExamRulesState, leads: { ...leads, onPublish: null } },
+		// The recap after a tap on Publish. The exam is open 15 minutes, less than its 20-minute limit, so it warns.
+		{
+			mockup: 'scr-83e',
+			state: { status: 'new', ...rules, closes: { date: '2026-12-10', time: '09:15' }, recap: true } satisfies ExamRulesState,
+			leads
+		}
 	]
 } as const;

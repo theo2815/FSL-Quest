@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { oneLine } from '#lib/data/text.svelte.ts';
 import {
+	cameraCount,
 	courseName,
 	examNotes,
 	examRow,
@@ -11,6 +13,8 @@ import {
 	selectAll,
 	signCheckOff,
 	typeName,
+	whenWords,
+	windowShort,
 	workMark,
 	workRow,
 	type ExamType
@@ -131,6 +135,33 @@ describe("the exam builder's signs and Sign Check", () => {
 	});
 	it('names the question types', () => {
 		expect(['watch-pick', 'match', 'sign-check'].map((type) => typeName(type as ExamType))).toEqual(['Watch & Pick', 'Match', 'Sign Check']);
+	});
+	// AF-42 item 1 (audit L1074): the tray counts the camera items the exam will have, from the picks.
+	it('counts the camera items: picked signs on the camera list, only while Sign Check is ticked', () => {
+		const all: ExamType[] = ['watch-pick', 'match', 'sign-check'];
+		expect(cameraCount(signs, ['tr.a', 'tr.j'], all)).toBe('Camera items: 1, without camera: 1');
+		expect(cameraCount(signs, ['tr.a', 'tr.j'], ['watch-pick'])).toBe('Camera items: 0, without camera: 2');
+		expect(cameraCount(signs, ['tr.j', 'tr.z'], all)).toBe('Camera items: 0, without camera: 2');
+	});
+});
+
+// AF-42 item 2 (audit L1079): the recap before Publish, SCR-83, in Philippine time as the fields hold it (FR-93).
+describe("the exam's publish recap", () => {
+	it('says a date and time in words, the time on one line', () => {
+		expect(whenWords({ date: '2026-12-10', time: '09:00' })).toBe(oneLine('Thu, Dec 10, 9:00 AM'));
+		expect(whenWords({ date: '2026-12-10', time: '17:05' })).toBe(oneLine('Thu, Dec 10, 5:05 PM'));
+		expect(whenWords({ date: '2026-12-10', time: '00:30' })).toBe(oneLine('Thu, Dec 10, 12:30 AM'));
+		expect(whenWords({ date: '2026-12-10', time: '12:00' })).toBe(oneLine('Thu, Dec 10, 12:00 PM'));
+		expect(whenWords({ date: '', time: '09:00' })).toBe('');
+		expect(whenWords({ date: '2026-12-10', time: '' })).toBe('');
+	});
+	it('warns only when the open window is shorter than the time limit', () => {
+		const day = { opens: { date: '2026-12-10', time: '09:00' }, closes: { date: '2026-12-10', time: '17:00' } };
+		expect(windowShort({ ...day, limit: '20' })).toBe(false);
+		expect(windowShort({ ...day, limit: '480' })).toBe(false);
+		expect(windowShort({ ...day, limit: '481' })).toBe(true);
+		expect(windowShort({ limit: '20', opens: day.opens, closes: { date: '2026-12-10', time: '09:15' } })).toBe(true);
+		expect(windowShort({ limit: '20', opens: { date: '2026-12-09', time: '23:50' }, closes: { date: '2026-12-10', time: '00:10' } })).toBe(false);
 	});
 });
 

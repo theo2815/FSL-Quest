@@ -22,7 +22,8 @@
 			items={[
 				{ icon: 'lock', text: t('s84.nostart') },
 				{ icon: 'shield-check', text: t('s84.keep') },
-				{ icon: 'info', text: t('s84.see') }
+				{ icon: 'info', text: t('s84.see') },
+				...(state.counts ? [{ icon: 'users', text: t('s84.counts', state.counts) }] : [])
 			]}
 		/>
 	{/if}
