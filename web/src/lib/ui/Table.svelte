@@ -12,8 +12,12 @@
 	};
 	/** A cell: plain words, or marks (each an icon and words) and a count bar with one or more row buttons after them.
 	 * A score mark ("8 of 10 right") takes the `trophy` icon, never the star, which means lesson stars and Mastered.
-	 * The bar is a ProgressBar: its words ("3 of 5 students done") above it, never a percent (FR-108). */
-	export type Cell = string | { marks?: Mark[]; progress?: { value: number; max: number; text: string }; action?: CellAction | CellAction[] };
+	 * The bar is a ProgressBar: its words ("3 of 5 students done") above it, never a percent (FR-108). `under` puts the
+	 * row buttons under the marks instead of beside them, so a column of results stays as narrow as its widest line
+	 * (SCR-87's "1 Skipped (camera)" under the score). */
+	export type Cell =
+		| string
+		| { marks?: Mark[]; progress?: { value: number; max: number; text: string }; action?: CellAction | CellAction[]; under?: boolean };
 	export type Row = { head: string; cells: Cell[] };
 </script>
 
@@ -53,7 +57,7 @@
 							{#if typeof cell === 'string'}
 								<span>{cell}</span>
 							{:else}
-								<span class="stack">
+								<span class="stack" class:under={cell.under}>
 									{#each cell.marks ?? [] as mark, m (m)}<InlineStatus inline {...mark} />{/each}
 									{#if cell.progress}<span class="bar"><ProgressBar {...cell.progress} /></span>{/if}
 									{#if cell.action}
@@ -127,6 +131,14 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1) var(--space-3);
+	}
+	/* A grid is as wide as its widest line, where a wrapping row is as wide as all its parts side by side. */
+	.stack.under {
+		display: grid;
+		justify-items: start;
+	}
+	.under .acts {
+		margin-inline-start: 0;
 	}
 	/* The bar keeps a readable length beside its words; a row button after it wraps under it when the cell is narrow. */
 	.bar {

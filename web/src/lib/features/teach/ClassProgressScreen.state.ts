@@ -19,6 +19,9 @@ export type ClassProgressEvents = {
 	onExamResults: () => void;
 	/** "Flags and camera items" (SCR-89). */
 	onFlags: () => void;
+	/** "1 Skipped (camera)" on a result: that student's skipped camera items in Flags and camera items (SCR-89), by the
+	 * student's place in `students` and the work's place in `work`. */
+	onSkipped: (student: number, work: number) => void;
 	/** "Export grades" (SCR-92). */
 	onExport: () => void;
 	/** The class's other sections; "Work" is also the way forward when there are no results. */

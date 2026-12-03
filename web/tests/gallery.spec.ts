@@ -824,3 +824,46 @@ test('exam builder and class settings: camera count, publish recap, stop under S
 	);
 	await expect(page.getByRole('dialog')).toContainText('File name: Grade 9 FSL Club grades.xlsx');
 });
+
+// SCR-87 (AF-43, audit L1120, L1125): the ways on and a count come before the table; the students to follow up show
+// first and the rest fold away; "1 Skipped (camera)" opens that camera item in Flags and camera items; offline it is
+// only a mark.
+test('class progress: actions and a count before the table, the rest folded, the skipped item opens its flag', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	for (const width of [360, 1366]) {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/gallery/screen/scr-87a');
+		const table = entry.getByRole('table').first();
+		const tableTop = (await table.boundingBox())!.y;
+		for (const name of ['Exam results', 'Flags and camera items', 'Export grades'])
+			expect((await entry.getByRole('button', { name }).boundingBox())!.y, `${width}: ${name} above the table`).toBeLessThan(tableTop);
+		const count = entry.getByText('3 of 5 students have class work not started');
+		expect((await count.boundingBox())!.y, `${width}: the count above the table`).toBeLessThan(tableTop);
+		await expect(table.locator('tbody th')).toHaveText(['Ana Reyes', 'Jun Perez', 'Leo Diaz']);
+		// On a laptop the skipped item's button sits under its score, so no result or name breaks onto a second line.
+		// A result is one 24 px line; a name is one line of text (a name cell is as tall as its row).
+		if (width === 1366) {
+			for (const box of await table.locator('[data-status]').all())
+				expect((await box.boundingBox())!.height, `${await box.innerText()} on one line`).toBeLessThan(36);
+			const lines = await table.locator('tbody th').evaluateAll((heads) =>
+				heads.map((th) => {
+					const range = document.createRange();
+					range.selectNodeContents(th);
+					return `${th.textContent}: ${range.getClientRects().length}`;
+				})
+			);
+			expect(lines, 'each name on one line').toEqual(['Ana Reyes: 1', 'Jun Perez: 1', 'Leo Diaz: 1']);
+		}
+		await expect(entry.getByText('Bea Mendoza')).toBeHidden();
+		await entry.getByText('2 more students: all work started, no camera item skipped').click();
+		await expect(entry.getByText('Bea Mendoza')).toBeVisible();
+		await expect(entry.getByText('Maria Santos')).toBeVisible();
+	}
+	await entry.getByRole('button', { name: '1 Skipped (camera)' }).click();
+	await expect(page, 'the skipped item opens Flags and camera items').toHaveURL(/\/gallery\/screen\/scr-89a(\?|$)/);
+	const jun = entry.getByRole('row').filter({ hasText: 'Jun Perez' }).filter({ has: page.locator('[data-status="skipped"]') });
+	await expect(jun, "Jun Perez's skipped camera item is listed").toHaveCount(1);
+	await page.goto('/gallery/screen/scr-87d');
+	await expect(entry.getByRole('button', { name: '1 Skipped (camera)' })).toHaveCount(0);
+	await expect(entry.locator('[data-status="skipped"]')).toHaveText('1 Skipped (camera)');
+});
