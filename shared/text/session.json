@@ -917,6 +917,15 @@
     "ceb": "Hapit na andam...",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s18a.device": {
+    "screen": "SCR-18",
+    "kind": "label",
+    "icon": null,
+    "en": "Stays on this device",
+    "fil": "Nasa device na ito lang",
+    "ceb": "Anaa ra niining device",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s18a.ins": {
     "screen": "SCR-18",
     "kind": "instruction",
