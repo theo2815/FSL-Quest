@@ -76,10 +76,9 @@
 		}
 	}
 	/* In a timed exam the chips get their own row, so the bar keeps one layout as the time runs down, and a second
-	   chip (camera off) shares that row by wrapping its own words. */
+	   chip (such as camera off) shares that row by wrapping its own words. */
 	.timed .chips {
 		flex: 1 0 100%;
-		flex-wrap: wrap;
 	}
 	.timed .chips > :global(.chip:not(.time-left, .last-minute)) {
 		flex: 1 1 6rem;

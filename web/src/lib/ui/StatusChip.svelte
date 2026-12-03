@@ -74,7 +74,8 @@
 		color: var(--c-on-action);
 	}
 	/* The exam countdown (FR-98): big, 48 px tall, numbers that do not jump. The last minute keeps its size, so the
-	   bar does not move, and adds a coral fill and a heavier edge drawn inside the chip; it never flashes. */
+	   bar does not move, and adds a coral fill and a 4 px edge (its padding gives back the 2 px, and the edge stays in
+	   a contrast theme, which drops the fill); it never flashes. */
 	.time-left,
 	.last-minute {
 		min-block-size: var(--tap-min);
@@ -82,8 +83,8 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.last-minute {
-		border-color: var(--c-miss);
+		padding-inline: calc(var(--space-3) - 0.125rem);
+		border: 0.25rem solid var(--c-miss);
 		background: var(--c-miss-fill);
-		box-shadow: inset 0 0 0 0.125rem var(--c-miss);
 	}
 </style>
