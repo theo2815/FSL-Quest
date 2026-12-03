@@ -14,7 +14,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import type { ProgressEvents, ProgressState } from './ProgressScreen.state.ts';
 
-	let { state, onOpenCourse, onNext, onHome, onPractice, onSettings }: { state: ProgressState } & ProgressEvents =
+	let { state, onOpenCourse, onCertificate, onNext, onHome, onPractice, onSettings }: { state: ProgressState } & ProgressEvents =
 		$props();
 
 	const COURSES = {
@@ -70,22 +70,23 @@
 			]}
 		/>
 	{/snippet}
-	<h2>{t('s35.title')}</h2>
+	<!-- No page heading: the top bar's title already says Progress (AF-32, audit L762). -->
 	{#if state.done}
 		{@const done = state.done}
 		<Instruction icon="map" text={t('s35.ins')} />
 		<Facts
+			tiles
 			items={[
 				{ icon: 'star', head: t('s35.stars', done.stars), text: t('s35.stars.of', done.stars) },
 				{ icon: 'trophy', head: t('s35.points', { n: done.points }), text: t('s35.points.best') },
 				{ icon: 'award', head: t('s35.badges', done.badges), text: t('s35.badges.of', done.badges) }
 			]}
 		/>
-		<h3>{t('s35.courses')}</h3>
+		<h2>{t('s35.courses')}</h2>
 		<ul class="cards">
 			{#each done.courses as course, i (course.id)}
 				{@const m = MARKS[course.status]}
-				<li>
+				<li class="course">
 					<CourseCard
 						title={t(COURSES[course.id])}
 						text={t('s35.p', { n: course.percent })}
@@ -94,10 +95,14 @@
 						island={(i + 1) as 1 | 2 | 3 | 4}
 						onopen={() => onOpenCourse(course.id)}
 					/>
+					<!-- A finished course links to its certificate (AF-32, audit L755; FR-60, FR-63). -->
+					{#if course.status === 'completed'}
+						<Button kind="quiet" icon="graduation-cap" label={t('s31a.see')} onclick={() => onCertificate(course.id)} />
+					{/if}
 				</li>
 			{/each}
 		</ul>
-		<h3>{t('s35.badgehead')}</h3>
+		<h2>{t('s35.badgehead')}</h2>
 		<ul class="badges">
 			{#each done.badgeList as badge (badge.id)}
 				<li>
@@ -113,7 +118,7 @@
 	{:else}
 		<EmptyState
 			title={t('s35b.title')}
-			icon="play"
+			icon="star"
 			text={t('s35b.ins')}
 			mascot={{ use: 'empty-progress', line: t('s35b.bubble') }}
 		>
@@ -124,10 +129,6 @@
 
 <style>
 	h2 {
-		margin: 0;
-		font: var(--weight-body) var(--text-2xl) / var(--leading-tight) var(--font-display);
-	}
-	h3 {
 		margin: var(--space-2) 0 0;
 		font: var(--weight-strong) var(--text-lg) / var(--leading-tight) var(--font-body);
 	}
@@ -139,9 +140,16 @@
 		padding: 0;
 		list-style: none;
 	}
-	/* Cards 1 column on a phone, 2 from a tablet; badges 2 then 3 (the frame's own width, so it follows the text size). */
+	/* A card and its certificate link, as one item; a card beside one with a link keeps its own height. */
+	.course {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+	}
+	/* Cards 1 column on a phone, 2 from a tablet; badges 2 then 3 (the frame's own width, so it follows the text size).
+	   9.5em: two badges fit a 360 px phone (10em did not); a 320 px phone and 200% text get one. */
 	.badges {
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 10em), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5em), 1fr));
 		gap: var(--space-3);
 	}
 	@container app (min-width: 37.5em) {

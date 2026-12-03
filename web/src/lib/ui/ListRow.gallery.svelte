@@ -1,10 +1,11 @@
 <script lang="ts">
 	// Gallery entry of ListRow: the whole row as one control (rest, hover, focus, pressed), off with its reason, a
 	// teacher's row, plain rows with a status, notes and buttons (quiet row buttons, each with its line under it), and
-	// flat rows inside a card.
+	// flat rows inside a card, and a lesson row with its stars inside.
 	import Button from './Button.svelte';
 	import Group from './Group.svelte';
 	import ListRow from './ListRow.svelte';
+	import Stars from './Stars.svelte';
 
 	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
 
@@ -33,6 +34,12 @@
 			onopen={open}
 		/>
 		<small>late</small>
+	</div>
+	<div class="cell">
+		<ListRow title={t('s36.r2')} onopen={open}>
+			{#snippet below()}<Stars small count={2} text={t('stars.2')} />{/snippet}
+		</ListRow>
+		<small>stars inside the row</small>
 	</div>
 	<div class="cell">
 		<ListRow

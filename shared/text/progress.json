@@ -188,15 +188,6 @@
     "ceb": "sa {total} tanan",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s35.title": {
-    "screen": "SCR-35",
-    "kind": "label",
-    "icon": null,
-    "en": "Your progress",
-    "fil": "Ang progreso mo",
-    "ceb": "Ang imong progreso",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s35b.bubble": {
     "screen": "SCR-35",
     "kind": "message",
@@ -209,7 +200,7 @@
   "s35b.ins": {
     "screen": "SCR-35",
     "kind": "instruction",
-    "icon": "play",
+    "icon": "star",
     "en": "Finish your first lesson to earn stars and badges.",
     "fil": "Tapusin ang una mong aralin para makakuha ng bituin at badge.",
     "ceb": "Humana ang imong unang leksyon aron makakuha og bituon ug badge.",

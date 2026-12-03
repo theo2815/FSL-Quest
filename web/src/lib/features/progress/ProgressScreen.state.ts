@@ -28,6 +28,8 @@ export type ProgressState = {
 export type ProgressEvents = {
 	/** A course card: its quest map. */
 	onOpenCourse: (id: CourseId) => void;
+	/** "See my certificate" on a finished course: its certificate (SCR-32), or for a guest the sign-up step (SCR-33). */
+	onCertificate: (id: CourseId) => void;
 	/** The next step's game button; the empty state's Start. */
 	onNext: () => void;
 	onHome: () => void;
