@@ -10,7 +10,7 @@
 	const locked = $derived([{ icon: 'lock', status: 'locked', text: t('mark.locked') }]);
 </script>
 
-<div class="states">
+<div class="states rows">
 	<div class="cell">
 		<CourseCard title={t('course.alphabet')} text={t('course.alphabet.text')} marks={notStarted} />
 		<small>rest</small>
@@ -92,3 +92,13 @@
 		<small>a teacher's class card</small>
 	</div>
 </div>
+
+<style>
+	/* The cells of one row stretch to its tallest card, as Home's grid does, so the cards show one height per row (AF-23). */
+	.states.rows {
+		align-items: stretch;
+	}
+	.rows > :global(.cell) {
+		grid-template-rows: 1fr auto;
+	}
+</style>

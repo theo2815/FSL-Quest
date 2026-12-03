@@ -6,6 +6,7 @@
 	import InlineStatus from './InlineStatus.svelte';
 	import type { Mark } from './mark.ts';
 	import Loading from './Loading.svelte';
+	import ProgressBar from './ProgressBar.svelte';
 
 	type Props = {
 		title: string;
@@ -15,7 +16,7 @@
 		marks?: Mark[];
 		/** How much of the course is done, 0 to 100 (FR-65): a bar under `text`, which says it in words. */
 		progress?: number;
-		/** The picture's icon; a locked card always shows the lock. */
+		/** The picture's icon; a course island has its own (letters, talk, school, health); a locked card always shows the lock. */
 		icon?: string;
 		/** A course island 1 to 4, a class the user joined, or a class the user teaches. */
 		island?: 1 | 2 | 3 | 4 | 'class' | 'teach';
@@ -28,16 +29,18 @@
 		look?: 'hover' | 'focus' | 'pressed';
 		onopen?: () => void;
 	};
-	let { title, text, progress, marks = [], icon = 'tree-palm', island = 1, current = false, locked = false, loading, look, onopen }: Props =
-		$props();
+	let { title, text, progress, marks = [], icon, island = 1, current = false, locked = false, loading, look, onopen }: Props = $props();
+	// One icon per course, so the four islands differ in grey too, not by band colour only (AF-23, audit L299, L474).
+	const ISLAND_ICONS = { 1: 'type', 2: 'message-circle', 3: 'graduation-cap', 4: 'heart-pulse', class: 'users', teach: 'graduation-cap' };
 </script>
 
 {#snippet body()}
-	<span class="art"><Icon name={locked ? 'lock' : icon} /></span>
+	<span class="art"><Icon name={locked ? 'lock' : (icon ?? ISLAND_ICONS[island])} /></span>
 	<span class="body">
 		<span class="title">{title}</span>
 		<span class="text">{text}</span>
-		{#if progress !== undefined}<progress max="100" value={progress} aria-hidden="true"></progress>{/if}
+		<!-- ProgressBar's bare bar, hidden from screen readers: `text` above already says it in words. -->
+		{#if progress !== undefined}<span aria-hidden="true"><ProgressBar kind="time" max={100} value={progress} {text} /></span>{/if}
 		{#each marks as mark (mark.text)}
 			<span class="meta"><InlineStatus inline {...mark} /></span>
 		{/each}
@@ -68,7 +71,8 @@
 		flex-direction: column;
 		box-sizing: border-box;
 		inline-size: 100%;
-		min-block-size: var(--tap-min);
+		/* Fills a stretched grid cell less its edge, so the cards of one row are one height (AF-23, audit L306). */
+		min-block-size: max(var(--tap-min), calc(100% - var(--press-depth)));
 		margin: 0 0 var(--press-depth);
 		padding: 0;
 		overflow: hidden;
@@ -128,11 +132,6 @@
 	.text {
 		color: var(--c-text-2);
 	}
-	/* The browser's own bar, only tinted, as in ProgressBar; the words above already say it. */
-	progress {
-		inline-size: 100%;
-		accent-color: var(--c-primary);
-	}
 	.meta :global(.status) {
 		color: var(--c-text);
 	}
@@ -150,8 +149,11 @@
 		outline: var(--focus-ring) solid var(--c-focus);
 		outline-offset: var(--focus-gap);
 	}
+	/* Pressed: the edge sinks, and the border goes ink and the face sand, so it differs from rest in grey too (audit L305). */
 	.card:is(:active, .is-pressed) {
 		--edge: var(--press-depth-down);
+		border-color: var(--c-text);
+		background: var(--c-bg);
 	}
 	/* You are here: a thick teal border, and the words say it too. */
 	.card[aria-current='true'] {
@@ -176,7 +178,8 @@
 	.loading {
 		cursor: progress;
 	}
+	/* The loading blocks' tan: --c-bg-2 was 1.22 to 1 on the card, too pale to see; this is 1.97 (AF-22, AF-23, audit L302). */
 	.loading .art {
-		background: var(--c-bg-2);
+		background: var(--c-locked-edge);
 	}
 </style>

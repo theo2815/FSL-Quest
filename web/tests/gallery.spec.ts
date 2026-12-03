@@ -376,3 +376,37 @@ test('account: Delete sits in its own row, below Log out, at 1366 px', async ({ 
 	const remove = (await entry.getByRole('button', { name: 'Delete my account', exact: true }).boundingBox())!;
 	expect(remove.y, 'Delete starts below the bottom of Log out').toBeGreaterThan(logOut.y + logOut.height);
 });
+
+// CourseCard (AF-23, audit L299, L302, L305, L306): each course island has its own icon, so the courses differ in grey;
+// the loading card's band is the darker block colour; pressed differs from rest; the cards of one row are one height;
+// the course bar is ProgressBar's 12 px bar.
+test('course card: one icon per course, a visible loading band, a pressed look, one height per row', async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 900 });
+	await page.goto('/gallery/ui/CourseCard');
+	const cards = page.locator('[data-entry] .card');
+	await cards.first().waitFor();
+	const icons = await Promise.all([1, 2, 3, 4].map((n) => page.locator(`[data-entry] .card.island-${n}:not([aria-disabled]) .art .icon`).first().innerHTML()));
+	expect.soft(new Set(icons).size, 'four course islands, four different icons').toBe(4);
+	const band = await page.locator('[data-entry] .card.loading .art').evaluate((el) => getComputedStyle(el).backgroundColor);
+	const edge = await page.evaluate(() => {
+		const probe = document.createElement('i');
+		probe.style.color = 'var(--c-locked-edge)';
+		document.body.append(probe);
+		return getComputedStyle(probe).color;
+	});
+	expect.soft(band, "the loading band is the loading blocks' colour").toBe(edge);
+	const look = (sel: string) =>
+		page.locator(`[data-entry] .card${sel}`).first().evaluate((el) => {
+			const s = getComputedStyle(el);
+			return `${s.borderTopColor} ${s.backgroundColor}`;
+		});
+	expect.soft(await look('.is-pressed'), 'pressed differs from rest by colour').not.toBe(await look(':not([class*=is-])'));
+	// Rows by the cell's top: a hover or pressed card is moved by its press depth.
+	const boxes = await cards.evaluateAll((els) => els.map((el) => [Math.round(el.closest('.cell')!.getBoundingClientRect().top), Math.round(el.getBoundingClientRect().height)]));
+	const rows = new Map<number, Set<number>>();
+	for (const [top, height] of boxes) rows.set(top, (rows.get(top) ?? new Set()).add(height));
+	expect.soft(rows.size, 'the cards sit in rows').toBeGreaterThan(1);
+	for (const [top, heights] of rows) expect.soft([...heights], `the row at ${top} px: one height`).toHaveLength(1);
+	const bar = await page.locator('[data-entry] .card progress').evaluate((el) => [el.getBoundingClientRect().height, getComputedStyle(el).appearance]);
+	expect.soft(bar, "ProgressBar's bar: 12 px, drawn by hand").toEqual([12, 'none']);
+});
