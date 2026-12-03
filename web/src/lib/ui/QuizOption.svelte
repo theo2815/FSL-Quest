@@ -26,8 +26,8 @@
 		onpick?: () => void;
 	};
 	let { label, letter, state = 'rest', mark, chosen, look, children, onpick }: Props = $props();
-	// One character is the answer itself (a letter of Watch & Pick or Match): it sits centred and big (audit L569).
-	const solo = $derived(!children && [...(label ?? '')].length === 1);
+	// One or two characters are the answer itself (a letter such as A, Ñ or NG, or a number): centred and big (audit L569).
+	const solo = $derived(!children && !letter && [...(label ?? '')].length > 0 && [...(label ?? '')].length <= 2);
 	const icon = $derived(state === 'rest' || state === 'off' ? (chosen ? 'check' : undefined) : MARKS[state]);
 </script>
 

@@ -375,16 +375,21 @@ test('quiz option and match: a dashed miss, steady rows, a big tile, a capped bo
 		expect(new Set(await heights(options)).size, `${lang} at ${width} px: every option is one height`).toBe(1);
 		// AF-28b (audit L569): a letter answer keeps one height too, and its letter sits centred and big.
 		const letters = page.locator('[data-entry] .option.solo');
+		await expect(letters, 'A, NG and Ñ (as N and a tilde) are all letter answers').toHaveCount(3);
 		expect(new Set(await heights(letters)).size, `${lang} at ${width} px: every letter answer is one height`).toBe(1);
-		const [off, size] = await letters.first().locator('.words').evaluate((el) => {
-			const range = document.createRange();
-			range.selectNodeContents(el);
-			const text = range.getBoundingClientRect();
-			const box = el.closest('.option')!.getBoundingClientRect();
-			return [Math.abs(text.left + text.right - box.left - box.right) / 2, parseFloat(getComputedStyle(el).fontSize)];
-		});
-		expect(off, `${lang} at ${width} px: the letter sits in the middle of its box`).toBeLessThanOrEqual(2);
-		expect(size, `${lang} at ${width} px: the letter is at least 28 px (it was 20)`).toBeGreaterThanOrEqual(28);
+		const looks = await letters.locator('.words').evaluateAll((els) =>
+			els.map((el) => {
+				const range = document.createRange();
+				range.selectNodeContents(el);
+				const text = range.getBoundingClientRect();
+				const box = el.closest('.option')!.getBoundingClientRect();
+				return [Math.abs(text.left + text.right - box.left - box.right) / 2, parseFloat(getComputedStyle(el).fontSize)];
+			})
+		);
+		for (const [off, size] of looks) {
+			expect(off, `${lang} at ${width} px: the letter sits in the middle of its box`).toBeLessThanOrEqual(2);
+			expect(size, `${lang} at ${width} px: the letter is at least 28 px (it was 20)`).toBeGreaterThanOrEqual(28);
+		}
 		const edge = (status: string) => page.locator(`[data-entry] .option:not(.solo)[data-status=${status}]`).evaluate((el) => getComputedStyle(el).borderTopStyle);
 		expect([await edge('right'), await edge('miss')], 'right solid, miss dashed').toEqual(['solid', 'dashed']);
 		await page.goto(`/gallery/ui/MatchBoard?lang=${lang}`);

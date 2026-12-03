@@ -18,6 +18,6 @@
 	<div class="cell"><QuizOption letter={t('letter.a')} label={t('s12b.word')} state="answer" mark={t('mark.answer')} /><small>the answer, after a miss</small></div>
 	<div class="cell"><QuizOption letter={t('letter.c')} label={t('s12a.word')} state="off" /><small>off: after the answer</small></div>
 	<div class="cell"><QuizOption label={t('letter.a')} /><small>a letter answer (Watch & Pick, Match): centred, big</small></div>
-	<div class="cell"><QuizOption label={t('letter.b')} state="right" mark={t('mark.right')} /><small>a letter answer: right</small></div>
-	<div class="cell"><QuizOption label={t('letter.d')} state="miss" mark={t('mark.notthis')} /><small>a letter answer: miss</small></div>
+	<div class="cell"><QuizOption label="NG" state="right" mark={t('mark.right')} /><small>a two-letter answer (NG): right</small></div>
+	<div class="cell"><QuizOption label="N&#x303;" state="miss" mark={t('mark.notthis')} /><small>Ñ as N and a tilde: miss</small></div>
 </div>
