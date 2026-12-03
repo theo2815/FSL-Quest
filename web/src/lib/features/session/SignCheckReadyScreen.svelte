@@ -42,6 +42,7 @@
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			{#if state.header.run === 'redo'}
 				<InlineStatus icon="refresh-cw" status="redo" text={t('s62.only', { n: state.count.n })} />
+				<InlineStatus icon="timer" text={t('s62.notimer')} />
 			{/if}
 			<CameraFrame
 				state="ready"
