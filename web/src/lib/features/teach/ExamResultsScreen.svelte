@@ -65,7 +65,7 @@
 			<h2>{state.title}</h2>
 			<p>{t('s88.meta', { date: state.date, n: state.allowed })}</p>
 			<Instruction icon="clipboard-list" text={t('s88.ins')} />
-			<InlineStatus icon="star" text={t('s88.best')} />
+			<InlineStatus icon="trophy" text={t('s88.best')} />
 			<Table caption={t('s71.n', { n: state.students.length })} columns={[t('s87.h.student'), t('s88.h.att'), t('s88.h.best'), t('s88.h.notes')]} {rows} />
 			<ActionRow>
 				<Button kind="second" icon="pencil" label={t('s83c.title')} onclick={onEditExam} />

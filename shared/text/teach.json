@@ -2055,9 +2055,9 @@
     "screen": "SCR-89",
     "kind": "label",
     "icon": null,
-    "en": "Flagged: camera was wrong",
-    "fil": "Na-flag: mali ang camera",
-    "ceb": "Na-flag: sayop ang camera",
+    "en": "Student says the camera was wrong",
+    "fil": "Sabi ng estudyante, mali ang camera",
+    "ceb": "Matod sa estudyante, sayop ang camera",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s89.h.item": {
@@ -2895,6 +2895,114 @@
     "en": "{n} more students: all work started, no camera item skipped",
     "fil": "{n} pang estudyante: nasimulan na ang lahat, walang nilaktawang camera item",
     "ceb": "{n} pa ka estudyante: nasugdan na tanan, walay gilaktawan nga camera item",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s75.h.done": {
+    "screen": "SCR-75",
+    "kind": "label",
+    "icon": null,
+    "en": "Class work done",
+    "fil": "Tapos na class work",
+    "ceb": "Nahuman nga class work",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s75.done": {
+    "screen": "SCR-75",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} of {total}",
+    "fil": "{n} sa {total}",
+    "ceb": "{n} sa {total}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s79d.title": {
+    "screen": "SCR-79",
+    "kind": "label",
+    "icon": null,
+    "en": "Unpublish this lesson?",
+    "fil": "I-unpublish ang leksyong ito?",
+    "ceb": "I-unpublish kini nga leksyon?",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s79d.keep": {
+    "screen": "SCR-79",
+    "kind": "label",
+    "icon": null,
+    "en": "Keep published",
+    "fil": "Panatilihing naka-publish",
+    "ceb": "Ipabilin nga naka-publish",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s79d.ins": {
+    "screen": "SCR-79",
+    "kind": "instruction",
+    "icon": "eye-off",
+    "en": "Tap Unpublish, or Keep published.",
+    "fil": "I-tap ang I-unpublish, o Panatilihing naka-publish.",
+    "ceb": "I-tap ang I-unpublish, o Ipabilin nga naka-publish.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s88e.title": {
+    "screen": "SCR-88",
+    "kind": "label",
+    "icon": null,
+    "en": "Excuse this item?",
+    "fil": "I-excuse ang item na ito?",
+    "ceb": "I-excuse kini nga item?",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s88e.keep": {
+    "screen": "SCR-88",
+    "kind": "label",
+    "icon": null,
+    "en": "Keep as it is",
+    "fil": "Panatilihin ito",
+    "ceb": "Ipabilin kini",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s88e.ins": {
+    "screen": "SCR-88",
+    "kind": "instruction",
+    "icon": "eye-off",
+    "en": "Tap Excuse, or Keep as it is.",
+    "fil": "I-tap ang I-excuse, o Panatilihin ito.",
+    "ceb": "I-tap ang I-excuse, o Ipabilin kini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s88f.title": {
+    "screen": "SCR-88",
+    "kind": "label",
+    "icon": null,
+    "en": "Allow a redo of this item?",
+    "fil": "Payagan ang redo ng item na ito?",
+    "ceb": "Tugoti ang redo niini nga item?",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s88f.ins": {
+    "screen": "SCR-88",
+    "kind": "instruction",
+    "icon": "refresh-cw",
+    "en": "Tap Allow a redo, or Keep as it is.",
+    "fil": "I-tap ang Payagan ang redo, o Panatilihin ito.",
+    "ceb": "I-tap ang Tugoti ang redo, o Ipabilin kini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s89.says": {
+    "screen": "SCR-89",
+    "kind": "label",
+    "icon": null,
+    "en": "Student says the camera was wrong · {date}",
+    "fil": "Sabi ng estudyante, mali ang camera · {date}",
+    "ceb": "Matod sa estudyante, sayop ang camera · {date}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s89.pass.why": {
+    "screen": "SCR-89",
+    "kind": "message",
+    "icon": null,
+    "en": "Counts it as passed after you check in person.",
+    "fil": "Ituturing na pasado pagkatapos mong tingnan nang personal.",
+    "ceb": "Ihap nga pasado human nimo tan-awa sa personal.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   }
 }

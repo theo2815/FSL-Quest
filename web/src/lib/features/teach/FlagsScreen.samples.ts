@@ -5,8 +5,8 @@ const exam = { kind: 'exam', title: 'Alphabet Check 1' } as const;
 const leads = {
 	onBack: 'scr-87a',
 	onPass: 'scr-90a',
-	onExcuse: null,
-	onRedo: null,
+	onExcuse: 'scr-88e',
+	onRedo: 'scr-88f',
 	onWork: 'scr-73b',
 	onStudents: 'scr-75a',
 	onClassSettings: 'scr-91a',
@@ -21,7 +21,7 @@ export const samples = {
 		{
 			mockup: 'scr-89a',
 			state: {
-				flags: [{ student: 'Ana Reyes', work: { kind: 'lesson', title: 'Colors' }, sign: 'sg.red' }],
+				flags: [{ student: 'Ana Reyes', work: { kind: 'lesson', title: 'Colors' }, sign: 'sg.red', date: 'Dec 8' }],
 				items: [
 					{ student: 'Jun Perez', work: exam, n: 4, sign: 'tr.a', status: 'not-passed' },
 					{ student: 'Jun Perez', work: exam, n: 5, sign: 'tr.c', status: 'skipped' },

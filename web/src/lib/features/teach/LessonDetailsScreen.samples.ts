@@ -1,7 +1,7 @@
 // The gallery's sample states of SCR-79 (never imported by the app). The lesson name, the note and the dates are samples.
 import type { LessonDetailsState } from './LessonDetailsScreen.state.ts';
 
-const leads = { onBack: 'scr-78a', onMove: null, onPublish: 'scr-73b', onSaveDraft: 'scr-73b', onSave: 'scr-73b', onUnpublish: 'scr-73b' } as const;
+const leads = { onBack: 'scr-78a', onMove: null, onPublish: 'scr-73b', onSaveDraft: 'scr-73b', onSave: 'scr-73b', onUnpublish: 'scr-79d' } as const;
 const lesson = {
 	name: 'Greetings',
 	signs: ['sg.hello', 'sg.morning', 's12b.word', 'sg.bye'],
