@@ -485,6 +485,15 @@
     "ceb": "{work}: wala pa nasugdi, due {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s52.next": {
+    "screen": "SCR-52",
+    "kind": "label",
+    "icon": null,
+    "en": "Your next step in {name}",
+    "fil": "Ang susunod mong hakbang sa {name}",
+    "ceb": "Ang imong sunod nga lakang sa {name}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s52.ready": {
     "screen": "SCR-52",
     "kind": "label",

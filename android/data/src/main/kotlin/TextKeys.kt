@@ -550,6 +550,7 @@ object TextKeys {
     val s52_e1 = TextKey("s52.e1")
     val s52_ins = TextKey("s52.ins")
     val s52_l1 = TextKey("s52.l1")
+    val s52_next = TextKey("s52.next")
     val s52_ready = TextKey("s52.ready")
     val s53_a1 = TextKey("s53.a1")
     val s53_a1_meta = TextKey("s53.a1.meta")

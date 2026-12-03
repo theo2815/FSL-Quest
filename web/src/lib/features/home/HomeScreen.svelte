@@ -28,10 +28,11 @@
 		onCreateClass
 	}: { state: HomeState } & HomeEvents = $props();
 
-	// SCR-52: a class's work, each an icon and words (FR-81, NFR-26).
+	// SCR-52: a class's work, each an icon and words (FR-81, NFR-26). The due work is bold; what opens later
+	// and "Ready offline" are quiet, so the most urgent stands out (AF-36, audit L819).
 	const WORK = {
-		'not-started': { icon: 'book-open', key: 's52.l1' },
-		'not-open': { icon: 'lock', key: 's52.e1' }
+		'not-started': { icon: 'book-open', key: 's52.l1', quiet: false },
+		'not-open': { icon: 'lock', key: 's52.e1', quiet: true }
 	} as const;
 
 	const COURSES = {
@@ -44,7 +45,7 @@
 
 {#snippet nextStep()}
 	<NextStep
-		label={t('s09.next')}
+		label={state.next.fromClass ? t('s52.next', { name: state.next.fromClass }) : t('s09.next')}
 		name={t(state.next.name)}
 		action={t(state.next.started ? 'btn.continue' : 'btn.start')}
 		onstart={onNext}
@@ -105,9 +106,10 @@
 							...c.work.map((w) => ({
 								icon: WORK[w.status].icon,
 								status: w.status,
+								quiet: WORK[w.status].quiet,
 								text: t(WORK[w.status].key, { work: w.title, date: w.date })
 							})),
-							...(c.ready ? [{ icon: 'download', status: 'downloaded', text: t('s52.ready') }] : [])
+							...(c.ready ? [{ icon: 'download', status: 'downloaded', quiet: true, text: t('s52.ready') }] : [])
 						]}
 						onopen={() => onOpenClass?.(i)}
 					/>
