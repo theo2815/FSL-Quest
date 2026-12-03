@@ -241,6 +241,8 @@ object TextKeys {
     val s10_l1 = TextKey("s10.l1")
     val s10_l2 = TextKey("s10.l2")
     val s10_l3 = TextKey("s10.l3")
+    val s10_motion_pause = TextKey("s10.motion.pause")
+    val s10_motion_play = TextKey("s10.motion.play")
     val s10_need = TextKey("s10.need")
     val s10_opens_all = TextKey("s10.opens.all")
     val s10_opens_l1 = TextKey("s10.opens.l1")
