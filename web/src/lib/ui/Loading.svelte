@@ -1,9 +1,9 @@
 <script lang="ts">
-	// Something is on its way: a turning circle with words (still under reduced motion), or grey blocks where the
+	// Something is on its way: a turning circle with words (still under reduced motion), or tan blocks where the
 	// content will be, with the same words. The words are never left out: a wait reads without the motion.
 	import Icon from './Icon.svelte';
 
-	let { text, blocks = 0 }: { text: string; /** How many grey lines stand in for the content. */ blocks?: number } = $props();
+	let { text, blocks = 0 }: { text: string; /** How many tan lines stand in for the content. */ blocks?: number } = $props();
 </script>
 
 <div class="loading" aria-busy="true">
@@ -23,7 +23,7 @@
 		display: block;
 		block-size: 1em;
 		border-radius: var(--radius-sm);
-		background: var(--c-bg-2);
+		background: var(--c-locked-edge); /* the tan edge: --c-bg-2 was 1.09 to 1 on the page, too pale to see (AF-22) */
 	}
 	p {
 		display: flex;
