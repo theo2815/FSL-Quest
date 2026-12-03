@@ -503,6 +503,15 @@
     "ceb": "Andam bisan offline",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s66.ask": {
+    "screen": "SCR-66",
+    "kind": "message",
+    "icon": null,
+    "en": "Ask your teacher if this is a mistake.",
+    "fil": "Tanungin ang guro mo kung mali ito.",
+    "ceb": "Pangutan-a ang imong magtutudlo kung sayop kini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s66.hide": {
     "screen": "SCR-66",
     "kind": "message",
