@@ -18,7 +18,7 @@ export type ExamHandedInState = {
 	sent: boolean;
 	/** The offline chip (FR-125). */
 	offline?: boolean;
-	/** The missed or skipped camera items, each named with its own "Camera was wrong?" (FR-110). The review list stays
+	/** The missed or skipped camera items, each named with its own "Report a camera miss" (FR-110). The review list stays
 	 * locked until the close time (FR-102). */
 	flag?: ExamItem[];
 };
@@ -26,6 +26,6 @@ export type ExamHandedInState = {
 export type ExamHandedInEvents = {
 	/** "Back to class". */
 	onBack: () => void;
-	/** "Camera was wrong?" on one camera item, by its number (SCR-60). */
+	/** "Report a camera miss" on one camera item, by its number (SCR-60). */
 	onFlag: (item: number) => void;
 };

@@ -777,9 +777,9 @@
     "screen": "SCR-57",
     "kind": "label",
     "icon": null,
-    "en": "Camera was wrong?",
-    "fil": "Mali ang camera?",
-    "ceb": "Sayop ang camera?",
+    "en": "Report a camera miss",
+    "fil": "I-report ang mali ng camera",
+    "ceb": "I-report ang sayop sa camera",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s57.ins": {
