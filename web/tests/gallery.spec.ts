@@ -701,6 +701,45 @@ test('exam handed in: one named flag per camera item, the not-counted line only 
 	await expect(page, 'a flag opens the flag sheet').toHaveURL(/\/gallery\/screen\/scr-60a(\?|$)/);
 });
 
+// SCR-56 (AF-38, audit L883, L886, L898, L901, L904; OS-21, OS-22): every exam item has one steady "Hand in now" in the
+// top bar, which opens the confirm (SCR-56h); the last minute is said in words, the numbers kept, with no line before
+// the question; a not-passed result has no "Camera off" chip; a tapped answer shows as chosen, with Next.
+test('exam items: one steady Hand in, the last minute in words, a chosen answer', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	const handIn = entry.getByRole('button', { name: 'Hand in now' });
+	const lastLine = entry.getByText('When the time ends, your answers are handed in.');
+	// The gallery draws an entry after the page loads: wait for it, or a check for "none" passes on an empty page.
+	const open = async (mockup: string) => {
+		await page.goto(`/gallery/screen/${mockup}`);
+		await entry.locator('[data-instruction]').first().waitFor();
+	};
+	for (const width of [360, 1366]) {
+		await page.setViewportSize({ width, height: 800 });
+		for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'i']) {
+			await open(`scr-56${id}`);
+			await expect.soft(handIn, `scr-56${id} at ${width}: one Hand in now`).toHaveCount(1);
+			await expect.soft(handIn, `scr-56${id} at ${width}: Hand in now in view`).toBeInViewport();
+			await expect.soft(entry.locator('.chip:is([data-status="time-left"], [data-status="last-minute"])'), `scr-56${id}: the timer in view`).toBeInViewport();
+		}
+	}
+	await open('scr-56a');
+	await expect.soft(entry.locator('[data-status="time-left"]'), 'scr-56a: the usual words').toHaveText('12:40 left');
+	await expect.soft(lastLine, 'scr-56a: no last-minute line').toHaveCount(0);
+	await open('scr-56g');
+	await expect.soft(entry.locator('[data-status="last-minute"]'), 'scr-56g: the last minute in words, the numbers kept').toHaveText('Last minute: 0:58');
+	await expect.soft(lastLine, 'scr-56g: the line that stays').toBeVisible();
+	await expect.soft(entry.locator('[data-status="resumed"]:not(.chip), [data-status="offline"]:not(.chip)'), 'scr-56g: no line before the question').toHaveCount(0);
+	await open('scr-56c');
+	await expect.soft(entry.locator('[data-status="camera-off"]'), 'scr-56c: no Camera off chip on a result').toHaveCount(0);
+	await open('scr-56i');
+	await expect.soft(entry.locator('button[aria-pressed="true"]'), 'scr-56i: one answer chosen').toHaveText(/^\s*B\s*Chosen\s*$/);
+	await expect.soft(entry.getByRole('button', { name: 'Next' }), 'scr-56i: Next goes on').toBeVisible();
+	await open('scr-56a');
+	await handIn.click();
+	await expect(page, 'Hand in now opens the confirm').toHaveURL(/\/gallery\/screen\/scr-56h(\?|$)/);
+	await expect(page.getByRole('dialog')).toContainText('Not answered: 3 of 10 items.');
+});
+
 // SCR-62 (AF-37b, audit L932, owner item 9): before Start, the redo says the better of the two results stays (FR-100).
 test('redo: the keep-the-better line is in view above Start', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 800 });

@@ -51,7 +51,7 @@ export const samples = {
 				sign: 'letter.a',
 				tries: { n: 1, total: 3 }
 			} satisfies SignCheckReadyState,
-			leads: { onClose: null, onStart: 'scr-56c', onSkip: 'scr-56g' }
+			leads: { onClose: 'scr-56h', onStart: 'scr-56c', onSkip: 'scr-56g' }
 		},
 		{
 			// SCR-62: the one exam item the teacher allowed again (FR-100); no timer. My results (SCR-61) comes with UB-46.

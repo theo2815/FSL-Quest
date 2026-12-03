@@ -1,12 +1,17 @@
 <script lang="ts">
 	// The top bar of every lesson screen: close, the lesson's name, the offline, backup and camera-off chips, and the
 	// three lesson parts. A Challenge, a Final Quest or a practice set names its own close button; practice has its mark.
-	// An exam has no close button and shows its countdown, as words and a bar, always in view (FR-98).
+	// An exam has no close button and shows its countdown, as words and a bar, always in view (FR-98). Its way out is one
+	// steady "Hand in now" under the bar on every item, which opens the confirm (SCR-56h, OS-21); in the last minute a
+	// line there says the time hands the answers in (OS-22).
 	import { t } from '#lib/data/text.svelte.ts';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import StepParts from '#lib/ui/StepParts.svelte';
+	import InlineStatus from '#lib/ui/InlineStatus.svelte';
+	import Button from '#lib/ui/Button.svelte';
 	import { countdown, headerTitle, type Header } from './main.ts';
 
+	/** `onClose` closes a lesson; in an exam it is "Hand in now", which opens the confirm. */
 	let { header, onClose }: { header: Header; onClose: () => void } = $props();
 
 	const CLOSE = { lesson: 'lesson.close', challenge: 'ch.close', final: 'fq.close', practice: 's37.close', redo: 'lesson.close' } as const;
@@ -14,6 +19,11 @@
 	const run = $derived(header.run ?? 'lesson');
 	const timer = $derived(header.timer && countdown(header.timer.left));
 </script>
+
+{#snippet handIn()}
+	{#if timer?.status === 'last-minute'}<InlineStatus icon="timer" text={t('s56.lastline')} />{/if}
+	<Button kind="quiet" icon="check" label={t('s56g.handin')} onclick={onClose} />
+{/snippet}
 
 {#snippet parts()}
 	<StepParts
@@ -40,5 +50,5 @@
 		...(header.backup ? [{ status: header.backup, text: t(BACKUP[header.backup]) }] : [])
 	]}
 	time={header.timer && { value: header.timer.left, max: header.timer.limit, label: t('s56.timebar') }}
-	children={header.part === undefined ? undefined : parts}
+	children={run === 'exam' ? handIn : header.part === undefined ? undefined : parts}
 />
