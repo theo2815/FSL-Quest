@@ -8,7 +8,6 @@
 		mastered: 'star'
 	} as const;
 	export type IslandStatus = keyof typeof MARKS;
-	export const ISLAND_STATUSES = Object.keys(MARKS) as IslandStatus[];
 </script>
 
 <script lang="ts">
