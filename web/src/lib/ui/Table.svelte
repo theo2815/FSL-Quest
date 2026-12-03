@@ -249,6 +249,7 @@
 		.split > th {
 			display: flex;
 			grid-column: 1;
+			align-self: start;
 			align-items: center;
 			min-block-size: var(--tap-min);
 		}

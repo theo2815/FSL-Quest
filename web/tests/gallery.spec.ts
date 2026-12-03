@@ -862,6 +862,7 @@ test('row buttons: name and Remove on one line, Remove says what it does, each b
 		const ana = entry.getByRole('row', { name: /Ana Reyes/ });
 		const [name, remove, why] = await Promise.all([ana.getByRole('rowheader'), ana.getByRole('button'), ana.locator('.note')].map(box));
 		expect(remove.y, `scr-75a in ${lang}: Remove beside the name, not under it`).toBeLessThan(name.y + name.height);
+		expect(Math.abs(name.y + name.height / 2 - (remove.y + remove.height / 2)), `scr-75a in ${lang}: the name level with Remove`).toBeLessThan(4);
 		expect(remove.x, `scr-75a in ${lang}: Remove after the name`).toBeGreaterThanOrEqual(name.x + name.width);
 		expect(why.y, `scr-75a in ${lang}: Remove's line under Remove`).toBeGreaterThanOrEqual(remove.y + remove.height);
 		expect(why.width, `scr-75a in ${lang}: Remove's line as wide as Remove, never a letter a line`).toBeGreaterThanOrEqual(remove.width - 1);
@@ -870,7 +871,7 @@ test('row buttons: name and Remove on one line, Remove says what it does, each b
 		const buttons = where.locator('.act .btn');
 		await buttons.first().waitFor();
 		const heights = await buttons.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
-		expect.soft(heights, `${what}: every row button on one line`).toEqual(heights.map(() => heights[0]));
+		expect.soft(heights, `${what}: every row button on one line`).toEqual(heights.map(() => 48));
 	};
 	for (const lang of ['en', 'fil', 'ceb']) {
 		await page.setViewportSize({ width: 360, height: 800 });
