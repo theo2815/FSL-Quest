@@ -3,7 +3,7 @@
 	// close date and time in Philippine time (and the screen says so), attempts, shuffle; "Publish". After the open time
 	// the signs, the question types and the time limit are locked, with the reason; "Cancel exam" opens SCR-84. Offline
 	// what was set stays and "Publish" is off, with the reason in words (FR-125). No character in a builder.
-	import { t } from '#lib/data/text.svelte.ts';
+	import { dateWords, oneLine, t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -32,7 +32,7 @@
 {#snippet when(title: string, at: { date: string; time: string }, error?: string)}
 	<Group {title} icon="timer" fieldset>
 		<div class="when">
-			<Field label={t('s83.date')} kind="date" bind:value={at.date} {error} left />
+			<Field label={t('s83.date')} kind="date" bind:value={at.date} words={dateWords(at.date)} {error} left />
 			<Field label={t('s83.time')} kind="time" bind:value={at.time} />
 		</div>
 	</Group>
@@ -49,7 +49,7 @@
 	<FocusScreen>
 		{#snippet head()}<p class="step">{open ? open.title : t('s83.step')}</p>{/snippet}
 		{#if open}
-			<InlineStatus icon="lock-open" status="open" text={t('s83c.open', { date: open.closesAt })} />
+			<InlineStatus icon="lock-open" status="open" text={t('s83c.open', { date: oneLine(open.closesAt) })} />
 			<Group title={t('mark.locked')} icon="lock">
 				<InlineStatus icon="lock" tone="locked" status="locked" text={t('s83c.lockwhy')} />
 				<Facts

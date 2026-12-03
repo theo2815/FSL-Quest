@@ -1,10 +1,10 @@
 <script lang="ts">
 	// Gallery entry of Field: every kind (a name is one line, AF-10), and rest, focus, error (after the user left the
-	// field) and off with its reason.
+	// field) and off with its reason. A date says its value in words under it (AF-16).
 	// The first field holds an error that waits: tab out of it to see it (tests/gallery.spec.ts checks this).
 	import Field from './Field.svelte';
 
-	let { t }: { t: (key: string) => string } = $props();
+	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
 </script>
 
 <div class="states">
@@ -29,8 +29,14 @@
 		<small>number</small>
 	</div>
 	<div class="cell">
-		<Field label={t('s79.due')} kind="date" value="2026-12-05" />
-		<small>date</small>
+		<Field
+			label={t('s79.due')}
+			kind="date"
+			value="2026-12-05"
+			words={t('date.words', { wd: t('date.wd6'), m: t('date.m12'), d: 5 })}
+			hint={t('s79.duehint')}
+		/>
+		<small>date, in words under it</small>
 	</div>
 	<div class="cell">
 		<Field label={t('s83.time')} kind="time" value="09:00" />

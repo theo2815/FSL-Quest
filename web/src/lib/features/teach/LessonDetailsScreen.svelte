@@ -3,7 +3,7 @@
 	// order with no dragging; a note of up to 500 characters and an optional due date; "Publish" or "Save as draft".
 	// Once a student has a result the signs are locked, with the reason. Offline what was typed stays and publishing is
 	// off, with the reason in words (FR-125). No character in a builder.
-	import { t } from '#lib/data/text.svelte.ts';
+	import { dateWords, t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -67,7 +67,7 @@
 			</ol>
 		</Group>
 		<Field label={t('s79.note')} kind="long" bind:value={note} maxlength={500} hint={t('s79.count.n', { n: note.length })} />
-		<Field label={t('s79.due')} kind="date" bind:value={due} />
+		<Field label={t('s79.due')} kind="date" bind:value={due} words={dateWords(due)} hint={t('s79.duehint')} />
 		{#if published}
 			<ActionRow>
 				<Button icon="check" label={t('s79b.save')} onclick={() => onSave(typed())} />

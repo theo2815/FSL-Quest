@@ -34,7 +34,8 @@ saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue 
 steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen'''.split())
 # shortcut: only these attributes are read for typed words; add a name when a ui piece takes words under another prop.
 TEXT_ATTRS = {'aria-label', 'aria-description', 'aria-roledescription', 'aria-placeholder', 'aria-valuetext', 'alt',
-              'title', 'placeholder', 'label', 'text', 'line', 'hint', 'message'}
+              'title', 'placeholder', 'label', 'text', 'line', 'hint', 'message',
+              'words'}
 LETTER = re.compile(r'[^\W\d_]')
 
 
