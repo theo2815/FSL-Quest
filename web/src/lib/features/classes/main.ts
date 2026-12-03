@@ -97,15 +97,14 @@ const NOTES = {
 	flagged: { icon: 'flag', tone: 'plain', key: 's61.flagwait', why: undefined }
 } as const;
 
-/** A noted item's row: its name, the decision as an icon and words, why, and whether "Redo item" shows on it. */
-export function notedRow(item: NotedItem): { title: string; mark: Mark; why?: string; redo: boolean } {
+/** A noted item's row: its name, the decision as an icon and words, and why. */
+export function notedRow(item: NotedItem): { title: string; mark: Mark; why?: string } {
 	const m = NOTES[item.note];
 	const sign = t(item.sign);
 	return {
 		title: item.n ? t('s58.i4', { n: item.n, sign }) : t('s61.l2.sc', { sign }),
 		mark: { icon: m.icon, tone: m.tone, status: item.note, text: t(m.key) },
-		why: m.why && t(m.why),
-		redo: item.note === 'redo'
+		why: m.why && t(m.why)
 	};
 }
 
@@ -121,16 +120,35 @@ const DONE = {
 	mastered: { icon: 'star', key: 'mark.mastered' }
 } as const;
 
-/** A piece of work's kind line, its count of items right (never a percent), and a finished lesson's mark. */
+/** A piece of work's kind line, its count of items right (never a percent), and a finished lesson's mark. A count
+ * that holds a teacher's pass says so (FR-112); an excused item is left out (FR-100). */
 export function resultLines(work: WorkResult): { meta: string; count?: string; mark?: Mark } {
 	if (work.kind === 'lesson') {
 		const d = work.done && DONE[work.done];
 		return { meta: t('s61.l2.meta'), mark: d && { icon: d.icon, tone: 'right', status: work.done, text: t(d.key) } };
 	}
+	const pass = work.items.some((i) => i.note === 'teacher-pass');
 	return {
 		meta: work.attempts === 1 ? t('s61.e1.meta') : t('s61.e0.meta', { n: work.attempts }),
-		count: work.out ? t('s61.e0.res', { ...work.result, out: work.out }) : t('s57.res', work.result)
+		count: work.out
+			? t(pass ? 's61.e0.res.tpass' : 's61.e0.res', { ...work.result, out: work.out })
+			: t(pass ? 's61.res.tpass' : 's57.res', work.result)
 	};
+}
+
+/** An item the teacher allowed again: it has a "Redo item" button (FR-100). */
+export const redoable = (item: NotedItem): item is NotedItem & { n: number } => item.note === 'redo' && item.n !== undefined;
+
+/** "Needs you" at the top of My results (AF-39): every item the teacher allowed again, with its work's place and title. */
+export function needsYou(results: WorkResult[]): { w: number; work: string; item: NotedItem & { n: number } }[] {
+	return results.flatMap((work, w) => work.items.filter(redoable).map((item) => ({ w, work: work.title, item })));
+}
+
+/** The student's own row on the leaderboard says how many points take them one place up (FR-105). No other row says
+ * anything, and nothing on the top row or on a tie. */
+export function reachLine(board: { points: number; you?: boolean }[], i: number): string | undefined {
+	const gap = i > 0 ? board[i - 1].points - board[i].points : 0;
+	return board[i].you && gap > 0 ? t('s59.reach', { n: gap, rank: i }) : undefined;
 }
 
 /** The class's section links (SCR-53, SCR-59, SCR-61): Class work, the leaderboard only while the teacher leaves it on

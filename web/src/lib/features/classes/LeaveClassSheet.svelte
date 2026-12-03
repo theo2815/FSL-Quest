@@ -1,6 +1,7 @@
 <script lang="ts">
 	// SCR-63 Leave a class (F-25; FR-80): the teacher stops seeing the class results at once, the server erases them
-	// within 30 days, the student's own progress stays. "Stay in class" is the main button and has the focus.
+	// within 30 days, class lessons not finished go away, the student's own progress stays. "Stay in class" is the main
+	// button and has the focus.
 	import { t } from '#lib/data/text.svelte.ts';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
@@ -17,6 +18,7 @@
 		items={[
 			{ icon: 'eye-off', text: t('s63.hide') },
 			{ icon: 'shield-check', text: t('s63.erase') },
+			{ icon: 'book-open', text: t('s63.lessons') },
 			{ icon: 'star', text: t('s63.keep') },
 			{ icon: 'key-round', text: t('s63.back') }
 		]}

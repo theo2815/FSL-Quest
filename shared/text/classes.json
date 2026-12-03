@@ -971,6 +971,15 @@
     "ceb": "{n} ka puntos",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s59.reach": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} points to reach number {rank}",
+    "fil": "{n} puntos pa para maging ika-{rank}",
+    "ceb": "{n} ka puntos pa aron mahimong ika-{rank}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s59.who": {
     "screen": "SCR-59",
     "kind": "label",
@@ -1133,6 +1142,15 @@
     "ceb": "{n} sa {total} husto. Wala giapil: {out}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s61.e0.res.tpass": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} of {total} right, with your teacher's pass. Left out: {out}",
+    "fil": "{n} sa {total} tama, kasama ang pasa ng guro mo. Hindi isinama: {out}",
+    "ceb": "{n} sa {total} husto, apil ang pasar sa imong magtutudlo. Wala giapil: {out}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s61.e1.meta": {
     "screen": "SCR-61",
     "kind": "label",
@@ -1178,6 +1196,15 @@
     "ceb": "I-tap ang Usba ang item kung tugotan ka sa imong magtutudlo.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s61.ins0": {
+    "screen": "SCR-61",
+    "kind": "instruction",
+    "icon": "book-open",
+    "en": "Tap Class work to do more class work.",
+    "fil": "I-tap ang Gawain sa klase para gumawa pa.",
+    "ceb": "I-tap ang Buhat sa klase aron magbuhat pa.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s61.l2.meta": {
     "screen": "SCR-61",
     "kind": "label",
@@ -1196,6 +1223,15 @@
     "ceb": "Sign Check: {sign}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s61.needs": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "Needs you",
+    "fil": "Kailangan mong gawin",
+    "ceb": "Kinahanglan nimong buhaton",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s61.redo": {
     "screen": "SCR-61",
     "kind": "label",
@@ -1212,6 +1248,15 @@
     "en": "Redo item",
     "fil": "Ulitin ang item",
     "ceb": "Usba ang item",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s61.res.tpass": {
+    "screen": "SCR-61",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} of {total} right, with your teacher's pass",
+    "fil": "{n} sa {total} tama, kasama ang pasa ng guro mo",
+    "ceb": "{n} sa {total} husto, apil ang pasar sa imong magtutudlo",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s61.tpass": {
@@ -1302,6 +1347,15 @@
     "en": "Your own lessons, stars and badges stay.",
     "fil": "Mananatili ang sarili mong mga aralin, bituin at badge.",
     "ceb": "Magpabilin ang imong kaugalingong mga leksyon, bituon ug badge.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s63.lessons": {
+    "screen": "SCR-63",
+    "kind": "message",
+    "icon": null,
+    "en": "Class lessons you did not finish go away.",
+    "fil": "Mawawala ang mga aralin ng klase na hindi mo natapos.",
+    "ceb": "Mawala ang mga leksyon sa klase nga wala nimo nahuman.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s63.stay": {

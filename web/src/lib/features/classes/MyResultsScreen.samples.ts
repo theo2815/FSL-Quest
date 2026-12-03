@@ -39,6 +39,25 @@ export const samples = {
 			leads: { onBack: 'scr-52', onWork: 'scr-53a', onLeaderboard: 'scr-59a', onRedo: 'scr-62', ...tabs }
 		},
 		{
+			// No redo allowed (AF-39): no "Needs you" group and no redo line.
+			mockup: 'scr-61c',
+			state: {
+				className,
+				leaderboard: true,
+				results: [
+					{
+						kind: 'exam',
+						title: 'Alphabet Check 1',
+						attempts: 1,
+						result: { n: 8, total: 10 },
+						items: [{ n: 4, sign: 'letter.a', note: 'teacher-pass' }]
+					},
+					{ kind: 'lesson', title: 'Letters D to K', items: [{ sign: 'letter.k', note: 'flagged' }] }
+				]
+			} satisfies MyResultsState,
+			leads: { onBack: 'scr-52', onWork: 'scr-53a', onLeaderboard: 'scr-59a', onRedo: null, ...tabs }
+		},
+		{
 			mockup: 'scr-61b',
 			state: { className, leaderboard: true, results: [] } satisfies MyResultsState,
 			leads: { onBack: 'scr-52', onWork: 'scr-53b', onLeaderboard: 'scr-59b', onRedo: null, ...tabs }
