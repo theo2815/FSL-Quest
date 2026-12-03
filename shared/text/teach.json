@@ -1394,6 +1394,15 @@
     "ceb": "Kanselaha ang exam",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s83c.stop": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Stop this exam for students",
+    "fil": "Itigil ang exam para sa mga estudyante",
+    "ceb": "Hunonga ang exam para sa mga estudyante",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s83c.ins": {
     "screen": "SCR-83",
     "kind": "instruction",
@@ -1484,6 +1493,33 @@
     "ceb": "Kinahanglan og internet aron mag-publish og exam.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s83e.ins": {
+    "screen": "SCR-83",
+    "kind": "instruction",
+    "icon": "eye",
+    "en": "Check the details, then tap Publish.",
+    "fil": "Suriin ang mga detalye, saka pindutin ang I-publish.",
+    "ceb": "Susiha ang mga detalye, dayon pindota ang I-publish.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s83e.short": {
+    "screen": "SCR-83",
+    "kind": "message",
+    "icon": null,
+    "en": "The exam is open for less time than its time limit.",
+    "fil": "Mas maikli ang oras na bukas ang exam kaysa sa takdang oras nito.",
+    "ceb": "Mas mubo ang oras nga abli ang exam kaysa sa gitakdang oras niini.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s83e.title": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Publish this exam?",
+    "fil": "I-publish ang exam na ito?",
+    "ceb": "I-publish kini nga exam?",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s84.ins": {
     "screen": "SCR-84",
     "kind": "instruction",
@@ -1491,6 +1527,15 @@
     "en": "Tap Cancel exam, or Keep exam.",
     "fil": "Pindutin ang Kanselahin ang exam, o Panatilihin ang exam.",
     "ceb": "Pindota ang Kanselaha ang exam, o Ipabilin ang exam.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s84.counts": {
+    "screen": "SCR-84",
+    "kind": "message",
+    "icon": null,
+    "en": "{done} handed in, {now} taking it now",
+    "fil": "{done} ang naipasa na, {now} ang kumukuha ngayon",
+    "ceb": "{done} ang naipasa na, {now} ang nagkuha karon",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s84.keep": {
@@ -2249,6 +2294,15 @@
     "ceb": "Usa ka column matag class lesson, assigned lesson ug exam.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s92.data": {
+    "screen": "SCR-92",
+    "kind": "message",
+    "icon": null,
+    "en": "Columns: student name and one result per item. Skipped, excused and teacher-passed items are marked in words.",
+    "fil": "Mga column: pangalan ng estudyante at isang resulta bawat item. Nakasulat sa salita ang mga item na nilaktawan, pinalampas at ipinasa ng guro.",
+    "ceb": "Mga column: ngalan sa estudyante ug usa ka resulta matag item. Gisulat sa pulong ang mga item nga gilaktawan, gipasaylo ug gipasar sa magtutudlo.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s92.dl": {
     "screen": "SCR-92",
     "kind": "label",
@@ -2256,6 +2310,15 @@
     "en": "Download",
     "fil": "I-download",
     "ceb": "I-download",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s92.file": {
+    "screen": "SCR-92",
+    "kind": "label",
+    "icon": null,
+    "en": "File name: {file}",
+    "fil": "Pangalan ng file: {file}",
+    "ceb": "Ngalan sa file: {file}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s92.in": {
@@ -2607,6 +2670,15 @@
     "en": "Signs picked: {n}",
     "fil": "Napiling senyas: {n}",
     "ceb": "Napili nga senyas: {n}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s82.cam": {
+    "screen": "SCR-82",
+    "kind": "message",
+    "icon": null,
+    "en": "Camera items: {cam}, without camera: {off}",
+    "fil": "Mga camera item: {cam}, walang camera: {off}",
+    "ceb": "Mga camera item: {cam}, walay camera: {off}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s90.item": {

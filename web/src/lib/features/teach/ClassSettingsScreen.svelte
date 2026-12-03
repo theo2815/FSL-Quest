@@ -12,6 +12,7 @@
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import { sections, tabs } from './main.ts';
 	import type { ClassSettingsEvents, ClassSettingsState } from './ClassSettingsScreen.state.ts';
 
@@ -42,13 +43,14 @@
 		<Group title={t('s91.group')} icon="trophy">
 			<Switch label={t('s91.board')} text={t('s91.board.text')} on={state.leaderboard} onWord={t('mark.on')} offWord={t('mark.off')} onchange={onLeaderboard} />
 			{#if state.leaderboard}
-				<Button kind="second" icon="trophy" label={t('s91.openboard')} onclick={onOpenLeaderboard} />
+				<!-- In an ActionRow, so on a laptop it stops at the row's width, never a banner across the card (audit L1110). -->
+				<ActionRow><Button kind="second" icon="trophy" label={t('s91.openboard')} onclick={onOpenLeaderboard} /></ActionRow>
 			{:else}
 				<InlineStatus icon="eye-off" status="hidden" text={t('s91b.hidden')} />
 			{/if}
 		</Group>
 		<Group title={t('s91.code')} icon="key-round">
-			<Button kind="second" icon="key-round" label={t('s73.tools')} onclick={onCodeTools} />
+			<ActionRow><Button kind="second" icon="key-round" label={t('s73.tools')} onclick={onCodeTools} /></ActionRow>
 		</Group>
 	</SubNav>
 </AppFrame>

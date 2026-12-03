@@ -12,7 +12,7 @@
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import { courseName, EXAM_TYPES, examRow, signCheckOff, typeName } from './main.ts';
+	import { cameraCount, courseName, EXAM_TYPES, examRow, signCheckOff, typeName } from './main.ts';
 	import type { ExamPickEvents, ExamPickState } from './ExamPickScreen.state.ts';
 
 	// `state` is renamed: beside the $state rune, Svelte would read `$state` as a store of it.
@@ -22,7 +22,8 @@
 	let name = $state(screen.name);
 
 	const none = $derived(screen.picked.length === 0);
-	const scOff = $derived(signCheckOff(screen.courses.flatMap((c) => c.signs), screen.picked));
+	const signs = $derived(screen.courses.flatMap((c) => c.signs));
+	const scOff = $derived(signCheckOff(signs, screen.picked));
 	const ins = $derived(
 		none ? (['search', 's82b.ins'] as const) : scOff ? (['list-checks', 's82c.ins'] as const) : (['search', 's82.ins'] as const)
 	);
@@ -70,6 +71,8 @@
 				<ol>
 					{#each screen.picked as word (word)}<li>{t(word)}</li>{/each}
 				</ol>
+				<!-- How many camera items the exam will have, from the picks (FR-47; audit L1074). -->
+				<InlineStatus icon="camera" text={cameraCount(signs, screen.picked, screen.types)} />
 			{/if}
 		{/snippet}
 		<!-- The count and Next stay in view on a phone while the long list scrolls (audit L1071), as on SCR-78. -->

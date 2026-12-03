@@ -28,9 +28,12 @@
 				items={[
 					{ icon: 'users', text: t('s92.rows') },
 					{ icon: 'list-checks', text: t('s92.cols') },
+					// Which personal data, and how a mark shows (OS-25: names only, no emails; FR-114, FR-115).
+					{ icon: 'user', text: t('s92.data') },
 					{ icon: 'star', text: t('s92.bestcol') },
 					{ icon: 'user-minus', text: t('s92.removed') },
-					{ icon: 'download', text: t('s92.xlsx') }
+					{ icon: 'download', text: t('s92.xlsx') },
+					...(state.file ? [{ icon: 'clipboard-list', text: t('s92.file', { file: state.file }) }] : [])
 				]}
 			/>
 			<Instruction icon="download" text={t('s92.ins')} />

@@ -5,6 +5,8 @@ export type ExportGradesState = {
 	 * "Download" is off and says why (FR-125). The reminder still comes first.
 	 */
 	status: 'ready' | 'no-students' | 'offline';
+	/** The file's name, shown while ready (audit L1115). The code that makes the file names it. */
+	file?: string;
 };
 
 export type ExportGradesEvents = {

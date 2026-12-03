@@ -1,6 +1,6 @@
 // What the teacher's class screens share: a piece of class work's line and state, an assigned public lesson's name,
 // a course's name, a sign row of the lesson builder, the class's section links and the main tabs.
-import { t, type TextKey } from '#lib/data/text.svelte.ts';
+import { dateWords, oneLine, t, type TextKey } from '#lib/data/text.svelte.ts';
 import type { Mark } from '#lib/ui/mark.ts';
 import type { Tab } from '#lib/ui/NavTabs.svelte';
 
@@ -68,6 +68,27 @@ export const EXAM_TYPES = Object.keys(TYPES) as ExamType[];
 
 export function typeName(type: ExamType): string {
 	return t(TYPES[type]);
+}
+
+/** The tray's count of camera items: the picked signs on the camera list, while Sign Check is ticked (FR-47). */
+export function cameraCount(signs: readonly ExamSign[], picked: readonly TextKey[], types: readonly ExamType[]): string {
+	const cam = types.includes('sign-check') ? picked.filter((w) => signs.some((s) => s.camera && s.word === w)).length : 0;
+	return t('s82.cam', { cam, off: picked.length - cam });
+}
+
+type At = { date: string; time: string };
+
+/** A date and time as the fields hold them (YYYY-MM-DD, HH:MM), in words: "Thu, Dec 10, 9:00 AM" (FR-93). Empty: ''. */
+export function whenWords({ date, time }: At): string {
+	const [h, m] = time.split(':').map(Number);
+	if (!dateWords(date) || !(h >= 0 && m >= 0)) return '';
+	return oneLine(`${dateWords(date)}, ${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`);
+}
+
+/** The exam is open for less time than its time limit. Both times are Philippine time, so no zone is needed. */
+export function windowShort(rules: { limit: string; opens: At; closes: At }): boolean {
+	const at = (w: At) => Date.parse(`${w.date}T${w.time}Z`);
+	return (at(rules.closes) - at(rules.opens)) / 60_000 < Number(rules.limit);
 }
 
 /** "3 of 5 students done": counted in students, never a percent (FR-108). */
