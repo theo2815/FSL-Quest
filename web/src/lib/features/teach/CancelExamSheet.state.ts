@@ -3,6 +3,8 @@ export type CancelExamState = {
 	title: string;
 	/** Offline: cancelling changes the server, so "Cancel exam" is off and says why (FR-125). */
 	offline: boolean;
+	/** The students it affects, when known (online): handed in, and taking it now (audit L1096). */
+	counts?: { done: number; now: number };
 };
 
 export type CancelExamEvents = {

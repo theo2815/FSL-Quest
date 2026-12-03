@@ -9,7 +9,7 @@
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import { courseName } from './main.ts';
+	import { courseName, itemMark } from './main.ts';
 	import type { TeacherPassEvents, TeacherPassState } from './TeacherPassSheet.state.ts';
 
 	// `state` is renamed: beside the $state rune, Svelte would read `$state` as a store of it.
@@ -35,6 +35,8 @@
 <Sheet open title={t('s90.title')} onclose={onCancel}>
 	<p><strong>{sheet.student}</strong></p>
 	<p>{t('s90.item', { work, sign: t(sheet.sign) })}</p>
+	<!-- Its result now, before what a pass does (audit L1105): the same mark as on the flags list (SCR-89). -->
+	<InlineStatus {...itemMark(sheet.status)} />
 	{#if sheet.offline}
 		<InlineStatus icon="wifi-off" tone="offline" status="needs-internet" text={t('s90c.off')} />
 		<Instruction icon="wifi-off" text={t('s90c.ins')} />
