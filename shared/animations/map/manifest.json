@@ -115,14 +115,6 @@
     },
     "boat.svg": {
       "kind": "prop"
-    },
-    "island-open.svg": {
-      "kind": "island",
-      "note": "IM-3 sample; IM-8 deletes it (D18-1)"
-    },
-    "water.svg": {
-      "kind": "water",
-      "note": "IM-3 sample; IM-8 deletes it (D18-1)"
     }
   }
 }
