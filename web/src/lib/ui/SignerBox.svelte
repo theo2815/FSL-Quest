@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The signer's video, photo or demo (design-system.md § Part B). No sign is ever drawn (FR-21): until the reviewed
 	// FSL video exists it is a grey box that says what it stands for. Half speed is said in words (FR-132).
+	import Button from './Button.svelte';
 	import Icon from './Icon.svelte';
 	import Loading from './Loading.svelte';
 
@@ -12,14 +13,19 @@
 		state?: 'rest' | 'half' | 'loading' | 'missing';
 		/** The small box inside a Match option. */
 		small?: boolean;
+		/** missing: the words of a small "Try again" inside the box, and what it does. */
+		retryLabel?: string;
+		onretry?: () => void;
 	};
-	let { text, kind = 'video', state = 'rest', small = false }: Props = $props();
+	let { text, kind = 'video', state = 'rest', small = false, retryLabel, onretry }: Props = $props();
 </script>
 
 {#if state === 'loading'}
 	<div class="signer locked" class:small><Loading {text} /></div>
 {:else if state === 'missing'}
-	<div class="signer locked missing" class:small data-status="missing"><Icon name="wifi-off" /><span>{text}</span></div>
+	<div class="signer locked missing" class:small data-status="missing"><Icon name="wifi-off" /><span>{text}</span>
+		{#if retryLabel}<Button kind="second" icon="refresh-cw" label={retryLabel} onclick={onretry} />{/if}
+	</div>
 {:else}
 	<div
 		class="signer"

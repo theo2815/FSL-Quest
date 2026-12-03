@@ -17,4 +17,6 @@ export type MatchEvents = {
 	onClose: () => void;
 	/** Tap a sign, then its meaning. */
 	onPick: (side: 'sign' | 'meaning', index: number) => void;
+	/** Shown once every sign and meaning has its mark. */
+	onNext: () => void;
 };

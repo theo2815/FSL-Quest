@@ -7,11 +7,13 @@
 	import ProgressBar from '#lib/ui/ProgressBar.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import MatchBoard from '#lib/ui/MatchBoard.svelte';
+	import ActionRow from '#lib/ui/ActionRow.svelte';
+	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import { countKey } from './main.ts';
 	import type { MatchEvents, MatchItem, MatchState } from './MatchScreen.state.ts';
 
-	let { state, onClose, onPick }: { state: MatchState } & MatchEvents = $props();
+	let { state, onClose, onPick, onNext }: { state: MatchState } & MatchEvents = $props();
 
 	const MARKS = { right: 'mark.right', miss: 'mark.notpair' } as const;
 	const item = (i: MatchItem) => ({
@@ -20,6 +22,8 @@
 		chosen: i.chosen,
 		mark: i.mark ? t(MARKS[i.mark]) : i.chosen ? t('mark.chosen') : undefined
 	});
+	// Every pair settled: the question is answered, so Next shows (audit L578).
+	const settled = $derived([...state.signs, ...state.meanings].every((i) => i.mark));
 </script>
 
 <AppFrame>
@@ -30,5 +34,9 @@
 		{/snippet}
 		<Instruction icon="list-checks" text={t('s14.ins')} />
 		<MatchBoard signs={state.signs.map(item)} meanings={state.meanings.map(item)} onpick={onPick} />
+		{#if settled}
+			<Instruction icon="arrow-right" text={t('s13.ins.next')} />
+			<ActionRow sticky><Button kind="go" icon="arrow-right" label={t('btn.next')} onclick={onNext} /></ActionRow>
+		{/if}
 	</FocusScreen>
 </AppFrame>

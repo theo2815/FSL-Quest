@@ -23,7 +23,7 @@
 		state.media === 'loading'
 			? { text: t('signer.loading'), state: 'loading' as const }
 			: state.media === 'missing'
-				? { text: t('signer.missing'), state: 'missing' as const }
+				? { text: t('signer.missing'), state: 'missing' as const, retryLabel: t('btn.tryagain'), onretry: onTryAgain }
 				: { text: t(sign.box), kind: sign.photo ? ('photo' as const) : ('video' as const), state: state.half ? ('half' as const) : ('rest' as const) }
 	);
 	// No video tools for a photo, nor while there is no video to play.
@@ -61,7 +61,8 @@
 		{#if state.resumed}
 			<Mascot use="lesson-resume" line={t('bao.lesson.resume')} />
 		{:else if state.count.n === 1}
-			<Mascot pose="look" line={t('s12.bubble')} />
+			<!-- Bao adds a feeling; the instruction line under it says what to do (audit L555). -->
+			<Mascot pose="look" line={t('bao.lesson.learn')} />
 		{/if}
 		{#if state.media === 'missing'}
 			<Instruction icon="wifi-off" text={t('s12d.ins')} />
@@ -70,9 +71,6 @@
 		{/if}
 		<ActionRow sticky>
 			<Button kind="go" icon="arrow-right" label={t('btn.next')} onclick={onNext} />
-			{#if state.media === 'missing'}
-				<Button kind="second" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} />
-			{/if}
 			{#if state.count.n > 1}<Button kind="second" icon="arrow-left" label={t('btn.back')} onclick={onBack} />{/if}
 		</ActionRow>
 	</FocusScreen>

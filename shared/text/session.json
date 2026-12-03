@@ -498,9 +498,9 @@
     "screen": "SCR-12",
     "kind": "label",
     "icon": null,
-    "en": "Signer photo: the letter A",
-    "fil": "Larawan ng signer: ang letrang A",
-    "ceb": "Hulagway sa signer: ang letra nga A",
+    "en": "Signer photo: the letter A",
+    "fil": "Larawan ng signer: ang letrang A",
+    "ceb": "Hulagway sa signer: ang letra nga A",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s12a.word": {
@@ -674,13 +674,22 @@
     "ceb": "Hapit na! Usa pa ka sulay.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s15a.head": {
+    "screen": "SCR-15",
+    "kind": "label",
+    "icon": null,
+    "en": "Almost there",
+    "fil": "Kaunti na lang",
+    "ceb": "Gamay na lang",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s15a.ins": {
     "screen": "SCR-15",
     "kind": "instruction",
     "icon": "rotate-ccw",
     "en": "Tap Try the quiz again.",
-    "fil": "I-tap ang Ulitin ang quiz.",
-    "ceb": "I-tap ang Sulayi pag-usab ang quiz.",
+    "fil": "I-⁠tap ang Ulitin ang quiz.",
+    "ceb": "I-⁠tap ang Sulayi pag-⁠usab ang quiz.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15a.locked": {
@@ -698,7 +707,7 @@
     "icon": null,
     "en": "Try the quiz again",
     "fil": "Ulitin ang quiz",
-    "ceb": "Sulayi pag-usab ang quiz",
+    "ceb": "Sulayi pag-⁠usab ang quiz",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15a.review": {
@@ -707,7 +716,7 @@
     "icon": null,
     "en": "Watch the signs again",
     "fil": "Panoorin muli ang mga senyas",
-    "ceb": "Tan-awa pag-usab ang mga senyas",
+    "ceb": "Tan-⁠awa pag-⁠usab ang mga senyas",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15a.title": {
@@ -742,8 +751,8 @@
     "kind": "instruction",
     "icon": "camera",
     "en": "Next: sign to the camera. Tap Go to Sign Check.",
-    "fil": "Susunod: sumenyas sa camera. I-tap ang Pumunta sa Sign Check.",
-    "ceb": "Sunod: senyas sa camera. I-tap ang Adto sa Sign Check.",
+    "fil": "Susunod: sumenyas sa camera. I-⁠tap ang Pumunta sa Sign Check.",
+    "ceb": "Sunod: senyas sa camera. I-⁠tap ang Adto sa Sign Check.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15b.open": {

@@ -520,3 +520,23 @@ test('U5 screens: said once, a softer line at half, no placeholder tip, Sign up 
 		expect.soft(heights, `scr-29b in ${lang} at 1366 px: Start and Sign up, each on one line`).toEqual([heights[0], heights[0]]);
 	}
 });
+
+// Lesson and quiz screens (AF-28, audit L564, L578, L586): Next shows only once every Match pair is settled; offline,
+// "Try again" sits inside the video box and not in the button row; under 60% the quiz result leads with "Almost
+// there" and still offers no way to Sign Check (FR-30).
+test('U4a screens: Next after the last pair, Try again in the video box, Almost there with Sign Check still shut', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	await page.goto('/gallery/screen/scr-14');
+	await entry.locator('[data-instruction]').first().waitFor();
+	await expect.soft(entry.getByRole('button', { name: 'Next' }), 'scr-14 mid-game: no Next').toHaveCount(0);
+	await page.goto('/gallery/screen/scr-14-settled');
+	await entry.getByRole('button', { name: 'Next' }).click();
+	await expect.soft(page, 'scr-14-settled: Next leads to the quiz result').toHaveURL(/\/gallery\/screen\/scr-15b(\?|$)/);
+	await page.goto('/gallery/screen/scr-12d');
+	await expect.soft(entry.locator('[data-status="missing"]').getByRole('button', { name: 'Try again' }), 'scr-12d: Try again in the video box').toHaveCount(1);
+	await expect.soft(entry.getByRole('button', { name: 'Try again' }), 'scr-12d: one Try again only').toHaveCount(1);
+	await page.goto('/gallery/screen/scr-15a');
+	await expect.soft(entry.locator('h2'), 'scr-15a: the heading leads with Almost there').toHaveText('Almost there');
+	await expect.soft(entry.getByText('2 of 5 right'), 'scr-15a: the score still shows').toBeVisible();
+	await expect.soft(entry.getByRole('button', { name: /Sign Check/ }), 'scr-15a: no way to Sign Check under 60%').toHaveCount(0);
+});
