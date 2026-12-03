@@ -1,7 +1,9 @@
 <script lang="ts">
 	// Gallery entry of ListRow: the whole row as one control (rest, hover, focus, pressed), off with its reason, a
-	// teacher's row, and plain rows with a status, notes and buttons (quiet row buttons, each with its line under it).
+	// teacher's row, plain rows with a status, notes and buttons (quiet row buttons, each with its line under it), and
+	// flat rows inside a card.
 	import Button from './Button.svelte';
+	import Group from './Group.svelte';
 	import ListRow from './ListRow.svelte';
 
 	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
@@ -83,5 +85,12 @@
 			]}
 		/>
 		<small>two row buttons, each with its line</small>
+	</div>
+	<div class="cell">
+		<Group title={t('cl.e1')} icon="list-checks">
+			<ListRow flat title={t('s58.i4', { n: 4, sign: 'A' })} status={{ icon: 'circle-check', status: 'teacher-pass', tone: 'right', text: t('s61.tpass') }} notes={[t('s61.tpass.why')]} />
+			<ListRow flat title={t('s58.i4', { n: 6, sign: 'E' })} status={{ icon: 'circle-dashed', status: 'excused', text: t('s61.excused') }} />
+		</Group>
+		<small>flat: rows inside a card, a line above each</small>
 	</div>
 </div>

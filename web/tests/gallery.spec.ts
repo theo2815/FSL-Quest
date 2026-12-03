@@ -520,3 +520,45 @@ test('U5 screens: said once, a softer line at half, no placeholder tip, Sign up 
 		expect.soft(heights, `scr-29b in ${lang} at 1366 px: Start and Sign up, each on one line`).toEqual([heights[0], heights[0]]);
 	}
 });
+
+// SCR-59 (AF-39, audit L946): only the student's own row says how far the next place is; the last row is never marked;
+// on a laptop the rows are capped, so a name and its points stay close.
+test('leaderboard: the next place on your own row only, never a mark on the last row, capped rows', async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 900 });
+	for (const [mockup, line] of [['scr-59a', '30 points to reach number 2'], ['scr-59c', '15 points to reach number 11']]) {
+		await page.goto(`/gallery/screen/${mockup}`);
+		const rows = page.locator('[data-entry] ol > li');
+		await expect(page.locator('[data-entry]').getByText(/points to reach/), mockup).toHaveCount(1);
+		await expect(rows.filter({ hasText: /points to reach/ }), mockup).toHaveAttribute('aria-current', 'true');
+		await expect(rows.filter({ hasText: /points to reach/ }), mockup).toContainText(line);
+		await expect(rows.last(), mockup).not.toContainText(/points to reach|last/i);
+		expect((await page.locator('[data-entry] ol').boundingBox())!.width, mockup).toBeLessThanOrEqual(640);
+	}
+});
+
+// SCR-61 (AF-39, audit L968): "Needs you" comes first, and at 360 by 640 the bottom tabs never cover its Redo button;
+// with no redo allowed there is no Redo button and no redo line.
+test('my results: Redo in view above the tabs at 360 by 640, no redo line when none is allowed', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 640 });
+	await page.goto('/gallery/screen/scr-61a');
+	const redo = page.locator('[data-entry]').getByRole('button', { name: 'Redo item' });
+	await expect(redo).toHaveCount(1);
+	await expect(redo).toBeInViewport({ ratio: 1 });
+	const hit = await redo.evaluate((b) => {
+		const r = b.getBoundingClientRect();
+		const top = document.elementFromPoint(r.left + r.width / 2, r.bottom - 2);
+		return !!top && b.contains(top);
+	});
+	expect(hit, 'nothing covers the Redo button').toBe(true);
+	await page.goto('/gallery/screen/scr-61c');
+	await expect(page.locator('[data-entry]').getByRole('button', { name: 'Redo item' })).toHaveCount(0);
+	await expect(page.locator('[data-entry] [data-instruction]')).toHaveText(['Tap Class work to do more class work.']);
+});
+
+// SCR-63 (AF-39, audit L982): the "erased within 30 days" line is at least 14 px.
+test('leave a class: the erase line is at least 14 px', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto('/gallery/screen/scr-63a');
+	const size = await page.getByText('Our server erases your class results within 30 days.').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+	expect(size).toBeGreaterThanOrEqual(14);
+});

@@ -21,6 +21,8 @@
 		off?: boolean;
 		/** A teacher's row: a calm sand disc, never an island colour. */
 		calm?: boolean;
+		/** A row inside a card: a line above it instead of a box of its own, so no box sits in a box (AF-39). */
+		flat?: boolean;
 		/** Gallery only: show the hover, focus or pressed look standing still. */
 		look?: 'hover' | 'focus' | 'pressed';
 		onopen?: () => void;
@@ -30,7 +32,7 @@
 		 * (such as "Leaves this item out of the score."). They come after the children. */
 		actions?: (ComponentProps<typeof Button> & { note?: string })[];
 	};
-	let { title, icon, text, notes = [], status, off = false, calm = false, look, onopen, children, actions = [] }: Props = $props();
+	let { title, icon, text, notes = [], status, off = false, calm = false, flat = false, look, onopen, children, actions = [] }: Props = $props();
 </script>
 
 {#snippet inside()}
@@ -46,7 +48,7 @@
 {#if onopen && !off}
 	<button type="button" class="row open {look ? `is-${look}` : ''}" onclick={onopen}>{@render inside()}</button>
 {:else}
-	<div class="row" aria-disabled={off ? 'true' : undefined}>
+	<div class="row" class:flat aria-disabled={off ? 'true' : undefined}>
 		{@render inside()}
 		{#if children || actions.length}
 			<span class="actions">
@@ -102,6 +104,12 @@
 	}
 	.row:has(.disc) {
 		grid-template-columns: auto minmax(0, 1fr);
+	}
+	.flat {
+		border-width: 0.125rem 0 0;
+		border-radius: 0;
+		padding-inline: 0;
+		background: none;
 	}
 	.row[aria-disabled='true'] {
 		border-style: dashed;

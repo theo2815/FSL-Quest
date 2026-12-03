@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { examRow, notedRow, publicLesson, resultLines, sections, workLine, workMark } from './main.ts';
+import { examRow, needsYou, notedRow, publicLesson, reachLine, resultLines, sections, workLine, workMark, type WorkResult } from './main.ts';
 
 // The line under a piece of class work on SCR-53 and SCR-54 (FR-81, FR-85, FR-89).
 describe('class work lines', () => {
@@ -74,17 +74,64 @@ describe('my class results', () => {
 	});
 
 	it.each([
-		[{ n: 4, sign: 'letter.a', note: 'teacher-pass' }, 'Item 4 · Sign Check: A', 'Passed by teacher', 'You flagged it. Your teacher checked the sign in person.', false],
-		[{ n: 5, sign: 'letter.c', note: 'redo' }, 'Item 5 · Sign Check: C', 'Redo allowed', undefined, true],
-		[{ n: 6, sign: 'letter.e', note: 'excused' }, 'Item 6 · Sign Check: E', 'Excused by teacher', 'It is left out of your result.', false],
-		[{ sign: 'letter.k', note: 'flagged' }, 'Sign Check: K', 'Flag sent. Waiting for your teacher.', undefined, false]
-	] as const)('%o reads "%s", "%s"', (item, title, words, why, redo) => {
+		[{ n: 4, sign: 'letter.a', note: 'teacher-pass' }, 'Item 4 · Sign Check: A', 'Passed by teacher', 'You flagged it. Your teacher checked the sign in person.'],
+		[{ n: 5, sign: 'letter.c', note: 'redo' }, 'Item 5 · Sign Check: C', 'Redo allowed', undefined],
+		[{ n: 6, sign: 'letter.e', note: 'excused' }, 'Item 6 · Sign Check: E', 'Excused by teacher', 'It is left out of your result.'],
+		[{ sign: 'letter.k', note: 'flagged' }, 'Sign Check: K', 'Flag sent. Waiting for your teacher.', undefined]
+	] as const)('%o reads "%s", "%s"', (item, title, words, why) => {
 		const row = notedRow(item);
 		expect(row.title).toBe(title);
 		expect(row.mark).toMatchObject({ text: words, status: item.note });
 		expect(row.mark.icon).toBeTruthy();
 		expect(row.why).toBe(why);
-		expect(row.redo).toBe(redo);
+	});
+});
+
+// AF-39 (audit L974, OS-23): the count says when a teacher's pass is in it (FR-112); an excused item stays left out
+// (FR-100). A skipped item counts as not passed until the teacher acts (FR-99), so it needs no words here.
+describe("my class results: the teacher's pass in the count", () => {
+	const exam = { kind: 'exam', title: 'Sample', attempts: 1, result: { n: 8, total: 10 } } as const;
+	it("says so only when a teacher's pass is counted", () => {
+		expect(resultLines({ ...exam, items: [{ n: 4, sign: 'letter.a', note: 'teacher-pass' }] }).count).toBe(
+			"8 of 10 right, with your teacher's pass"
+		);
+		expect(resultLines({ ...exam, items: [{ n: 5, sign: 'letter.c', note: 'redo' }] }).count).toBe('8 of 10 right');
+		expect(resultLines({ ...exam, out: 1, items: [{ n: 4, sign: 'letter.a', note: 'teacher-pass' }] }).count).toBe(
+			"8 of 10 right, with your teacher's pass. Left out: 1"
+		);
+	});
+});
+
+// AF-39 (audit L968): the items the teacher allowed again come first, under "Needs you", each with its work's place.
+describe('my class results: needs you', () => {
+	it('lists only the numbered items with a redo allowed', () => {
+		const redo = { n: 5, sign: 'letter.c', note: 'redo' } as const;
+		const results: WorkResult[] = [
+			{ kind: 'exam', title: 'A', attempts: 1, result: { n: 8, total: 10 }, items: [{ n: 4, sign: 'letter.a', note: 'teacher-pass' }, redo] },
+			{ kind: 'lesson', title: 'B', items: [{ sign: 'letter.k', note: 'flagged' }] },
+			{ kind: 'exam', title: 'C', attempts: 1, result: { n: 9, total: 9 }, items: [{ n: 2, sign: 'letter.b', note: 'redo' }] }
+		];
+		expect(needsYou(results)).toEqual([
+			{ w: 0, work: 'A', item: redo },
+			{ w: 2, work: 'C', item: { n: 2, sign: 'letter.b', note: 'redo' } }
+		]);
+		expect(needsYou([results[1]])).toEqual([]);
+	});
+});
+
+// AF-39 (audit L946): on the leaderboard only the student's own row says how far the next place is (FR-105); no row,
+// the last one included, is ever marked for its place.
+describe('leaderboard: points to the next place', () => {
+	const board = [{ points: 180 }, { points: 150 }, { points: 120, you: true }, { points: 60 }];
+	it("says it on the student's own row only", () => {
+		expect(board.map((_, i) => reachLine(board, i))).toEqual([undefined, undefined, '30 points to reach number 2', undefined]);
+	});
+	it('says nothing at the top or on a tie', () => {
+		expect(reachLine([{ points: 90, you: true }, { points: 60 }], 0)).toBeUndefined();
+		expect(reachLine([{ points: 90 }, { points: 90, you: true }], 1)).toBeUndefined();
+	});
+	it('still helps the student in last place', () => {
+		expect(reachLine([{ points: 90 }, { points: 60, you: true }], 1)).toBe('30 points to reach number 1');
 	});
 });
 

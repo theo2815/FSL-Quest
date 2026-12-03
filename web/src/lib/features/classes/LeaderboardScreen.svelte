@@ -1,6 +1,8 @@
 <script lang="ts">
 	// SCR-59 Class leaderboard (F-29; FR-105 to FR-107): first name and last initial, class points, seen only by the
-	// class and its teacher. The rank is the list's own number, never a colour. No character, not even when empty.
+	// class and its teacher. The rank is the list's own number, never a colour. Only the student's own row says how far
+	// the next place is; no row is marked for its place, the last one least of all (AF-39). No character, not even when
+	// empty.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import NavTabs from '#lib/ui/NavTabs.svelte';
@@ -9,7 +11,7 @@
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
-	import { sections, tabs } from './main.ts';
+	import { reachLine, sections, tabs } from './main.ts';
 	import type { LeaderboardEvents, LeaderboardState } from './LeaderboardScreen.state.ts';
 
 	let { state, onBack, onWork, onResults, onPractice, onProgress, onSettings }: {
@@ -30,6 +32,7 @@
 			<Instruction icon="star" text={t('s59.ins')} />
 			<ol>
 				{#each state.board as row, i (i)}
+					{@const reach = reachLine(state.board, i)}
 					<li aria-current={row.you ? 'true' : undefined}>
 						<span class="rank">{i + 1}</span>
 						<span class="name">
@@ -37,6 +40,7 @@
 							{#if row.you}<InlineStatus inline icon="user" status="you" text={t('s59.you')} />{/if}
 						</span>
 						<span class="points">{t('s59.points', { n: row.points })}</span>
+						{#if reach}<span class="reach">{reach}</span>{/if}
 					</li>
 				{/each}
 			</ol>
@@ -47,9 +51,11 @@
 </AppFrame>
 
 <style>
+	/* Capped on a laptop, so a name and its points stay close. */
 	ol {
 		display: grid;
 		gap: var(--space-2);
+		max-inline-size: 40em;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -83,6 +89,12 @@
 		align-items: center;
 		gap: var(--space-2);
 		font-weight: var(--weight-strong);
+	}
+	.reach {
+		grid-column: 2 / -1;
+		font-size: var(--text-sm);
+		font-weight: var(--weight-strong);
+		color: var(--c-text-2);
 	}
 	@container app (max-width: 22em) {
 		li {
