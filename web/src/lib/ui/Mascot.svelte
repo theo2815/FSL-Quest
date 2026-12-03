@@ -43,8 +43,10 @@
 		/** With a use whose cue travels (lesson-completed) and a next island: the welcome there, the words of the
 		 * Skip crossing control, and whether the crossing already played for this completion (a revisit). */
 		crossing?: { arrival: string; skip: string; arrived?: boolean };
+		/** The use's portrait in the bubble. An empty state leaves it out: Bao stands right beside it (AF-18). */
+		portrait?: boolean;
 	};
-	let { pose = 'standing', use, line, small = false, crossing }: Props = $props();
+	let { pose = 'standing', use, line, small = false, crossing, portrait = true }: Props = $props();
 
 	const chosen = $derived(use ? (catalog.uses[use] as { body: Body; face: Face; cue?: string }) : undefined);
 	const body = $derived(chosen?.body ?? pose);
@@ -69,6 +71,28 @@
 		if (phase === 'hop' && (e.target as Element).classList.contains('standing')) phase = 'cross';
 		else if (phase === 'cross' && e.target === e.currentTarget) phase = 'away';
 	}
+	// The bubble's tail points at Bao's middle: from its side when it sits beside him, from its top once the line
+	// wraps below him. Which one only the layout knows, so it is measured at once and whenever the slot changes size.
+	let still = $state<HTMLElement>();
+	let bao = $state<HTMLElement>();
+	let bubble = $state<HTMLElement>();
+	let tail = $state({ up: false, x: 0, y: 0 });
+	$effect(() => {
+		if (!still || !bao || !bubble) return;
+		// Layout offsets, not the drawn box: the tilt and the hop move Bao, never where the bubble sits.
+		const measure = () => {
+			const [b, me] = [bao!, bubble!];
+			tail = {
+				up: me.offsetTop >= b.offsetTop + b.offsetHeight - 1,
+				x: b.offsetLeft + b.offsetWidth / 2 - me.offsetLeft - me.clientLeft,
+				y: b.offsetTop + b.offsetHeight / 2 - me.offsetTop - me.clientTop
+			};
+		};
+		measure();
+		const seen = new ResizeObserver(measure);
+		for (const el of [still, bao, bubble]) seen.observe(el);
+		return () => seen.disconnect();
+	});
 	// The Skip control leaves with the crossing, so keyboard focus goes on to the next control after Bao.
 	function skip() {
 		const next = [...document.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')].find(
@@ -110,11 +134,22 @@
 	</div>
 {:else}
 
-<div class="mascot {cue ?? ''}" class:small data-mascot={body} data-face={face} data-cue={cue} aria-hidden="true">
-	<img class="body" src={art[catalog.assets.bodies[body]]} alt="" width="240" height="240" />
+<div
+	class="mascot {cue ?? ''}"
+	class:small
+	class:up={tail.up}
+	style:--tail-x="{tail.x}px"
+	style:--tail-y="{tail.y}px"
+	bind:this={still}
+	data-mascot={body}
+	data-face={face}
+	data-cue={cue}
+	aria-hidden="true"
+>
+	<img class="body" bind:this={bao} src={art[catalog.assets.bodies[body]]} alt="" width="240" height="240" />
 	{#if line}
-		<p class="bubble">
-			{#if face}
+		<p class="bubble" bind:this={bubble}>
+			{#if face && portrait}
 				<span class="portrait">
 					<img src={art[catalog.assets.faces[face]]} alt="" width="32" height="32" />
 					{#if blink}<img class="blink" src={art[catalog.assets.faces[blink]]} alt="" width="32" height="32" />{/if}
@@ -146,6 +181,7 @@
 		block-size: 3rem;
 	}
 	.bubble {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
@@ -161,6 +197,25 @@
 		font-weight: var(--weight-strong);
 		overflow-wrap: anywhere;
 		hyphens: auto;
+	}
+	/* The tail: a turned square with two edges drawn, the bubble's own edge and fill (audit L193, L228). */
+	.bubble::before {
+		content: '';
+		position: absolute;
+		inset-block-start: clamp(var(--space-3), var(--tail-y) - 0.375rem, 100% - var(--space-3) - 0.75rem);
+		inset-inline-start: -0.4375rem;
+		inline-size: 0.75rem;
+		block-size: 0.75rem;
+		border: solid var(--c-text);
+		border-width: 0 0 0.125rem 0.125rem;
+		background: var(--c-surface);
+		rotate: 45deg;
+	}
+	/* Wrapped under Bao: the tail goes up from the top edge, under his middle, kept on the bubble's straight edge. */
+	.up .bubble::before {
+		inset-block-start: -0.4375rem;
+		inset-inline-start: clamp(var(--space-3), var(--tail-x) - 0.375rem, 100% - var(--space-3) - 0.75rem);
+		rotate: 135deg;
 	}
 	.portrait {
 		display: grid;
@@ -235,6 +290,19 @@
 		flex: none;
 		align-self: stretch;
 		max-inline-size: none;
+	}
+	/* Above the lesson island the tail points down at Bao: over this island, then over the next one once he is there. */
+	.crossing .bubble::before {
+		inset-block: auto -0.4375rem;
+		inset-inline-start: calc(max(15%, var(--bao) / 2) - 0.375rem);
+		rotate: -45deg;
+	}
+	[data-phase='away'] .bubble::before {
+		inset-inline-start: calc(100% - max(15%, var(--bao) / 2) - 0.375rem);
+	}
+	/* While he crosses the sea it points at no island. */
+	[data-phase='cross'] .bubble::before {
+		display: none;
 	}
 	/* Nothing hangs outside the scene except the swim frames' empty lower edge, which the rounded clip trims. */
 	.scene {

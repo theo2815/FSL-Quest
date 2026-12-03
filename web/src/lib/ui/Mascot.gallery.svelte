@@ -29,6 +29,15 @@
 	{/key}
 	<div class="cell"><Mascot pose="hooray" line={t('s21.bubble')} small /><small>small</small></div>
 </div>
+<!-- Small beside a taller bubble: the tail stays level with Bao, not above his head (AF-18). -->
+<div class="frames">
+	<div class="cell">
+		<div class="shot">
+			<Mascot use="next-step" small line={t('s87b.bubble')} />
+		</div>
+		<small>small, beside a longer line</small>
+	</div>
+</div>
 <div class="states">
 	<div class="cell">
 		<Mascot
