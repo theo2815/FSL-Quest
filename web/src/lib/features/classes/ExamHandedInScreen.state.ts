@@ -1,4 +1,4 @@
-import type { Count } from './main.ts';
+import type { Count, ExamItem } from './main.ts';
 
 export type ExamHandedInState = {
 	/** The exam's title as typed (FR-20). */
@@ -11,19 +11,21 @@ export type ExamHandedInState = {
 	attempt?: Count;
 	/** When the answers open, as it is shown ("Dec 8, 5:00 PM"; FR-102). A sample value until S2. */
 	reviewOpens: string;
-	/** Time ran out, so the answers so far were handed in by themselves (FR-98). */
+	/** Time ran out, so the answers so far were handed in by themselves, and the item on screen counts as not
+	 * answered (FR-98). */
 	timeUp?: boolean;
 	/** Sent to the teacher, or saved and waiting for the internet (FR-97, FR-122). */
 	sent: boolean;
 	/** The offline chip (FR-125). */
 	offline?: boolean;
-	/** A camera item was missed or skipped, so "Camera was wrong?" shows (FR-110). */
-	flaggable?: boolean;
+	/** The missed or skipped camera items, each named with its own "Camera was wrong?" (FR-110). The review list stays
+	 * locked until the close time (FR-102). */
+	flag?: ExamItem[];
 };
 
 export type ExamHandedInEvents = {
 	/** "Back to class". */
 	onBack: () => void;
-	/** "Camera was wrong?" (SCR-60). */
-	onFlag: () => void;
+	/** "Camera was wrong?" on one camera item, by its number (SCR-60). */
+	onFlag: (item: number) => void;
 };

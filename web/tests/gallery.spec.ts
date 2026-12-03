@@ -599,3 +599,50 @@ test('U4a screens: Next after the last pair, Try again in the video box, Almost 
 	await expect.soft(entry.getByText('2 of 5 right'), 'scr-15a: the score still shows').toBeVisible();
 	await expect.soft(entry.getByRole('button', { name: /Sign Check/ }), 'scr-15a: no way to Sign Check under 60%').toHaveCount(0);
 });
+
+// SCR-57 (AF-37b, audit L913, owner step 7 A): each missed or skipped camera item is named in its own row with its
+// own quiet "Camera was wrong?", which opens the flag sheet (SCR-60); no flag label wraps at 1366; the answers stay
+// locked until the close time (FR-102). The not-counted line shows on a time-up only (FR-98, owner item 9).
+test('exam handed in: one named flag per camera item, the not-counted line only on a time-up', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	const flags = entry.getByRole('button', { name: 'Camera was wrong?' });
+	await page.setViewportSize({ width: 1366, height: 900 });
+	for (const [mockup, items, timeUp] of [['scr-57a', ['4', '5', '8'], false], ['scr-57b', [], true], ['scr-57c', ['4'], true]] as const) {
+		const n = items.length;
+		await page.goto(`/gallery/screen/${mockup}`);
+		await entry.locator('[data-instruction]').waitFor();
+		await expect.soft(flags, `${mockup}: ${n} flags`).toHaveCount(n);
+		const rows = await entry.locator('li').filter({ has: page.getByRole('button', { name: 'Camera was wrong?' }) }).allTextContents();
+		expect.soft(rows.map((r) => r.match(/Item\W+(\d+)\W+Sign Check/)?.[1]), `${mockup}: each flag in its own item's row`).toEqual(items);
+		// The lines each flag's words take, its icon left out.
+		const lines = await flags.evaluateAll((els) =>
+			els.map((b) => {
+				const tops = new Set<number>();
+				const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+				for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+					if (!node.textContent?.trim()) continue;
+					const range = document.createRange();
+					range.selectNodeContents(node);
+					for (const r of range.getClientRects()) tops.add(Math.round(r.top));
+				}
+				return tops.size;
+			})
+		);
+		expect.soft(lines, `${mockup}: no flag label wraps at 1366`).toEqual(Array(n).fill(1));
+		await expect.soft(entry.getByText(/^Your answers open on/), `${mockup}: the answers stay locked`).toBeVisible();
+		await expect.soft(entry.getByText('The item you were on was not counted.'), `${mockup}: the not-counted line`).toHaveCount(timeUp ? 1 : 0);
+	}
+	await page.goto('/gallery/screen/scr-57a');
+	await flags.nth(2).click();
+	await expect(page, 'a flag opens the flag sheet').toHaveURL(/\/gallery\/screen\/scr-60a(\?|$)/);
+});
+
+// SCR-62 (AF-37b, audit L932, owner item 9): before Start, the redo says the better of the two results stays (FR-100).
+test('redo: the keep-the-better line is in view above Start', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto('/gallery/screen/scr-62');
+	const line = page.locator('[data-entry]').getByText('If the redo does not pass, you keep the better of your two results.');
+	await expect(line).toBeInViewport({ ratio: 1 });
+	const start = page.locator('[data-entry]').getByRole('button', { name: 'Start' });
+	expect((await line.boundingBox())!.y).toBeLessThan((await start.boundingBox())!.y);
+});

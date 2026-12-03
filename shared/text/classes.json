@@ -854,6 +854,15 @@
     "ceb": "I-tap ang Balik sa klase. Kusa kining mapadala.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s57b.item": {
+    "screen": "SCR-57",
+    "kind": "message",
+    "icon": null,
+    "en": "The item you were on was not counted.",
+    "fil": "Hindi binilang ang item na ginagawa mo.",
+    "ceb": "Wala giihap ang item nga imong gibuhat.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s57b.msg": {
     "screen": "SCR-57",
     "kind": "message",

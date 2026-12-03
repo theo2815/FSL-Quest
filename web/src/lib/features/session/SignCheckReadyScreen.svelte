@@ -2,8 +2,8 @@
 	// SCR-19 Sign Check, ready (F-12; FR-39, FR-50, FR-54): the sign's name and the signer's demo come first, then the
 	// mirror view with a plain box as the hand guide (never a drawn hand, FR-21) and the camera-on mark. The character
 	// points at the guide from outside the camera view. An exam item (SCR-56) says its 3 tries first and shows no
-	// character (FR-101); a redo (SCR-62) is that one item only, with no count, and the new result replaces the skip
-	// (FR-100).
+	// character (FR-101); a redo (SCR-62) is that one item only, with no count, and the new result replaces the skip; if
+	// it does not pass, the better of the two results stays, and the screen says so before Start (FR-100).
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -43,6 +43,7 @@
 			{#if state.header.run === 'redo'}
 				<InlineStatus icon="refresh-cw" status="redo" text={t('s62.only', { n: state.count.n })} />
 				<InlineStatus icon="timer" text={t('s62.notimer')} />
+				<InlineStatus icon="trophy" text={t('s62.better')} />
 			{/if}
 			<CameraFrame
 				state="ready"
