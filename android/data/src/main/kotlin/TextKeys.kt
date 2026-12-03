@@ -444,7 +444,6 @@ object TextKeys {
     val s35_points_best = TextKey("s35.points.best")
     val s35_stars = TextKey("s35.stars")
     val s35_stars_of = TextKey("s35.stars.of")
-    val s35_title = TextKey("s35.title")
     val s35b_bubble = TextKey("s35b.bubble")
     val s35b_ins = TextKey("s35b.ins")
     val s35b_title = TextKey("s35b.title")

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// SCR-36 Practice (F-21; FR-66 to FR-69): "Review my mistakes", shuffle, and replay of an open lesson. Practice
-	// gives no points and never lowers the stars. No mistakes yet: an empty state stands where the review would be.
+	// gives no points and never lowers the stars. No mistakes yet: an empty state comes after shuffle.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import NavTabs from '#lib/ui/NavTabs.svelte';
@@ -40,17 +40,10 @@
 			]}
 		/>
 	{/snippet}
-	{#snippet side()}<InlineStatus icon="shield-check" status="safe" text={t('s36.safe')} />{/snippet}
+	<!-- In the content column, not a side panel that floats alone on a laptop (AF-32, audit L769). -->
+	<InlineStatus icon="shield-check" status="safe" text={t('s36.safe')} />
 	<h2>{t('s36.title')}</h2>
 	<Instruction icon="rotate-ccw" text={t('s36.ins')} />
-	{#if !state.mistakes}
-		<EmptyState
-			title={t('s36b.title')}
-			icon="book-open"
-			text={t('s36b.text')}
-			mascot={{ use: 'empty-progress', line: t('s36b.bubble') }}
-		/>
-	{/if}
 	<ul>
 		{#if state.mistakes}
 			<li>
@@ -67,12 +60,25 @@
 			<ListRow icon="sparkles" title={t('s36.shuffle')} text={t('s36.shuffle.text')} notes={[t('s36.nopoints')]} onopen={onShuffle} />
 		</li>
 	</ul>
+	<!-- No mistakes yet: the empty card comes after Shuffle, so Shuffle stays on the first screen (AF-32, audit L771). -->
+	{#if !state.mistakes}
+		<div class="column">
+			<EmptyState
+				title={t('s36b.title')}
+				icon="book-open"
+				text={t('s36b.text')}
+				mascot={{ use: 'empty-progress', line: t('s36b.bubble') }}
+			/>
+		</div>
+	{/if}
 	<h3>{t('s36.replay')}</h3>
 	<ul>
 		{#each state.lessons as lesson, i (lesson.name)}
-			<li class="replay">
-				<ListRow title={t(lesson.name)} onopen={() => onReplay(i)} />
-				<Stars small count={lesson.stars} text={t(STARS[lesson.stars])} />
+			<li>
+				<!-- The stars inside the row's tap area (AF-32, audit L766). -->
+				<ListRow title={t(lesson.name)} onopen={() => onReplay(i)}>
+					{#snippet below()}<Stars small count={lesson.stars} text={t(STARS[lesson.stars])} />{/snippet}
+				</ListRow>
 			</li>
 		{/each}
 	</ul>
@@ -88,15 +94,16 @@
 		margin: var(--space-2) 0 0;
 		font: var(--weight-strong) var(--text-lg) / var(--leading-tight) var(--font-body);
 	}
+	/* Held to a reading width on a laptop, as Settings is, now that no side panel sits beside them. */
+	.column {
+		max-inline-size: 40em;
+	}
 	ul {
 		display: grid;
 		gap: var(--space-3);
+		max-inline-size: 40em;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-	.replay {
-		display: grid;
-		gap: var(--space-1);
 	}
 </style>

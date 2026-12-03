@@ -5,7 +5,7 @@ export type PracticeState = {
 	offline: boolean;
 	/** The backup chip (SCR-41, FR-126). */
 	backup: 'on-phone' | 'backed-up' | 'waiting';
-	/** How many signs the user missed lately (FR-67). 0: the empty state stands where "Review my mistakes" would be. */
+	/** How many signs the user missed lately (FR-67). 0: an empty state instead of "Review my mistakes". */
 	mistakes: number;
 	/** The finished lessons, to replay, in order, with their stars (FR-66, FR-57). A locked lesson is never here. */
 	lessons: { name: TextKey; stars: 1 | 2 | 3 }[];

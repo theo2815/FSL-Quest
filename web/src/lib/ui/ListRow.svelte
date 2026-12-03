@@ -26,13 +26,15 @@
 		/** Gallery only: show the hover, focus or pressed look standing still. */
 		look?: 'hover' | 'focus' | 'pressed';
 		onopen?: () => void;
+		/** A small picture inside the row, under its lines and inside its tap area, such as a lesson's stars (AF-32). */
+		below?: Snippet;
 		/** Buttons under the row, such as "Camera was wrong?". */
 		children?: Snippet;
 		/** Row buttons, quiet unless a kind is given, each with an optional short line under it saying what it does
 		 * (such as "Leaves this item out of the score."). They come after the children. */
 		actions?: (ComponentProps<typeof Button> & { note?: string })[];
 	};
-	let { title, icon, text, notes = [], status, off = false, calm = false, flat = false, look, onopen, children, actions = [] }: Props = $props();
+	let { title, icon, text, notes = [], status, off = false, calm = false, flat = false, look, onopen, below, children, actions = [] }: Props = $props();
 </script>
 
 {#snippet inside()}
@@ -42,6 +44,7 @@
 		{#if text}<span>{text}</span>{/if}
 		{#each notes as note (note)}<span class="note">{note}</span>{/each}
 		{#if status}<InlineStatus inline {...status} />{/if}
+		{@render below?.()}
 	</span>
 {/snippet}
 
