@@ -35,15 +35,17 @@
 	<BuilderLayout trayTitle={t('s78.tray')}>
 		<p class="step">{t('s82.step')}</p>
 		<Instruction icon={ins[0]} text={t(ins[1])} />
-		<!-- 60 characters, as the mockup draws it; no requirement names a longest name (plan § Fields for AR-2). A long
-		     field, as the lesson name: a one-line field cuts the name off at 320 px and 200% text. -->
-		<Field label={t('s82.name')} kind="long" bind:value={name} maxlength={60} autocomplete="off" />
+		<!-- 60 characters, as the mockup draws it; no requirement names a longest name (plan § Fields for AR-2). A name
+		     field, as the lesson name: one line that grows rather than cut the name off at 320 px and 200% text. -->
+		<Field label={t('s82.name')} kind="name" bind:value={name} maxlength={60} autocomplete="off" />
 		<InlineStatus icon="info" text={t('s78.noupload')} />
 		{#each screen.courses as { course, signs } (course)}
 			<Group title={courseName(course)} icon="tree-palm" fieldset>
-				{#each signs as sign (sign.word)}
-					<ChoiceRow type="many" {...examRow(sign, screen.picked)} onchange={(chosen: boolean) => onPick(sign.word, chosen)} />
-				{/each}
+				<div class="signs">
+					{#each signs as sign (sign.word)}
+						<ChoiceRow type="many" {...examRow(sign, screen.picked)} onchange={(chosen: boolean) => onPick(sign.word, chosen)} />
+					{/each}
+				</div>
 			</Group>
 		{/each}
 		<Group title={t('s82.types')} icon="list-checks" hint={t('s82.typeshint')} fieldset>
@@ -64,14 +66,16 @@
 			{/each}
 		</Group>
 		{#snippet tray()}
-			<p class="count">{t('s82.count', { n: screen.picked.length })}</p>
 			{#if !none}
 				<ol>
 					{#each screen.picked as word (word)}<li>{t(word)}</li>{/each}
 				</ol>
-			{:else}
-				<InlineStatus icon="triangle-exclamation-point" tone="miss" status="none" text={t('s82b.err')} />
 			{/if}
+		{/snippet}
+		<!-- The count and Next stay in view on a phone while the long list scrolls (audit L1071), as on SCR-78. -->
+		{#snippet bar()}
+			<p class="count">{t('s82.count', { n: screen.picked.length })}</p>
+			{#if none}<InlineStatus icon="triangle-exclamation-point" tone="miss" status="none" text={t('s82b.err')} />{/if}
 			<Button icon="arrow-right" label={t('btn.next')} off={none} onclick={() => onNext(name)} />
 		{/snippet}
 	</BuilderLayout>
@@ -83,6 +87,12 @@
 		margin: 0;
 		font-weight: var(--weight-strong);
 		color: var(--c-text-2);
+	}
+	/* Phone: one column. Laptop: 3 or 4 columns of signs (audit L1071), set by the frame's width, so 200% text gets fewer. */
+	.signs {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 13em), 1fr));
+		gap: var(--space-3);
 	}
 	ol {
 		display: grid;

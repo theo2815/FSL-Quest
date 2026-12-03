@@ -611,6 +611,15 @@
     "ceb": "Lakang 1 sa 2: pagpili og senyas",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s78.all": {
+    "screen": "SCR-78",
+    "kind": "label",
+    "icon": null,
+    "en": "Select all",
+    "fil": "Piliin lahat",
+    "ceb": "Pilia tanan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s78.tray": {
     "screen": "SCR-78",
     "kind": "label",
@@ -717,6 +726,15 @@
     "en": "Due date (optional)",
     "fil": "Due date (opsyonal)",
     "ceb": "Due date (opsyonal)",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s79.duehint": {
+    "screen": "SCR-79",
+    "kind": "label",
+    "icon": null,
+    "en": "Students see this date.",
+    "fil": "Makikita ng mga estudyante ang petsang ito.",
+    "ceb": "Makita sa mga estudyante kini nga petsa.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s79.ins": {
@@ -2508,6 +2526,186 @@
     "en": "Red",
     "fil": "Pula",
     "ceb": "Pula",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.words": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "{wd}, {m} {d}",
+    "fil": "{wd}, {m} {d}",
+    "ceb": "{wd}, {m} {d}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.wd0": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Sun",
+    "fil": "Lin",
+    "ceb": "Dom",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.wd1": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Mon",
+    "fil": "Lun",
+    "ceb": "Lun",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.wd2": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Tue",
+    "fil": "Mar",
+    "ceb": "Mar",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.wd3": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Wed",
+    "fil": "Miy",
+    "ceb": "Miy",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.wd4": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Thu",
+    "fil": "Huw",
+    "ceb": "Huw",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.wd5": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Fri",
+    "fil": "Biy",
+    "ceb": "Biy",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.wd6": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Sat",
+    "fil": "Sab",
+    "ceb": "Sab",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m1": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Jan",
+    "fil": "Ene",
+    "ceb": "Ene",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m2": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Feb",
+    "fil": "Peb",
+    "ceb": "Peb",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m3": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Mar",
+    "fil": "Mar",
+    "ceb": "Mar",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m4": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Apr",
+    "fil": "Abr",
+    "ceb": "Abr",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m5": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "May",
+    "fil": "May",
+    "ceb": "May",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m6": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Jun",
+    "fil": "Hun",
+    "ceb": "Hun",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m7": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Jul",
+    "fil": "Hul",
+    "ceb": "Hul",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m8": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Aug",
+    "fil": "Ago",
+    "ceb": "Ago",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m9": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Sep",
+    "fil": "Set",
+    "ceb": "Sep",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m10": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Oct",
+    "fil": "Okt",
+    "ceb": "Okt",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m11": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Nov",
+    "fil": "Nob",
+    "ceb": "Nob",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "date.m12": {
+    "screen": "SCR-83",
+    "kind": "label",
+    "icon": null,
+    "en": "Dec",
+    "fil": "Dis",
+    "ceb": "Dis",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   }
 }

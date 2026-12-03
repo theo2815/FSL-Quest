@@ -15,6 +15,8 @@
 		error?: string;
 		/** The user has already left the field, so a sample state shows its error at once. */
 		left?: boolean;
+		/** The value in words, under the field, such as "Thu, Dec 10" under a date (AF-16). */
+		words?: string;
 		/** The field cannot be used now, and why, such as "Creating a class needs internet." */
 		off?: string;
 		maxlength?: number;
@@ -32,6 +34,7 @@
 		kind = 'text',
 		value = $bindable(''),
 		hint,
+		words,
 		error,
 		left = false,
 		off,
@@ -48,7 +51,7 @@
 	let gone = $state(false);
 	const shown = $derived(!!error && !off && (left || gone));
 	const described = $derived(
-		[hint && `${id}-hint`, shown && `${id}-error`, off && `${id}-off`].filter(Boolean).join(' ') || undefined
+		[words && `${id}-words`, hint && `${id}-hint`, shown && `${id}-error`, off && `${id}-off`].filter(Boolean).join(' ') || undefined
 	);
 	const code = $derived(kind === 'code');
 
@@ -110,6 +113,7 @@
 			onblur={() => (gone = true)}
 		/>
 	{/if}
+	{#if words}<span class="words" id="{id}-words">{words}</span>{/if}
 	{#if hint}<span class="hint" id="{id}-hint">{hint}</span>{/if}
 	{#if shown && error}
 		<div id="{id}-error"><InlineStatus icon="triangle-exclamation-point" tone="miss" status="error" text={error} /></div>
@@ -123,6 +127,7 @@
 	.field {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
+		align-content: start; /* stretched beside a taller field, the rows stay at the top (AF-16) */
 		gap: var(--space-1);
 		inline-size: 100%;
 		max-inline-size: 28rem;
@@ -134,6 +139,14 @@
 	}
 	.label {
 		font-weight: var(--weight-strong);
+	}
+	/* The value in words, in ink: the field's own numbers can be read two ways ("12/10/2026"; AF-16). */
+	.words {
+		margin-block-start: var(--space-1);
+		font-weight: var(--weight-strong);
+	}
+	.words + .hint {
+		margin-block-start: 0;
 	}
 	.hint {
 		margin-block-start: var(--space-1); /* with the grid gap, 8 px under the field (AF-9) */

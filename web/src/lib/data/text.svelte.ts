@@ -52,3 +52,17 @@ export function fill(line: string, slots: Slots = {}): string {
 export function t(key: TextKey, slots?: Slots): string {
 	return fill(lines[key][setting.lang], slots);
 }
+
+/** A date field's value (YYYY-MM-DD) in words, such as "Thu, Dec 10" (AF-16; owner, 2026-12-02); '' when there is
+ *  none or it is not a real date. */
+export function dateWords(value: string): string {
+	const [y, m, d] = (/^(\d{4})-(\d{2})-(\d{2})$/.exec(value) ?? []).slice(1).map(Number);
+	const at = Date.UTC(y, m - 1, d); // reads a year under 100 as 1900 + year, so those are refused below
+	if (!(y >= 1000) || m < 1 || m > 12 || d < 1 || at >= Date.UTC(y, m, 1)) return '';
+	const days = Math.floor(at / 86_400_000);
+	const wd = ((days % 7) + 11) % 7; // 1 January 1970 was a Thursday (4); 0 is Sunday
+	return t('date.words', { wd: t(`date.wd${wd}` as TextKey), m: t(`date.m${m}` as TextKey), d });
+}
+
+/** A shown time keeps its AM or PM on the same line: "9:00 AM" never breaks as "9:00 / AM" (AF-16). */
+export const oneLine = (shown: string) => shown.replace(/(\d) (AM|PM)\b/g, '$1 $2');
