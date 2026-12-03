@@ -42,18 +42,23 @@
 	} as const;
 </script>
 
-<AppFrame>
+{#snippet nextStep()}
+	<NextStep
+		label={t('s09.next')}
+		name={t(state.next.name)}
+		action={t(state.next.started ? 'btn.continue' : 'btn.start')}
+		onstart={onNext}
+		instruction
+	/>
+{/snippet}
+{#snippet side()}{@render nextStep()}{/snippet}
+
+<!-- On the first visit Bao and the Start card lead the content, above the courses, and Start is the only "go"; no
+     side panel, so none is left empty when the character is hidden (AF-26). -->
+<AppFrame side={state.firstVisit ? undefined : side}>
 	{#snippet top()}<TopBar title={t('nav.home')} chips={chips(state.offline, state.backup)} />{/snippet}
 	{#snippet nav()}<NavTabs label={t('nav.label')} tabs={tabs({ onPractice, onProgress, onSettings })} />{/snippet}
-	{#snippet side()}
-		{#if state.firstVisit}<Mascot use="welcome" line={t('s09.bubble')} />{/if}
-		<NextStep
-			label={t('s09.next')}
-			name={t(state.next.name)}
-			action={t(state.next.started ? 'btn.continue' : 'btn.start')}
-			onstart={onNext}
-		/>
-	{/snippet}
+	{#if state.firstVisit}<Mascot use="welcome" line={t('s09.bubble')} />{@render nextStep()}{/if}
 	<h2>{state.name ? t('s09b.title', { name: state.name }) : t('s09.title')}</h2>
 	{#if state.teaching}
 		<!-- SCR-71: the classes the user teaches, calm sand cards; the character only when there are none. -->
@@ -114,8 +119,8 @@
 	{/if}
 	{#if state.classes || state.teaching}
 		<h3>{t('s35.courses')}</h3>
-	{:else}
-		<Instruction icon="map" text={t(state.firstVisit ? 's09.ins' : 's09b.ins')} />
+	{:else if !state.firstVisit}
+		<Instruction icon="map" text={t('s09b.ins')} />
 	{/if}
 	<ul>
 		{#each state.courses as course, i (course.id)}
