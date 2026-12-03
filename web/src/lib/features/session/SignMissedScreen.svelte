@@ -47,7 +47,7 @@
 			{#if state.replay}
 				<h2>{t('s22b.title')}</h2>
 				<p>{t('s22b.msg')}</p>
-				<Mascot pose="look" line={t('bao.s28c')} />
+				<Mascot pose="look" line={t('bao.lesson.retry')} />
 				<Instruction icon="play" text={t('s22b.ins')} />
 			{:else}
 				<InlineStatus icon="x" tone="miss" text={t('s22.miss', sign)} />
