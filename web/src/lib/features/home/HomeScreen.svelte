@@ -1,6 +1,7 @@
 <script lang="ts">
-	// SCR-09 Home (F-08; FR-22, FR-23, FR-125, FR-126): the 4 course cards, 3 locked until FSL Alphabet has a star in
-	// every lesson, each locked card saying what opens it. The chips are SCR-40 (offline) and SCR-41 (backup).
+	// SCR-09 Home (F-08; FR-22, FR-23, FR-125, FR-126): the 4 courses as a light sea chart of islands (IM-11), 3 locked
+	// until FSL Alphabet has a star in every lesson; the rule is said once under the chart and stays in each locked
+	// island's name. The chips are SCR-40 (offline) and SCR-41 (backup).
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import NavTabs from '#lib/ui/NavTabs.svelte';
@@ -9,6 +10,10 @@
 	import NextStep from '#lib/ui/NextStep.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import CourseCard from '#lib/ui/CourseCard.svelte';
+	import IslandMap from '#lib/ui/IslandMap.svelte';
+	import Island from '#lib/ui/Island.svelte';
+	import InlineStatus from '#lib/ui/InlineStatus.svelte';
+	import { islandArt } from '#lib/ui/map.ts';
 	import { chips, mark, tabs } from './main.ts';
 	import type { HomeEvents, HomeState } from './HomeScreen.state.ts';
 
@@ -37,11 +42,13 @@
 		'not-open': { icon: 'lock', key: 's52.e1', quiet: true }
 	} as const;
 
+	// Each course's title and its folder in the map set; Home shows the course's first island along the route (D18-3).
+	// The folders are named in QuestMapScreen too (IM-9).
 	const COURSES = {
-		alphabet: ['course.alphabet', 'course.alphabet.text'],
-		everyday: ['course.everyday', 'course.everyday.text'],
-		school: ['course.school', 'course.school.text'],
-		health: ['course.health', 'course.health.text']
+		alphabet: ['course.alphabet', 'fsl-alphabet'],
+		everyday: ['course.everyday', 'everyday-fsl'],
+		school: ['course.school', 'fsl-for-school'],
+		health: ['course.health', 'fsl-for-healthcare']
 	} as const;
 </script>
 
@@ -134,22 +141,20 @@
 	{:else if !state.firstVisit}
 		<Instruction icon="map" text={t('s09b.ins')} />
 	{/if}
-	<ul>
-		{#each state.courses as course, i (course.id)}
-			{@const locked = course.status === 'locked'}
-			<li>
-				<CourseCard
-					title={t(COURSES[course.id][0])}
-					text={t(locked ? 'course.opens' : COURSES[course.id][1])}
-					marks={[mark(course.status)]}
-					island={(i + 1) as 1 | 2 | 3 | 4}
-					current={course.current}
-					{locked}
-					onopen={() => onOpenCourse(course.id)}
-				/>
-			</li>
+	<IslandMap chart>
+		{#each state.courses as course (course.id)}
+			<Island
+				status={course.status}
+				word={mark(course.status).text}
+				name={t(COURSES[course.id][0])}
+				art={islandArt(COURSES[course.id][1], 1)}
+				opens={t('course.opens')}
+				next={course.current ? t('mark.next') : undefined}
+				onopen={() => onOpenCourse(course.id)}
+			/>
 		{/each}
-	</ul>
+	</IslandMap>
+	{#if state.courses.some((c) => c.status === 'locked')}<InlineStatus icon="lock" tone="locked" status="locked" text={t('course.opens')} />{/if}
 </AppFrame>
 
 <style>
