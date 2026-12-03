@@ -2,7 +2,7 @@
 	// SCR-58 Exam review (F-28; FR-102, FR-110): answer by answer, only after the close time; before it, the result and
 	// when the answers open. Each result is an icon and words; a missed or skipped camera item can be flagged.
 	// No character.
-	import { t } from '#lib/data/text.svelte.ts';
+	import { oneLine, t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -26,7 +26,7 @@
 	{#if state.opens}
 		<CardScreen>
 			<h2>{t('s58.title')}</h2>
-			<InlineStatus icon="lock" tone="locked" status="not-open" text={t('s57.review', { date: state.opens })} />
+			<InlineStatus icon="lock" tone="locked" status="not-open" text={t('s57.review', { date: oneLine(state.opens) })} />
 			<ResultLine text={t('s57.res', state.result)} />
 			<Instruction icon="timer" text={t('s58b.ins')} />
 			<ActionRow><Button kind="second" icon="arrow-left" label={t('s57.back')} onclick={onBack} /></ActionRow>

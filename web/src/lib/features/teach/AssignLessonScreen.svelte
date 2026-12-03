@@ -2,7 +2,7 @@
 	// SCR-81 Assign a public lesson (F-41; FR-89, FR-90, FR-125): a course, a lesson of it and an optional due date. It
 	// opens for students even if locked on their map, and counts for the class and for them. A lesson already given to
 	// the class is off and says so; offline "Assign" is off, with the reason in words. No character in a builder.
-	import { t } from '#lib/data/text.svelte.ts';
+	import { dateWords, t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -58,7 +58,7 @@
 				/>
 			{/each}
 		</Group>
-		<Field label={t('s79.due')} kind="date" bind:value={due} />
+		<Field label={t('s79.due')} kind="date" bind:value={due} words={dateWords(due)} hint={t('s79.duehint')} />
 		<Facts
 			items={[
 				{ icon: 'lock-open', text: t('s81.opens') },

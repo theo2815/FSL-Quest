@@ -2,7 +2,7 @@
 	// SCR-55 Exam start (F-28; FR-93, FR-94, FR-96, FR-99, FR-104, FR-130): the title, the time limit, the attempts, the
 	// close time and, before Start, that a skipped camera item counts as not passed until the teacher looks. Start only
 	// while it is open. No character from here to the end of the timer.
-	import { t } from '#lib/data/text.svelte.ts';
+	import { oneLine, t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -15,7 +15,7 @@
 	import type { ExamStartEvents, ExamStartState } from './ExamStartScreen.state.ts';
 
 	let { state, onBack, onStart, onReview }: { state: ExamStartState } & ExamStartEvents = $props();
-	const date = $derived({ date: state.date });
+	const date = $derived({ date: oneLine(state.date) });
 </script>
 
 <AppFrame>
