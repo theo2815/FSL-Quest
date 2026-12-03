@@ -21,9 +21,9 @@
     "screen": "SCR-32",
     "kind": "label",
     "icon": null,
-    "en": "for completing the course card",
-    "fil": "sa pagtapos ng course card na",
-    "ceb": "sa pagkompleto sa course card nga",
+    "en": "for completing the course",
+    "fil": "sa pagtapos ng kursong",
+    "ceb": "sa pagkompleto sa kurso nga",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "cert.given": {

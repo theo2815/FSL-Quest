@@ -7,11 +7,13 @@
 		children: Snippet;
 		/** The sticky bar: the row stays at the bottom of the screen while a long page scrolls under it. */
 		sticky?: boolean;
+		/** Each button starts from the width of its own words, so a long label stays on one line beside a short one. */
+		fit?: boolean;
 	};
-	let { children, sticky = false }: Props = $props();
+	let { children, sticky = false, fit = false }: Props = $props();
 </script>
 
-<div class="actions" class:sticky>{@render children()}</div>
+<div class="actions" class:sticky class:fit>{@render children()}</div>
 
 <style>
 	.actions {
@@ -27,6 +29,10 @@
 	.actions.actions > :global(*) {
 		flex: 1 1 14rem;
 		max-inline-size: 24rem;
+	}
+	/* Fit: a phone still stacks them, since their words do not fit side by side there (AF-47). */
+	.actions.fit > :global(*) {
+		flex-basis: auto;
 	}
 	/* Sticky, not fixed: at the end of the page the bar is back in its own place, so it never hides the last line. It
 	   sits on the page background (a card's fill inside a card) with the bottom tabs' top line (NavTabs).
