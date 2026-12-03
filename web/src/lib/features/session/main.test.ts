@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countdown, headerTitle, skipWords, withBao } from './main.ts';
+import { countdown, handInLine, headerTitle, skipWords, withBao } from './main.ts';
 
 // The exam header of the session screens (SCR-56, SCR-62): the countdown (FR-98), no character while the exam runs,
 // and what a skip records (FR-99).
@@ -8,12 +8,20 @@ describe('the exam header', () => {
 		[760, '12:40 left', 'time-left'],
 		[665, '11:05 left', 'time-left'],
 		[61, '1:01 left', 'time-left'],
-		[60, '1:00 left', 'last-minute'],
-		[58, '0:58 left', 'last-minute'],
-		[0, '0:00 left', 'last-minute'],
+		[60, 'Last minute: 1:00', 'last-minute'],
+		[58, 'Last minute: 0:58', 'last-minute'],
+		[0, 'Last minute: 0:00', 'last-minute'],
 		[5400, '90:00 left', 'time-left']
 	] as const)('%i seconds left reads "%s", %s', (left, words, status) => {
 		expect(countdown(left)).toEqual({ status, text: words });
+	});
+
+	it.each([
+		[0, 10, 'Every item has an answer.'],
+		[1, 10, 'Not answered: 1 of 10 items.'],
+		[10, 10, 'Not answered: 10 of 10 items.']
+	] as const)('the hand-in confirm with %i of %i not answered says "%s" (OS-21)', (n, total, words) => {
+		expect(handInLine(n, total)).toBe(words);
 	});
 
 	it('shows the character in a lesson, a Challenge, a Final Quest and practice, never in an exam or a redo', () => {

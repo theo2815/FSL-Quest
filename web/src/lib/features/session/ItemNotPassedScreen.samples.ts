@@ -18,7 +18,7 @@ export const samples = {
 			// SCR-56: an exam camera item not passed after 3 tries; the exam moves on (FR-101).
 			mockup: 'scr-56c',
 			state: { header: { title: { typed: 'Alphabet Check 1' }, run: 'exam', timer: { left: 620, limit: 1200 }, cameraOff: true }, count: { n: 4, total: 10 }, sign: 'letter.a' } satisfies ItemNotPassedState,
-			leads: { onClose: null, onNext: 'scr-56g' }
+			leads: { onClose: 'scr-56h', onNext: 'scr-56g' }
 		}
 	]
 } as const;

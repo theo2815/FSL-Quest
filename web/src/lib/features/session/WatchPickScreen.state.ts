@@ -13,6 +13,9 @@ export type WatchPickState = {
 	/** An exam reopened after the app closed: the timer kept running, and it goes on at `count`, the next unanswered
 	 * item (NFR-41). */
 	resumed?: boolean;
+	/** An exam item's answer, once tapped: the option's index. It shows as chosen, with no right or wrong, and is saved
+	 * as given (NFR-41). */
+	chosen?: number;
 };
 
 export type WatchPickEvents = {
@@ -21,6 +24,4 @@ export type WatchPickEvents = {
 	onPick: (index: number) => void;
 	/** The next question, once answered. */
 	onNext: () => void;
-	/** An exam's "Hand in now", in its last minute (FR-98). */
-	onHandIn: () => void;
 };
