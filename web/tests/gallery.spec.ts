@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { globSync, readFileSync } from 'node:fs';
+import classes from '../../shared/text/classes.json' with { type: 'json' };
 import { blockOtherHosts, CHECKS, FIXTURES, galleryEntries, LANGS, phoneScreens, runChecks } from './gallery-checks.ts';
 
 // Runs against the gallery build (playwright.config.ts, project gallery). Every test fails if a request left the app.
@@ -665,18 +666,19 @@ test('U4a screens: Next after the last pair, Try again in the video box, Almost 
 });
 
 // SCR-57 (AF-37b, audit L913, owner step 7 A): each missed or skipped camera item is named in its own row with its
-// own quiet "Camera was wrong?", which opens the flag sheet (SCR-60); no flag label wraps at 1366; the answers stay
+// own quiet "Report a camera miss" (s57.flag), which opens the flag sheet (SCR-60); no flag label wraps at 1366; the answers stay
 // locked until the close time (FR-102). The not-counted line shows on a time-up only (FR-98, owner item 9).
 test('exam handed in: one named flag per camera item, the not-counted line only on a time-up', async ({ page }) => {
 	const entry = page.locator('[data-entry]');
-	const flags = entry.getByRole('button', { name: 'Camera was wrong?' });
+	const flagName = classes['s57.flag'].en;
+	const flags = entry.getByRole('button', { name: flagName });
 	await page.setViewportSize({ width: 1366, height: 900 });
 	for (const [mockup, items, timeUp] of [['scr-57a', ['4', '5', '8'], false], ['scr-57b', [], true], ['scr-57c', ['4'], true]] as const) {
 		const n = items.length;
 		await page.goto(`/gallery/screen/${mockup}`);
 		await entry.locator('[data-instruction]').waitFor();
 		await expect.soft(flags, `${mockup}: ${n} flags`).toHaveCount(n);
-		const rows = await entry.locator('li').filter({ has: page.getByRole('button', { name: 'Camera was wrong?' }) }).allTextContents();
+		const rows = await entry.locator('li').filter({ has: page.getByRole('button', { name: flagName }) }).allTextContents();
 		expect.soft(rows.map((r) => r.match(/Item\W+(\d+)\W+Sign Check/)?.[1]), `${mockup}: each flag in its own item's row`).toEqual(items);
 		// The lines each flag's words take, its icon left out.
 		const lines = await flags.evaluateAll((els) =>

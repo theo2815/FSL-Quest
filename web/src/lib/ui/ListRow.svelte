@@ -28,7 +28,7 @@
 		onopen?: () => void;
 		/** A small picture inside the row, under its lines and inside its tap area, such as a lesson's stars (AF-32). */
 		below?: Snippet;
-		/** Buttons under the row, such as "Camera was wrong?". */
+		/** Buttons under the row, such as "Report a camera miss". */
 		children?: Snippet;
 		/** Row buttons, quiet unless a kind is given, each with an optional short line under it saying what it does
 		 * (such as "Leaves this item out of the score."). They come after the children. */

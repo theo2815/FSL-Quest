@@ -1,5 +1,5 @@
 <script lang="ts">
-	// SCR-60 "Camera was wrong?" (F-30; FR-110): says that only the name, the sign and the item are sent, never a
+	// SCR-60 "Report a camera miss" (F-30; FR-110): says that only the name, the sign and the item are sent, never a
 	// video or a picture; the camera never kept one. Offline the flag is saved and waits, and the saved sheet names the
 	// item. Its host screen opens it; the safe choice has the focus. No character.
 	import { t } from '#lib/data/text.svelte.ts';

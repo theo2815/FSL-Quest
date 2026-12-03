@@ -15,6 +15,6 @@ export type ExamReviewState = {
 export type ExamReviewEvents = {
 	/** Back to the class page. */
 	onBack: () => void;
-	/** "Camera was wrong?" on a missed or skipped camera item, by its number (SCR-60, FR-110). */
+	/** "Report a camera miss" on a missed or skipped camera item, by its number (SCR-60, FR-110). */
 	onFlag: (item: number) => void;
 };
