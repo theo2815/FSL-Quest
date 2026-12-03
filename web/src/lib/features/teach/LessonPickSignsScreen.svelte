@@ -42,6 +42,8 @@
 			{#each state.courses as { course, signs } (course)}
 				{@const more = selectAll(signs, state.picked)}
 				<Group title={courseName(course)} icon="tree-palm" fieldset>
+					<!-- One onPick per sign (no new event, plan AF-17): the owner of this screen must add each pick to the
+					     latest list, not to a copy taken before the first call, or only the last sign stays picked. -->
 					<div class="all">
 						<Button kind="quiet" icon="list-checks" label={t('s78.all')} off={!more.length} onclick={() => more.forEach((word) => onPick(word, true))} />
 					</div>
