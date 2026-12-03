@@ -1,23 +1,50 @@
 <script lang="ts">
-	// SCR-10 Quest map (F-09; FR-24, FR-25, FR-125, FR-126): one path, centred at every width, each stop with one of the
-	// 5 marks in an icon and words; a locked stop says what opens it. The character is only the slot beside the next
-	// stop on the first visit; what Bao does on the island is CH-11's.
+	// SCR-10 Quest map (F-09; FR-24, FR-25, FR-125, FR-126): the course's islands on the sea (IM-9), one island button per
+	// step in lesson order, each with one of the 5 marks in an icon and words; a locked island says what opens it. On the
+	// first visit Bao stands on your next island with his line. The look, the route and the motion are the ui pieces'.
+	import { onMount } from 'svelte';
 	import { t } from '#lib/data/text.svelte.ts';
+	import { paused, setPaused } from '#lib/data/motion.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import NavTabs from '#lib/ui/NavTabs.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import NextStep from '#lib/ui/NextStep.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
+	import IslandMap from '#lib/ui/IslandMap.svelte';
 	import PathStop from '#lib/ui/PathStop.svelte';
 	import { chips, mark, tabs } from './main.ts';
 	import type { QuestMapEvents, QuestMapState } from './QuestMapScreen.state.ts';
 
-	let { state, onBack, onNext, onOpenStop, onPractice, onProgress, onSettings }: { state: QuestMapState } & QuestMapEvents =
+	let { state, onBack, onNext, onOpenStop, onPractice, onProgress, onSettings, onTogglePause }: { state: QuestMapState } & QuestMapEvents =
 		$props();
 
-	const ISLAND = { alphabet: 1, everyday: 2, school: 3, health: 4 } as const;
+	// Each course's folder in the map set (D17-3).
+	const FOLDER = { alphabet: 'fsl-alphabet', everyday: 'everyday-fsl', school: 'fsl-for-school', health: 'fsl-for-healthcare' } as const;
+	// shortcut: a stop's kind is read from its name, until the lesson engine hands each stop's kind in the state.
+	const steps = $derived.by(() => {
+		let lesson = 0;
+		return state.stops.map((s) =>
+			s.name === 's10.final' ? 'final-quest' : s.name === 's10.challenge' ? 'challenge' : ++lesson
+		);
+	});
+
+	// The Pause choice (S3): handed in by the app, or else this device's setting, so it is still there after a reload.
+	const still = $derived(state.paused ?? paused());
+	function togglePause() {
+		if (state.paused === undefined) setPaused(!still);
+		onTogglePause?.();
+	}
+
+	// Your next island is in view when the map opens, once the island pictures have their size.
+	let map: HTMLElement;
+	onMount(() => {
+		const art = Array.from(map.querySelectorAll('img'), (img) => img.decode().catch(() => undefined));
+		void Promise.all(art).then(() => map.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' }));
+	});
 </script>
+
+{#snippet bao()}<Mascot use="next-step" small line={t('s10.bubble')} />{/snippet}
 
 <AppFrame>
 	{#snippet top()}
@@ -41,63 +68,22 @@
 		{/if}
 	{/snippet}
 	<!-- No instruction line: the Next step card and the "Next" tag already say where to go (AF-26). -->
-	<div class="map"><ol>
-		{#each state.stops as stop (stop.id)}
-			<li>
+	<div bind:this={map}>
+		<IslandMap paused={still} onTogglePause={togglePause} pauseLabel={t('s10.motion.pause')} playLabel={t('s10.motion.play')}>
+			{#each state.stops as stop, i (stop.id)}
 				<PathStop
 					status={stop.status}
 					word={mark(stop.status).text}
 					name={t(stop.name)}
+					course={FOLDER[state.course]}
+					step={steps[i]}
 					opens={stop.opens && t(stop.opens)}
 					next={stop.next ? t('mark.next') : undefined}
 					needsInternet={stop.needsInternet ? t('s10.need') : undefined}
-					island={ISLAND[state.course]}
+					guide={stop.next && state.firstVisit ? bao : undefined}
 					onopen={() => onOpenStop(stop.id)}
 				/>
-				{#if stop.next && state.firstVisit}<Mascot use="next-step" small line={t('s10.bubble')} />{/if}
-			</li>
-		{/each}
-	</ol></div>
+			{/each}
+		</IslandMap>
+	</div>
 </AppFrame>
-
-<style>
-	/* One path, centred at every width, a dashed line joining the stops; it winds a little when there is room. */
-	.map {
-		container: map / inline-size;
-	}
-	ol {
-		position: relative;
-		display: grid;
-		justify-items: center;
-		gap: var(--space-5);
-		margin: 0;
-		padding: var(--space-3) 0;
-		list-style: none;
-	}
-	ol::before {
-		content: '';
-		position: absolute;
-		inset-block: 0;
-		inset-inline-start: calc(50% - 0.125rem);
-		border-inline-start: 0.25rem dashed var(--c-sea-deep);
-	}
-	li {
-		position: relative;
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		align-items: center;
-		gap: var(--space-2);
-		max-inline-size: 100%;
-		/* The line shows between the stops, never through a stop's words. */
-		background: var(--c-bg);
-	}
-	@container map (min-width: 30em) {
-		li:nth-child(4n + 2) {
-			translate: 4rem 0;
-		}
-		li:nth-child(4n) {
-			translate: -4rem 0;
-		}
-	}
-</style>
