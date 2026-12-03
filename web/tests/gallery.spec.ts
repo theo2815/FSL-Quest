@@ -808,6 +808,42 @@ test('row actions: each opens its confirm with the safe choice focused; flags by
 	expect(new Set(ys).size, 'Passed by teacher, Excuse and Allow a redo side by side').toBe(1);
 });
 
+// SCR-75, SCR-88b, SCR-89a (AF-44b, audit L1029, L1133, L1141): on a phone a student's name and Remove share the card's
+// first line, with Remove's line under it; a row button is as wide as its words, so "Allow a redo" is one line at
+// 1366 px in the three languages. At 360 px Excuse and Allow a redo need 347 px or more side by side and the flags row
+// has 292, so there each takes its own line, still one line tall.
+test('row buttons: name and Remove on one line, Remove says what it does, each button as wide as its words', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	const box = async (l: Locator) => (await l.boundingBox())!;
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto('/gallery/screen/scr-75a');
+	await expect(entry.getByRole('row', { name: /Ana Reyes/ })).toContainText('Remove takes the student out of this class.');
+	for (const lang of ['en', 'fil', 'ceb']) {
+		await page.goto(`/gallery/screen/scr-75a?lang=${lang}`);
+		const ana = entry.getByRole('row', { name: /Ana Reyes/ });
+		const [name, remove, why] = await Promise.all([ana.getByRole('rowheader'), ana.getByRole('button'), ana.locator('.note')].map(box));
+		expect(remove.y, `scr-75a in ${lang}: Remove beside the name, not under it`).toBeLessThan(name.y + name.height);
+		expect(remove.x, `scr-75a in ${lang}: Remove after the name`).toBeGreaterThanOrEqual(name.x + name.width);
+		expect(why.y, `scr-75a in ${lang}: Remove's line under Remove`).toBeGreaterThanOrEqual(remove.y + remove.height);
+		expect(why.width, `scr-75a in ${lang}: Remove's line as wide as Remove, never a letter a line`).toBeGreaterThanOrEqual(remove.width - 1);
+	}
+	const oneLine = async (where: Locator, what: string) => {
+		const buttons = where.locator('.act .btn');
+		await buttons.first().waitFor();
+		const heights = await buttons.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+		expect.soft(heights, `${what}: every row button on one line`).toEqual(heights.map(() => heights[0]));
+	};
+	for (const lang of ['en', 'fil', 'ceb']) {
+		await page.setViewportSize({ width: 360, height: 800 });
+		await page.goto(`/gallery/screen/scr-89a?lang=${lang}`);
+		const jun = entry.getByRole('region', { name: 'Jun Perez' });
+		await oneLine(jun, `scr-89a in ${lang} at 360 px`);
+		await page.setViewportSize({ width: 1366, height: 800 });
+		await page.goto(`/gallery/screen/scr-88b?lang=${lang}`);
+		await oneLine(page.getByRole('dialog'), `scr-88b in ${lang} at 1366 px`);
+	}
+});
+
 // SCR-82 to SCR-92 (AF-42, audit L1074 to L1115): the tray counts the camera items; Publish opens a recap of what goes
 // live, with a warning when the window is shorter than the time limit; "Stop this exam for students" sits under Save;
 // the cancel confirm counts the students; the teacher's pass shows the item's result first and opens unticked with Pass

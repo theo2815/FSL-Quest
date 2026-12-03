@@ -141,7 +141,8 @@
 		font-weight: var(--weight-strong);
 		color: var(--c-text-2);
 	}
-	/* Buttons take the full width on a phone and share a line when there is room. */
+	/* Each button starts as wide as its words and they share a line when there is room ("Allow a redo" never breaks
+	 * because a neighbour took an equal share); alone on a line a button takes the full width. */
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
@@ -149,13 +150,16 @@
 		grid-column: 1 / -1;
 	}
 	.actions :global(.btn) {
-		flex: 1 1 10rem;
+		flex: 1 1 auto;
 	}
-	/* A button with its line under it: the pair takes the button's place in the row. */
+	/* A button with its line under it: the pair takes the button's place in the row, as wide as the button. */
 	.act {
 		display: grid;
-		flex: 1 1 10rem;
+		flex: 1 1 auto;
 		gap: var(--space-1);
 		align-content: start;
+	}
+	.act .note {
+		contain: inline-size; /* the line wraps under its button and never widens it */
 	}
 </style>
