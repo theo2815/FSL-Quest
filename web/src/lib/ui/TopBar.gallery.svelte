@@ -49,8 +49,8 @@
 		<div class="shot">
 			<TopBar
 				title={t('s08.title')}
-				chips={[{ status: 'last-minute', text: t('s56.time', { time: '0:40' }) }]}
-				time={{ value: 40, max: 1200, label: t('s56.timebar') }}
+				chips={[{ status: 'last-minute', text: t('s56.time', { time: '0:58' }) }]}
+				time={{ value: 58, max: 1200, label: t('s56.timebar') }}
 			/>
 		</div>
 		<small>the last minute</small>

@@ -3,6 +3,7 @@
 	// the lesson parts (StepParts) or the exam countdown, always in view (FR-98). Long titles break; nothing is cut off.
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
+	import Icon from './Icon.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import StatusChip, { type ChipStatus } from './StatusChip.svelte';
 
@@ -20,7 +21,7 @@
 	let { title, exit, chips = [], time, children }: Props = $props();
 </script>
 
-<header class="topbar">
+<header class="topbar" class:timed={!!time}>
 	{#if exit}
 		<Button kind="quiet" iconOnly icon={exit.kind === 'back' ? 'arrow-left' : 'x'} label={exit.label} onclick={exit.onclick} />
 	{/if}
@@ -33,7 +34,7 @@
 		</div>
 	{/if}
 	{#if time}
-		<div class="row"><ProgressBar kind="time" value={time.value} max={time.max} text={time.label} /></div>
+		<div class="row time"><Icon name="timer" /><ProgressBar kind="time" value={time.value} max={time.max} text={time.label} /></div>
 	{/if}
 	{#if children}<div class="row">{@render children()}</div>{/if}
 </header>
@@ -53,7 +54,7 @@
 		flex: 1 1 8rem;
 		min-inline-size: 0;
 		margin: 0;
-		font: 400 var(--text-xl) / var(--leading-tight) var(--font-display);
+		font: 400 var(--text-lg) / var(--leading-tight) var(--font-display);
 		text-wrap: balance;
 		overflow-wrap: anywhere;
 		hyphens: auto;
@@ -67,5 +68,31 @@
 	.row {
 		flex: 1 0 100%;
 		min-inline-size: 0;
+	}
+	/* A bigger title from a tablet up; on a phone the smaller one leaves room for the chips (AF-15). */
+	@media (min-width: 37.5em) {
+		.title {
+			font-size: var(--text-xl);
+		}
+	}
+	/* In a timed exam the chips get their own row, so the bar keeps one layout as the time runs down, and a second
+	   chip (such as camera off) shares that row by wrapping its own words. */
+	.timed .chips {
+		flex: 1 0 100%;
+	}
+	.timed .chips > :global(.chip:not(.time-left, .last-minute)) {
+		flex: 1 1 6rem;
+		min-inline-size: 0;
+		max-inline-size: max-content;
+	}
+	/* The clock in front tells the time bar from a progress bar that fills (SCR-56a). */
+	.time {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.time :global(.icon svg) {
+		inline-size: 1.5rem;
+		block-size: 1.5rem;
 	}
 </style>
