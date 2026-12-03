@@ -72,7 +72,7 @@ export function typeName(type: ExamType): string {
 
 /** The tray's count of camera items: the picked signs on the camera list, while Sign Check is ticked (FR-47). */
 export function cameraCount(signs: readonly ExamSign[], picked: readonly TextKey[], types: readonly ExamType[]): string {
-	const cam = types.includes('sign-check') ? signs.filter((s) => s.camera && picked.includes(s.word)).length : 0;
+	const cam = types.includes('sign-check') ? picked.filter((w) => signs.some((s) => s.camera && s.word === w)).length : 0;
 	return t('s82.cam', { cam, off: picked.length - cam });
 }
 

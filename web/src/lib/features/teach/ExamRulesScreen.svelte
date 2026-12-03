@@ -1,9 +1,10 @@
 <script lang="ts">
 	// SCR-83 Exam builder, time and rules (F-42; FR-92 to FR-96, FR-103, FR-130): the time limit in minutes, the open and
 	// close date and time in Philippine time (and the screen says so), attempts, shuffle; "Publish". After the open time
-	// the signs, the question types and the time limit are locked, with the reason; "Cancel exam" opens SCR-84. Offline
-	// what was set stays and "Publish" is off, with the reason in words (FR-125). No character in a builder. "Publish" first
-	// opens a recap sheet of what goes live, and only the sheet's own "Publish" publishes (audit L1079).
+	// the signs, the question types and the time limit are locked, with the reason; "Stop this exam for students" opens
+	// SCR-84. Offline what was set stays and "Publish" is off, with the reason in words (FR-125). No character in a
+	// builder. "Publish" first opens a recap sheet of what goes live; only the sheet's own "Publish" publishes, and only
+	// from a new exam (audit L1079).
 	import { dateWords, oneLine, t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
@@ -113,7 +114,7 @@
 	{/if}
 	<Instruction icon="eye" text={t('s83e.ins')} />
 	{#snippet actions()}
-		<Button icon="eye" label={t('s79.publish')} onclick={() => onPublish(typed())} />
+		<Button icon="eye" label={t('s79.publish')} off={screen.status !== 'new'} onclick={() => onPublish(typed())} />
 		<Button kind="second" label={t('btn.back')} autofocus onclick={() => (recap = false)} />
 	{/snippet}
 </Sheet>

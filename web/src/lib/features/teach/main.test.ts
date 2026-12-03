@@ -142,6 +142,8 @@ describe("the exam builder's signs and Sign Check", () => {
 		expect(cameraCount(signs, ['tr.a', 'tr.j'], all)).toBe('Camera items: 1, without camera: 1');
 		expect(cameraCount(signs, ['tr.a', 'tr.j'], ['watch-pick'])).toBe('Camera items: 0, without camera: 2');
 		expect(cameraCount(signs, ['tr.j', 'tr.z'], all)).toBe('Camera items: 0, without camera: 2');
+		// A sign listed under two courses is still one pick.
+		expect(cameraCount([...signs, signs[0]], ['tr.a', 'tr.j'], all)).toBe('Camera items: 1, without camera: 1');
 	});
 });
 
