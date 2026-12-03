@@ -1,7 +1,7 @@
 <script lang="ts">
-	// Gallery entry of ActionRow: one, two and three buttons, then the sticky bar under a long list (AF-5). Narrow the
-	// window to see them stack; scroll to see the bar stay in view and the last row come out above it. The letters are
-	// sample values.
+	// Gallery entry of ActionRow: one, two and three buttons, two that fit (each starts from its own words' width), then
+	// the sticky bar under a long list (AF-5). Narrow the window to see them stack; scroll to see the bar stay in view
+	// and the last row come out above it. The letters are sample values.
 	import ActionRow from './ActionRow.svelte';
 	import Button from './Button.svelte';
 
@@ -14,6 +14,11 @@
 <h2>two</h2>
 <ActionRow>
 	<Button label={t('btn.continue')} />
+	<Button kind="quiet" label={t('btn.notnow')} />
+</ActionRow>
+<h2>fit</h2>
+<ActionRow fit>
+	<Button kind="go" icon="log-in" label={t('btn.signup')} />
 	<Button kind="quiet" label={t('btn.notnow')} />
 </ActionRow>
 <h2>three</h2>

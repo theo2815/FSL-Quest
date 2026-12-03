@@ -1008,3 +1008,18 @@ test('class progress: actions and a count before the table, the rest folded, the
 	await expect(entry.getByRole('button', { name: '1 Skipped (camera)' })).toHaveCount(0);
 	await expect(entry.locator('[data-status="skipped"]')).toHaveText('1 Skipped (camera)');
 });
+
+// SCR-50d (AF-47, audit L803): on a laptop "Sign up with Google" keeps one line beside "Not now", in every language.
+test('join a class as a guest: the sign-up button keeps one line on a laptop', async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 800 });
+	for (const lang of LANGS) {
+		await page.goto(`/gallery/screen/scr-50d?lang=${lang}`);
+		const label = page.locator('[data-entry] .actions button').first().locator('span').last();
+		const lines = await label.evaluate((span) => {
+			const range = document.createRange();
+			range.selectNodeContents(span);
+			return range.getClientRects().length;
+		});
+		expect(lines, `${lang}: "${await label.innerText()}" on one line`).toBe(1);
+	}
+});

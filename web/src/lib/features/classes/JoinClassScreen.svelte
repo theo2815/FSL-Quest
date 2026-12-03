@@ -49,7 +49,8 @@
 				]}
 			/>
 			<Instruction icon="log-in" text={t('s50d.ins')} />
-			<ActionRow>
+			<!-- On a laptop "Sign up with Google" keeps one line beside "Not now" (AF-47). -->
+			<ActionRow fit>
 				<Button kind="go" icon="log-in" label={t('btn.signup')} onclick={onSignUp} />
 				<Button kind="quiet" label={t('btn.notnow')} onclick={onNotNow} />
 			</ActionRow>
