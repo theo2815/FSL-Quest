@@ -44,10 +44,9 @@
 		{:else}
 			<Instruction icon="play" text={t('s26.ins')} />
 		{/if}
-		<ActionRow>
-			<Button kind="go" icon="play" label={t('btn.start')} onclick={onStart} />
-			{#if state.guest}<Button kind="second" icon="log-in" label={t('btn.signup')} onclick={onSignUp} />{/if}
-		</ActionRow>
+		<ActionRow><Button kind="go" icon="play" label={t('btn.start')} onclick={onStart} /></ActionRow>
+		<!-- Its own row: beside Start, "Sign up with Google" broke into two lines at a laptop's card width. -->
+		{#if state.guest}<ActionRow><Button kind="second" icon="log-in" label={t('btn.signup')} onclick={onSignUp} /></ActionRow>{/if}
 	</CardScreen>
 </AppFrame>
 

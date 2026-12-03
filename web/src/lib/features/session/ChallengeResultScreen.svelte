@@ -1,7 +1,7 @@
 <script lang="ts">
 	// SCR-28 Challenge result (F-15; FR-25, FR-31, FR-35, FR-52, FR-55, FR-56): Mastered, Completed or not completed
 	// yet, each said with an icon and words. Results count items ("5 of 6 right"), never a percent or a sign score. Not
-	// completed yet says what completes it, in the warm colour, never a scolding word.
+	// completed yet says what completes it, never a scolding word; its title says it, so no status line repeats it.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -20,9 +20,11 @@
 	const LOOK = {
 		mastered: { pose: 'hooray', bubble: 's28a.bubble', title: 's28a.title', icon: 'star', tone: 'right', status: 's28a.status' },
 		completed: { pose: 'almost', bubble: 's28b.bubble', title: 's28b.title', icon: 'circle-check', tone: 'right', status: 's28b.status' },
-		'not-completed': { pose: 'almost', bubble: 's15a.bubble', title: 's28c.title', icon: 'rotate-ccw', tone: 'miss', status: 's28c.status' }
+		'not-completed': { pose: 'almost', bubble: 's15a.bubble', title: 's28c.title' }
 	} as const;
 	const look = $derived(LOOK[state.result]);
+	// "So close!" only above half; at half or less Bao says a softer line.
+	const bubble = $derived(state.result === 'not-completed' && state.quiz.n * 2 <= state.quiz.total ? 'bao.s28c' : look.bubble);
 	const done = $derived(state.result !== 'not-completed');
 	const cam = $derived(state.camera);
 </script>
@@ -30,9 +32,9 @@
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<CardScreen>
-		{#snippet mascot()}<Mascot pose={look.pose} line={t(look.bubble)} />{/snippet}
+		{#snippet mascot()}<Mascot pose={look.pose} line={t(bubble)} />{/snippet}
 		<h2>{t(look.title)}</h2>
-		<InlineStatus icon={look.icon} tone={look.tone} status={state.result} text={t(look.status)} />
+		{#if 'status' in look}<InlineStatus icon={look.icon} tone={look.tone} status={state.result} text={t(look.status)} />{/if}
 		<Facts
 			big
 			items={[
