@@ -2,10 +2,10 @@
 	// Stars for a lesson, 0 to 3 of 3 (FR-57), always with the words ("2 of 3 stars"): the icons are decoration.
 	import Icon from './Icon.svelte';
 
-	let { count, text, small = false }: { count: 0 | 1 | 2 | 3; text: string; small?: boolean } = $props();
+	let { count, text, small = false, big = false }: { count: 0 | 1 | 2 | 3; text: string; small?: boolean; big?: boolean } = $props();
 </script>
 
-<span class="stars" class:small>
+<span class="stars" class:small class:big>
 	<span class="row" aria-hidden="true">
 		{#each [1, 2, 3] as n (n)}
 			<span class={n <= count ? 'on' : 'off'}><Icon name="star" /></span>
@@ -34,6 +34,15 @@
 	.small .row :global(.icon svg) {
 		inline-size: 1.5rem;
 		block-size: 1.5rem;
+	}
+	/* The lesson summary's stars (SCR-24a, OS-12): size only. */
+	.big {
+		font-size: var(--text-lg);
+	}
+	/* 48 px, never wider than a quarter of the screen, so three fit at 320 px and 200% text. */
+	.big .row :global(.icon svg) {
+		inline-size: min(3rem, 25vw);
+		block-size: min(3rem, 25vw);
 	}
 	.on {
 		display: inline-flex;
