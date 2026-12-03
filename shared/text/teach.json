@@ -1,8 +1,8 @@
 {
   "s72.code": {
     "screen": "SCR-72",
-    "kind": "message",
-    "icon": null,
+    "kind": "instruction",
+    "icon": "key-round",
     "en": "We make a 6-character class code for you.",
     "fil": "Gagawa kami ng 6-character na code ng klase para sa iyo.",
     "ceb": "Maghimo kami og 6-character nga code sa klase para nimo.",
@@ -15,15 +15,6 @@
     "en": "Your students see this name.",
     "fil": "Makikita ng mga estudyante mo ang pangalang ito.",
     "ceb": "Makita sa imong mga estudyante kini nga ngalan.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s72.ins": {
-    "screen": "SCR-72",
-    "kind": "instruction",
-    "icon": "pencil",
-    "en": "Type a name, then tap Create.",
-    "fil": "Mag-type ng pangalan, saka i-tap ang Gumawa.",
-    "ceb": "Pag-type og ngalan, dayon i-tap ang Paghimo.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s72.label": {
@@ -51,15 +42,6 @@
     "en": "Type a name for your class.",
     "fil": "Mag-type ng pangalan para sa klase mo.",
     "ceb": "Pag-type og ngalan para sa imong klase.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s72b.ins": {
-    "screen": "SCR-72",
-    "kind": "instruction",
-    "icon": "pencil",
-    "en": "Type the class name, then tap Create.",
-    "fil": "I-type ang pangalan ng klase, saka i-tap ang Gumawa.",
-    "ceb": "I-type ang ngalan sa klase, dayon i-tap ang Paghimo.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s72c.ins": {

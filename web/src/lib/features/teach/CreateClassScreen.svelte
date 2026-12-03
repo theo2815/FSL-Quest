@@ -18,7 +18,6 @@
 	// svelte-ignore state_referenced_locally
 	let name = $state(screen.name);
 
-	const INS = { type: 's72.ins', empty: 's72b.ins', offline: 's72c.ins' } as const;
 	const offline = $derived(screen.status === 'offline');
 </script>
 
@@ -43,9 +42,14 @@
 			error={screen.status === 'empty' ? t('s72b.err') : undefined}
 			left={screen.status === 'empty'}
 		/>
-		{#if screen.status === 'type'}<InlineStatus icon="key-round" text={t('s72.code')} />{/if}
-		{#if offline}<InlineStatus icon="wifi-off" tone="offline" status="needs-internet" text={t('s72c.off')} />{/if}
-		<Instruction icon={offline ? 'wifi-off' : 'pencil'} text={t(INS[screen.status])} />
+		<!-- No "Type a name, then tap Create" line: the label, the hint and the error say it (AF-40, audit L1003). The code
+		     line is the instruction, so one stays in view with the character hidden (NFR-23). -->
+		{#if offline}
+			<InlineStatus icon="wifi-off" tone="offline" status="needs-internet" text={t('s72c.off')} />
+			<Instruction icon="wifi-off" text={t('s72c.ins')} />
+		{:else}
+			<Instruction icon="key-round" text={t('s72.code')} />
+		{/if}
 		<ActionRow><Button icon="plus" label={t('btn.createnow')} off={offline} onclick={() => onCreate(name)} /></ActionRow>
 	</CardScreen>
 </AppFrame>
