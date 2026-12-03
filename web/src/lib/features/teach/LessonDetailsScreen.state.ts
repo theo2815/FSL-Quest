@@ -29,6 +29,6 @@ export type LessonDetailsEvents = {
 	onSaveDraft: (lesson: LessonDetails) => void;
 	/** Once published: the note and the due date changed. */
 	onSave: (lesson: LessonDetails) => void;
-	/** Hides it from students and keeps their results (FR-86). */
+	/** "Unpublish": opens its confirm (SCR-79d); only there does it hide the lesson from students, keeping their results (FR-86, OS-2). */
 	onUnpublish: () => void;
 };

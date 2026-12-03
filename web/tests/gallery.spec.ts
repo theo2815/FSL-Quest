@@ -765,6 +765,49 @@ test('code tools: Done set apart from Reset; the join switch says the students s
 	}
 });
 
+// SCR-75, SCR-79, SCR-88, SCR-89 (AF-44, OS-2, audit L1029, L1054, L1133, L1141): Remove, Unpublish, Excuse and Allow a
+// redo are quiet buttons that only open their confirm, by tap and by keyboard, with the safe choice focused. The flag is
+// the student's word with its date (OS-24); a student's name shows once, with the three buttons side by side at 1366 px.
+test('row actions: each opens its confirm with the safe choice focused; flags by student', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	const confirms = [
+		['scr-75a', 'Remove', 'scr-76a', 'Keep in class'],
+		['scr-79b', 'Unpublish', 'scr-79d', 'Keep published'],
+		['scr-88b', 'Excuse', 'scr-88e', 'Keep as it is'],
+		['scr-88b', 'Allow a redo', 'scr-88f', 'Keep as it is'],
+		['scr-89a', 'Excuse', 'scr-88e', 'Keep as it is'],
+		['scr-89a', 'Allow a redo', 'scr-88f', 'Keep as it is']
+	];
+	for (const [from, name, to, keep] of confirms) {
+		for (const how of ['tap', 'keyboard']) {
+			await page.goto(`/gallery/screen/${from}`);
+			const button = entry.getByRole('button', { name, exact: true }).first();
+			await expect(button, `${from} ${name}: a quiet button`).toHaveClass(/\bquiet\b/);
+			if (how === 'tap') await button.click();
+			else {
+				await button.focus();
+				await page.keyboard.press('Enter');
+			}
+			await expect(page, `${from} ${name} (${how}) opens its confirm`).toHaveURL(new RegExp(`/gallery/screen/${to}(\\?|$)`));
+			const sheet = page.getByRole('dialog');
+			await expect(sheet.getByRole('button', { name: keep }), `${to}: the safe choice has the focus`).toBeFocused();
+			await expect(sheet.getByRole('button', { name, exact: true }), `${to}: the action is in the sheet`).toBeVisible();
+		}
+	}
+	await page.goto('/gallery/screen/scr-75a');
+	await expect(entry.getByRole('row', { name: /Bea Mendoza/ })).toContainText('3 of 5');
+	await page.goto('/gallery/screen/scr-79b');
+	const note = (await entry.getByText('Unpublish hides it from students.').boundingBox())!;
+	expect(note.y, 'the note sits above Unpublish').toBeLessThan((await entry.getByRole('button', { name: 'Unpublish' }).boundingBox())!.y);
+	await page.setViewportSize({ width: 1366, height: 800 });
+	await page.goto('/gallery/screen/scr-89a');
+	await expect(entry).toContainText('Student says the camera was wrong · Dec 8');
+	await expect(entry.getByRole('heading', { name: 'Jun Perez' }), 'a name shows once').toHaveCount(1);
+	const jun = entry.getByRole('region', { name: 'Jun Perez' });
+	const ys = await Promise.all(['Passed by teacher', 'Excuse', 'Allow a redo'].map(async (n) => (await jun.getByRole('button', { name: n, exact: true }).last().boundingBox())!.y));
+	expect(new Set(ys).size, 'Passed by teacher, Excuse and Allow a redo side by side').toBe(1);
+});
+
 // SCR-82 to SCR-92 (AF-42, audit L1074 to L1115): the tray counts the camera items; Publish opens a recap of what goes
 // live, with a warning when the window is shorter than the time limit; "Stop this exam for students" sits under Save;
 // the cancel confirm counts the students; the teacher's pass shows the item's result first and opens unticked with Pass
@@ -883,7 +926,7 @@ test('class progress: actions and a count before the table, the rest folded, the
 	}
 	await entry.getByRole('button', { name: '1 Skipped (camera)' }).click();
 	await expect(page, 'the skipped item opens Flags and camera items').toHaveURL(/\/gallery\/screen\/scr-89a(\?|$)/);
-	const jun = entry.getByRole('row').filter({ hasText: 'Jun Perez' }).filter({ has: page.locator('[data-status="skipped"]') });
+	const jun = entry.getByRole('region', { name: 'Jun Perez' }).locator('[data-status="skipped"]');
 	await expect(jun, "Jun Perez's skipped camera item is listed").toHaveCount(1);
 	await page.goto('/gallery/screen/scr-87d');
 	await expect(entry.getByRole('button', { name: '1 Skipped (camera)' })).toHaveCount(0);

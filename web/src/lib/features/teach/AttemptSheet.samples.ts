@@ -2,7 +2,7 @@
 // devices and the times are samples.
 import type { AttemptState } from './AttemptSheet.state.ts';
 
-const leads = { onPass: 'scr-90a', onExcuse: 'scr-88a', onRedo: 'scr-88a', onDone: 'scr-88a' } as const;
+const leads = { onPass: 'scr-90a', onExcuse: 'scr-88e', onRedo: 'scr-88f', onDone: 'scr-88a' } as const;
 
 export const samples = {
 	marker: 'FSLQ-SAMPLE',

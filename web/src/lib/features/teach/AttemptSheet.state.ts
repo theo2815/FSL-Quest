@@ -37,9 +37,9 @@ export type AttemptState =
 export type AttemptEvents = {
 	/** "Passed by teacher" on a not passed item, by its place in `items` (SCR-90, FR-111). */
 	onPass: (index: number) => void;
-	/** "Excuse" on a skipped item: it is left out of the result (FR-100). */
+	/** "Excuse" on a skipped item: its confirm (SCR-88e), which leaves it out of the result (FR-100, OS-2). */
 	onExcuse: (index: number) => void;
-	/** "Allow a redo" on a skipped item: the student gets only that item again (SCR-62, FR-100). */
+	/** "Allow a redo" on a skipped item: its confirm (SCR-88f), which gives the student only that item again (SCR-62, FR-100, OS-2). */
 	onRedo: (index: number) => void;
 	/** "Done", Esc, the back gesture or a tap outside. */
 	onDone: () => void;

@@ -236,7 +236,7 @@ describe("the teacher's results", () => {
 	});
 
 	it.each([
-		['flagged', 'flag', 'Flagged: camera was wrong'],
+		['flagged', 'flag', 'Student says the camera was wrong'],
 		['not-passed', 'circle-dashed', 'Not passed'],
 		['skipped', 'camera-off', 'Skipped (camera)']
 	] as const)('a camera item %s says so with the icon %s', (status, icon, text) => {
