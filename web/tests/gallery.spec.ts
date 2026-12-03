@@ -564,6 +564,44 @@ test('U5 screens: said once, a softer line at half, no placeholder tip, Sign up 
 	}
 });
 
+// The Sign Check results (AF-30, audit L106, L643, L646, L655, L673, L679, L685; AF-31 and AF-28 hand-offs): the pass
+// ties the result to the asked sign and says it once; "can't see your hands" says the fix once; while signing a line
+// says the frames stay on this device; no placeholder tip and no repeated bubble on a miss; Mastered says what it
+// means; a lesson number and "Sign Check" never break apart; the badge hint is 14 px or more and the badge centred.
+test('U4b-2 screens: the matched sign, said once, the device line, Mastered explained, no stranded number', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	const entry = page.locator('[data-entry]');
+	const open = (id: string, lang = 'en') => page.goto(`/gallery/screen/${id}?lang=${lang}`).then(() => entry.locator('h1, h2, [data-camera-step]').first().waitFor());
+	await open('scr-21');
+	await expect.soft(entry, 'scr-21: the sign matched').toContainText('Your sign matched A.');
+	await expect.soft(entry, 'scr-21: "Sign Check passed" is not repeated').not.toContainText('Sign Check passed');
+	await open('scr-21', 'ceb');
+	expect.soft(await entry.textContent(), 'scr-21 in ceb: the sign is joined to its word').toContain('sa\u00a0A.');
+	for (const id of ['scr-20a', 'scr-20b']) {
+		await open(id);
+		await expect.soft(entry.getByText('Stays on this device'), `${id}: the device line`).toBeVisible();
+	}
+	expect.soft((await entry.innerText()).split('Move into').length - 1, 'scr-20b: the fix is said once').toBe(1);
+	await open('scr-22a');
+	await expect.soft(entry, "scr-22a: no Tip row with the FSL reviewer's placeholder").not.toContainText(/Tip|FSL reviewer/);
+	await open('scr-22b');
+	await expect.soft(entry.locator('[data-mascot] .bubble'), 'scr-22b: the bubble does not repeat the instruction').not.toContainText('Watch closely');
+	await open('scr-24a');
+	await expect.soft(entry, 'scr-24a: what Mastered means').toContainText(/Mastered: you passed Sign\sCheck/);
+	for (const lang of ['en', 'fil', 'ceb']) {
+		await open('scr-24b', lang);
+		expect.soft(await entry.locator('h2').textContent(), `scr-24b in ${lang}: the lesson number is joined to its word`).toMatch(/\u00a01\b/);
+		await open('scr-25', lang);
+		expect.soft(await entry.locator('.badge .rule').textContent(), `scr-25 in ${lang}: "Sign Check" never breaks`).toContain('Sign\u00a0Check');
+		const size = await entry.locator('.badge .rule').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+		expect.soft(size, `scr-25 in ${lang}: the badge hint is 14 px or more`).toBeGreaterThanOrEqual(14);
+	}
+	await page.setViewportSize({ width: 1366, height: 800 });
+	await open('scr-25');
+	const [medal, dialog] = await Promise.all([entry.locator('.badge .medal').boundingBox(), entry.locator('dialog').boundingBox()]);
+	expect.soft(Math.abs(medal!.x + medal!.width / 2 - (dialog!.x + dialog!.width / 2)), 'scr-25 at 1366 px: the badge is centred').toBeLessThan(2);
+});
+
 // SCR-59 (AF-39, audit L946): only the student's own row says how far the next place is; the last row is never marked;
 // on a laptop the rows are capped, so a name and its points stay close.
 test('leaderboard: the next place on your own row only, never a mark on the last row, capped rows', async ({ page }) => {
