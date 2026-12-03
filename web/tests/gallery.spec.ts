@@ -367,6 +367,50 @@ test('privacy: the Privacy notice row opens the notice from Settings and Account
 	}
 });
 
+// Bao's speech bubble (AF-18, audit L152, L193, L228, L764, L770): its tail points at Bao: from the side when the bubble
+// sits beside him, up under his middle when it wraps below him, down above the lesson island. The empty-state bubble
+// shows no second Bao face beside the line.
+const bubbles = (page: Page) =>
+	page.locator('[data-entry] [data-mascot]:has(.bubble)').evaluateAll((els) =>
+		els.map((el) => {
+			const bubble = el.querySelector('.bubble')!;
+			const tail = getComputedStyle(bubble, '::before');
+			const b = bubble.getBoundingClientRect();
+			const bao = el.querySelector('.body, .scene')!.getBoundingClientRect();
+			const tip = b.left + bubble.clientLeft + parseFloat(tail.left) + parseFloat(tail.width) / 2;
+			return {
+				crossing: el.classList.contains('crossing'),
+				tail: tail.content !== 'none' && tail.display !== 'none',
+				side: parseFloat(tail.left) < 0 && b.left >= bao.right - 1 && b.top < bao.bottom && b.bottom > bao.top,
+				up: parseFloat(tail.top) < 0 && b.top >= bao.bottom - 1 && Math.abs(tip - (bao.left + bao.right) / 2) <= 4,
+				down: parseFloat(tail.bottom) < 0 && bao.top >= b.bottom - 1,
+				faces: bubble.querySelectorAll('img').length
+			};
+		})
+	);
+test('mascot: the bubble points at Bao, and the empty-state bubble has no second face', async ({ page }) => {
+	// Bao's still: Hello's tilt turns his drawn box while the bubble stays where it is.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	for (const width of [360, 1366]) {
+		await page.setViewportSize({ width, height: 800 });
+		for (const path of ['ui/Mascot', 'ui/AppFrame', 'ui/EmptyState', 'screen/scr-35b', 'screen/scr-36b']) {
+			await page.goto(`/gallery/${path}`);
+			await page.locator('[data-entry] [data-mascot]').first().waitFor();
+			// The tail is placed once the slot's size is known: one frame after the first layout.
+			await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+			const found = await bubbles(page);
+			expect(found.length, `${path}: bubbles`).toBeGreaterThan(0);
+			for (const [i, m] of found.entries()) {
+				const where = `${path} at ${width} px, bubble ${i + 1}`;
+				expect.soft(m.tail, `${where}: has a tail`).toBe(true);
+				if (m.crossing) expect.soft(m.down, `${where}: the tail points down at the island`).toBe(true);
+				else expect.soft(m.side || m.up, `${where}: the tail points at Bao, from the side or from under him`).toBe(true);
+				if (path !== 'ui/Mascot' && path !== 'ui/AppFrame') expect.soft(m.faces, `${where}: no second face in the bubble`).toBe(0);
+			}
+		}
+	}
+});
+
 // SCR-39a (AF-33, audit L783): on a laptop, Delete has its own row under Log out, never level with it.
 test('account: Delete sits in its own row, below Log out, at 1366 px', async ({ page }) => {
 	await page.setViewportSize({ width: 1366, height: 900 });

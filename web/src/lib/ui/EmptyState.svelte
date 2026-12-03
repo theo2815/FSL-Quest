@@ -18,7 +18,7 @@
 </script>
 
 <div class="empty">
-	{#if mascot}<Mascot {...mascot} />{/if}
+	{#if mascot}<Mascot {...mascot} portrait={false} />{/if}
 	<p class="title">{title}</p>
 	<Instruction {icon} {text} />
 	{@render children?.()}
