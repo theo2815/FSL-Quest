@@ -2015,6 +2015,15 @@
     "ceb": "Walay internet. Padayon ang exam, ug naka-save ang imong mga tubag.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s62.better": {
+    "screen": "SCR-62",
+    "kind": "message",
+    "icon": null,
+    "en": "If the redo does not pass, you keep the better of your two results.",
+    "fil": "Kung hindi pumasa ang pag-uulit, mananatili sa iyo ang mas mataas sa dalawang resulta mo.",
+    "ceb": "Kung dili makapasar ang pag-usab, imong mahuptan ang mas maayo sa imong duha ka resulta.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s62.notimer": {
     "screen": "SCR-62",
     "kind": "label",
