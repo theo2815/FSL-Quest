@@ -12,5 +12,8 @@
 	<div class="cell"><SignerBox state="half" text={t('signer.half')} /><small>half speed on</small></div>
 	<div class="cell"><SignerBox state="loading" text={t('signer.loading')} /><small>loading</small></div>
 	<div class="cell"><SignerBox state="missing" text={t('signer.missing')} /><small>missing offline: says what to do</small></div>
+	<div class="cell">
+		<SignerBox state="missing" text={t('signer.missing')} retryLabel={t('btn.tryagain')} /><small>missing offline, with Try again</small>
+	</div>
 	<div class="cell"><SignerBox small kind="photo" text={t('match.s1')} /><small>small (in a Match option)</small></div>
 </div>

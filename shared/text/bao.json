@@ -143,13 +143,22 @@
     "ceb": "Maayong pagbalik! Padayonon nato kung asa ka mihunong.",
     "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
   },
+  "bao.lesson.learn": {
+    "screen": "SCR-12",
+    "kind": "message",
+    "icon": null,
+    "en": "Here we go! I'm right here with you.",
+    "fil": "Tara na! Kasama mo ako.",
+    "ceb": "Tana! Kauban mo ko.",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "bao.lesson.retry": {
     "screen": "SCR-13",
     "kind": "message",
     "icon": null,
     "en": "Take your time. You can watch the sign again.",
     "fil": "Dahan-dahan lang. Puwede mong panoorin ulit ang senyas.",
-    "ceb": "Ayaw pagdali. Mahimo nimong tan-awon pag-usab ang senyas.",
+    "ceb": "Ayaw pagdali. Mahimo nimong tan-⁠awon pag-⁠usab ang senyas.",
     "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
   },
   "bao.lesson.correct": {

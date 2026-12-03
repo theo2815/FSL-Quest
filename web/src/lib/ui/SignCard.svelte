@@ -10,7 +10,13 @@
 
 	type Line = { head: string; text: string };
 	type Props = {
-		signer: { text: string; kind?: 'video' | 'photo' | 'demo'; state?: 'rest' | 'half' | 'loading' | 'missing' };
+		signer: {
+			text: string;
+			kind?: 'video' | 'photo' | 'demo';
+			state?: 'rest' | 'half' | 'loading' | 'missing';
+			retryLabel?: string;
+			onretry?: () => void;
+		};
 		/** The half-speed toggle's words; it is chosen while half speed is on. Left out for a photo. */
 		halfLabel?: string;
 		half?: boolean;
