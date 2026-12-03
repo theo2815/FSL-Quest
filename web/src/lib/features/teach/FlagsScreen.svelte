@@ -2,7 +2,7 @@
 	// SCR-89 Flags and camera items (F-46; FR-100, FR-110, FR-111, NFR-37): the "camera was wrong" flags first, then the
 	// missed or skipped camera items. A flag holds only the name, the sign and the item, and the page says so; no row
 	// offers a video or picture. A flag says it is the student's word, with its date (OS-24). Each list is grouped by
-	// student, so a name shows once (audit L1141). "Passed by teacher" opens SCR-90 and is the visible button; a skipped
+	// student, so a name shows once in each list (audit L1141). "Passed by teacher" opens SCR-90 and is the visible button; a skipped
 	// exam item also has the quiet "Excuse" and "Allow a redo", which only open their confirm (OS-2). Each button has its
 	// line under it. No character here.
 	import type { ComponentProps } from 'svelte';
@@ -45,7 +45,7 @@
 			state.flags.map((f, i) => ({
 				student: f.student,
 				title: itemLine(f),
-				status: { icon: 'flag', tone: 'plain', status: 'flagged', text: t('s89.says', { date: f.date }) },
+				status: { ...itemMark('flagged'), text: t('s89.says', { date: f.date }) },
 				actions: [pass('flags', i)]
 			}))
 		)
@@ -71,7 +71,8 @@
 </script>
 
 {#snippet list(caption: string, groups: [string, Line[]][])}
-	<p class="cap">{caption}</p>
+	<!-- A heading, so a screen reader hears which list a student's card is in. -->
+	<h3 class="cap">{caption}</h3>
 	{#each groups as [student, lines] (student)}
 		<Group title={student} icon="user">
 			{#each lines as line, l (l)}<ListRow flat title={line.title} status={line.status} actions={line.actions} />{/each}
@@ -102,6 +103,7 @@
 <style>
 	.cap {
 		margin: 0;
+		font: inherit;
 		font-weight: var(--weight-strong);
 		color: var(--c-text-2);
 	}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// SCR-75 Students list (F-37; FR-06, FR-76, NFR-15, NFR-37): each student's name, joined date and class work done, and
-	// a quiet "Remove" that only opens its confirm (SCR-76, OS-2). A
-	// table from 37.5em of its own width, one card per student under it, never a sideways scroll. Empty: share the code.
+	// a quiet "Remove" that only opens its confirm (SCR-76, OS-2). A table from 37.5em of its own width, one card per
+	// student under it, never a sideways scroll. Empty: share the code.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import NavTabs from '#lib/ui/NavTabs.svelte';
