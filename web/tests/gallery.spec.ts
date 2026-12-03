@@ -415,16 +415,25 @@ test('install: the progress bar sits at the count its words give', async ({ page
 });
 
 // SCR-38 and SCR-39 (AF-33, OS-15): the "Privacy notice" row opens the notice (SCR-03, which names RA 10173) for a
-// guest and for an account, with the network off (FR-14, NFR-01).
+// guest and for an account, with the network off (FR-14, NFR-01). A signed-in user gets the read-only notice with only
+// Back (AF-33b); the guest (scr-38b) gets the sign-up version.
 test('privacy: the Privacy notice row opens the notice from Settings and Account, offline too', async ({ page, context }) => {
 	await page.goto('/gallery/screen/scr-38a');
 	await page.evaluate(() => navigator.serviceWorker.ready);
 	await context.setOffline(true);
-	for (const mockup of ['scr-38a', 'scr-38b', 'scr-39a', 'scr-39e']) {
+	for (const [mockup, notice] of [['scr-38a', 'scr-03-read'], ['scr-70', 'scr-03-read'], ['scr-38b', 'scr-03'], ['scr-39a', 'scr-03-read'], ['scr-39e', 'scr-03-read']]) {
 		await page.goto(`/gallery/screen/${mockup}`);
 		await page.locator('[data-entry]').getByRole('button', { name: /^Privacy notice/ }).click();
-		await expect(page, `${mockup}: the row opens SCR-03`).toHaveURL(/\/gallery\/screen\/scr-03(\?|$)/);
-		await expect(page.locator('[data-entry]').getByText('(RA 10173)'), `${mockup}: the notice names RA 10173`).toBeVisible();
+		await expect(page, `${mockup}: the row opens ${notice}`).toHaveURL(new RegExp(`/gallery/screen/${notice}([?]|$)`));
+		const entry = page.locator('[data-entry]');
+		await expect(entry.getByText('(RA 10173)'), `${mockup}: the notice names RA 10173`).toBeVisible();
+		const signUp = entry.getByRole('button', { name: 'I agree, sign up with Google' });
+		await expect(signUp, `${mockup}: sign-up button only for the guest`).toHaveCount(notice === 'scr-03' ? 1 : 0);
+		if (notice === 'scr-03-read') {
+			// The top bar's arrow and the bar's Back button are the only buttons.
+			await expect(entry.getByRole('button'), `${mockup}: only Back`).toHaveCount(2);
+			await expect(entry.getByRole('button', { name: 'Back', exact: true }), `${mockup}: both are Back`).toHaveCount(2);
+		}
 	}
 });
 

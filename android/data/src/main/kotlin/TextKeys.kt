@@ -201,6 +201,7 @@ object TextKeys {
     val s03_off_ins = TextKey("s03.off.ins")
     val s03_off_more = TextKey("s03.off.more")
     val s03_off_title = TextKey("s03.off.title")
+    val s03_read_ins = TextKey("s03.read.ins")
     val s03_title = TextKey("s03.title")
     val s03_under18 = TextKey("s03.under18")
     val s03_what = TextKey("s03.what")

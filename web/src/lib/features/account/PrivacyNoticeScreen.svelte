@@ -1,6 +1,7 @@
 <script lang="ts">
 	// SCR-03 Privacy notice at sign-up (F-04; FR-14, NFR-13, NFR-16, NFR-18, RA 10173): what is kept, what is never
 	// kept, who sees it, how to delete it, and the under-18 line. The wording is a draft (Q-25). No character.
+	// A signed-in user reopens it read-only from the Privacy notice row: the same notice, only Back (AF-33b).
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
@@ -21,7 +22,7 @@
 <AppFrame>
 	{#snippet top()}
 		<TopBar
-			title={t('s03.title')}
+			title={state.status === 'read' ? t('s38.privacy') : t('s03.title')}
 			exit={{ kind: 'back', label: t('btn.back'), onclick: onBack }}
 			chips={state.status === 'offline' ? [{ status: 'offline', text: t('chip.offline') }] : []}
 		/>
@@ -44,7 +45,7 @@
 				</ActionRow></div>
 			</ErrorState>
 		{:else}
-			<Instruction icon="shield-check" text={t('s03.ins')} />
+			<Instruction icon="shield-check" text={t(state.status === 'read' ? 's03.read.ins' : 's03.ins')} />
 			<Facts
 				items={[
 					{ icon: 'clipboard-list', head: t('s03.what.h'), text: t('s03.what') },
@@ -57,8 +58,12 @@
 			<InlineStatus icon="shield-check" text={t('s03.law')} />
 			<!-- Sticky: "I agree" stays in view while the notice scrolls, and the bar ends under the law line (AF-25). -->
 			<ActionRow sticky>
-				<Button icon="check" label={t('s03.agree')} onclick={onAgree} />
-				<Button kind="quiet" label={t('btn.notnow')} onclick={onNotNow} />
+				{#if state.status === 'read'}
+					<Button icon="arrow-left" label={t('btn.back')} onclick={onBack} />
+				{:else}
+					<Button icon="check" label={t('s03.agree')} onclick={onAgree} />
+					<Button kind="quiet" label={t('btn.notnow')} onclick={onNotNow} />
+				{/if}
 			</ActionRow>
 		{/if}
 	</CardScreen>
