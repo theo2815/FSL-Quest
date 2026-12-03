@@ -89,7 +89,7 @@
 						<Button kind="second" icon="download" label={t('s73.export')} onclick={onExport} />
 					</ActionRow>
 				{/if}
-				<InlineStatus icon="circle" text={t('s87.count', { n: notStarted, total: state.students.length })} />
+				{#if notStarted}<InlineStatus icon="circle" text={t('s87.count', { n: notStarted, total: state.students.length })} />{/if}
 				<Table caption={t('s87.cap', { n: shown.length })} {columns} rows={shown} />
 				{#if folded.length}
 					<Disclosure icon="users" label={t('s87.more', { n: folded.length })}>
