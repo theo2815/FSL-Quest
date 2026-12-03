@@ -30,7 +30,7 @@ export const samples = {
 					]
 				}
 			} satisfies ProgressState,
-			leads: { onOpenCourse: 'scr-10b', onNext: 'scr-10b', onHome: 'scr-09b', onPractice: 'scr-36', onSettings: 'scr-38a' }
+			leads: { onOpenCourse: 'scr-10b', onCertificate: 'scr-32', onNext: 'scr-10b', onHome: 'scr-09b', onPractice: 'scr-36', onSettings: 'scr-38a' }
 		},
 		{
 			mockup: 'scr-35b',
@@ -39,7 +39,7 @@ export const samples = {
 				backup: 'on-phone',
 				next: { name: 's09.next.name', started: false }
 			} satisfies ProgressState,
-			leads: { onOpenCourse: null, onNext: 'scr-10a', onHome: 'scr-09a', onPractice: 'scr-36b', onSettings: 'scr-38b' }
+			leads: { onOpenCourse: null, onCertificate: null, onNext: 'scr-10a', onHome: 'scr-09a', onPractice: 'scr-36b', onSettings: 'scr-38b' }
 		}
 	]
 } as const;

@@ -868,6 +868,28 @@ test('exam builder and class settings: camera count, publish recap, stop under S
 	await expect(page.getByRole('dialog')).toContainText('File name: Grade 9 FSL Club grades.xlsx');
 });
 
+// SCR-35 and SCR-36 (AF-32): only a finished course links to its certificate, and the link opens it (SCR-32; a guest
+// gets SCR-33 from the app, the same event as SCR-31's); two badges a row on a phone; a lesson's stars sit inside its
+// row; with no mistakes Shuffle comes before the empty card.
+test('progress and practice: certificate link, two badges a row, stars inside the row, Shuffle first', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	const entry = page.locator('[data-entry]');
+	await page.goto('/gallery/screen/scr-35a');
+	await expect(entry.locator('.badges > li')).toHaveCount(6);
+	const tops = await entry.locator('.badges > li').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+	expect(tops[0], 'two badges share the first row at 360 px').toBe(tops[1]);
+	const see = entry.getByRole('button', { name: 'See my certificate' });
+	await expect(see, 'one link: only FSL Alphabet is finished').toHaveCount(1);
+	await see.click();
+	await expect(page).toHaveURL(/\/gallery\/screen\/scr-32/);
+
+	await page.goto('/gallery/screen/scr-36');
+	await expect(entry.getByRole('button', { name: /A to E/ }), 'the stars are inside the row').toContainText('3 of 3 stars');
+	await page.goto('/gallery/screen/scr-36b');
+	const shuffle = (await entry.getByRole('button', { name: /Shuffle/ }).boundingBox())!;
+	expect(shuffle.y, 'Shuffle above the empty card').toBeLessThan((await entry.getByText('No mistakes to review yet').boundingBox())!.y);
+});
+
 // SCR-87 (AF-43, audit L1120, L1125): the ways on and a count come before the table; the students to follow up show
 // first and the rest fold away; "1 Skipped (camera)" opens that camera item in Flags and camera items; offline it is
 // only a mark.
