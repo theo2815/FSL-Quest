@@ -1219,8 +1219,8 @@
     "kind": "instruction",
     "icon": "search",
     "en": "Tick the signs for this exam, then tap Next.",
-    "fil": "I-tsek ang mga senyas ng exam na ito, saka pindutin ang Next.",
-    "ceb": "I-tsek ang mga senyas niini nga exam, dayon pindota ang Next.",
+    "fil": "I-tsek ang mga senyas ng exam na ito, saka pindutin ang Susunod.",
+    "ceb": "I-tsek ang mga senyas niini nga exam, dayon pindota ang Sunod.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s82c.ins": {
@@ -1228,8 +1228,8 @@
     "kind": "instruction",
     "icon": "list-checks",
     "en": "Pick Watch & Pick or Match, then tap Next.",
-    "fil": "Piliin ang Watch & Pick o Match, saka pindutin ang Next.",
-    "ceb": "Pilia ang Watch & Pick o Match, dayon pindota ang Next.",
+    "fil": "Piliin ang Watch & Pick o Match, saka pindutin ang Susunod.",
+    "ceb": "Pilia ang Watch & Pick o Match, dayon pindota ang Sunod.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s82c.off": {
@@ -1291,8 +1291,8 @@
     "kind": "instruction",
     "icon": "timer",
     "en": "Set the time and rules, then tap Publish.",
-    "fil": "Itakda ang oras at mga tuntunin, saka pindutin ang Publish.",
-    "ceb": "Itakda ang oras ug mga lagda, dayon pindota ang Publish.",
+    "fil": "Itakda ang oras at mga tuntunin, saka pindutin ang I-publish.",
+    "ceb": "Itakda ang oras ug mga lagda, dayon pindota ang I-publish.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s83.limit": {
@@ -1309,8 +1309,8 @@
     "kind": "message",
     "icon": null,
     "en": "The timer starts when a student taps Start.",
-    "fil": "Nagsisimula ang timer kapag pinindot ng estudyante ang Start.",
-    "ceb": "Magsugod ang timer inig pindot sa estudyante sa Start.",
+    "fil": "Nagsisimula ang timer kapag pinindot ng estudyante ang Simulan.",
+    "ceb": "Magsugod ang timer inig pindot sa estudyante sa Sugdi.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s83.opens": {
@@ -1381,8 +1381,8 @@
     "kind": "instruction",
     "icon": "pencil",
     "en": "Change the close time, then tap Publish.",
-    "fil": "Palitan ang oras ng pagsara, saka pindutin ang Publish.",
-    "ceb": "Usba ang oras sa pagsira, dayon pindota ang Publish.",
+    "fil": "Palitan ang oras ng pagsara, saka pindutin ang I-publish.",
+    "ceb": "Usba ang oras sa pagsira, dayon pindota ang I-publish.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s83c.cancel": {
@@ -1480,8 +1480,8 @@
     "kind": "instruction",
     "icon": "wifi-off",
     "en": "Connect to the internet, then tap Publish.",
-    "fil": "Kumonekta sa internet, saka pindutin ang Publish.",
-    "ceb": "Pagkonektar sa internet, dayon pindota ang Publish.",
+    "fil": "Kumonekta sa internet, saka pindutin ang I-publish.",
+    "ceb": "Pagkonektar sa internet, dayon pindota ang I-publish.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s83d.off": {
@@ -1795,8 +1795,8 @@
     "kind": "instruction",
     "icon": "clipboard-list",
     "en": "Tap Open to see an attempt's times and items.",
-    "fil": "Pindutin ang Open para makita ang oras at item ng subok.",
-    "ceb": "Pindota ang Open aron makita ang oras ug item sa sulay.",
+    "fil": "Pindutin ang Buksan para makita ang oras at item ng subok.",
+    "ceb": "Pindota ang Ablihi aron makita ang oras ug item sa sulay.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88.late": {
@@ -1895,7 +1895,7 @@
     "icon": null,
     "en": "Allow a redo",
     "fil": "Payagan ang redo",
-    "ceb": "Tugoti ang redo",
+    "ceb": "Tugoti ang usaba",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88b.redo.why": {
@@ -1904,7 +1904,7 @@
     "icon": null,
     "en": "A redo gives the student only this item again.",
     "fil": "Sa redo, ang item na ito lang ang uulitin ng estudyante.",
-    "ceb": "Sa redo, kini ra nga item ang usbon sa estudyante.",
+    "ceb": "Sa usaba, kini ra nga item ang usbon sa estudyante.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88b.server": {
@@ -2335,8 +2335,8 @@
     "kind": "instruction",
     "icon": "download",
     "en": "Read the reminder, then tap Download.",
-    "fil": "Basahin ang paalala, saka pindutin ang Download.",
-    "ceb": "Basaha ang pahinumdom, dayon pindota ang Download.",
+    "fil": "Basahin ang paalala, saka pindutin ang I-download.",
+    "ceb": "Basaha ang pahinumdom, dayon pindota ang I-download.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s92.remind": {
@@ -2407,8 +2407,8 @@
     "kind": "instruction",
     "icon": "wifi-off",
     "en": "Connect to the internet, then tap Download.",
-    "fil": "Kumonekta sa internet, saka pindutin ang Download.",
-    "ceb": "Pagkonektar sa internet, dayon pindota ang Download.",
+    "fil": "Kumonekta sa internet, saka pindutin ang I-download.",
+    "ceb": "Pagkonektar sa internet, dayon pindota ang I-download.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s92c.off": {
@@ -2984,7 +2984,7 @@
     "icon": null,
     "en": "Allow a redo of this item?",
     "fil": "Payagan ang redo ng item na ito?",
-    "ceb": "Tugoti ang redo niini nga item?",
+    "ceb": "Tugoti ang usaba niini nga item?",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s88f.ins": {
@@ -2993,7 +2993,7 @@
     "icon": "refresh-cw",
     "en": "Tap Allow a redo, or Keep as it is.",
     "fil": "I-tap ang Payagan ang redo, o Panatilihin ito.",
-    "ceb": "I-tap ang Tugoti ang redo, o Ipabilin kini.",
+    "ceb": "I-tap ang Tugoti ang usaba, o Ipabilin kini.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s89.says": {

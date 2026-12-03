@@ -1202,7 +1202,7 @@
     "icon": "refresh-cw",
     "en": "Tap Redo item when your teacher allows a redo.",
     "fil": "I-tap ang Ulitin ang item kapag pinayagan ka ng guro mo.",
-    "ceb": "I-tap ang Usba ang item kung tugotan ka sa imong magtutudlo.",
+    "ceb": "I-tap ang Usaba ang item kung tugotan ka sa imong magtutudlo.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s61.ins0": {
@@ -1247,7 +1247,7 @@
     "icon": null,
     "en": "Redo allowed",
     "fil": "Puwedeng ulitin",
-    "ceb": "Puwede usbon",
+    "ceb": "Gitugotan ang usaba",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s61.redobtn": {
@@ -1256,7 +1256,7 @@
     "icon": null,
     "en": "Redo item",
     "fil": "Ulitin ang item",
-    "ceb": "Usba ang item",
+    "ceb": "Usaba ang item",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s61.res.tpass": {
