@@ -8,7 +8,6 @@
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import NextStep from '#lib/ui/NextStep.svelte';
-	import Instruction from '#lib/ui/Instruction.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import PathStop from '#lib/ui/PathStop.svelte';
 	import { chips, mark, tabs } from './main.ts';
@@ -35,12 +34,13 @@
 			name={t(state.next.name)}
 			action={t(state.next.started ? 'btn.continue' : 'btn.start')}
 			onstart={onNext}
+			instruction
 		/>
 		{#if state.backup === 'waiting'}
 			<InlineStatus icon="refresh-cw" status="waiting" text={t('s10.waiting')} />
 		{/if}
 	{/snippet}
-	<Instruction icon="arrow-right" text={t(state.firstVisit ? 's10.ins' : 's10b.ins')} />
+	<!-- No instruction line: the Next step card and the "Next" tag already say where to go (AF-26). -->
 	<div class="map"><ol>
 		{#each state.stops as stop (stop.id)}
 			<li>

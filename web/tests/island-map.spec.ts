@@ -7,7 +7,7 @@ test('island sample keeps its locked reason and honours reduced motion', async (
 	const locked = sample.getByRole('button', { name: /Locked/i }).first();
 	await expect(open).toBeEnabled();
 	await expect(locked).toBeDisabled();
-	await expect(locked).toContainText(/Opens after Lesson 1/i);
+	await expect(locked).toContainText(/Opens after Lesson\s1/i);
 	await expect(open.locator('[data-mascot="standing"]')).toBeVisible();
 	await open.scrollIntoViewIfNeeded();
 	await expect.poll(() => open.evaluate(el => el.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);

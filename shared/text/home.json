@@ -246,27 +246,27 @@
     "screen": "SCR-10",
     "kind": "label",
     "icon": null,
-    "en": "Opens after Lesson 1",
-    "fil": "Bubukas pagkatapos ng Aralin 1",
-    "ceb": "Maabli human sa Leksyon 1",
+    "en": "Opens after Lesson\u00a01",
+    "fil": "Bubukas pagkatapos ng Aralin\u00a01",
+    "ceb": "Maabli human sa Leksyon\u00a01",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s10.opens.l2": {
     "screen": "SCR-10",
     "kind": "label",
     "icon": null,
-    "en": "Opens after Lesson 2",
-    "fil": "Bubukas pagkatapos ng Aralin 2",
-    "ceb": "Maabli human sa Leksyon 2",
+    "en": "Opens after Lesson\u00a02",
+    "fil": "Bubukas pagkatapos ng Aralin\u00a02",
+    "ceb": "Maabli human sa Leksyon\u00a02",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s10.opens.l3": {
     "screen": "SCR-10",
     "kind": "label",
     "icon": null,
-    "en": "Opens after Lesson 3",
-    "fil": "Bubukas pagkatapos ng Aralin 3",
-    "ceb": "Maabli human sa Leksyon 3",
+    "en": "Opens after Lesson\u00a03",
+    "fil": "Bubukas pagkatapos ng Aralin\u00a03",
+    "ceb": "Maabli human sa Leksyon\u00a03",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s10.waiting": {

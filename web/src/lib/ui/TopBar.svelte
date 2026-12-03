@@ -22,17 +22,19 @@
 </script>
 
 <header class="topbar" class:timed={!!time}>
-	{#if exit}
-		<Button kind="quiet" iconOnly icon={exit.kind === 'back' ? 'arrow-left' : 'x'} label={exit.label} onclick={exit.onclick} />
-	{/if}
-	<h1 class="title">{title}</h1>
-	{#if chips.length}
-		<div class="chips">
-			{#each chips.slice(0, 2) as chip (chip.status)}
-				<StatusChip status={chip.status} text={chip.text} />
-			{/each}
-		</div>
-	{/if}
+	<div class="line">
+		{#if exit}
+			<Button kind="quiet" iconOnly icon={exit.kind === 'back' ? 'arrow-left' : 'x'} label={exit.label} onclick={exit.onclick} />
+		{/if}
+		<h1 class="title">{title}</h1>
+		{#if chips.length}
+			<div class="chips">
+				{#each chips.slice(0, 2) as chip (chip.status)}
+					<StatusChip status={chip.status} text={chip.text} />
+				{/each}
+			</div>
+		{/if}
+	</div>
 	{#if time}
 		<div class="row time"><Icon name="timer" /><ProgressBar kind="time" value={time.value} max={time.max} text={time.label} /></div>
 	{/if}
@@ -50,10 +52,24 @@
 		background: var(--c-bg-2);
 		color: var(--c-text);
 	}
-	.title {
-		flex: 1 1 8rem;
+	/* Back or close, the title and the chips share one row (AF-26): both start small and grow to their own length, the
+	   title first, and a chip wraps its own words; the title's free end keeps the chips at the far end. Only when even
+	   that does not fit (a long title, a 320 px phone, big text) do the chips go to their own row, from the start, so
+	   nothing scrolls sideways. */
+	.line {
+		display: flex;
+		flex: 1 0 100%;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
 		min-inline-size: 0;
+	}
+	.title {
+		flex: 2 1 9rem;
+		min-inline-size: 0;
+		max-inline-size: max-content;
 		margin: 0;
+		margin-inline-end: auto;
 		font: 400 var(--text-lg) / var(--leading-tight) var(--font-display);
 		text-wrap: balance;
 		overflow-wrap: anywhere;
@@ -61,9 +77,11 @@
 	}
 	.chips {
 		display: flex;
+		flex: 1 1 7rem;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-		max-inline-size: 100%;
+		min-inline-size: 0;
+		max-inline-size: max-content;
 	}
 	.row {
 		flex: 1 0 100%;
@@ -79,6 +97,7 @@
 	   chip (such as camera off) shares that row by wrapping its own words. */
 	.timed .chips {
 		flex: 1 0 100%;
+		max-inline-size: 100%;
 	}
 	.timed .chips > :global(.chip:not(.time-left, .last-minute)) {
 		flex: 1 1 6rem;

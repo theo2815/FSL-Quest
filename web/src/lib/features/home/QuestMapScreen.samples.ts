@@ -37,7 +37,7 @@ export const samples = {
 					{ id: 'l1', name: 's10.l1', status: 'mastered' },
 					{ id: 'l2', name: 's10.l2', status: 'completed' },
 					{ id: 'l3', name: 's10.l3', status: 'in-progress', next: true },
-					{ id: 'c1', name: 's10.challenge', status: 'not-started', needsInternet: true },
+					{ id: 'c1', name: 's10.challenge', status: 'locked', opens: 's10.opens.l3', needsInternet: true },
 					{ id: 'fq', name: 's10.final', status: 'locked', opens: 's10.opens.all' }
 				]
 			} satisfies QuestMapState,
