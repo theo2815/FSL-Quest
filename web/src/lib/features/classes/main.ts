@@ -69,7 +69,7 @@ const RESULTS = {
 	skipped: { icon: 'skip-forward', tone: 'plain', key: 's58.skipped' }
 } as const;
 
-/** An item's row: its name, its result as an icon and words, and whether "Camera was wrong?" shows on it: a missed or
+/** An item's row: its name, its result as an icon and words, and whether "Report a camera miss" shows on it: a missed or
  * skipped camera item (FR-110). */
 export function examRow(item: ExamItem): { title: string; mark: Mark; flag: boolean } {
 	const r = RESULTS[item.result];
