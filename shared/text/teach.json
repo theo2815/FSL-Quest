@@ -2878,5 +2878,23 @@
     "fil": "Dis",
     "ceb": "Dis",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s87.count": {
+    "screen": "SCR-87",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} of {total} students have class work not started",
+    "fil": "{n} sa {total} estudyante ang may class work na hindi pa nasisimulan",
+    "ceb": "{n} sa {total} ka estudyante ang adunay class work nga wala pa nasugdi",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s87.more": {
+    "screen": "SCR-87",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} more students: all work started, no camera item skipped",
+    "fil": "{n} pang estudyante: nasimulan na ang lahat, walang nilaktawang camera item",
+    "ceb": "{n} pa ka estudyante: nasugdan na tanan, walay gilaktawan nga camera item",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   }
 }

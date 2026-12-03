@@ -7,6 +7,7 @@ import {
 	examRow,
 	itemLine,
 	itemMark,
+	needsLook,
 	pickRow,
 	resultMarks,
 	sections,
@@ -205,12 +206,20 @@ describe("the teacher's results", () => {
 	});
 	it("an exam shows the best attempt as items right, and marks the skipped camera items", () => {
 		expect(resultMarks({ status: 'best', right: 8, total: 10, skipped: 1 })).toEqual([
-			{ icon: 'star', tone: 'plain', status: 'best', text: '8 of 10 right' },
+			{ icon: 'trophy', tone: 'plain', status: 'best', text: '8 of 10 right' },
 			{ icon: 'camera-off', tone: 'plain', status: 'skipped', text: '1 Skipped (camera)' }
 		]);
 		const [best, ...rest] = resultMarks({ status: 'best', right: 9, total: 10 });
 		expect(best.text).not.toMatch(/%/);
 		expect(rest).toEqual([]);
+	});
+
+	// SCR-87 (AF-43, audit L1125): the students to follow up come first; the others fold away.
+	it('a student needs a look when some work is not started or a camera item was skipped', () => {
+		expect(needsLook([{ status: 'completed' }, { status: 'not-started' }])).toBe(true);
+		expect(needsLook([{ status: 'mastered' }, { status: 'best', right: 7, total: 10, skipped: 1 }])).toBe(true);
+		expect(needsLook([{ status: 'in-progress' }, { status: 'best', right: 9, total: 10, skipped: 0 }, { status: 'best', right: 9, total: 10 }])).toBe(false);
+		expect(needsLook([])).toBe(false);
 	});
 
 	it('an attempt with nothing to check says so', () => {
