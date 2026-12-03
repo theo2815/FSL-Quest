@@ -6,6 +6,7 @@
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
+	import RewardBurst from '#lib/ui/RewardBurst.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
@@ -33,7 +34,12 @@
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<CardScreen>
 		{#snippet mascot()}<Mascot pose={look.pose} line={t(bubble)} />{/snippet}
-		<h2>{t(look.title)}</h2>
+		<!-- Mastered is the bigger win (OS-27): its title is the burst with a star; Completed stays calm. -->
+		{#if state.result === 'mastered'}
+			<RewardBurst heading icon="star" word={t(look.title)} />
+		{:else}
+			<h2>{t(look.title)}</h2>
+		{/if}
 		{#if 'status' in look}<InlineStatus icon={look.icon} tone={look.tone} status={state.result} text={t(look.status)} />{/if}
 		<Facts
 			big

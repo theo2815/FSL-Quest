@@ -55,4 +55,22 @@
 		display: inline-flex;
 		color: var(--c-text-2);
 	}
+	/* The big stars pop in once, one after another; never looping, and still under reduced motion (AF-19). */
+	@media (prefers-reduced-motion: no-preference) {
+		.big .on {
+			animation: pop var(--dur-slow) var(--ease-bounce) both;
+		}
+		.big .on:nth-child(2) {
+			animation-delay: 150ms;
+		}
+		.big .on:nth-child(3) {
+			animation-delay: 300ms;
+		}
+	}
+	@keyframes pop {
+		from {
+			scale: 0.4;
+			opacity: 0;
+		}
+	}
 </style>
