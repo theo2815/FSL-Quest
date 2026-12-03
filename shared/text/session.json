@@ -2120,7 +2120,7 @@
     "icon": null,
     "en": "Redo of item {n} only. The new result replaces the skip.",
     "fil": "Item {n} lang ang uulitin. Papalitan ng bagong resulta ang nilaktawan.",
-    "ceb": "Usaba sa item {n} ra. Ilisan sa bag-ong resulta ang gilaktawan.",
+    "ceb": "Ang usaba para sa item {n} ra. Ilisan sa bag-ong resulta ang gilaktawan.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s62.skipsub": {
