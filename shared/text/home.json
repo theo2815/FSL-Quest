@@ -93,9 +93,9 @@
     "screen": "SCR-09",
     "kind": "message",
     "icon": null,
-    "en": "Welcome! The alphabet island is open.",
-    "fil": "Maligayang pagdating! Bukas na ang isla ng alpabeto.",
-    "ceb": "Maayong pag-abot! Abli na ang isla sa alpabeto.",
+    "en": "Welcome! The alphabet islands are open.",
+    "fil": "Maligayang pagdating! Bukas na ang mga isla ng alpabeto.",
+    "ceb": "Maayong pag-abot! Abli na ang mga isla sa alpabeto.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s09.ins": {
@@ -222,6 +222,24 @@
     "en": "Lesson 3 · K to O",
     "fil": "Aralin 3 · K hanggang O",
     "ceb": "Leksyon 3 · K hangtod O",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s10.motion.pause": {
+    "screen": "SCR-10",
+    "kind": "label",
+    "icon": null,
+    "en": "Pause motion",
+    "fil": "I-pause ang galaw",
+    "ceb": "I-pause ang lihok",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s10.motion.play": {
+    "screen": "SCR-10",
+    "kind": "label",
+    "icon": null,
+    "en": "Play motion",
+    "fil": "I-play ang galaw",
+    "ceb": "I-play ang lihok",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s10.need": {

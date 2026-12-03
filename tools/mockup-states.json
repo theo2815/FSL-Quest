@@ -29,7 +29,9 @@
   ],
   "SCR-10": [
     "scr-10a",
-    "scr-10b"
+    "scr-10b",
+    "scr-10-playing",
+    "scr-10-paused"
   ],
   "SCR-11": [
     "scr-11"
