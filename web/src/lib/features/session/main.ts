@@ -51,8 +51,13 @@ export const skipWords = (header: Header): { sub?: string; note?: string } =>
 /** No character from the start of an exam to the end of its timer, nor on a redo of an exam item (screens-class). */
 export const withBao = (header: Header): boolean => header.run !== 'exam' && header.run !== 'redo';
 
-/** The countdown chip: "12:40 left"; from one minute left it is the last minute, said by its own chip look. */
+/** The countdown chip: "12:40 left"; from one minute left it is the last minute, said in words as well as by its own
+ * chip look, and the numbers stay (OS-22): "Last minute: 0:58". */
 export function countdown(left: number): { status: 'time-left' | 'last-minute'; text: string } {
 	const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-	return { status: left <= 60 ? 'last-minute' : 'time-left', text: t('s56.time', { time }) };
+	return left <= 60 ? { status: 'last-minute', text: t('s56.last', { time }) } : { status: 'time-left', text: t('s56.time', { time }) };
 }
+
+/** The hand-in confirm's count of the items with no answer yet (OS-21). */
+export const handInLine = (unanswered: number, total: number): string =>
+	unanswered ? t('s56h.left', { n: unanswered, total }) : t('s56h.all');

@@ -4,7 +4,7 @@ import type { CameraProblemState } from './CameraProblemScreen.state.ts';
 const header = { title: 's10.l1', cameraOff: true } as const;
 const leads = { onClose: 'scr-10a', onTryAgain: 'scr-16', onSkip: 'scr-23' } as const;
 const exam = { title: { typed: 'Alphabet Check 1' }, run: 'exam', timer: { left: 665, limit: 1200 }, cameraOff: true } as const;
-const inExam = { onClose: null, onTryAgain: 'scr-56b', onSkip: 'scr-56g' } as const;
+const inExam = { onClose: 'scr-56h', onTryAgain: 'scr-56b', onSkip: 'scr-56g' } as const;
 
 export const samples = {
 	marker: 'FSLQ-SAMPLE',

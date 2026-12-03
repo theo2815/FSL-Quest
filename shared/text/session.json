@@ -498,9 +498,9 @@
     "screen": "SCR-12",
     "kind": "label",
     "icon": null,
-    "en": "Signer photo: the letter A",
-    "fil": "Larawan ng signer: ang letrang A",
-    "ceb": "Hulagway sa signer: ang letra nga A",
+    "en": "Signer photo: the letter\u00a0A",
+    "fil": "Larawan ng signer: ang letrang\u00a0A",
+    "ceb": "Hulagway sa signer: ang letra nga\u00a0A",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s12a.word": {
@@ -688,8 +688,8 @@
     "kind": "instruction",
     "icon": "rotate-ccw",
     "en": "Tap Try the quiz again.",
-    "fil": "I-⁠tap ang Ulitin ang quiz.",
-    "ceb": "I-⁠tap ang Sulayi pag-⁠usab ang quiz.",
+    "fil": "I-\u2060tap ang Ulitin ang quiz.",
+    "ceb": "I-\u2060tap ang Sulayi pag-\u2060usab ang quiz.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15a.locked": {
@@ -707,7 +707,7 @@
     "icon": null,
     "en": "Try the quiz again",
     "fil": "Ulitin ang quiz",
-    "ceb": "Sulayi pag-⁠usab ang quiz",
+    "ceb": "Sulayi pag-\u2060usab ang quiz",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15a.review": {
@@ -716,7 +716,7 @@
     "icon": null,
     "en": "Watch the signs again",
     "fil": "Panoorin muli ang mga senyas",
-    "ceb": "Tan-⁠awa pag-⁠usab ang mga senyas",
+    "ceb": "Tan-\u2060awa pag-\u2060usab ang mga senyas",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15a.title": {
@@ -751,8 +751,8 @@
     "kind": "instruction",
     "icon": "camera",
     "en": "Next: sign to the camera. Tap Go to Sign Check.",
-    "fil": "Susunod: sumenyas sa camera. I-⁠tap ang Pumunta sa Sign Check.",
-    "ceb": "Sunod: senyas sa camera. I-⁠tap ang Adto sa Sign Check.",
+    "fil": "Susunod: sumenyas sa camera. I-\u2060tap ang Pumunta sa Sign Check.",
+    "ceb": "Sunod: senyas sa camera. I-\u2060tap ang Adto sa Sign Check.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15b.open": {
@@ -1916,6 +1916,24 @@
     "ceb": "Hulagway sa signer para sa sign {n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s56.last": {
+    "screen": "SCR-56",
+    "kind": "label",
+    "icon": null,
+    "en": "Last minute: {time}",
+    "fil": "Huling minuto: {time}",
+    "ceb": "Katapusang minuto: {time}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s56.lastline": {
+    "screen": "SCR-56",
+    "kind": "label",
+    "icon": null,
+    "en": "When the time ends, your answers are handed in.",
+    "fil": "Pagkaubos ng oras, maipapasa ang mga sagot mo.",
+    "ceb": "Inig human sa oras, mapasa ang imong mga tubag.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s56.saved": {
     "screen": "SCR-56",
     "kind": "label",
@@ -1965,9 +1983,9 @@
     "screen": "SCR-56",
     "kind": "message",
     "icon": null,
-    "en": "Was the camera wrong? You can tell your teacher after the exam.",
-    "fil": "Mali ba ang camera? Puwede mong sabihin sa guro mo pagkatapos ng exam.",
-    "ceb": "Sayop ba ang camera? Mahimo nimong isulti sa imong magtutudlo human sa exam.",
+    "en": "Was the camera wrong? You can flag it after you hand in.",
+    "fil": "Mali ba ang camera? Puwede mo itong i-flag pagkapasa mo.",
+    "ceb": "Sayop ba ang camera? Mahimo nimo kining i-flag human nimo ipasa.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s56c.msg": {
@@ -2022,6 +2040,60 @@
     "en": "No internet. The exam goes on, and your answers are saved.",
     "fil": "Walang internet. Tuloy ang exam, at naka-save ang mga sagot mo.",
     "ceb": "Walay internet. Padayon ang exam, ug naka-save ang imong mga tubag.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s56h.all": {
+    "screen": "SCR-56",
+    "kind": "message",
+    "icon": null,
+    "en": "Every item has an answer.",
+    "fil": "May sagot ang bawat item.",
+    "ceb": "Adunay tubag ang matag item.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s56h.close": {
+    "screen": "SCR-56",
+    "kind": "message",
+    "icon": null,
+    "en": "If you close the app, your answers stay saved and the timer keeps running.",
+    "fil": "Kung isasara mo ang app, naka-save pa rin ang mga sagot mo at tuloy ang timer.",
+    "ceb": "Kung isira nimo ang app, naka-save gihapon ang imong mga tubag ug padayon ang timer.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s56h.ins": {
+    "screen": "SCR-56",
+    "kind": "instruction",
+    "icon": "check",
+    "en": "Tap Hand in now to finish, or Keep going.",
+    "fil": "I-tap ang Ipasa na ngayon para matapos, o Ituloy.",
+    "ceb": "I-tap ang Ipasa na karon aron mahuman, o Padayon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s56h.left": {
+    "screen": "SCR-56",
+    "kind": "message",
+    "icon": null,
+    "en": "Not answered: {n} of {total} items.",
+    "fil": "Walang sagot: {n} sa {total} item.",
+    "ceb": "Walay tubag: {n} sa {total} ka item.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s56h.stay": {
+    "screen": "SCR-56",
+    "kind": "label",
+    "icon": null,
+    "en": "Keep going",
+    "fil": "Ituloy",
+    "ceb": "Padayon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s56h.title": {
+    "screen": "SCR-56",
+    "kind": "label",
+    "icon": null,
+    "en": "Hand in your exam?",
+    "fil": "Ipasa na ang exam mo?",
+    "ceb": "Ipasa na ang imong exam?",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s62.better": {
