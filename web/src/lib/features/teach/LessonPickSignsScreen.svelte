@@ -13,7 +13,7 @@
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import { courseName, pickRow } from './main.ts';
+	import { courseName, pickRow, selectAll } from './main.ts';
 	import type { LessonPickSignsEvents, LessonPickSignsState } from './LessonPickSignsScreen.state.ts';
 
 	let { state, onBack, onSearch, onPick, onNext }: { state: LessonPickSignsState } & LessonPickSignsEvents = $props();
@@ -32,16 +32,26 @@
 	<BuilderLayout trayTitle={t('s78.tray')}>
 		<p class="step">{t('s78.step')}</p>
 		{#if state.status !== 'none'}<Instruction icon={INS[state.status].icon} text={t(INS[state.status].key)} />{/if}
+		<!-- Near the top, so the reason the other signs are off is in view where they are (audit L1047). -->
+		{#if state.status === 'full'}<InlineStatus icon="info" status="full" text={t('s78c.full')} />{/if}
 		<Field label={t('s78.search')} kind="search" value={state.search} hint={t('s78.hint')} autocomplete="off" oninput={onSearch} />
 		<InlineStatus icon="info" text={t('s78.noupload')} />
 		{#if state.status === 'none'}
 			<EmptyState title={t('s78d.title')} icon="search" text={t('s78d.ins')} />
 		{:else}
 			{#each state.courses as { course, signs } (course)}
+				{@const more = selectAll(signs, state.picked)}
 				<Group title={courseName(course)} icon="tree-palm" fieldset>
-					{#each signs as sign (sign.word)}
-						<ChoiceRow type="many" {...pickRow(sign, state.picked, state.status === 'full')} onchange={(chosen: boolean) => onPick(sign.word, chosen)} />
-					{/each}
+					<!-- One onPick per sign (no new event, plan AF-17): the owner of this screen must add each pick to the
+					     latest list, not to a copy taken before the first call, or only the last sign stays picked. -->
+					<div class="all">
+						<Button kind="quiet" icon="list-checks" label={t('s78.all')} off={!more.length} onclick={() => more.forEach((word) => onPick(word, true))} />
+					</div>
+					<div class="signs">
+						{#each signs as sign (sign.word)}
+							<ChoiceRow type="many" {...pickRow(sign, state.picked, state.status === 'full')} onchange={(chosen: boolean) => onPick(sign.word, chosen)} />
+						{/each}
+					</div>
 				</Group>
 			{/each}
 		{/if}
@@ -51,7 +61,6 @@
 					{#each state.picked as word (word)}<li>{t(word)}</li>{/each}
 				</ol>
 			{/if}
-			{#if state.status === 'full'}<InlineStatus icon="info" status="full" text={t('s78c.full')} />{/if}
 		{/snippet}
 		{#snippet bar()}
 			<p class="count">{t('s78.count', { n: state.picked.length })}</p>
@@ -69,6 +78,16 @@
 		margin: 0;
 		font-weight: var(--weight-strong);
 		color: var(--c-text-2);
+	}
+	/* Phone: one column. Laptop: 3 or 4 columns of signs (audit L1041), set by the frame's width, so 200% text gets fewer. */
+	.signs {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 13em), 1fr));
+		gap: var(--space-3);
+	}
+	.all {
+		display: flex;
+		justify-content: flex-start;
 	}
 	ol {
 		display: grid;

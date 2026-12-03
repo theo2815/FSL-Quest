@@ -751,6 +751,7 @@ object TextKeys {
     val s76_title = TextKey("s76.title")
     val s76b_ins = TextKey("s76b.ins")
     val s76b_off = TextKey("s76b.off")
+    val s78_all = TextKey("s78.all")
     val s78_count = TextKey("s78.count")
     val s78_count2 = TextKey("s78.count2")
     val s78_hint = TextKey("s78.hint")
