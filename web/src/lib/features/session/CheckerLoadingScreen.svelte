@@ -3,6 +3,7 @@
 	// shows, and "Skip for now" works while it loads. If the sign check is not ready in 10 seconds, or stops, it says so
 	// in plain words with no error code, the camera turns off, and skipping becomes the main way on. In an exam
 	// (SCR-56) it says the teacher can allow a redo (FR-100), and shows no character.
+	// While it loads, a line under the camera-on mark says the frames stay on this device (FR-42; OS-8: "device").
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -12,6 +13,7 @@
 	import ErrorState from '#lib/ui/ErrorState.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
+	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
@@ -37,6 +39,7 @@
 		<FocusScreen>
 			{#snippet media()}
 				<CameraFrame state="getting-ready" text={t('s18a.title')} camera={t('cam.on')} />
+				<InlineStatus icon="shield-check" text={t('s18a.device')} />
 			{/snippet}
 			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 				<h2>{t('s18a.title')}</h2>
