@@ -143,6 +143,159 @@
     "ceb": "Buluhaton",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s73.clsettings": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Class settings",
+    "fil": "Setting ng klase",
+    "ceb": "Setting sa klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.t.lesson": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Class lesson",
+    "fil": "Aralin ng klase",
+    "ceb": "Leksyon sa klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.t.assigned": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Assigned lesson",
+    "fil": "Itinakdang aralin",
+    "ceb": "Gi-assign nga leksyon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.t.exam": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Exam",
+    "fil": "Exam",
+    "ceb": "Exam",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.d.due": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Due {date}",
+    "fil": "Due {date}",
+    "ceb": "Due {date}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.d.none": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "No due date",
+    "fil": "Walang due date",
+    "ceb": "Walay due date",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.d.opens": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Opens {date}",
+    "fil": "Bubukas {date}",
+    "ceb": "Maabli {date}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.st.pub": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Published",
+    "fil": "Naka-publish",
+    "ceb": "Na-publish",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.st.asg": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Assigned",
+    "fil": "Naitakda",
+    "ceb": "Na-assign",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.done": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} of {total} students done",
+    "fil": "Tapos na ang {n} sa {total} estudyante",
+    "ceb": "Nahuman na ang {n} sa {total} ka estudyante",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.soon": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Due soon",
+    "fil": "Malapit na ang due",
+    "ceb": "Hapit na ang due",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.late": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Overdue",
+    "fil": "Lampas na sa due",
+    "ceb": "Lapas na sa due",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.h.title": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Title",
+    "fil": "Pamagat",
+    "ceb": "Titulo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.h.type": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Type",
+    "fil": "Uri",
+    "ceb": "Klase",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.h.date": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Date",
+    "fil": "Petsa",
+    "ceb": "Petsa",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.h.status": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Status",
+    "fil": "Estado",
+    "ceb": "Kahimtang",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s73.h.prog": {
+    "screen": "SCR-73",
+    "kind": "label",
+    "icon": null,
+    "en": "Progress",
+    "fil": "Progreso",
+    "ceb": "Progreso",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s73a.bubble": {
     "screen": "SCR-73",
     "kind": "message",
@@ -179,15 +332,6 @@
     "ceb": "Andam na ang imong klase",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s73b.a1.st": {
-    "screen": "SCR-73",
-    "kind": "label",
-    "icon": null,
-    "en": "Assigned. {n} of {total} students done.",
-    "fil": "Naitakda. Tapos na ang {n} sa {total} estudyante.",
-    "ceb": "Na-assign. Nahuman na ang {n} sa {total} ka estudyante.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s73b.ins": {
     "screen": "SCR-73",
     "kind": "instruction",
@@ -197,15 +341,6 @@
     "ceb": "I-tap ang leksyon aron usbon, o pagdugang og bag-ong buluhaton.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s73b.l1.n": {
-    "screen": "SCR-73",
-    "kind": "label",
-    "icon": null,
-    "en": "Published. {n} of {total} students done.",
-    "fil": "Naka-publish. Tapos na ang {n} sa {total} estudyante.",
-    "ceb": "Na-publish. Nahuman na ang {n} sa {total} ka estudyante.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s73b.l1.st": {
     "screen": "SCR-73",
     "kind": "label",
@@ -213,15 +348,6 @@
     "en": "Published. 3 of 5 students done.",
     "fil": "Naka-publish. Tapos na ang 3 sa 5 estudyante.",
     "ceb": "Na-publish. Nahuman na ang 3 sa 5 ka estudyante.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s73b.l2.meta": {
-    "screen": "SCR-73",
-    "kind": "label",
-    "icon": null,
-    "en": "Class lesson · no due date",
-    "fil": "Aralin ng klase · walang due date",
-    "ceb": "Leksyon sa klase · walay due date",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s73b.l2.st": {
@@ -240,15 +366,6 @@
     "en": "Connect to publish, change the code or remove students.",
     "fil": "Kumonekta para mag-publish, magbago ng code, o mag-alis ng estudyante.",
     "ceb": "Pagkonektar aron mag-publish, mag-usab sa code, o magtangtang og estudyante.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s73c.off": {
-    "screen": "SCR-73",
-    "kind": "message",
-    "icon": null,
-    "en": "Offline. You can look, but changes need internet.",
-    "fil": "Offline. Puwedeng tumingin, pero kailangan ng internet sa pagbabago.",
-    "ceb": "Offline. Makatan-aw ka, pero kinahanglan og internet sa pag-usab.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s74.ins": {

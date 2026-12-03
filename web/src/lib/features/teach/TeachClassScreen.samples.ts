@@ -4,9 +4,9 @@ import type { TeachClassState } from './TeachClassScreen.state.ts';
 
 const page = { className: 'Grade 9 FSL Club', code: 'HX7RP3', codeOn: true, offline: false };
 const work = [
-	{ kind: 'lesson', title: 'Greetings', status: 'published', date: 'Dec 5', done: { n: 3, total: 5 } },
+	{ kind: 'lesson', title: 'Greetings', status: 'published', date: 'Dec 5', done: { n: 3, total: 5 }, due: 'overdue' },
 	{ kind: 'lesson', title: 'Colors', status: 'draft' },
-	{ kind: 'assigned', course: 'everyday', lesson: 3, status: 'assigned', date: 'Dec 6', done: { n: 1, total: 5 } },
+	{ kind: 'assigned', course: 'everyday', lesson: 3, status: 'assigned', date: 'Dec 6', done: { n: 1, total: 5 }, due: 'soon' },
 	{ kind: 'exam', title: 'Alphabet Check 1', status: 'not-open', date: 'Dec 8, 9:00 AM' }
 ] as const;
 const leads = {

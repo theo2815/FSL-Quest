@@ -11,8 +11,8 @@ import {
 	selectAll,
 	signCheckOff,
 	typeName,
-	workLine,
 	workMark,
+	workRow,
 	type ExamType
 } from './main.ts';
 
@@ -51,23 +51,55 @@ describe("the lesson builder's sign rows", () => {
 
 // A piece of class work on the teacher's class page, SCR-73 (FR-81, FR-85, FR-86, FR-89, FR-108).
 describe("the teacher's class work", () => {
+	const greetings = { kind: 'lesson', title: 'Greetings', status: 'published', date: 'Dec 5', done: { n: 3, total: 5 } } as const;
+	const colors = { kind: 'lesson', title: 'Colors', status: 'draft' } as const;
+	const assigned = { kind: 'assigned', course: 'everyday', lesson: 3, status: 'assigned', date: 'Dec 6', done: { n: 1, total: 5 } } as const;
+	const exam = { kind: 'exam', title: 'Alphabet Check 1', status: 'not-open', date: 'Dec 8, 9:00 AM' } as const;
+
 	it.each([
-		[{ kind: 'lesson', title: 'Greetings', status: 'published', date: 'Dec 5', done: { n: 3, total: 5 } }, 'Class lesson · due Dec 5'],
-		[{ kind: 'lesson', title: 'Colors', status: 'draft' }, 'Class lesson · no due date'],
-		[{ kind: 'assigned', course: 'everyday', lesson: 3, status: 'assigned', date: 'Dec 6', done: { n: 1, total: 5 } }, 'Assigned lesson · due Dec 6'],
-		[{ kind: 'exam', title: 'Alphabet Check 1', status: 'not-open', date: 'Dec 8, 9:00 AM' }, 'Exam · opens Dec 8, 9:00 AM']
-	] as const)('%o reads "%s"', (work, line) => {
-		expect(workLine(work)).toBe(line);
+		[greetings, 'eye', 'Published'],
+		[colors, 'pencil', "Draft. Students can't see it yet."],
+		[assigned, 'eye', 'Assigned'],
+		[exam, 'lock', 'Not open yet']
+	] as const)('%o says its state with the icon %s and in words', (work, icon, text) => {
+		expect(workMark(work)).toMatchObject({ icon, status: work.status, text });
+	});
+
+	it('is a table row: title, type, date, state, and students done as words and a bar, never a percent', () => {
+		const open = () => {};
+		const row = workRow(greetings, open);
+		expect(row.head).toBe('Greetings');
+		expect(row.cells.slice(0, 2)).toEqual(['Class lesson', 'Due Dec 5']);
+		expect(row.cells.slice(3)).toEqual([
+			{ progress: { value: 3, max: 5, text: '3 of 5 students done' } },
+			{ action: { label: 'Open', icon: 'arrow-right', onclick: open } }
+		]);
+		expect(JSON.stringify(row)).not.toMatch(/%/);
 	});
 
 	it.each([
-		[{ kind: 'lesson', title: 'Greetings', status: 'published', date: 'Dec 5', done: { n: 3, total: 5 } }, 'eye', 'Published. 3 of 5 students done.'],
-		[{ kind: 'lesson', title: 'Colors', status: 'draft' }, 'pencil', "Draft. Students can't see it yet."],
-		[{ kind: 'assigned', course: 'everyday', lesson: 3, status: 'assigned', date: 'Dec 6', done: { n: 1, total: 5 } }, 'eye', 'Assigned. 1 of 5 students done.'],
-		[{ kind: 'exam', title: 'Alphabet Check 1', status: 'not-open', date: 'Dec 8, 9:00 AM' }, 'lock', 'Not open yet']
-	] as const)('%o says its state with the icon %s and in words, counted in students, never a percent', (work, icon, text) => {
-		expect(workMark(work)).toMatchObject({ icon, status: work.status, text });
-		expect(text).not.toMatch(/%/);
+		[colors, 'Colors', 'Class lesson', 'No due date'],
+		[assigned, 'Everyday FSL · Lesson 3', 'Assigned lesson', 'Due Dec 6'],
+		[exam, 'Alphabet Check 1', 'Exam', 'Opens Dec 8, 9:00 AM']
+	] as const)('%o is the row "%s", %s, %s', (work, head, type, date) => {
+		const row = workRow(work);
+		expect(row.head).toBe(head);
+		expect(row.cells.slice(0, 2)).toEqual([type, date]);
+	});
+
+	it('work nobody can do yet has no count, only Open', () => {
+		expect(workRow(colors).cells.slice(3)).toEqual(['', { action: { label: 'Open', icon: 'arrow-right' } }]);
+		expect(workRow(exam).cells.slice(3)).toEqual(['', { action: { label: 'Open', icon: 'arrow-right' } }]);
+	});
+
+	it('marks work that is due soon, and work that is overdue in the warm colour, beside its state', () => {
+		expect(workRow(greetings).cells[2]).toEqual({ marks: [workMark(greetings)] });
+		expect(workRow({ ...assigned, due: 'soon' }).cells[2]).toEqual({
+			marks: [workMark(assigned), { icon: 'timer', tone: 'plain', status: 'due-soon', text: 'Due soon' }]
+		});
+		expect(workRow({ ...greetings, due: 'overdue' }).cells[2]).toEqual({
+			marks: [workMark(greetings), { icon: 'timer', tone: 'miss', status: 'overdue', text: 'Overdue' }]
+		});
 	});
 });
 
@@ -110,7 +142,7 @@ describe("the teacher's class sections", () => {
 	it('marks the current section and links the others', () => {
 		const go = () => {};
 		const links = sections('students', { onWork: go, onStudents: go, onResults: go, onClassSettings: go });
-		expect(links.map((l) => l.label)).toEqual(['Work', 'Students', 'Results', 'Settings']);
+		expect(links.map((l) => l.label)).toEqual(['Work', 'Students', 'Results', 'Class settings']);
 		expect(links.map((l) => !!l.current)).toEqual([false, true, false, false]);
 		expect(links[1].onselect).toBeUndefined();
 		expect(links[0].onselect).toBe(go);
