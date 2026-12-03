@@ -38,7 +38,7 @@ describe('dates and times as shown', () => {
 	});
 
 	it('says nothing for an empty or impossible date', () => {
-		for (const bad of ['', '2026-02-30', '2026-13-01', '10/12/2026', '2026-1-5']) expect(dateWords(bad)).toBe('');
+		for (const bad of ['', '2026-02-30', '2026-13-01', '10/12/2026', '2026-1-5', '0050-01-01']) expect(dateWords(bad)).toBe('');
 	});
 
 	it('keeps a time and its AM or PM together', () => {
