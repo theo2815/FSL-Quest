@@ -3,7 +3,8 @@ import { expect, test, type Locator } from '@playwright/test';
 // The map pieces (IM-8): Island, Sea and IslandMap in the gallery. Audit § 5 and lines 373 to 375.
 const animations = (el: Locator) => el.evaluate(node => node.getAnimations({ subtree: true }).length);
 // Every picture in place: an island's art has no size until it loads, so the labels under it move until then.
-const artLoaded = (el: Locator) => el.locator('img').evaluateAll(imgs => imgs.every(img => (img as HTMLImageElement).complete));
+const artLoaded = (el: Locator) => el.locator('img').evaluateAll(imgs =>
+	imgs.length > 0 && imgs.every(img => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0));
 
 test('island keeps its locked reason and honours reduced motion', async ({ page }) => {
 	await page.goto('/gallery/ui/Island');
@@ -152,7 +153,7 @@ test('SCR-09: one island button per course, the unlock rule seen once and kept i
 	await expect(entry.getByText(rule)).toHaveCount(0);
 });
 
-test('SCR-09: the chart is still, with no Pause button, and fits one phone screen', async ({ page }) => {
+test('SCR-09: the chart is still, with no Pause button, and no taller than one phone screen', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 640 });
 	await page.goto('/gallery/screen/scr-09b');
 	const sea = page.locator('[data-entry] .sea');
@@ -177,4 +178,28 @@ test('SCR-09: the four courses show four different island files', async ({ page 
 		return Array.from(new Uint8Array(sum), b => b.toString(16).padStart(2, '0')).join('');
 	})), srcs);
 	expect(new Set(hashes).size).toBe(4);
+});
+
+test('SCR-09: no word of the chart breaks across two lines at 320 and 360 px, in all three languages', async ({ page }) => {
+	for (const width of [320, 360]) for (const lang of ['en', 'fil', 'ceb']) for (const screen of ['scr-09a', 'scr-09b']) {
+		await page.setViewportSize({ width, height: 640 });
+		await page.goto(`/gallery/screen/${screen}?lang=${lang}`);
+		await expect(page.locator('[data-entry] .sea img.land')).toHaveCount(4);
+		// Each word's line boxes: a word on two lines has two tops. The hidden "Opens ..." lines are left out.
+		const split = await page.locator('[data-entry] .sea').evaluate(sea => {
+			const found: string[] = [];
+			const walk = document.createTreeWalker(sea, NodeFilter.SHOW_TEXT);
+			for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+				if (node.parentElement?.closest('.opens')) continue;
+				for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+					const range = document.createRange();
+					range.setStart(node, word.index);
+					range.setEnd(node, word.index + word[0].length);
+					if (new Set(Array.from(range.getClientRects(), r => Math.round(r.top))).size > 1) found.push(word[0]);
+				}
+			}
+			return found;
+		});
+		expect(split, `${screen} ${lang} at ${width} px`).toEqual([]);
+	}
 });

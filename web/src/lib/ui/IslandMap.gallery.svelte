@@ -15,9 +15,9 @@
 	const WORDS = { locked: 'mark.locked', 'not-started': 'mark.notstarted', 'in-progress': 'mark.inprogress', completed: 'mark.completed' } as const;
 	type Course = keyof typeof WORDS;
 	const CHARTS: { name: string; status: Course[]; current?: number }[] = [
-		{ name: 'chart: first visit, FSL Alphabet open, three locked', status: ['not-started', 'locked', 'locked', 'locked'] },
+		{ name: 'chart: first visit, FSL Alphabet open, three locked (Home says the unlock rule once under the chart)', status: ['not-started', 'locked', 'locked', 'locked'] },
 		{ name: 'chart: current, you are in Everyday FSL', status: ['completed', 'in-progress', 'not-started', 'not-started'], current: 1 },
-		{ name: 'chart: locked, FSL Alphabet in progress', status: ['in-progress', 'locked', 'locked', 'locked'], current: 0 }
+		{ name: 'chart: locked, FSL Alphabet in progress (Home says the rule under the chart)', status: ['in-progress', 'locked', 'locked', 'locked'], current: 0 }
 	];
 </script>
 

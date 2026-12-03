@@ -67,8 +67,8 @@
 	.chart :global(.mark) { flex-wrap: wrap; justify-content: center; }
 	/* Seen once under the chart, still read out with each locked island. */
 	.chart :global(.opens) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-	/* Too narrow for two islands' labels (320 px at 200% text, NFR-25): one column. */
-	@container (max-width: 12em) {
+	/* Too narrow for two islands' labels without breaking a word (a 320 px phone; 200% text, NFR-25): one column. */
+	@container (max-width: 17.5em) {
 		.chart { grid-template-columns: minmax(0, 1fr); }
 	}
 	@container (min-width: 40em) {
