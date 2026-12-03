@@ -10,13 +10,16 @@
 		/** The game button's words, such as "Start" or "Continue". */
 		action: string;
 		icon?: string;
+		/** The card is the screen's instruction (no "Tap ..." line beside it), so it stays in view with the character
+		    hidden (NFR-23, AF-26). */
+		instruction?: boolean;
 		onstart?: () => void;
 	};
-	let { label, name, action, icon = 'play', onstart }: Props = $props();
+	let { label, name, action, icon = 'play', instruction = false, onstart }: Props = $props();
 	const id = $props.id();
 </script>
 
-<section class="next" aria-labelledby={id}>
+<section class="next" aria-labelledby={id} data-instruction={instruction || undefined}>
 	<p class="label">{label}</p>
 	<h3 class="name" {id}>{name}</h3>
 	<Button kind="go" {icon} label={action} onclick={onstart} />
