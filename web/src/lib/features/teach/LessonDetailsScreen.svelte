@@ -69,11 +69,12 @@
 		<Field label={t('s79.note')} kind="long" bind:value={note} maxlength={500} hint={t('s79.count.n', { n: note.length })} />
 		<Field label={t('s79.due')} kind="date" bind:value={due} words={dateWords(due)} hint={t('s79.duehint')} />
 		{#if published}
+			<!-- The note comes before Unpublish, which is quiet and only opens its confirm (OS-2, SCR-79d). -->
+			<InlineStatus icon="info" text={t('s79b.unpubline')} />
 			<ActionRow>
 				<Button icon="check" label={t('s79b.save')} onclick={() => onSave(typed())} />
-				<Button kind="warn" icon="eye-off" label={t('s79b.unpub')} onclick={onUnpublish} />
+				<Button kind="quiet" icon="eye-off" label={t('s79b.unpub')} onclick={onUnpublish} />
 			</ActionRow>
-			<InlineStatus icon="info" text={t('s79b.unpubline')} />
 		{:else}
 			<InlineStatus icon="sparkles" text={t('s79.what')} />
 			<ActionRow>

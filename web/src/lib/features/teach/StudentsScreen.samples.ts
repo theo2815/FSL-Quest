@@ -2,7 +2,7 @@
 // samples.
 import type { StudentsState } from './StudentsScreen.state.ts';
 
-const page = { className: 'Grade 9 FSL Club', code: 'HX7RP3' };
+const page = { className: 'Grade 9 FSL Club', code: 'HX7RP3', work: 5 };
 const leads = {
 	onBack: 'scr-71a',
 	onCopy: null,
@@ -23,11 +23,11 @@ export const samples = {
 			state: {
 				...page,
 				students: [
-					{ name: 'Ana Reyes', joined: 'Nov 20' },
-					{ name: 'Bea Mendoza', joined: 'Nov 20' },
-					{ name: 'Jun Perez', joined: 'Nov 21' },
-					{ name: 'Leo Diaz', joined: 'Nov 24' },
-					{ name: 'Maria Santos', joined: 'Nov 27' }
+					{ name: 'Ana Reyes', joined: 'Nov 20', done: 5 },
+					{ name: 'Bea Mendoza', joined: 'Nov 20', done: 3 },
+					{ name: 'Jun Perez', joined: 'Nov 21', done: 4 },
+					{ name: 'Leo Diaz', joined: 'Nov 24', done: 0 },
+					{ name: 'Maria Santos', joined: 'Nov 27', done: 2 }
 				]
 			} satisfies StudentsState,
 			leads

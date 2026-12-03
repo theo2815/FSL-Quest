@@ -19,7 +19,7 @@
 
 	const COUNTED: Record<'counted' | 'best' | 'not-counted', Mark> = $derived({
 		counted: { icon: 'check', status: 'counted', text: t('s88c.counted') },
-		best: { icon: 'star', status: 'best', text: t('s88c.bestmark') },
+		best: { icon: 'trophy', status: 'best', text: t('s88c.bestmark') },
 		'not-counted': { icon: 'eye-off', status: 'not-counted', text: t('s88c.notcounted') }
 	});
 	const result = (r: { right: number; total: number }) => t('s57.res', { n: r.right, total: r.total });
@@ -47,18 +47,17 @@
 			<ul>
 				{#each sheet.items as item, i (i)}
 					<li>
+						<!-- Quiet row buttons, each with its line under it; Excuse and Allow a redo only open their confirm (OS-2). -->
 						<ListRow
 							title={t('s58.i4', { n: item.n, sign: t(item.sign) })}
 							status={itemMark(item.status)}
-							notes={item.status === 'skipped' ? [t('s88b.excuse.why'), t('s88b.redo.why')] : []}
-						>
-							{#if item.status === 'skipped'}
-								<Button kind="second" icon="circle-dashed" label={t('s88b.excuse')} onclick={() => onExcuse(i)} />
-								<Button kind="second" icon="refresh-cw" label={t('s88b.redo')} onclick={() => onRedo(i)} />
-							{:else}
-								<Button kind="second" icon="circle-check" label={t('s61.tpass')} onclick={() => onPass(i)} />
-							{/if}
-						</ListRow>
+							actions={item.status === 'skipped'
+								? [
+										{ label: t('s88b.excuse'), icon: 'eye-off', note: t('s88b.excuse.why'), onclick: () => onExcuse(i) },
+										{ label: t('s88b.redo'), icon: 'refresh-cw', note: t('s88b.redo.why'), onclick: () => onRedo(i) }
+									]
+								: [{ label: t('s61.tpass'), icon: 'circle-check', kind: 'second', note: t('s89.pass.why'), onclick: () => onPass(i) }]}
+						/>
 					</li>
 				{/each}
 			</ul>

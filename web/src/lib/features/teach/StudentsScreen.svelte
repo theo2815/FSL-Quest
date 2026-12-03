@@ -1,5 +1,6 @@
 <script lang="ts">
-	// SCR-75 Students list (F-37; FR-06, FR-76, NFR-15, NFR-37): each student's name and joined date, and "Remove". A
+	// SCR-75 Students list (F-37; FR-06, FR-76, NFR-15, NFR-37): each student's name, joined date and class work done, and
+	// a quiet "Remove" that only opens its confirm (SCR-76, OS-2). A
 	// table from 37.5em of its own width, one card per student under it, never a sideways scroll. Empty: share the code.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
@@ -20,7 +21,7 @@
 	const rows = $derived(
 		state.students.map((s, i) => ({
 			head: s.name,
-			cells: [s.joined, { action: { label: t('btn.remove'), icon: 'user-minus', kind: 'warn' as const, onclick: () => onRemove(i) } }]
+			cells: [s.joined, t('s75.done', { n: s.done, total: state.work }), { action: { label: t('btn.remove'), icon: 'user-minus', kind: 'warn' as const, onclick: () => onRemove(i) } }]
 		}))
 	);
 </script>
@@ -41,7 +42,7 @@
 			<Instruction icon="users" text={t('s75.ins')} />
 			<Table
 				caption={t('s71.n', { n: state.students.length })}
-				columns={[t('s75.h.name'), t('s75.h.joined'), t('s75.h.act')]}
+				columns={[t('s75.h.name'), t('s75.h.joined'), t('s75.h.done'), t('s75.h.act')]}
 				{rows}
 			/>
 		{:else}

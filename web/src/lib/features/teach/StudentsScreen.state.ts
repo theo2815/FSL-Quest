@@ -3,8 +3,13 @@ export type StudentsState = {
 	className: string;
 	/** The join code, shown with "Copy code" while nobody has joined. */
 	code: string;
-	/** Each student's first and last name (FR-06) and the date they joined, as shown. Never their other progress (NFR-15). */
-	students: { name: string; joined: string }[];
+	/** How many pieces of class work the class has. */
+	work: number;
+	/**
+	 * Each student's first and last name (FR-06), the date they joined, as shown, and how many pieces of class work they
+	 * have done. Only class work, never their other progress (NFR-15).
+	 */
+	students: { name: string; joined: string; done: number }[];
 };
 
 export type StudentsEvents = {
