@@ -40,11 +40,11 @@
 				{#each state.items as item (item.n)}
 					{@const row = examRow(item)}
 					<li>
-						<ListRow title={row.title} status={row.mark}>
-							{#if row.flag}
-								<Button kind="second" icon="flag" label={t('s57.flag')} onclick={() => onFlag(item.n)} />
-							{/if}
-						</ListRow>
+						<ListRow
+							title={row.title}
+							status={row.mark}
+							actions={row.flag ? [{ icon: 'flag', label: t('s57.flag'), onclick: () => onFlag(item.n) }] : []}
+						/>
 					</li>
 				{/each}
 			</ol>
@@ -57,11 +57,17 @@
 		margin: 0;
 		font: var(--weight-body) var(--text-2xl) / var(--leading-tight) var(--font-display);
 	}
+	/* Every item, compact: one column on a phone, two where they fit. */
 	ol {
 		display: grid;
-		gap: var(--space-3);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+		gap: var(--space-2);
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	/* Each row fills its cell, so two rows side by side end level. */
+	li {
+		display: grid;
 	}
 </style>

@@ -9,12 +9,14 @@
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import ErrorState from '#lib/ui/ErrorState.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
+	import Note from '#lib/ui/Note.svelte';
+	import ResultLine from '#lib/ui/ResultLine.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import type { ExamStartEvents, ExamStartState } from './ExamStartScreen.state.ts';
 
-	let { state, onBack, onStart, onReview }: { state: ExamStartState } & ExamStartEvents = $props();
+	let { state, onBack, onStart, onReview, onCheck }: { state: ExamStartState } & ExamStartEvents = $props();
 	const date = $derived({ date: oneLine(state.date) });
 </script>
 
@@ -30,15 +32,17 @@
 		<h2>{state.title}</h2>
 		{#if state.status === 'open'}
 			<InlineStatus icon="lock-open" status="open" text={t('s55.open', date)} />
+			<!-- The three facts lead, bigger (OS-18: "bigger facts only", no "Ready?" step); the skip rule stands apart. -->
 			<Facts
+				big
 				items={[
 					{ icon: 'timer', text: t('s55.time', { n: state.minutes }) },
 					{ icon: 'list-checks', text: t('s55.items', { n: state.items }) },
-					{ icon: 'refresh-cw', text: t('s55.att', { n: state.attempts.used + 1, total: state.attempts.allowed }) },
-					{ icon: 'skip-forward', text: t('s55.skip') },
-					{ icon: 'smartphone', text: t('s55.offline') }
+					{ icon: 'refresh-cw', text: t('s55.att', { n: state.attempts.used + 1, total: state.attempts.allowed }) }
 				]}
 			/>
+			<Note text={t('s55.skip')} />
+			<Facts items={[{ icon: 'smartphone', text: t('s55.offline') }]} />
 			<Instruction icon="play" text={t('s55.ins')} />
 			<ActionRow><Button kind="go" icon="play" label={t('btn.start')} onclick={onStart} /></ActionRow>
 		{:else if state.status === 'not-open'}
@@ -52,6 +56,7 @@
 		{:else if state.status === 'not-downloaded'}
 			<ErrorState icon="wifi-off" title={t('s55c.title')} text={t('s55c.msg')} />
 			<Instruction icon="wifi-off" text={t('s55c.ins')} />
+			<ActionRow><Button kind="quiet" icon="refresh-cw" label={t('s55c.check')} onclick={onCheck} /></ActionRow>
 		{:else if state.status === 'cancelled'}
 			<InlineStatus icon="x" status="cancelled" text={t('s55d.status')} />
 			<p>{t('s55d.msg')}</p>
@@ -59,6 +64,7 @@
 			<ActionRow><Button kind="second" icon="arrow-left" label={t('s57.back')} onclick={onBack} /></ActionRow>
 		{:else}
 			<InlineStatus icon="lock" tone="locked" status="closed" text={t('s55e.closed', date)} />
+			{#if state.best}<ResultLine small text={t('s57.res', state.best)} />{/if}
 			<InlineStatus
 				icon="refresh-cw"
 				status="no-attempts"

@@ -2006,6 +2006,15 @@
     "ceb": "Walay internet. Padayon ang exam, ug naka-save ang imong mga tubag.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s62.notimer": {
+    "screen": "SCR-62",
+    "kind": "label",
+    "icon": null,
+    "en": "No timer for this redo.",
+    "fil": "Walang timer sa pag-uulit na ito.",
+    "ceb": "Walay timer niini nga pag-usab.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s62.only": {
     "screen": "SCR-62",
     "kind": "label",

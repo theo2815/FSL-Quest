@@ -1,3 +1,5 @@
+import type { Count } from './main.ts';
+
 export type ExamStartState = {
 	/** The class name and the exam's title as typed (FR-20). */
 	className: string;
@@ -14,6 +16,8 @@ export type ExamStartState = {
 	items: number;
 	/** Attempts used and allowed; the best counts (FR-94, FR-104). */
 	attempts: { used: number; allowed: number };
+	/** closed: the best attempt's items right (FR-104); left out when no attempt was made. */
+	best?: Count;
 	/** The offline chip (FR-125). */
 	offline?: boolean;
 };
@@ -25,4 +29,6 @@ export type ExamStartEvents = {
 	onStart: () => void;
 	/** "See my answers", after the close time (SCR-58). */
 	onReview: () => void;
+	/** "Check again" while the exam is not on this device: looks for it once more (FR-96). */
+	onCheck: () => void;
 };

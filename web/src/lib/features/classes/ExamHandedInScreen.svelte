@@ -2,7 +2,7 @@
 	// SCR-57 Exam handed in (F-28; FR-97, FR-98, FR-99, FR-102, FR-104, FR-110): the result at once, as items right,
 	// never a percent; how many camera items were skipped; when the answers open. Offline it is saved and sent later.
 	// No character.
-	import { t } from '#lib/data/text.svelte.ts';
+	import { oneLine, t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -15,7 +15,7 @@
 	import type { ExamHandedInEvents, ExamHandedInState } from './ExamHandedInScreen.state.ts';
 
 	let { state, onBack, onFlag }: { state: ExamHandedInState } & ExamHandedInEvents = $props();
-	const review = $derived({ icon: 'lock', text: t('s57.review', { date: state.reviewOpens }) });
+	const review = $derived({ icon: 'lock', text: t('s57.review', { date: oneLine(state.reviewOpens) }) });
 </script>
 
 <AppFrame>
@@ -34,6 +34,7 @@
 			<p>{t('s57b.msg')}</p>
 		{:else}
 			<h2>{t('s57.title')}</h2>
+			<p>{t('s57.kind')}</p>
 		{/if}
 		<ResultLine text={t('s57.res', state.result)} />
 		{#if state.sent}
@@ -49,7 +50,7 @@
 			<InlineStatus icon="refresh-cw" status="waiting" text={t('s57b.wait')} />
 			<Facts items={[review]} />
 		{/if}
-		<Instruction icon="arrow-left" text={t(state.flaggable ? 's57.ins' : 's57b.ins')} />
+		<Instruction icon="arrow-left" text={t(state.flaggable ? 's57.ins' : state.sent ? 's55d.ins' : 's57b.ins')} />
 		<ActionRow>
 			<Button kind="go" icon="arrow-left" label={t('s57.back')} onclick={onBack} />
 			{#if state.flaggable}<Button kind="second" icon="flag" label={t('s57.flag')} onclick={onFlag} />{/if}

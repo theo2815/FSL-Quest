@@ -16,6 +16,12 @@ export const samples = {
 			mockup: 'scr-57b',
 			state: { ...exam, skipped: 0, timeUp: true, sent: false, offline: true } satisfies ExamHandedInState,
 			leads
+		},
+		{
+			// Time is up while online: sent at once (FR-98).
+			mockup: 'scr-57c',
+			state: { ...exam, skipped: 0, attempt: { n: 2, total: 2 }, timeUp: true, sent: true } satisfies ExamHandedInState,
+			leads
 		}
 	]
 } as const;
