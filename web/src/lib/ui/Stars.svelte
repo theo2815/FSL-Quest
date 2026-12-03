@@ -39,10 +39,10 @@
 	.big {
 		font-size: var(--text-lg);
 	}
-	/* 48 px, never wider than a quarter of the screen, so three fit at 320 px and 200% text. */
+	/* 48 px, never wider than a fifth of the screen, so three fit inside a card at 320 px and 200% text (SCR-15b). */
 	.big .row :global(.icon svg) {
-		inline-size: min(3rem, 25vw);
-		block-size: min(3rem, 25vw);
+		inline-size: min(3rem, 20vw);
+		block-size: min(3rem, 20vw);
 	}
 	.on {
 		display: inline-flex;

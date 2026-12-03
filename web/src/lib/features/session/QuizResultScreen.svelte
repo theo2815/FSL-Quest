@@ -30,7 +30,7 @@
 		{/snippet}
 		<h2>{t('s15a.title', { right: state.right, total: state.total })}</h2>
 		{#if state.passed}
-			<Stars count={state.passed.stars} text={t(`stars.${state.passed.stars}`)} />
+			<Stars big count={state.passed.stars} text={t(`stars.${state.passed.stars}`)} />
 			<Facts big items={[{ icon: 'sparkles', text: t('s15b.points', { points: state.passed.points }) }]} />
 			<InlineStatus icon="lock-open" tone="right" status="open" text={t('s15b.open')} />
 			<Instruction icon="camera" text={t('s15b.ins')} />
