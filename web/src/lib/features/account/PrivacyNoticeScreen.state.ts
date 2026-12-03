@@ -1,6 +1,7 @@
 export type PrivacyNoticeState = {
-	/** ready: the notice; offline: sign-up needs internet (FR-125); failed: the Google sign-in did not finish (NFR-33). */
-	status: 'ready' | 'offline' | 'failed';
+	/** ready: the notice; offline: sign-up needs internet (FR-125); failed: the Google sign-in did not finish (NFR-33);
+	 *  read: a signed-in user rereads it from the Privacy notice row, with only Back (AF-33b). */
+	status: 'ready' | 'offline' | 'failed' | 'read';
 };
 
 export type PrivacyNoticeEvents = {

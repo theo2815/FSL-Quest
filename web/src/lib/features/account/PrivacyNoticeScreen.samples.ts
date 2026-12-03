@@ -19,6 +19,12 @@ export const samples = {
 			mockup: 'scr-03-error',
 			state: { status: 'failed' } satisfies PrivacyNoticeState,
 			leads: { onBack: 'scr-02', onAgree: null, onNotNow: 'scr-02', onTryAgain: 'scr-04', onGuest: null }
+		},
+		{
+			// Opened from the Privacy notice row by a signed-in user (Settings or Account); Back returns to Settings.
+			mockup: 'scr-03-read',
+			state: { status: 'read' } satisfies PrivacyNoticeState,
+			leads: { onBack: 'scr-38a', onAgree: null, onNotNow: null, onTryAgain: null, onGuest: null }
 		}
 	]
 } as const;
