@@ -68,7 +68,7 @@
     "icon": null,
     "en": "Camera on",
     "fil": "Bukas ang camera",
-    "ceb": "Abli ang camera",
+    "ceb": "Naka-on",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "cam.try1": {
@@ -1201,7 +1201,7 @@
     "kind": "message",
     "icon": null,
     "en": "Do Sign Check later from the quest map or Practice.",
-    "fil": "Gawin ang Sign Check mamaya mula sa quest map o Pagsasanay.",
+    "fil": "Gawin ang Sign Check mamaya mula sa quest map o Ensayo.",
     "ceb": "Buhata ang Sign Check unya gikan sa quest map o Praktis.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
@@ -1731,7 +1731,7 @@
     "screen": "SCR-30",
     "kind": "label",
     "icon": null,
-    "en": "All 3 tries are used. Practise {sign} after the quest.",
+    "en": "All 3 tries are used. Practice {sign} after the quest.",
     "fil": "Nagamit na ang 3 subok. Sanayin ang {sign} pagkatapos ng quest.",
     "ceb": "Nagamit na ang 3 ka sulay. Bansaya ang {sign} human sa quest.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
@@ -1885,7 +1885,7 @@
     "kind": "label",
     "icon": null,
     "en": "Close practice",
-    "fil": "Isara ang pagsasanay",
+    "fil": "Isara ang Ensayo",
     "ceb": "Sirad-i ang pagbansay",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
@@ -1903,7 +1903,7 @@
     "kind": "label",
     "icon": null,
     "en": "Practice: no points",
-    "fil": "Pagsasanay: walang puntos",
+    "fil": "Ensayo: walang puntos",
     "ceb": "Pagbansay: walay puntos",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
@@ -2102,7 +2102,7 @@
     "icon": null,
     "en": "If the redo does not pass, you keep the better of your two results.",
     "fil": "Kung hindi pumasa ang pag-uulit, mananatili sa iyo ang mas mataas sa dalawang resulta mo.",
-    "ceb": "Kung dili makapasar ang pag-usab, imong mahuptan ang mas maayo sa imong duha ka resulta.",
+    "ceb": "Kung dili makapasar ang usaba, imong mahuptan ang mas maayo sa imong duha ka resulta.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s62.notimer": {
@@ -2111,7 +2111,7 @@
     "icon": null,
     "en": "No timer for this redo.",
     "fil": "Walang timer sa pag-uulit na ito.",
-    "ceb": "Walay timer niini nga pag-usab.",
+    "ceb": "Walay timer niini nga usaba.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s62.only": {
@@ -2120,7 +2120,7 @@
     "icon": null,
     "en": "Redo of item {n} only. The new result replaces the skip.",
     "fil": "Item {n} lang ang uulitin. Papalitan ng bagong resulta ang nilaktawan.",
-    "ceb": "Item {n} ra ang usbon. Ilisan sa bag-ong resulta ang gilaktawan.",
+    "ceb": "Usaba sa item {n} ra. Ilisan sa bag-ong resulta ang gilaktawan.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s62.skipsub": {
