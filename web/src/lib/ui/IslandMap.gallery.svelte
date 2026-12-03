@@ -5,6 +5,20 @@
 	let { t }: { t: (key: string) => string } = $props();
 	let paused = $state(false);
 	const art = (n: number) => islandArt('fsl-alphabet', n);
+	// The chart variant (IM-11): Home's four courses, each its first island along the route (D18-3).
+	const COURSES = [
+		['course.alphabet', 'fsl-alphabet'],
+		['course.everyday', 'everyday-fsl'],
+		['course.school', 'fsl-for-school'],
+		['course.health', 'fsl-for-healthcare']
+	] as const;
+	const WORDS = { locked: 'mark.locked', 'not-started': 'mark.notstarted', 'in-progress': 'mark.inprogress', completed: 'mark.completed' } as const;
+	type Course = keyof typeof WORDS;
+	const CHARTS: { name: string; status: Course[]; current?: number }[] = [
+		{ name: 'chart: first visit, FSL Alphabet open, three locked', status: ['not-started', 'locked', 'locked', 'locked'] },
+		{ name: 'chart: current, you are in Everyday FSL', status: ['completed', 'in-progress', 'not-started', 'not-started'], current: 1 },
+		{ name: 'chart: locked, FSL Alphabet in progress', status: ['in-progress', 'locked', 'locked', 'locked'], current: 0 }
+	];
 </script>
 
 <div class="frames">
@@ -20,4 +34,23 @@
 		</div>
 		<small>route: FSL Alphabet halfway, Bao on the next island (press Pause motion to pause)</small>
 	</div>
+	{#each CHARTS as chart (chart.name)}
+		<div class="cell">
+			<div class="shot">
+				<IslandMap chart>
+					{#each COURSES as [title, course], i (course)}
+						<Island
+							status={chart.status[i]}
+							word={t(WORDS[chart.status[i]])}
+							name={t(title)}
+							art={islandArt(course, 1)}
+							opens={t('course.opens')}
+							next={chart.current === i ? t('mark.next') : undefined}
+						/>
+					{/each}
+				</IslandMap>
+			</div>
+			<small>{chart.name}</small>
+		</div>
+	{/each}
 </div>

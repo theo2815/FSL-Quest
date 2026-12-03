@@ -2,6 +2,8 @@ import { expect, test, type Locator } from '@playwright/test';
 
 // The map pieces (IM-8): Island, Sea and IslandMap in the gallery. Audit § 5 and lines 373 to 375.
 const animations = (el: Locator) => el.evaluate(node => node.getAnimations({ subtree: true }).length);
+// Every picture in place: an island's art has no size until it loads, so the labels under it move until then.
+const artLoaded = (el: Locator) => el.locator('img').evaluateAll(imgs => imgs.every(img => (img as HTMLImageElement).complete));
 
 test('island keeps its locked reason and honours reduced motion', async ({ page }) => {
 	await page.goto('/gallery/ui/Island');
@@ -40,6 +42,7 @@ test('Pause motion stops every animation; buttons and labels never move', async 
 	const map = page.locator('[data-entry] .sea').first();
 	await map.scrollIntoViewIfNeeded();
 	await expect.poll(() => animations(map)).toBeGreaterThan(0);
+	await expect.poll(() => artLoaded(map)).toBe(true);
 
 	const boxes = () => map.locator('button.island, button.island .label').evaluateAll(els =>
 		els.map(el => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
@@ -125,4 +128,53 @@ test('SCR-10: island words are real text in Cebuano', async ({ page }) => {
 	await page.goto('/gallery/screen/scr-10a?lang=ceb');
 	await expect(page.locator('[data-entry] button.island').first()).toContainText('Leksyon 1');
 	await expect(page.locator('[data-entry] button.island .scene').first()).toHaveAttribute('aria-hidden', 'true');
+});
+
+// Home as a light sea chart (IM-11, SCR-09): the four courses, each its first island along the route (D18-3).
+test('SCR-09: one island button per course, the unlock rule seen once and kept in each locked name', async ({ page }) => {
+	await page.goto('/gallery/screen/scr-09a');
+	const entry = page.locator('[data-entry]');
+	const islands = entry.locator('.sea button.island');
+	await expect(islands).toHaveText([/FSL Alphabet/, /Everyday FSL/, /FSL for School/, /FSL for Healthcare/]);
+	const rule = 'Opens when FSL Alphabet has a star in every lesson.';
+	await expect(islands.first()).not.toHaveAttribute('aria-disabled');
+	for (const i of [1, 2, 3]) {
+		await expect(islands.nth(i)).toHaveAttribute('aria-disabled', 'true');
+		await expect(islands.nth(i)).toHaveAccessibleName(/Locked.*Opens when FSL Alphabet has a star in every lesson/);
+	}
+	const seen = await entry.evaluate((el, line) => Array.from(el.querySelectorAll('*'))
+		.filter(e => e.childElementCount === 0 && e.textContent?.trim() === line && e.getBoundingClientRect().width > 1).length, rule);
+	expect(seen).toBe(1);
+
+	await page.goto('/gallery/screen/scr-09b');
+	await expect(islands.nth(1)).toHaveAttribute('aria-current', 'step');
+	await expect(islands.nth(1)).toContainText('Next');
+	await expect(entry.getByText(rule)).toHaveCount(0);
+});
+
+test('SCR-09: the chart is still, with no Pause button, and fits one phone screen', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 640 });
+	await page.goto('/gallery/screen/scr-09b');
+	const sea = page.locator('[data-entry] .sea');
+	await sea.scrollIntoViewIfNeeded();
+	await expect.poll(() => artLoaded(sea)).toBe(true);
+	expect((await sea.boundingBox())!.height).toBeLessThanOrEqual(640);
+	await page.waitForTimeout(500);
+	expect(await animations(sea)).toBe(0);
+	await expect(sea.getByRole('button', { name: /motion/ })).toHaveCount(0);
+});
+
+test('SCR-09: the four courses show four different island files', async ({ page }) => {
+	await page.goto('/gallery/screen/scr-09a');
+	const art = page.locator('[data-entry] .sea img.land');
+	await expect(art).toHaveCount(4);
+	const srcs = await art.evaluateAll(imgs => imgs.map(img => (img as HTMLImageElement).src));
+	// The file names (a build adds a hash after the name), then what is in them.
+	const names = ['stepping-stone-islet', 'welcome-jetty', 'schoolhouse', 'checkup-station'];
+	expect(srcs.map(src => names.find(name => src.includes(name)))).toEqual(names);
+	const hashes = await page.evaluate(urls => Promise.all(urls.map(async url => {
+		const sum = await crypto.subtle.digest('SHA-256', await (await fetch(url)).arrayBuffer());
+		return Array.from(new Uint8Array(sum), b => b.toString(16).padStart(2, '0')).join('');
+	})), srcs);
+	expect(new Set(hashes).size).toBe(4);
 });
