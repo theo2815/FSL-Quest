@@ -273,6 +273,23 @@ test('pictures: the phone screens cover the whole page, and the tab bar hides no
 	expect(sheetTops.at(-1), 'the last screen ends at the bottom of the sheet').toBe(sheetEnd);
 });
 
+// SCR-52 (AF-36, audit L819, L822): a next step that comes from a class names the class, a course's does not; on the
+// class card the due work is bold and the rest body weight, so it stands out from what opens later and "Ready offline" (FR-81, FR-119).
+test('class card on Home: the next step names its class, and the due work is bold', async ({ page }) => {
+	await page.goto('/gallery/screen/scr-52');
+	const entry = page.locator('[data-entry]');
+	await entry.waitFor();
+	await expect(entry.getByRole('region', { name: 'Greetings' })).toContainText('Your next step in Grade 9 FSL Club');
+	const weights = await entry
+		.getByRole('button', { name: /Grade 9 FSL Club/ })
+		.locator('[data-status]')
+		.evaluateAll((marks) => marks.map((m) => `${m.getAttribute('data-status')} ${getComputedStyle(m).fontWeight}`));
+	expect(weights).toEqual(['not-started 700', 'not-open 400', 'downloaded 400']);
+	await page.goto('/gallery/screen/scr-09b');
+	await entry.waitFor();
+	await expect(entry.getByRole('region', { name: 'Everyday FSL · Lesson 2' }).locator('p').first()).toHaveText('Your next step');
+});
+
 // CameraStep (UB-15): "Skip for now" sits under the camera frame, never on the camera view (FR-45, NFR-28).
 test('camera step: "Skip for now" sits under the frame, never on it', async ({ page }) => {
 	for (const width of [320, 1366]) {

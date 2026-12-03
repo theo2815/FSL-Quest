@@ -31,7 +31,7 @@ const returning = {
 // SCR-52: logged in with one class. The class, the teacher, the work and the dates are samples.
 const withClass = {
 	...returning,
-	next: { name: 'cl.l1', started: false },
+	next: { name: 'cl.l1', started: false, fromClass: 'Grade 9 FSL Club' },
 	classes: [
 		{
 			name: 'Grade 9 FSL Club',

@@ -4,10 +4,10 @@
 	import type { Mark } from './mark.ts';
 
 	/** `inline`: a span, for inside a button, a card or a table cell, where a paragraph may not go. */
-	let { icon, text, tone = 'plain', status, inline = false }: Mark & { inline?: boolean } = $props();
+	let { icon, text, tone = 'plain', status, quiet = false, inline = false }: Mark & { inline?: boolean } = $props();
 </script>
 
-<svelte:element this={inline ? 'span' : 'p'} class="status {tone}" data-status={status ?? tone}
+<svelte:element this={inline ? 'span' : 'p'} class="status {tone}" class:quiet data-status={status ?? tone}
 	><Icon name={icon} /><span>{text}</span></svelte:element
 >
 
@@ -37,5 +37,8 @@
 	}
 	.offline {
 		color: var(--c-offline);
+	}
+	.quiet {
+		font-weight: var(--weight-body);
 	}
 </style>
