@@ -19,7 +19,9 @@ const bao = (page: Page) => page.locator('[data-entry] [data-mascot]');
 const crossing = (page: Page) => page.locator('[data-entry] [data-phase]');
 const skip = (page: Page) => page.getByRole('button', { name: 'Skip crossing' });
 const next = (page: Page) => page.locator('[data-entry]').getByRole('button', { name: 'Continue' });
-const running = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+// Only Bao's own motion counts: the sea of SCR-10b (IM-9) moves on its own after Continue.
+const running = (page: Page) =>
+	page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && (a.effect as KeyframeEffect).target?.closest('[data-mascot]')).length);
 
 /** Open the summary with full motion and hold the crossing in the phase asked for, its motion paused. */
 async function holdIn(page: Page, phase: 'hop' | 'cross', path = SUMMARY) {
@@ -135,6 +137,8 @@ test('bao: Continue works during the hop and the crossing, and the motion stops 
 		await next(page).click();
 		await expect(page, `Continue in the ${phase}`).toHaveURL(/scr-10b/);
 		await expect(page.locator('[data-phase]')).toHaveCount(0);
+		// Count once the quest map is drawn, or an empty page right after Continue passes for nothing.
+		await expect(page.locator('[data-entry]').getByRole('button', { name: /Next/ }).first()).toBeVisible();
 		await expect.poll(() => running(page), { timeout: 1000 }).toBe(0);
 	}
 });
