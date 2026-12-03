@@ -8,6 +8,7 @@ import {
 	pickRow,
 	resultMarks,
 	sections,
+	selectAll,
 	signCheckOff,
 	typeName,
 	workLine,
@@ -35,6 +36,13 @@ describe("the lesson builder's sign rows", () => {
 	});
 	it('an off sign never says "You can still pick it"', () => {
 		expect(pickRow({ word: 'sg.book', locked: true }, ['sg.hello'], true)).toEqual({ label: 'Book', chosen: false, off: true });
+	});
+	it('"Select all" picks the signs of the course not yet picked, in list order, only as many as fit in 8', () => {
+		const signs = [{ word: 'sg.hello' }, { word: 'sg.morning' }, { word: 'sg.bye' }] as const;
+		expect(selectAll(signs, ['sg.morning'])).toEqual(['sg.hello', 'sg.bye']);
+		const seven = ['sg.afternoon', 'sg.sorry', 'sg.please', 'sg.teacher', 'sg.book', 's12b.word', 'tr.a'] as const;
+		expect(selectAll(signs, seven)).toEqual(['sg.hello']);
+		expect(selectAll(signs, ['sg.hello', 'sg.morning', 'sg.bye'])).toEqual([]);
 	});
 	it('names a course', () => {
 		expect(courseName('school')).toBe('FSL for School');

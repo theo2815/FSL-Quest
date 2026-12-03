@@ -611,6 +611,15 @@
     "ceb": "Lakang 1 sa 2: pagpili og senyas",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s78.all": {
+    "screen": "SCR-78",
+    "kind": "label",
+    "icon": null,
+    "en": "Select all",
+    "fil": "Piliin lahat",
+    "ceb": "Pilia tanan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s78.tray": {
     "screen": "SCR-78",
     "kind": "label",

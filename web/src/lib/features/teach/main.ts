@@ -28,7 +28,7 @@ export function courseName(course: CourseId): string {
 export type PickSign = { word: TextKey; /** Not yet unlocked on the teacher's own map; it can still be picked. */ locked?: boolean };
 
 /**
- * A sign's row: ticked or not; off once 8 are picked (`full`) and it is not one of them (the tray says why); a locked
+ * A sign's row: ticked or not; off once 8 are picked (`full`) and it is not one of them (a line at the top says why); a locked
  * sign that can be picked says so.
  */
 export function pickRow(sign: PickSign, picked: readonly TextKey[], full: boolean) {
@@ -37,6 +37,14 @@ export function pickRow(sign: PickSign, picked: readonly TextKey[], full: boolea
 	const sub: Mark | undefined =
 		sign.locked && !off ? { icon: 'lock', tone: 'locked', status: 'locked', text: t('s78.locked') } : undefined;
 	return { label: t(sign.word), chosen, off, ...(sub && { sub }) };
+}
+
+/** A course's "Select all" (SCR-78): its signs not yet picked, in list order, only as many as still fit in the 8. */
+export function selectAll(signs: readonly PickSign[], picked: readonly TextKey[]): TextKey[] {
+	return signs
+		.map((s) => s.word)
+		.filter((w) => !picked.includes(w))
+		.slice(0, Math.max(0, 8 - picked.length));
 }
 
 /** A sign of the app's list in the exam builder (FR-91): its meaning, and whether it is on the camera list (FR-47). */
