@@ -13,6 +13,8 @@ export type SignMissedState = {
 			tries: Count;
 			/** The one camera hint the sign check picked, such as "Sign a little slower." (FR-52). */
 			hint: TextKey;
+			/** The FSL reviewer's tip for the sign; left out until the reviewer has written it, and then no tip row shows. */
+			tip?: TextKey;
 	  }
 	| {
 			/** After 3 misses: the demo plays again with the camera off, then 3 more tries (FR-44). */

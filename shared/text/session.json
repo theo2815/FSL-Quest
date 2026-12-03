@@ -21,9 +21,9 @@
     "screen": "SCR-25",
     "kind": "label",
     "icon": null,
-    "en": "Pass your first Sign Check",
-    "fil": "Pumasa sa una mong Sign Check",
-    "ceb": "Pasar sa imong unang Sign Check",
+    "en": "Pass your first Sign\u00a0Check",
+    "fil": "Pumasa sa una mong Sign\u00a0Check",
+    "ceb": "Pasar sa imong unang Sign\u00a0Check",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "cam.guide": {
@@ -1047,9 +1047,9 @@
     "screen": "SCR-20",
     "kind": "label",
     "icon": null,
-    "en": "Can't see your hands. Move into more light.",
-    "fil": "Hindi makita ang mga kamay. Lumipat sa mas maliwanag.",
-    "ceb": "Dili makita ang mga kamot. Balhin sa mas hayag.",
+    "en": "Can't see your hands.",
+    "fil": "Hindi makita ang mga kamay.",
+    "ceb": "Dili makita ang mga kamot.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s20b.ins": {
@@ -1083,9 +1083,9 @@
     "screen": "SCR-21",
     "kind": "label",
     "icon": null,
-    "en": "The camera saw {sign}.",
-    "fil": "Nakita ng camera ang {sign}.",
-    "ceb": "Nakita sa camera ang {sign}.",
+    "en": "Your sign matched\u00a0{sign}.",
+    "fil": "Tugma ang senyas mo sa\u00a0{sign}.",
+    "ceb": "Mitugma ang imong senyas sa\u00a0{sign}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s21.status": {
@@ -1263,9 +1263,9 @@
     "screen": "SCR-24",
     "kind": "label",
     "icon": null,
-    "en": "Lesson {n}: Mastered",
-    "fil": "Aralin {n}: Master na",
-    "ceb": "Leksyon {n}: Master na",
+    "en": "Mastered: you passed Sign\u00a0Check",
+    "fil": "Master na: pumasa ka sa Sign\u00a0Check",
+    "ceb": "Master na: nakapasar ka sa Sign\u00a0Check",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s24.opened": {
@@ -1290,9 +1290,9 @@
     "screen": "SCR-24",
     "kind": "label",
     "icon": null,
-    "en": "Lesson {n} done!",
-    "fil": "Tapos ang Aralin {n}!",
-    "ceb": "Nahuman ang Leksyon {n}!",
+    "en": "Lesson\u00a0{n} done!",
+    "fil": "Tapos ang Aralin\u00a0{n}!",
+    "ceb": "Nahuman ang Leksyon\u00a0{n}!",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s24b.best": {
@@ -1335,9 +1335,9 @@
     "screen": "SCR-24",
     "kind": "label",
     "icon": null,
-    "en": "Lesson {n} done again",
-    "fil": "Tapos muli ang Aralin {n}",
-    "ceb": "Nahuman pag-usab ang Leksyon {n}",
+    "en": "Lesson\u00a0{n} done again",
+    "fil": "Tapos muli ang Aralin\u00a0{n}",
+    "ceb": "Nahuman pag-usab ang Leksyon\u00a0{n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s25.ins": {

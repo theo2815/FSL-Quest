@@ -10,6 +10,7 @@
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import HoldRing from '#lib/ui/HoldRing.svelte';
+	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import SignRow from './SignRow.svelte';
@@ -47,6 +48,8 @@
 					<HoldRing used={1 - state.hold.left / state.hold.window} text={t('s20.time', { s: state.hold.left })} />
 				</CameraFrame>
 			{/if}
+			<!-- The frames stay on this device (FR-42); a line under the frame, as on SCR-18a, since a longer camera-on tag wraps. -->
+			<InlineStatus icon="shield-check" text={t('s18a.device')} />
 		{/snippet}
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			<p class="word">{t('s19.word', sign)}</p>
