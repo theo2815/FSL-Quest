@@ -665,6 +665,15 @@
     "ceb": "Wala pa maabli. Maabli {date}.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s55c.check": {
+    "screen": "SCR-55",
+    "kind": "label",
+    "icon": null,
+    "en": "Check again",
+    "fil": "Tingnan ulit",
+    "ceb": "Susiha pag-usab",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s55c.ins": {
     "screen": "SCR-55",
     "kind": "instruction",
@@ -780,6 +789,15 @@
     "en": "Tap Back to class, or flag a camera item.",
     "fil": "I-tap ang Bumalik sa klase, o i-flag ang camera item.",
     "ceb": "I-tap ang Balik sa klase, o i-flag ang camera item.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s57.kind": {
+    "screen": "SCR-57",
+    "kind": "message",
+    "icon": null,
+    "en": "You finished. Well done!",
+    "fil": "Natapos mo. Magaling!",
+    "ceb": "Nahuman nimo. Maayo kaayo!",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s57.res": {

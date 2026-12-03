@@ -17,7 +17,11 @@ export const samples = {
 					{ n: 3, kind: 'watch-pick', result: 'miss', answer: 'letter.b' },
 					{ n: 4, kind: 'sign-check', sign: 'letter.a', result: 'not-passed' },
 					{ n: 5, kind: 'sign-check', sign: 'letter.c', result: 'skipped' },
-					{ n: 6, to: 10, result: 'right' }
+					{ n: 6, kind: 'match', result: 'right' },
+					{ n: 7, kind: 'watch-pick', result: 'right' },
+					{ n: 8, kind: 'sign-check', sign: 'letter.b', result: 'right' },
+					{ n: 9, kind: 'watch-pick', result: 'right' },
+					{ n: 10, kind: 'match', result: 'right' }
 				]
 			} satisfies ExamReviewState,
 			leads
