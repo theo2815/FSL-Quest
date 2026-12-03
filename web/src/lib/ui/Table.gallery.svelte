@@ -27,6 +27,18 @@
 		{
 			head: t('tc.bea'),
 			cells: [t('tr.a1of2', { n: 2, total: 2 }), { marks: [{ icon: 'trophy', status: 'best', text: t('s57.res', { n: 9, total: 10 }) }] }, '']
+		},
+		{
+			head: t('tc.jun'),
+			cells: [
+				t('tr.a1of2', { n: 1, total: 2 }),
+				{
+					marks: [{ icon: 'trophy', status: 'best', text: t('s57.res', { n: 7, total: 10 }) }],
+					action: { label: t('s87.skip1', { n: 1 }), icon: 'camera-off' },
+					under: true
+				},
+				''
+			]
 		}
 	]);
 	const items: Row[] = $derived([
@@ -68,7 +80,7 @@
 		t('s71.c1.n'),
 		[t('s87.h.student'), t('s88.h.att'), t('s88.h.best'), t('s88.h.notes')],
 		results,
-		'with states and an empty cell'
+		'with states, an empty cell, and a row button under its score'
 	)}
 	{@render both(
 		t('s73.work'),

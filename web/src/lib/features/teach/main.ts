@@ -188,8 +188,14 @@ export function resultMarks(result: WorkResult): Mark[] {
 		const { icon, key, tone } = STATES[result.status];
 		return [{ icon, tone, status: result.status, text: t(key) }];
 	}
-	const best: Mark = { icon: 'star', tone: 'plain', status: 'best', text: t('s57.res', { n: result.right, total: result.total }) };
+	// A score takes the trophy, never the star, which means Mastered and lesson stars (AF-14, AF-43).
+	const best: Mark = { icon: 'trophy', tone: 'plain', status: 'best', text: t('s57.res', { n: result.right, total: result.total }) };
 	return result.skipped ? [best, skippedMark(result.skipped)] : [best];
+}
+
+/** A student the teacher follows up on the class progress (SCR-87): some work not started, or a camera item skipped. */
+export function needsLook(results: WorkResult[]): boolean {
+	return results.some((r) => r.status === 'not-started' || (r.status === 'best' && !!r.skipped));
 }
 
 /** What an exam's results note for one student (SCR-88): skipped camera items, a late attempt (NFR-42), extra attempts (NFR-43). */
