@@ -290,6 +290,33 @@ test('class card on Home: the next step names its class, and the due work is bol
 	await expect(entry.getByRole('region', { name: 'Everyday FSL · Lesson 2' }).locator('p').first()).toHaveText('Your next step');
 });
 
+// SCR-71 (AF-40, audit L993): a class the user teaches says its next work, and a class whose code is on shows that
+// code with "Copy code" beside it, offline too (FR-73). The copy is the app's, by the class's place (as on SCR-73).
+test('teacher class card on Home: its next work, and its own code with Copy code, offline too', async ({ page, context }) => {
+	await page.goto('/gallery/screen/scr-71a');
+	await page.evaluate(() => navigator.serviceWorker.ready);
+	await context.setOffline(true);
+	await page.goto('/gallery/screen/scr-71a');
+	const classes = page.locator('[data-entry] li').filter({ has: page.getByRole('button', { name: /Grade/ }) });
+	await expect(classes).toHaveCount(2);
+	await expect(classes.nth(0).getByRole('button', { name: /Grade 9 FSL Club/ })).toContainText('Alphabet Check 1: opens Dec 8');
+	await expect(classes.nth(0)).toContainText('HX7RP3');
+	await expect(classes.nth(0).getByRole('button', { name: 'Copy code' })).toBeEnabled();
+	// Code off: no code to hand out, so no copy button; the card says "Code off".
+	await expect(classes.nth(1).getByRole('button', { name: 'Copy code' })).toHaveCount(0);
+	await expect(classes.nth(1)).toContainText('Code off');
+});
+
+// SCR-72 (AF-40, audit L1003): the pencil line "Type a name, then tap Create" is gone; the code line is the instruction,
+// and offline the line says to connect.
+test('create a class: one instruction, the code line, and no pencil line', async ({ page }) => {
+	const code = 'We make a 6-character class code for you.';
+	for (const [mockup, line] of [['scr-72a', code], ['scr-72b', code], ['scr-72c', 'Connect to the internet, then tap Create.']]) {
+		await page.goto(`/gallery/screen/${mockup}`);
+		await expect(page.locator('[data-entry] [data-instruction]'), mockup).toHaveText([line]);
+	}
+});
+
 // CameraStep (UB-15): "Skip for now" sits under the camera frame, never on the camera view (FR-45, NFR-28).
 test('camera step: "Skip for now" sits under the frame, never on it', async ({ page }) => {
 	for (const width of [320, 1366]) {

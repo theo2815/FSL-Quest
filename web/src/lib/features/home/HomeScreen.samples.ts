@@ -45,13 +45,13 @@ const withClass = {
 	]
 } satisfies HomeState;
 
-// SCR-71: teacher mode on. The teacher, the classes and the counts are samples.
+// SCR-71: teacher mode on. The teacher, the classes, the counts, the codes, the work and the date are samples.
 const teacher = { ...returning, name: 'Lea' } satisfies HomeState;
 const teaching = {
 	...teacher,
 	teaching: [
-		{ name: 'Grade 9 FSL Club', students: 5, codeOn: true },
-		{ name: 'Grade 8 Sign Buddies', students: 12, codeOn: false }
+		{ name: 'Grade 9 FSL Club', students: 5, code: 'HX7RP3', codeOn: true, next: { title: 'Alphabet Check 1', date: 'Dec 8' } },
+		{ name: 'Grade 8 Sign Buddies', students: 12, code: 'KM4TQ9', codeOn: false }
 	],
 	classes: []
 } satisfies HomeState;
@@ -81,7 +81,7 @@ export const samples = {
 		{
 			mockup: 'scr-71a',
 			state: teaching,
-			leads: { onNext: 'scr-10b', onOpenCourse: 'scr-10b', ...teachTabs, onOpenTeachClass: 'scr-73b', onCreateClass: 'scr-72a', onJoinClass: 'scr-50a' }
+			leads: { onNext: 'scr-10b', onOpenCourse: 'scr-10b', ...teachTabs, onOpenTeachClass: 'scr-73b', onCopyCode: null, onCreateClass: 'scr-72a', onJoinClass: 'scr-50a' }
 		},
 		{
 			mockup: 'scr-71b',

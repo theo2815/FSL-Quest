@@ -13,6 +13,7 @@
 	import type { HomeEvents, HomeState } from './HomeScreen.state.ts';
 
 	import Button from '#lib/ui/Button.svelte';
+	import BigCode from '#lib/ui/BigCode.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 
 	let {
@@ -25,6 +26,7 @@
 		onOpenClass,
 		onJoinClass,
 		onOpenTeachClass,
+		onCopyCode,
 		onCreateClass
 	}: { state: HomeState } & HomeEvents = $props();
 
@@ -62,31 +64,39 @@
 	{#if state.firstVisit}<Mascot use="welcome" line={t('s09.bubble')} />{@render nextStep()}{/if}
 	<h2>{state.name ? t('s09b.title', { name: state.name }) : t('s09.title')}</h2>
 	{#if state.teaching}
-		<!-- SCR-71: the classes the user teaches, calm sand cards; the character only when there are none. -->
+		<!-- SCR-71: the classes the user teaches, calm sand cards; the character only when there are none. Each card says
+		     its next work; a class whose code is on shows the code with "Copy code" under its card, which is one control
+		     (AF-40, audit L993). -->
 		{#if state.teaching.length}<Instruction icon="graduation-cap" text={t('s71.ins')} />{/if}
 		<h3>{t('s71.teach')}</h3>
 		{#if state.teaching.length}
 			<ul>
 				{#each state.teaching as c, i (i)}
-					<li>
+					<li class:code={c.codeOn}>
 						<CourseCard
 							island="teach"
 							icon="graduation-cap"
 							title={c.name}
 							text={t('s71.n', { n: c.students })}
 							marks={[
+								...(c.next ? [{ icon: 'clipboard-list', status: 'not-open', quiet: true, text: t('s52.e1', { work: c.next.title, date: c.next.date }) }] : []),
 								c.codeOn
 									? { icon: 'lock-open', status: 'code-on', text: t('mark.codeon') }
 									: { icon: 'lock', tone: 'locked', status: 'code-off', text: t('mark.codeoff') }
 							]}
 							onopen={() => onOpenTeachClass?.(i)}
 						/>
+						<!-- The second kind, so Home keeps one main button: the next step's. -->
+						{#if c.codeOn}<BigCode code={c.code}
+								><Button kind="second" icon="copy" label={t('btn.copy')} onclick={() => onCopyCode?.(i)} /></BigCode
+							>{/if}
 					</li>
 				{/each}
 			</ul>
 			<div><Button kind="second" icon="plus" label={t('btn.create')} onclick={onCreateClass} /></div>
 		{:else}
-			<EmptyState title={t('s71b.title')} icon="plus" text={t('s71b.ins')} mascot={{ pose: 'rest', line: t('s71b.bubble') }}>
+			<!-- The key, not a "+": a "+" here read as a bullet above the button's own "+" (AF-40, audit L996). -->
+			<EmptyState title={t('s71b.title')} icon="key-round" text={t('s71b.ins')} mascot={{ pose: 'rest', line: t('s71b.bubble') }}>
 				<Button icon="plus" label={t('btn.create')} onclick={onCreateClass} />
 			</EmptyState>
 		{/if}
@@ -162,6 +172,14 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	/* A class the user teaches with its code on: its card, then its code in a row of its own that the cards beside it
+	   share, so the cards of one row stay one height and the card's stretch never covers the code (AF-40). */
+	.code {
+		display: grid;
+		grid-row: span 2;
+		grid-template-rows: subgrid;
+		row-gap: var(--space-2);
 	}
 	@container app (min-width: 37.5em) {
 		ul {
