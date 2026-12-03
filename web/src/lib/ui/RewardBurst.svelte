@@ -11,14 +11,16 @@
 		icon?: string;
 		/** Gallery only: the still picture that reduced motion shows. */
 		still?: boolean;
+		/** The word is the screen's heading (an h2), when the burst stands in for the title. */
+		heading?: boolean;
 	};
-	let { word, line, icon = 'sparkles', still = false }: Props = $props();
+	let { word, line, icon = 'sparkles', still = false, heading = false }: Props = $props();
 </script>
 
 <div class="burst" class:still>
 	<div class="face">
 		<Icon name={icon} />
-		<span class="word">{word}</span>
+		<svelte:element this={heading ? 'h2' : 'span'} class="word">{word}</svelte:element>
 		{#if line}<span class="line">{line}</span>{/if}
 	</div>
 </div>
@@ -34,6 +36,7 @@
 		padding: var(--space-6) var(--space-4);
 		isolation: isolate;
 		overflow: clip; /* the rays never cover nearby text */
+		container-type: inline-size; /* the word's size follows the burst's width (AF-19) */
 	}
 	/* Decoration only: sun rays behind the card. */
 	.burst::before {
@@ -46,8 +49,12 @@
 		max-inline-size: 100%;
 		aspect-ratio: 1;
 		border-radius: 50%;
-		background: repeating-conic-gradient(var(--c-action) 0 12deg, transparent 12deg 24deg);
-		mask-image: radial-gradient(closest-side, var(--c-text) 55%, transparent); /* only the mask's alpha counts */
+		/* About 3 to 1 (3.2 on sand, 3.5 on a white card), solid out to most of the circle, so the still picture shows them too (AF-19, L387). */
+		background: repeating-conic-gradient(
+			color-mix(in srgb, var(--c-action-press), var(--c-text) 15%) 0 12deg,
+			transparent 12deg 24deg
+		);
+		mask-image: radial-gradient(closest-side, var(--c-text) 80%, transparent); /* only the mask's alpha counts */
 	}
 	.face {
 		display: grid;
@@ -69,7 +76,11 @@
 		block-size: 2.5rem;
 	}
 	.word {
-		font: 400 var(--text-3xl) / var(--leading-tight) var(--font-display);
+		margin: 0;
+		/* The type shrinks with a narrow burst, so the longest single reward word ("Completed!", 4.9 em) stays whole at normal
+		   text sizes (AF-19, L384). It never goes below a card title, so it still follows the text size (NFR-25); only
+		   then, at 200% text on the narrowest phones, may a long word wrap. */
+		font: 400 clamp(var(--text-xl), 15cqi, var(--text-3xl)) / var(--leading-tight) var(--font-display);
 		overflow-wrap: anywhere;
 		hyphens: auto;
 	}
