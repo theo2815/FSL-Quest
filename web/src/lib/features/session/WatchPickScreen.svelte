@@ -73,7 +73,7 @@
 						state={option.mark ?? (answered && !chosen ? 'off' : 'rest')}
 						mark={option.mark ? t(MARKS[option.mark]) : chosen ? t('mark.chosen') : undefined}
 						{chosen}
-						onpick={() => onPick(i)}
+						onpick={answered ? undefined : () => onPick(i)}
 					/>
 				</li>
 			{/each}

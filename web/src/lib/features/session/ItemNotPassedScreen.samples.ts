@@ -8,7 +8,7 @@ export const samples = {
 		{
 			mockup: 'scr-30b',
 			state: {
-				header: { title: 'fq.name', run: 'final', cameraOff: true },
+				header: { title: 'fq.name', run: 'final' },
 				count: { n: 12, total: 20 },
 				sign: 'letter.k'
 			} satisfies ItemNotPassedState,
@@ -17,7 +17,7 @@ export const samples = {
 		{
 			// SCR-56: an exam camera item not passed after 3 tries; the exam moves on (FR-101).
 			mockup: 'scr-56c',
-			state: { header: { title: { typed: 'Alphabet Check 1' }, run: 'exam', timer: { left: 620, limit: 1200 }, cameraOff: true }, count: { n: 4, total: 10 }, sign: 'letter.a' } satisfies ItemNotPassedState,
+			state: { header: { title: { typed: 'Alphabet Check 1' }, run: 'exam', timer: { left: 620, limit: 1200 } }, count: { n: 4, total: 10 }, sign: 'letter.a' } satisfies ItemNotPassedState,
 			leads: { onClose: 'scr-56h', onNext: 'scr-56g' }
 		}
 	]
