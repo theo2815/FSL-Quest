@@ -116,6 +116,15 @@
     "ceb": "Nakadawat ka og bag-ong tsapa!",
     "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
   },
+  "bao.s28c": {
+    "screen": "SCR-28",
+    "kind": "message",
+    "icon": null,
+    "en": "Nice try. Let's go again.",
+    "fil": "Magandang subok. Ulitin natin.",
+    "ceb": "Maayong pagsulay. Usba nato.",
+    "draft": "en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "bao.lesson.start": {
     "screen": "SCR-11",
     "kind": "message",

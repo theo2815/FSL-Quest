@@ -1565,15 +1565,6 @@
     "ceb": "Kinahanglan ang {n} sa {total} nga sakto aron mahuman.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s28c.status": {
-    "screen": "SCR-28",
-    "kind": "label",
-    "icon": null,
-    "en": "Challenge: Not completed yet",
-    "fil": "Challenge: Hindi pa tapos",
-    "ceb": "Challenge: Wala pa mahuman",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s28c.title": {
     "screen": "SCR-28",
     "kind": "label",

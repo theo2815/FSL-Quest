@@ -33,10 +33,11 @@
 	exit={run === 'exam' ? undefined : { kind: 'close', label: t(CLOSE[run]), onclick: onClose }}
 	chips={[
 		...(timer ? [timer] : []),
-		...(header.offline ? [{ status: 'offline' as const, text: t('chip.offline') }] : []),
 		...(header.run === 'practice' ? [{ status: 'practice' as const, text: t('s37.mark') }] : []),
-		...(header.backup ? [{ status: header.backup, text: t(BACKUP[header.backup]) }] : []),
-		...(header.cameraOff ? [{ status: 'camera-off' as const, text: t('cam.off') }] : [])
+		// TopBar shows the first two chips: Camera off is about this step, so offline or backup never pushes it out.
+		...(header.cameraOff ? [{ status: 'camera-off' as const, text: t('cam.off') }] : []),
+		...(header.offline ? [{ status: 'offline' as const, text: t('chip.offline') }] : []),
+		...(header.backup ? [{ status: header.backup, text: t(BACKUP[header.backup]) }] : [])
 	]}
 	time={header.timer && { value: header.timer.left, max: header.timer.limit, label: t('s56.timebar') }}
 	children={header.part === undefined ? undefined : parts}
