@@ -22,6 +22,9 @@ export type QuestMapState = {
 		/** Not on this phone yet: "Needs internet once". */
 		needsInternet?: boolean;
 	}[];
+	/** "Pause motion" was pressed (S3): the water and the palms stand still. Left out: false. The app hands in
+	 *  `paused()` of `#lib/data/motion.svelte.ts`, which starts still on a device set to reduce motion. */
+	paused?: boolean;
 };
 
 export type QuestMapEvents = {
@@ -30,4 +33,6 @@ export type QuestMapEvents = {
 	onNext: () => void;
 	/** A stop that is not locked. */
 	onOpenStop: (id: string) => void;
+	/** The "Pause motion" / "Play motion" button (S3); the app calls `setPaused` of the motion setting. */
+	onTogglePause?: () => void;
 } & Pick<HomeEvents, 'onPractice' | 'onProgress' | 'onSettings'>;
