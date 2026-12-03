@@ -28,14 +28,17 @@
 				<Mascot pose="almost" line={t('s15a.bubble')} />
 			{/if}
 		{/snippet}
-		<h2>{t('s15a.title', { right: state.right, total: state.total })}</h2>
 		{#if state.passed}
+			<h2>{t('s15a.title', { right: state.right, total: state.total })}</h2>
 			<Stars big count={state.passed.stars} text={t(`stars.${state.passed.stars}`)} />
 			<Facts big items={[{ icon: 'sparkles', text: t('s15b.points', { points: state.passed.points }) }]} />
 			<InlineStatus icon="lock-open" tone="right" status="open" text={t('s15b.open')} />
 			<Instruction icon="camera" text={t('s15b.ins')} />
 			<ActionRow><Button kind="go" icon="camera" label={t('s15b.go')} onclick={onGo} /></ActionRow>
 		{:else}
+			<!-- Under 60%: a kind heading first, the score under it, smaller (OS-7; the gate FR-30 is unchanged). -->
+			<h2>{t('s15a.head')}</h2>
+			<p class="score">{t('s15a.title', { right: state.right, total: state.total })}</p>
 			<p>{t('s15.need', { need: state.need, total: state.total })}</p>
 			<InlineStatus icon="lock" tone="locked" status="locked" text={t('s15a.locked')} />
 			<Instruction icon="rotate-ccw" text={t('s15a.ins')} />
@@ -54,5 +57,8 @@
 	}
 	h2 {
 		font: var(--weight-body) var(--text-3xl) / var(--leading-tight) var(--font-display);
+	}
+	.score {
+		font: var(--weight-body) var(--text-xl) / var(--leading-tight) var(--font-display);
 	}
 </style>
