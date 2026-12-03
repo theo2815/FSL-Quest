@@ -1,7 +1,7 @@
 <script lang="ts">
 	// SCR-57 Exam handed in (F-28; FR-97, FR-98, FR-99, FR-102, FR-104, FR-110): the result at once, as items right,
-	// never a percent; how many camera items were skipped; when the answers open. Offline it is saved and sent later.
-	// No character.
+	// never a percent; how many camera items were skipped; when the answers open. Each missed or skipped camera item is
+	// named with its own flag, while the review stays locked (FR-102). Offline it is saved and sent later. No character.
 	import { oneLine, t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
@@ -12,6 +12,8 @@
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import ListRow from '#lib/ui/ListRow.svelte';
+	import { examRow } from './main.ts';
 	import type { ExamHandedInEvents, ExamHandedInState } from './ExamHandedInScreen.state.ts';
 
 	let { state, onBack, onFlag }: { state: ExamHandedInState } & ExamHandedInEvents = $props();
@@ -32,6 +34,7 @@
 		{#if state.timeUp}
 			<h2>{t('s57b.title')}</h2>
 			<p>{t('s57b.msg')}</p>
+			<p>{t('s57b.item')}</p>
 		{:else}
 			<h2>{t('s57.title')}</h2>
 			<p>{t('s57.kind')}</p>
@@ -50,18 +53,36 @@
 			<InlineStatus icon="refresh-cw" status="waiting" text={t('s57b.wait')} />
 			<Facts items={[review]} />
 		{/if}
-		<Instruction icon="arrow-left" text={t(state.flaggable ? 's57.ins' : state.sent ? 's55d.ins' : 's57b.ins')} />
-		<ActionRow>
-			<Button kind="go" icon="arrow-left" label={t('s57.back')} onclick={onBack} />
-			{#if state.flaggable}<Button kind="second" icon="flag" label={t('s57.flag')} onclick={onFlag} />{/if}
-		</ActionRow>
+		{#if state.flag?.length}
+			<ul>
+				{#each state.flag as item (item.n)}
+					{@const row = examRow(item)}
+					<li>
+						<ListRow
+							flat
+							title={row.title}
+							status={row.mark}
+							actions={[{ icon: 'flag', label: t('s57.flag'), onclick: () => onFlag(item.n) }]}
+						/>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		<Instruction icon="arrow-left" text={t(state.flag?.length ? 's57.ins' : state.sent ? 's55d.ins' : 's57b.ins')} />
+		<ActionRow><Button kind="go" icon="arrow-left" label={t('s57.back')} onclick={onBack} /></ActionRow>
 	</CardScreen>
 </AppFrame>
 
 <style>
 	h2,
-	p {
+	p,
+	ul {
 		margin: 0;
+	}
+	ul {
+		display: grid;
+		padding: 0;
+		list-style: none;
 	}
 	h2 {
 		font: var(--weight-body) var(--text-2xl) / var(--leading-tight) var(--font-display);

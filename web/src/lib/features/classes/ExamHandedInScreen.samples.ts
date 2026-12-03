@@ -8,8 +8,19 @@ export const samples = {
 	marker: 'FSLQ-SAMPLE',
 	list: [
 		{
+			// Three camera items to flag: two not passed after 3 tries (FR-101), one skipped (FR-99).
 			mockup: 'scr-57a',
-			state: { ...exam, skipped: 1, attempt: { n: 1, total: 2 }, sent: true, flaggable: true } satisfies ExamHandedInState,
+			state: {
+				...exam,
+				skipped: 1,
+				attempt: { n: 1, total: 2 },
+				sent: true,
+				flag: [
+					{ n: 4, kind: 'sign-check', sign: 'letter.a', result: 'not-passed' },
+					{ n: 5, kind: 'sign-check', sign: 'letter.c', result: 'skipped' },
+					{ n: 8, kind: 'sign-check', sign: 'letter.b', result: 'not-passed' }
+				]
+			} satisfies ExamHandedInState,
 			leads
 		},
 		{
@@ -18,9 +29,16 @@ export const samples = {
 			leads
 		},
 		{
-			// Time is up while online: sent at once (FR-98).
+			// Time is up while online: sent at once (FR-98), with one camera item to flag.
 			mockup: 'scr-57c',
-			state: { ...exam, skipped: 0, attempt: { n: 2, total: 2 }, timeUp: true, sent: true } satisfies ExamHandedInState,
+			state: {
+				...exam,
+				skipped: 0,
+				attempt: { n: 2, total: 2 },
+				timeUp: true,
+				sent: true,
+				flag: [{ n: 4, kind: 'sign-check', sign: 'letter.a', result: 'not-passed' }]
+			} satisfies ExamHandedInState,
 			leads
 		}
 	]
