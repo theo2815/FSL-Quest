@@ -71,21 +71,26 @@
 		if (phase === 'hop' && (e.target as Element).classList.contains('standing')) phase = 'cross';
 		else if (phase === 'cross' && e.target === e.currentTarget) phase = 'away';
 	}
-	// The bubble's tail points at Bao: from its side when it sits beside him, from its top, under his middle, once
-	// the line wraps below him. Which one only the layout knows, so it is measured whenever the slot changes size.
+	// The bubble's tail points at Bao's middle: from its side when it sits beside him, from its top once the line
+	// wraps below him. Which one only the layout knows, so it is measured at once and whenever the slot changes size.
 	let still = $state<HTMLElement>();
 	let bao = $state<HTMLElement>();
 	let bubble = $state<HTMLElement>();
-	let tail = $state({ up: false, x: 0 });
+	let tail = $state({ up: false, x: 0, y: 0 });
 	$effect(() => {
 		if (!still || !bao || !bubble) return;
 		// Layout offsets, not the drawn box: the tilt and the hop move Bao, never where the bubble sits.
-		const seen = new ResizeObserver(() => {
+		const measure = () => {
 			const [b, me] = [bao!, bubble!];
-			tail = { up: me.offsetTop >= b.offsetTop + b.offsetHeight - 1, x: b.offsetLeft + b.offsetWidth / 2 - me.offsetLeft - me.clientLeft };
-		});
-		seen.observe(still);
-		seen.observe(bubble);
+			tail = {
+				up: me.offsetTop >= b.offsetTop + b.offsetHeight - 1,
+				x: b.offsetLeft + b.offsetWidth / 2 - me.offsetLeft - me.clientLeft,
+				y: b.offsetTop + b.offsetHeight / 2 - me.offsetTop - me.clientTop
+			};
+		};
+		measure();
+		const seen = new ResizeObserver(measure);
+		for (const el of [still, bao, bubble]) seen.observe(el);
 		return () => seen.disconnect();
 	});
 	// The Skip control leaves with the crossing, so keyboard focus goes on to the next control after Bao.
@@ -134,6 +139,7 @@
 	class:small
 	class:up={tail.up}
 	style:--tail-x="{tail.x}px"
+	style:--tail-y="{tail.y}px"
 	bind:this={still}
 	data-mascot={body}
 	data-face={face}
@@ -196,7 +202,7 @@
 	.bubble::before {
 		content: '';
 		position: absolute;
-		inset-block-start: var(--space-3);
+		inset-block-start: clamp(var(--space-3), var(--tail-y) - 0.375rem, 100% - var(--space-3) - 0.75rem);
 		inset-inline-start: -0.4375rem;
 		inline-size: 0.75rem;
 		block-size: 0.75rem;
@@ -293,6 +299,10 @@
 	}
 	[data-phase='away'] .bubble::before {
 		inset-inline-start: calc(100% - max(15%, var(--bao) / 2) - 0.375rem);
+	}
+	/* While he crosses the sea it points at no island. */
+	[data-phase='cross'] .bubble::before {
+		display: none;
 	}
 	/* Nothing hangs outside the scene except the swim frames' empty lower edge, which the rounded clip trims. */
 	.scene {

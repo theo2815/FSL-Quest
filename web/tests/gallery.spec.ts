@@ -378,10 +378,11 @@ const bubbles = (page: Page) =>
 			const b = bubble.getBoundingClientRect();
 			const bao = el.querySelector('.body, .scene')!.getBoundingClientRect();
 			const tip = b.left + bubble.clientLeft + parseFloat(tail.left) + parseFloat(tail.width) / 2;
+			const level = b.top + bubble.clientTop + parseFloat(tail.top) + parseFloat(tail.height) / 2;
 			return {
 				crossing: el.classList.contains('crossing'),
 				tail: tail.content !== 'none' && tail.display !== 'none',
-				side: parseFloat(tail.left) < 0 && b.left >= bao.right - 1 && b.top < bao.bottom && b.bottom > bao.top,
+				side: parseFloat(tail.left) < 0 && b.left >= bao.right - 1 && level >= bao.top + bao.height / 4 && level <= bao.bottom,
 				up: parseFloat(tail.top) < 0 && b.top >= bao.bottom - 1 && Math.abs(tip - (bao.left + bao.right) / 2) <= 4,
 				down: parseFloat(tail.bottom) < 0 && bao.top >= b.bottom - 1,
 				faces: bubble.querySelectorAll('img').length
@@ -396,8 +397,6 @@ test('mascot: the bubble points at Bao, and the empty-state bubble has no second
 		for (const path of ['ui/Mascot', 'ui/AppFrame', 'ui/EmptyState', 'screen/scr-35b', 'screen/scr-36b']) {
 			await page.goto(`/gallery/${path}`);
 			await page.locator('[data-entry] [data-mascot]').first().waitFor();
-			// The tail is placed once the slot's size is known: one frame after the first layout.
-			await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 			const found = await bubbles(page);
 			expect(found.length, `${path}: bubbles`).toBeGreaterThan(0);
 			for (const [i, m] of found.entries()) {
