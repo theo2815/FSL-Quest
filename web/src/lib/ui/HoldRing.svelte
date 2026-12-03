@@ -26,7 +26,8 @@
 		inline-size: 4.5rem;
 		block-size: 4.5rem;
 		border-radius: 50%;
-		background: conic-gradient(var(--c-action) var(--used), var(--c-text) 0);
+		/* The sun part is the time left: it shrinks clockwise as the seconds count down (AF-22). */
+		background: conic-gradient(var(--c-text) var(--used), var(--c-action) 0);
 		mask-image: radial-gradient(closest-side, transparent 66%, var(--c-text) 68%); /* only the mask's alpha counts */
 	}
 </style>
