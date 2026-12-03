@@ -88,6 +88,7 @@ describe("the teacher's class work", () => {
 	});
 
 	it('work nobody can do yet has no count, only Open', () => {
+		expect(workRow({ ...greetings, done: { n: 0, total: 0 } }).cells[3]).toBe('');
 		expect(workRow(colors).cells.slice(3)).toEqual(['', { action: { label: 'Open', icon: 'arrow-right' } }]);
 		expect(workRow(exam).cells.slice(3)).toEqual(['', { action: { label: 'Open', icon: 'arrow-right' } }]);
 	});
@@ -97,6 +98,8 @@ describe("the teacher's class work", () => {
 		expect(workRow({ ...assigned, due: 'soon' }).cells[2]).toEqual({
 			marks: [workMark(assigned), { icon: 'timer', tone: 'plain', status: 'due-soon', text: 'Due soon' }]
 		});
+		expect(workRow({ ...colors, due: 'overdue' }).cells[2], 'never on a draft').toEqual({ marks: [workMark(colors)] });
+		expect(workRow({ ...greetings, date: undefined, due: 'soon' }).cells[2], 'never without a date').toEqual({ marks: [workMark(greetings)] });
 		expect(workRow({ ...greetings, due: 'overdue' }).cells[2]).toEqual({
 			marks: [workMark(greetings), { icon: 'timer', tone: 'miss', status: 'overdue', text: 'Overdue' }]
 		});

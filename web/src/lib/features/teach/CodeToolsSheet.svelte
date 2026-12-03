@@ -23,7 +23,7 @@
 	{#if state.offline}<InlineStatus icon="wifi-off" tone="offline" status="needs-internet" text={t('s74d.off')} />{/if}
 	<Switch
 		label={t('s74.join')}
-		text={t('s74b.stay')}
+		text={state.codeOn && !state.offline ? t('s74b.stay') : undefined}
 		on={state.codeOn}
 		onWord={t('mark.on')}
 		offWord={t('mark.off')}

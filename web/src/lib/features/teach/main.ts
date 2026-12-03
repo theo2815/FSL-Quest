@@ -117,11 +117,12 @@ const DUE = {
 export function workRow(work: TeachWork, onclick?: () => void) {
 	const date = work.kind === 'exam' ? t('s73.d.opens', { date: work.date }) : work.date ? t('s73.d.due', { date: work.date }) : t('s73.d.none');
 	const marks: Mark[] = [workMark(work)];
-	if ('due' in work && work.due) {
+	// A due mark only on work students can see that has a due date, so it never contradicts "No due date" or a draft.
+	if ('due' in work && work.due && work.date && work.status !== 'draft') {
 		const { key, ...mark } = DUE[work.due];
 		marks.push({ ...mark, text: t(key) });
 	}
-	const done = 'done' in work && work.done;
+	const done = 'done' in work && work.done && work.done.total > 0 ? work.done : undefined; // no bar before anyone joins
 	const action = { label: t('s88.open'), icon: 'arrow-right', ...(onclick && { onclick }) };
 	return {
 		head: workTitle(work),
