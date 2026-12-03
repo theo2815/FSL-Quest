@@ -361,7 +361,7 @@ test('camera pieces: one width for Skip, one tag row, a 72 px hold ring', async 
 	expect(ring!.width, 'the hold ring is at least 72 px').toBeGreaterThanOrEqual(72);
 });
 
-// Quiz options and Match (AF-13, audit L366 to L369, L379, L380): a miss has a dashed edge and right a solid one, so the
+// Quiz options and Match (AF-13, audit L366 to L369, L379, L380; AF-28b, L569): a miss has a dashed edge and right a solid one, so the
 // two differ in grey; a status line never changes a row's height or moves its words; the Match tile is big, the board capped.
 test('quiz option and match: a dashed miss, steady rows, a big tile, a capped board', async ({ page }) => {
 	const heights = (rows: Locator) => rows.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
@@ -370,10 +370,22 @@ test('quiz option and match: a dashed miss, steady rows, a big tile, a capped bo
 	for (const [width, lang] of [[360, 'en'], [360, 'fil'], [360, 'ceb'], [320, 'fil'], [1366, 'en']] as const) {
 		await page.setViewportSize({ width, height: 800 });
 		await page.goto(`/gallery/ui/QuizOption?lang=${lang}`);
-		const options = page.locator('[data-entry] .option');
+		const options = page.locator('[data-entry] .option:not(.solo)');
 		await options.first().waitFor();
 		expect(new Set(await heights(options)).size, `${lang} at ${width} px: every option is one height`).toBe(1);
-		const edge = (status: string) => page.locator(`[data-entry] .option[data-status=${status}]`).evaluate((el) => getComputedStyle(el).borderTopStyle);
+		// AF-28b (audit L569): a letter answer keeps one height too, and its letter sits centred and big.
+		const letters = page.locator('[data-entry] .option.solo');
+		expect(new Set(await heights(letters)).size, `${lang} at ${width} px: every letter answer is one height`).toBe(1);
+		const [off, size] = await letters.first().locator('.words').evaluate((el) => {
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			const text = range.getBoundingClientRect();
+			const box = el.closest('.option')!.getBoundingClientRect();
+			return [Math.abs(text.left + text.right - box.left - box.right) / 2, parseFloat(getComputedStyle(el).fontSize)];
+		});
+		expect(off, `${lang} at ${width} px: the letter sits in the middle of its box`).toBeLessThanOrEqual(2);
+		expect(size, `${lang} at ${width} px: the letter is at least 28 px (it was 20)`).toBeGreaterThanOrEqual(28);
+		const edge = (status: string) => page.locator(`[data-entry] .option:not(.solo)[data-status=${status}]`).evaluate((el) => getComputedStyle(el).borderTopStyle);
 		expect([await edge('right'), await edge('miss')], 'right solid, miss dashed').toEqual(['solid', 'dashed']);
 		await page.goto(`/gallery/ui/MatchBoard?lang=${lang}`);
 		const rest = page.locator('[data-entry] .match').first();
