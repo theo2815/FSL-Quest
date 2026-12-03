@@ -361,6 +361,23 @@ test('camera pieces: one width for Skip, one tag row, a 72 px hold ring', async 
 	expect(ring!.width, 'the hold ring is at least 72 px').toBeGreaterThanOrEqual(72);
 });
 
+// Camera trouble (AF-29, audit L614, L623, L895): the website shows only its own fix for a blocked camera, never the
+// phone steps; in an exam "Skip for now" is the main button, as the clock runs; while the checker loads, one line says
+// the frames stay on this device (FR-42).
+test('camera trouble: the website fix only, Skip first in an exam, the device line while loading', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	for (const id of ['scr-17a', 'scr-56d']) {
+		await page.goto(`/gallery/screen/${id}`);
+		await entry.locator('[data-camera-step]').waitFor();
+		await expect.soft(entry.getByText('On the website: tap the camera icon in the address bar.'), `${id}: the website fix`).toBeVisible();
+		await expect.soft(entry.getByText(/phone's Settings|Tap Camera, then Allow/), `${id}: no phone steps`).toHaveCount(0);
+	}
+	await expect.soft(entry.locator('[data-skip]'), 'scr-56d: Skip is the main button').toHaveClass(/\bmain\b/);
+	await expect.soft(entry.getByRole('button', { name: 'Try again' }), 'scr-56d: Try again is the second button').toHaveClass(/\bsecond\b/);
+	await page.goto('/gallery/screen/scr-18a');
+	await expect.soft(entry.getByText('Stays on this device'), 'scr-18a: the device line').toBeVisible();
+});
+
 // Quiz options and Match (AF-13, audit L366 to L369, L379, L380; AF-28b, L569): a miss has a dashed edge and right a solid one, so the
 // two differ in grey; a status line never changes a row's height or moves its words; the Match tile is big, the board capped.
 test('quiz option and match: a dashed miss, steady rows, a big tile, a capped board', async ({ page }) => {
