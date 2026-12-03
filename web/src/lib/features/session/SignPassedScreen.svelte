@@ -8,7 +8,6 @@
 	import RewardBurst from '#lib/ui/RewardBurst.svelte';
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
-	import Note from '#lib/ui/Note.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -30,7 +29,6 @@
 			<Mascot use="check-passed" line={t('s21.bubble')} />
 		{/snippet}
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
-			<Note kind="right" text={t('s21.status')} />
 			<Instruction icon="arrow-right" text={t('s21.ins')} />
 			<ActionRow><Button kind="go" icon="arrow-right" label={t('btn.next')} onclick={onNext} /></ActionRow>
 		</CameraStep>

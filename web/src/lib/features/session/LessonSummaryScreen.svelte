@@ -43,7 +43,7 @@
 		{/snippet}
 		<h2>{t(state.again ? 's24b.title' : 's24.title', n)}</h2>
 		{#if state.mastered}
-			<InlineStatus icon="star" tone="right" status="mastered" text={t('s24.mastered', n)} />
+			<InlineStatus icon="star" tone="right" status="mastered" text={t('s24.mastered')} />
 		{/if}
 		<Stars count={state.stars} text={state.again ? t('s24b.best', { stars }) : stars} />
 		<Facts
