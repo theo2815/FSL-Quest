@@ -15,8 +15,8 @@ export type HomeState = {
 	/** Shows the offline chip (SCR-40, FR-125). */
 	offline: boolean;
 	backup: Backup;
-	/** The next step: its name, and Start or Continue. */
-	next: { name: TextKey; started: boolean };
+	/** The next step: its name, and Start or Continue; `fromClass`, the class it comes from, as typed (FR-20, SCR-52). */
+	next: { name: TextKey; started: boolean; fromClass?: string };
 	/** In order. A locked course says what opens it (FR-23); `current` is the one the user is in. */
 	courses: { id: CourseId; status: Status; current?: boolean }[];
 	/**

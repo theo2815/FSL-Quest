@@ -6,4 +6,6 @@ export type Mark = {
 	tone?: 'plain' | 'right' | 'miss' | 'locked' | 'offline';
 	/** The state's name for the checks (data-status), such as "needs-internet". Defaults to the tone. */
 	status?: string;
+	/** Body weight, for a lesser state beside a more urgent bold one, such as what opens later beside what is due. */
+	quiet?: boolean;
 };
