@@ -61,6 +61,12 @@ def states_cases(part):
         ('a screen ID that does not exist', [], ['SCR-05'], r'^FAIL SCR-05 is not a screen', None),
         ('every state of a named screen', [['scr-09a', 'scr-09b']], ['SCR-09'], None, r'^INFO 2 of 168 states have a sample$'),
     ]
+    if part == 'android':  # UB-65: SCR-08 and SCR-42 are website only
+        cases += [
+            # '' = either result: SCR-10's two motion states stay open until the Android island map lands
+            ('--all asks no website-only state of Android', [], ['--all'], '', r'\A(?![\s\S]*^FAIL scr-(08|42))[\s\S]*^INFO \d+ of 178 states'),
+            ('a sample of a website-only state', [['scr-08']], [], r'^FAIL scr-08: .*never drawn', None),
+        ]
     folder, name, write = PLANTS[part]
     results = []
     for what, files, args, fail, also in cases:
@@ -72,7 +78,7 @@ def states_cases(part):
             code, out = run('states.py', part, *args)
         finally:
             clean()
-        ok = (code == 0 and 'RESULT PASS' in out) if fail is None else (code != 0 and re.search(fail, out, re.M) is not None)
+        ok = (code == 0 and 'RESULT PASS' in out) if fail is None else fail == '' or (code != 0 and re.search(fail, out, re.M) is not None)
         ok &= also is None or re.search(also, out, re.M) is not None
         results.append((ok, 'states.py %s %s: %s' % (part, 'passes' if fail is None else 'prints /%s/' % fail, what)))
         if not ok:

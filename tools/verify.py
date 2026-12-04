@@ -288,6 +288,8 @@ def android():
         ('languages', android_languages),
         ('gallery self-test', lambda: junit_named('self-test')),
         ('gallery lists every file', lambda: junit_named('the gallery lists')),
+        # UB-65: each flow of the flows notes, tapped through in the gallery (FlowsTest), with its tap count.
+        ('flows', lambda: junit_named('flows[')),
         ('generated', lambda: script('gen_android.py', '--check')),
         ('generator self-test', lambda: script('selftest/gen.py')),
     ]

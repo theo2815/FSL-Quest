@@ -2,7 +2,8 @@
 
 The drawn states are tools/mockup-states.json (the mockups' figures, by screen ID). A sample names its state with
 `mockup: 'scr-09a'` in a *.samples.ts file under web/src/lib/features/, or `mockup = "scr-09a"` in a *Samples.kt file
-under android/app/src/debug/kotlin/features/. Fails when:
+under android/app/src/debug/kotlin/features/. For android the website-only screens (SCR-08, SCR-42) are not drawn states.
+Fails when:
 - a sample names a state that was never drawn;
 - one state has two samples;
 - with screen IDs (or --all for every screen): a state of those screens has no sample.
@@ -15,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MOCKUP = re.compile(r'''\bmockup\s*[:=]\s*['"]([^'"]+)['"]''')
+WEB_ONLY = {'SCR-08', 'SCR-42'}
 SAMPLE_FILES = {'web': ('web/src/lib/features', '*.samples.ts'), 'android': ('android/app/src/debug/kotlin/features', '*Samples.kt')}
 
 
@@ -23,6 +25,8 @@ def main():
         sys.exit(__doc__)
     folder, pattern = SAMPLE_FILES[sys.argv[1]]
     drawn = json.loads((ROOT / 'tools/mockup-states.json').read_text('utf-8'))
+    if sys.argv[1] == 'android':  # website only (the plan's suggested call 2): no Android screen
+        drawn = {screen: states for screen, states in drawn.items() if screen not in WEB_ONLY}
     every = {s for states in drawn.values() for s in states}
     samples = Counter(m for f in sorted((ROOT / folder).rglob(pattern))
                       for m in MOCKUP.findall(f.read_text('utf-8')))
