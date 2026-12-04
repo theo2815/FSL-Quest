@@ -1,35 +1,9 @@
 package ph.fslquest.ui.gallery
 
-import androidx.compose.foundation.interaction.FocusInteraction
-import androidx.compose.foundation.interaction.HoverInteraction
-import androidx.compose.foundation.interaction.Interaction
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.geometry.Offset
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.R
-
-/** A source that already holds one interaction, so the gallery shows that look standing still (Mobile Design § 10). */
-@Composable
-private fun still(look: String): MutableInteractionSource {
-    val source = remember { MutableInteractionSource() }
-    LaunchedEffect(source) {
-        // The source keeps no history: wait a frame, so the button already listens when the interaction comes.
-        withFrameNanos { }
-        val held: Interaction = when (look) {
-            "hover" -> HoverInteraction.Enter()
-            "focus" -> FocusInteraction.Focus()
-            else -> PressInteraction.Press(Offset.Zero)
-        }
-        source.emit(held)
-    }
-    return source
-}
 
 private val looks = listOf("hover", "focus", "pressed")
 
