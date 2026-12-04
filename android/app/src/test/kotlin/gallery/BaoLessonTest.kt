@@ -361,6 +361,16 @@ class BaoLessonTest {
         }
     }
 
+    // UB-56, as the website's UB-53 check: no Bao in a builder (screens-class: pose none), nor on its unpublish confirm.
+    @Test
+    fun `no Bao in the lesson builder, assigning a lesson or the unpublish confirm`() {
+        show("screen/scr-78a")
+        for (state in listOf("scr-78a", "scr-78b", "scr-78c", "scr-78d", "scr-79a", "scr-79b", "scr-79c", "scr-79d", "scr-81a", "scr-81b", "scr-81c")) {
+            open("screen/$state")
+            assertEquals("$state: no Bao", 0, baos().size)
+        }
+    }
+
     private companion object {
         /** CH-11E: the catalog states outside the lesson, with the ones they share a screen with. */
         val OUTSIDE = listOf("scr-01", "scr-02", "scr-09a", "scr-10a", "scr-40", "scr-26", "scr-29a", "scr-29b", "scr-31a", "scr-31b", "scr-32", "scr-35b", "scr-36b")
