@@ -95,44 +95,54 @@ jobs:
   # The browser tests, split by test over 4 machines (fullyParallel in playwright.config.ts). One machine ran them all
   # in 17 minutes at 65 of 168 states, against a 20-minute limit (UB-11d). Each machine builds both sites itself and
   # runs 2 tests at a time on its 2 cores (owner, 2026-12-03). Not on a push to main (above).
+  # The 4 machines always start, so main's required checks web-browser (1) to (4) always report: a skipped matrix job
+  # reports one unsplit "web-browser" instead, which blocked every pull request with no web/ or shared/ change (UB-17).
+  # Their steps run only when RUN is true; otherwise each machine passes with no step.
   web-browser:
     needs: changes
-    if: needs.changes.outputs.web == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
+    env:
+      RUN: ${{ needs.changes.outputs.web == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     steps:
       - uses: actions/checkout@v7
+        if: env.RUN == 'true'
       - uses: actions/setup-python@v7
+        if: env.RUN == 'true'
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v7
+        if: env.RUN == 'true'
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
       # Playwright uses the Chrome the runner already has (channel: 'chrome'); no browser is downloaded.
       - run: npm ci
+        if: env.RUN == 'true'
         working-directory: web
+      # The shared plant step keeps its own condition; a run started by hand marks every part changed, so RUN is true.
       - *plant
       - name: Browser tests, part ${{ matrix.shard }} of 4
+        if: env.RUN == 'true'
         working-directory: web
         run: |
           echo "$(nproc) cores"
           npx playwright test --shard=${{ matrix.shard }}/4 --workers=2 --reporter=blob,line
       # The report the job web merges, also after a failure (a missing one is a test that never ran).
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && env.RUN == 'true'
         with:
           name: web-blob-${{ matrix.shard }}
           path: web/blob-report/
           retention-days: 1
       # A picture of each failed test (playwright.config.ts).
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: failure() && env.RUN == 'true'
         with:
           name: web-test-results-${{ matrix.shard }}
           path: web/test-results/
