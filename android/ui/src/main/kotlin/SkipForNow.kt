@@ -1,0 +1,82 @@
+package ph.fslquest.ui
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import ph.fslquest.ui.theme.LocalType
+import ph.fslquest.ui.theme.Tokens
+
+/**
+ * "Skip for now" (FR-45, NFR-28), the twin of web/src/lib/ui/SkipForNow.svelte: on every camera step, always shown,
+ * always works, with the camera on, off, refused or broken. It has no off state and no loading state: there is no
+ * parameter for either. [CameraStep] draws it; a screen never places it on its own.
+ *
+ * @param label "Skip for now".
+ * @param sub a second line on the button: "Counts as not passed", "Saved as Skipped (camera)".
+ * @param note a line said before the button: "In the Final Quest, a skip counts as not passed."
+ * @param main the main button of the step (when the camera cannot be used).
+ * @param interactionSource the gallery hands one that already holds a hover, focus or press, to show that look standing still.
+ * @param name what TalkBack says instead of the words where several skips share a page (the gallery); it starts with them.
+ */
+@Composable
+fun SkipForNow(
+    label: String,
+    onSkip: () -> Unit,
+    modifier: Modifier = Modifier,
+    sub: String? = null,
+    note: String? = null,
+    main: Boolean = false,
+    interactionSource: MutableInteractionSource? = null,
+    name: String? = null,
+) {
+    Column(modifier, Arrangement.spacedBy(Tokens.space2)) {
+        if (note != null) Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space1)) {
+            Icon(R.drawable.ic_info, Modifier.padding(top = 2.dp).size(em(Tokens.textMd)), Tokens.cText2)
+            BasicText(note, style = LocalType.current.body.copy(color = Tokens.cText2, fontWeight = Tokens.weightStrong))
+        }
+        // One width for Skip on every camera step: the step's own button width, capped as in ActionRow, so the stack
+        // never jumps between a full-width button and a shrink-wrapped one.
+        Button(
+            label, onSkip, Modifier.widthIn(max = 384.dp).fillMaxWidth(), kind = if (main) ButtonKind.MAIN else ButtonKind.SECOND,
+            icon = R.drawable.ic_skip_forward, sub = sub, interactionSource = interactionSource, skip = true, name = name,
+        )
+    }
+}
+
+/**
+ * Every camera step is one CameraStep (design-system.md § Part B), the twin of web/src/lib/ui/CameraStep.svelte: what
+ * it holds, then "Skip for now" under it, never on the camera view and never behind the character (FR-45, NFR-28). A
+ * screen cannot forget the skip. The parameters it shares with [SkipForNow] go to the skip.
+ *
+ * @param actions the step's own buttons: they and "Skip for now" share one bar (`ActionRow(sticky = true)`), so a frame
+ *   that takes a `bar` keeps both in view on a phone.
+ */
+@Composable
+fun CameraStep(
+    label: String,
+    onSkip: () -> Unit,
+    modifier: Modifier = Modifier,
+    sub: String? = null,
+    note: String? = null,
+    main: Boolean = false,
+    interactionSource: MutableInteractionSource? = null,
+    name: String? = null,
+    actions: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    Column(modifier.fillMaxWidth().testTag("camera-step"), Arrangement.spacedBy(Tokens.space4)) {
+        content()
+        val skip = @Composable { SkipForNow(label, onSkip, sub = sub, note = note, main = main, interactionSource = interactionSource, name = name) }
+        if (actions != null) ActionRow(sticky = true) { actions(); skip() } else skip()
+    }
+}

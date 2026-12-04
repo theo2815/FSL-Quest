@@ -23,6 +23,15 @@ import ph.fslquest.ui.gallery.BigCodeGallery
 import ph.fslquest.ui.gallery.FieldGallery
 import ph.fslquest.ui.gallery.ChoiceRowGallery
 import ph.fslquest.ui.gallery.SwitchGallery
+import ph.fslquest.ui.gallery.SignerBoxGallery
+import ph.fslquest.ui.gallery.SignCardGallery
+import ph.fslquest.ui.gallery.QuizOptionGallery
+import ph.fslquest.ui.gallery.MatchBoardGallery
+import ph.fslquest.ui.gallery.CameraFrameGallery
+import ph.fslquest.ui.gallery.HoldRingGallery
+import ph.fslquest.ui.gallery.SkipForNowGallery
+import ph.fslquest.ui.gallery.RewardBurstGallery
+import ph.fslquest.ui.gallery.PathStopGallery
 import ph.fslquest.ui.gallery.BadgeGallery
 import ph.fslquest.ui.gallery.ButtonGallery
 import ph.fslquest.ui.gallery.EmptyStateGallery
@@ -125,6 +134,15 @@ val pieces: List<Entry> = listOf(
     piece("Field") { text -> FieldGallery(lines(text)) },
     piece("ChoiceRow") { text -> ChoiceRowGallery(lines(text)) },
     piece("Switch") { text -> SwitchGallery(lines(text)) },
+    piece("SignerBox") { text -> SignerBoxGallery(lines(text)) },
+    piece("SignCard") { text -> SignCardGallery(lines(text)) },
+    piece("QuizOption") { text -> QuizOptionGallery(lines(text)) },
+    piece("MatchBoard") { text -> MatchBoardGallery(lines(text)) },
+    piece("CameraFrame") { text -> CameraFrameGallery(lines(text)) },
+    piece("HoldRing") { text -> HoldRingGallery(lines(text)) },
+    piece("SkipForNow") { text -> SkipForNowGallery(lines(text)) },
+    piece("RewardBurst") { text -> RewardBurstGallery(lines(text)) },
+    piece("PathStop") { text -> PathStopGallery(lines(text)) },
 )
 
 /** Every screen's sample file: android/app/src/debug/kotlin/features/<feature>/<Name>Samples.kt. One line per file. */
