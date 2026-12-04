@@ -57,7 +57,7 @@ Bias toward caution over speed. For a truly trivial task (a typo, a one-line edi
 When a decision changes, add a dated entry to `_project/decisions.md` in the vault (or the module's `decisions.md`) and update the related note. If a change affects what the paper promises, update `research-paper/notes/paper-changes.md` too, and add a row to `research-paper/group-approvals.md` when the group must decide it (paper wording, method, ethics, consent). Every code commit gets a Done one-liner in the vault module's `tasks.md`.
 
 ## Design guides
-Read the matching guide in the vault's `Agent Skills/` **in full before** the work it covers (index: `Agent Skills/README.md`). Web UI: `Frontend Design.md`. Android UI: `Mobile Design.md`. Work too big for one session: `Plan and Prompt.md`. An unattended plan run: `Conductor.md`.
+Read the matching guide in the vault's `Agent Skills/` **in full before** the work it covers (index: `Agent Skills/README.md`). Web UI: `Frontend Design.md`. Android UI: `Mobile Design.md`. A feature idea or an audit, before any plan: `Audit.md`. Work too big for one session: `Plan and Prompt.md`. A session that builds one task of a plan: `Worker Session.md`. An unattended plan run: `Conductor.md`.
 
 ## Where to find specifics (in the vault)
 
