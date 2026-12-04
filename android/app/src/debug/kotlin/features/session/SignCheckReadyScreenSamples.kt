@@ -10,7 +10,7 @@ private fun sample(mockup: String, state: SignCheckReadyState, leads: Map<String
     SignCheckReadyScreen(state, text, onClose = on("onClose"), onStart = on("onStart"), onSkip = on("onSkip"))
 }
 
-/** The gallery's sample states of SCR-19, and of SCR-27 and SCR-30 (never in a release build). The sign and the counts
+/** The gallery's sample states of SCR-19, and of SCR-27, SCR-30, SCR-56 and SCR-62 (never in a release build). The sign and the counts
  *  are samples until the lesson content exists. */
 val signCheckReadyScreenSamples = Samples(
     "FSLQ-SAMPLE",
@@ -32,6 +32,17 @@ val signCheckReadyScreenSamples = Samples(
         sample(
             mockup = "scr-30a", SignCheckReadyState(Header(TextKeys.fq_name, run = Run.FINAL), Count(12, 20), TextKeys.letter_k, tries = Count(1, 3)),
             mapOf("onClose" to "scr-10b", "onStart" to "scr-30b", "onSkip" to "scr-30b"),
+        ),
+        // SCR-56: an exam camera item: the countdown, 3 tries, no character; the skip is saved as Skipped (camera).
+        sample(
+            mockup = "scr-56b", SignCheckReadyState(examHeader(665), Count(4, 10), TextKeys.letter_a, tries = Count(1, 3)),
+            mapOf("onClose" to "scr-56h", "onStart" to "scr-56c", "onSkip" to "scr-56g"),
+        ),
+        // SCR-62: the one exam item the teacher allowed again (FR-100); no timer. My results (SCR-61) comes with UB-50.
+        sample(
+            mockup = "scr-62",
+            SignCheckReadyState(Header(TextKeys.fq_name, typed = "Alphabet Check 1", run = Run.REDO), Count(5, 10), TextKeys.letter_c, tries = Count(1, 3)),
+            mapOf("onClose" to null, "onStart" to null, "onSkip" to null),
         ),
     ),
 )

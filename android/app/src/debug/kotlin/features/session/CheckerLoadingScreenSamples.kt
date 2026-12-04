@@ -10,7 +10,7 @@ private fun sample(mockup: String, state: CheckerLoadingState, leads: Map<String
     CheckerLoadingScreen(state, text, onClose = on("onClose"), onTryAgain = on("onTryAgain"), onSkip = on("onSkip"))
 }
 
-/** The gallery's sample states of SCR-18 (never in a release build). Ready, the app moves on to SCR-19 by itself; the
+/** The gallery's sample states of SCR-18, and of SCR-56f (never in a release build). Ready, the app moves on to SCR-19 by itself; the
  *  gallery has no event for that, so scr-19 is opened from the list. */
 val checkerLoadingScreenSamples = Samples(
     "FSLQ-SAMPLE",
@@ -19,6 +19,11 @@ val checkerLoadingScreenSamples = Samples(
         sample(
             mockup = "scr-18b", CheckerLoadingState(Header(TextKeys.s10_l1, cameraOff = true), failed = true),
             mapOf("onClose" to "scr-10a", "onTryAgain" to "scr-18a", "onSkip" to "scr-23"),
+        ),
+        // SCR-56: the sign check is not working in an exam; skipping is the main way on (FR-45, FR-99).
+        sample(
+            mockup = "scr-56f", CheckerLoadingState(examHeader(665, cameraOff = true), failed = true),
+            mapOf("onClose" to "scr-56h", "onTryAgain" to "scr-56b", "onSkip" to "scr-56g"),
         ),
     ),
 )

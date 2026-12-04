@@ -10,6 +10,7 @@ import ph.fslquest.app.features.session.Header
 import ph.fslquest.app.features.session.Run
 import ph.fslquest.app.features.session.count
 import ph.fslquest.app.features.session.countdown
+import ph.fslquest.app.features.session.handInLine
 import ph.fslquest.app.features.session.skipKeys
 import ph.fslquest.app.features.session.withBao
 import ph.fslquest.data.Text
@@ -62,5 +63,11 @@ class SessionTest {
         assertEquals(TextKeys.s15a_bubble, challengeBubble(ChallengeOutcome.NOT_COMPLETED, Count(3, 5)))
         assertEquals(TextKeys.bao_s28c, challengeBubble(ChallengeOutcome.NOT_COMPLETED, Count(3, 6)))
         assertEquals(TextKeys.bao_s28c, challengeBubble(ChallengeOutcome.NOT_COMPLETED, Count(0, 6)))
+    }
+
+    @Test
+    fun `the hand-in confirm counts the items with no answer yet`() {
+        assertEquals("Not answered: 3 of 10 items.", text.handInLine(3, 10))
+        assertEquals("Every item has an answer.", text.handInLine(0, 10))
     }
 }

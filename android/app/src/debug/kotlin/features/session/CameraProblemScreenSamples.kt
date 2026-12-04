@@ -6,19 +6,26 @@ import ph.fslquest.app.gallery.Samples
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 
-private fun sample(mockup: String, problem: CameraProblem) =
-    Sample(mockup, mapOf("onClose" to "scr-10a", "onTryAgain" to "scr-16", "onSkip" to "scr-23")) { text: Text, on: On ->
+private val lesson = Header(TextKeys.s10_l1, cameraOff = true)
+private val lessonLeads = mapOf("onClose" to "scr-10a", "onTryAgain" to "scr-16", "onSkip" to "scr-23")
+private val inExam = mapOf("onClose" to "scr-56h", "onTryAgain" to "scr-56b", "onSkip" to "scr-56g")
+
+private fun sample(mockup: String, problem: CameraProblem, header: Header = lesson, leads: Map<String, String?> = lessonLeads) =
+    Sample(mockup, leads) { text: Text, on: On ->
         CameraProblemScreen(
-            CameraProblemState(Header(TextKeys.s10_l1, cameraOff = true), problem), text,
+            CameraProblemState(header, problem), text,
             onClose = on("onClose"), onTryAgain = on("onTryAgain"), onSkip = on("onSkip"),
         )
     }
 
-/** The gallery's sample states of SCR-17 (never in a release build). */
+/** The gallery's sample states of SCR-17, and of SCR-56 (never in a release build). */
 val cameraProblemScreenSamples = Samples(
     "FSLQ-SAMPLE",
     listOf(
         sample(mockup = "scr-17a", CameraProblem.REFUSED),
         sample(mockup = "scr-17b", CameraProblem.MISSING),
+        // SCR-56: the same failures in an exam; the timer keeps running and the skip is saved as Skipped (camera).
+        sample(mockup = "scr-56d", CameraProblem.REFUSED, examHeader(665, cameraOff = true), inExam),
+        sample(mockup = "scr-56e", CameraProblem.MISSING, examHeader(665, cameraOff = true), inExam),
     ),
 )

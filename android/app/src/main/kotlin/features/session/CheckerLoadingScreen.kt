@@ -28,7 +28,7 @@ data class CheckerLoadingState(val header: Header, val failed: Boolean = false)
  * CheckerLoadingScreen: the camera is on, so its mark shows, a line under it says the frames stay on this device, and
  * "Skip for now" works while it loads. Ready, the app moves on by itself (no event). If it is not ready in 10 seconds,
  * or stops, it says so in plain words with no error code, and skipping becomes the main way on ([onTryAgain] loads it
- * again).
+ * again). In an exam (SCR-56f) it says the teacher can allow a redo (FR-100), and shows no character.
  */
 @Composable
 fun CheckerLoadingScreen(state: CheckerLoadingState, text: Text, onClose: () -> Unit, onTryAgain: () -> Unit, onSkip: () -> Unit) {
@@ -37,7 +37,7 @@ fun CheckerLoadingScreen(state: CheckerLoadingState, text: Text, onClose: () -> 
         if (state.failed) {
             CardScreen(mascot = if (withBao(header)) ({ Mascot(use = BaoUse.camera_unavailable, line = text.t(TextKeys.s18b_bubble)) }) else null) {
                 SessionStep(header, text, onSkip, main = true) {
-                    ErrorState(text.t(TextKeys.s18b_title), text.t(TextKeys.s18b_msg))
+                    ErrorState(text.t(TextKeys.s18b_title), text.t(if (header.run == Run.EXAM) TextKeys.s56f_msg else TextKeys.s18b_msg))
                     Instruction(R.drawable.ic_skip_forward, text.t(TextKeys.s18b_ins))
                     ActionRow { Button(text.t(TextKeys.btn_tryagain), onTryAgain, kind = ButtonKind.SECOND, icon = R.drawable.ic_refresh_cw) }
                 }
