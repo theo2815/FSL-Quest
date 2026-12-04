@@ -80,9 +80,9 @@ fun Text.dateWords(value: String): String {
     return t(TextKeys.date_words, Slots.wd to t(WEEKDAYS[date.dayOfWeek.value % 7]), Slots.m to t(MONTHS[date.monthValue - 1]), Slots.d to date.dayOfMonth)
 }
 
-/** The state names the checks read on the exam builder and the teacher's sheets, as the website's: `no-camera`. */
+/** The state names the checks read on the exam builder, the teacher's sheets and the results, as the website's: `no-camera`. */
 enum class TeachMark {
-    NONE, NO_CAMERA, OPEN, WINDOW_SHORT, HIDDEN, EMPTY;
+    NONE, NO_CAMERA, OPEN, WINDOW_SHORT, HIDDEN, EMPTY, BEST, LATE, EXTRA;
 
     val mark get() = name.lowercase().replace('_', '-')
 }
@@ -151,6 +151,60 @@ enum class ItemStatus(@DrawableRes val icon: Int, val words: TextKey, val tone: 
 /** A camera item's result: an icon and words (NFR-26), a miss in the warm colour. */
 fun Text.itemMark(status: ItemStatus) = Mark(status.icon, t(status.words), status.tone, status.mark)
 
+/**
+ * A camera item by its work and sign; an exam's ([n], its number) also by its number: "Alphabet Check 1 · item 4 ·
+ * Sign Check: A". The work is its title as typed, or [lesson], an assigned public lesson.
+ */
+fun Text.itemLine(title: String, lesson: PublicLesson?, n: Int?, sign: TextKey): String {
+    val work = workTitle(title, lesson)
+    return if (n == null) t(TextKeys.s90_item, Slots.work to work, Slots.sign to t(sign))
+    else t(TextKeys.s89_e4, Slots.work to work, Slots.n to n, Slots.sign to t(sign))
+}
+
+/** A student's result on one piece of class work (FR-108): a lesson's state, or an exam's best attempt. Never a percent. */
+sealed interface WorkResult
+
+/** A class lesson's or an assigned lesson's state, with its mark. */
+enum class LessonResult(@DrawableRes val icon: Int, val words: TextKey, val tone: Tone) : WorkResult {
+    NOT_STARTED(R.drawable.ic_circle, TextKeys.mark_notstarted, Tone.PLAIN),
+    IN_PROGRESS(R.drawable.ic_circle_dot, TextKeys.mark_inprogress, Tone.PLAIN),
+    COMPLETED(R.drawable.ic_circle_check, TextKeys.mark_completed, Tone.RIGHT),
+    MASTERED(R.drawable.ic_star, TextKeys.mark_mastered, Tone.RIGHT);
+
+    /** Its name for the checks, as the website's: `not-started`. */
+    val mark get() = name.lowercase().replace('_', '-')
+}
+
+/** An exam's best counted attempt as items right, with the camera items skipped in it (FR-99, FR-100, FR-104). */
+data class BestResult(val right: Int, val total: Int, val skipped: Int = 0) : WorkResult
+
+private fun Text.skippedMark(n: Int) = Mark(R.drawable.ic_camera_off, t(TextKeys.s87_skip1, Slots.n to n), Tone.PLAIN, ItemStatus.SKIPPED.mark)
+
+/**
+ * A result cell of the class progress (SCR-87): an icon and words for each state, skipped camera items marked. A score
+ * takes the trophy, never the star, which means Mastered and lesson stars (AF-14, AF-43).
+ */
+fun Text.resultMarks(result: WorkResult): List<Mark> = when (result) {
+    is LessonResult -> listOf(Mark(result.icon, t(result.words), result.tone, result.mark))
+    is BestResult -> listOfNotNull(
+        Mark(R.drawable.ic_trophy, t(TextKeys.s57_res, Slots.n to result.right, Slots.total to result.total), Tone.PLAIN, TeachMark.BEST.mark),
+        result.skipped.takeIf { it > 0 }?.let { skippedMark(it) },
+    )
+}
+
+/** A student the teacher follows up on the class progress (SCR-87, AF-43): some work not started, or a camera item skipped. */
+fun needsLook(results: List<WorkResult>) = results.any { it == LessonResult.NOT_STARTED || (it is BestResult && it.skipped > 0) }
+
+/** What an exam's results note for one student (SCR-88): skipped camera items, a late attempt (NFR-42), extra attempts (NFR-43). */
+fun Text.examNotes(skipped: Int, late: Boolean, extra: Int): List<Mark> {
+    val notes = listOfNotNull(
+        skipped.takeIf { it > 0 }?.let { skippedMark(it) },
+        if (late) Mark(R.drawable.ic_timer, t(TextKeys.s88_late), Tone.PLAIN, TeachMark.LATE.mark) else null,
+        extra.takeIf { it > 0 }?.let { Mark(R.drawable.ic_info, t(TextKeys.s88_extra, Slots.n to it), Tone.PLAIN, TeachMark.EXTRA.mark) },
+    )
+    return notes.ifEmpty { listOf(Mark(R.drawable.ic_circle_check, t(TextKeys.s88_nonotes), Tone.PLAIN, TeachMark.NONE.mark)) }
+}
+
 /** An assigned public lesson: its course and its number (FR-89). */
 data class PublicLesson(val course: CourseId, val n: Int)
 
@@ -203,6 +257,9 @@ data class TeachWork(
 
 /** The work's name: as typed, or "Everyday FSL · Lesson 3" for an assigned public lesson. */
 fun Text.workTitle(work: TeachWork): String = workTitle(work.title, work.lesson)
+
+/** What names a piece of class work: its title as typed (FR-20), or [lesson], an assigned public lesson. */
+data class WorkName(val title: String = "", val lesson: PublicLesson? = null)
 
 /** A work's name from its title as typed, or the assigned public lesson's course and number. */
 fun Text.workTitle(title: String, lesson: PublicLesson?): String =

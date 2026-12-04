@@ -385,6 +385,21 @@ class BaoLessonTest {
         }
     }
 
+    // UB-62, as the website's UB-59 check: never in a results table or the attempt sheet; only beside an empty state
+    // (screens-class).
+    @Test
+    fun `no Bao in the results tables or the attempt sheet`() {
+        show("screen/scr-87a")
+        for (state in listOf("scr-87a", "scr-87c", "scr-87d", "scr-88a", "scr-88b", "scr-88c", "scr-89a")) {
+            open("screen/$state")
+            assertEquals("$state: no Bao", 0, baos().size)
+        }
+        for (state in listOf("scr-87b", "scr-88d", "scr-89b")) {
+            open("screen/$state")
+            assertEquals("$state: Bao beside the empty state", 1, baos().size)
+        }
+    }
+
     private companion object {
         /** CH-11E: the catalog states outside the lesson, with the ones they share a screen with. */
         val OUTSIDE = listOf("scr-01", "scr-02", "scr-09a", "scr-10a", "scr-40", "scr-26", "scr-29a", "scr-29b", "scr-31a", "scr-31b", "scr-32", "scr-35b", "scr-36b")

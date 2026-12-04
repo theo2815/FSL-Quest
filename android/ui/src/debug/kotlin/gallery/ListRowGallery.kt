@@ -49,10 +49,11 @@ fun ListRowGallery(t: Lines) = States {
             Button(t("s57.flag"), {}, kind = ButtonKind.SECOND, icon = R.drawable.ic_flag)
         }
     }
-    Cell("two row buttons, each with its line") {
+    Cell("a visible row button and two quiet ones, each with its line") {
         ListRow(
             t("s58.i4", "n" to 5, "sign" to "C"), status = Mark(R.drawable.ic_camera_off, t("s58.skipped"), Tone.MISS, "skipped"),
             actions = listOf(
+                RowAction(t("s61.tpass"), R.drawable.ic_circle_check, note = t("s89.pass.why"), kind = ButtonKind.SECOND),
                 RowAction(t("s88b.excuse"), R.drawable.ic_eye_off, note = t("s88b.excuse.why")),
                 RowAction(t("s88b.redo"), R.drawable.ic_refresh_cw, note = t("s88b.redo.why")),
             ),

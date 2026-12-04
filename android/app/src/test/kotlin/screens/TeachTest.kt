@@ -6,7 +6,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ph.fslquest.app.features.teach.BestResult
 import ph.fslquest.app.features.teach.CourseId
+import ph.fslquest.app.features.teach.LessonResult
+import ph.fslquest.app.features.teach.examNotes
+import ph.fslquest.app.features.teach.itemLine
+import ph.fslquest.app.features.teach.needsLook
+import ph.fslquest.app.features.teach.resultMarks
 import ph.fslquest.app.features.teach.Done
 import ph.fslquest.app.features.teach.Due
 import ph.fslquest.app.features.teach.PublicLesson
@@ -253,5 +259,66 @@ class TeachTest {
         assertEquals(Mark(R.drawable.ic_flag, "Student says the camera was wrong", Tone.PLAIN, "flagged"), text.itemMark(ItemStatus.FLAGGED))
         assertEquals(Mark(R.drawable.ic_circle_dashed, text.t(TextKeys.mark_notpassed), Tone.MISS, "not-passed"), text.itemMark(ItemStatus.NOT_PASSED))
         assertEquals(Mark(R.drawable.ic_camera_off, text.t(TextKeys.s58_skipped), Tone.PLAIN, "skipped"), text.itemMark(ItemStatus.SKIPPED))
+    }
+
+    // The class's results, SCR-87 to SCR-89, as the website's teach/main.test.ts (FR-100, FR-104, FR-108, FR-110,
+    // FR-111, NFR-26, NFR-42, NFR-43): each state is an icon and words, a result is items right, never a percent.
+    @Test
+    fun `a lesson result says its state with an icon and in words`() {
+        for ((result, icon, words) in listOf(
+            Triple(LessonResult.NOT_STARTED, R.drawable.ic_circle, "Not started"),
+            Triple(LessonResult.IN_PROGRESS, R.drawable.ic_circle_dot, "In progress"),
+            Triple(LessonResult.COMPLETED, R.drawable.ic_circle_check, "Completed"),
+            Triple(LessonResult.MASTERED, R.drawable.ic_star, "Mastered"),
+        )) {
+            val mark = text.resultMarks(result).single()
+            assertEquals("$result", icon, mark.icon)
+            assertEquals("$result", words, mark.text)
+            assertEquals("$result", result.mark, mark.status)
+        }
+        assertEquals("not-started", LessonResult.NOT_STARTED.mark)
+    }
+
+    @Test
+    fun `an exam shows the best attempt as items right with the trophy, and marks the skipped camera items`() {
+        assertEquals(
+            listOf(Mark(R.drawable.ic_trophy, "8 of 10 right", Tone.PLAIN, "best"), Mark(R.drawable.ic_camera_off, "1 Skipped (camera)", Tone.PLAIN, "skipped")),
+            text.resultMarks(BestResult(8, 10, skipped = 1)),
+        )
+        val marks = text.resultMarks(BestResult(9, 10))
+        assertEquals(1, marks.size)
+        assertFalse(marks[0].text.contains('%'))
+    }
+
+    @Test
+    fun `a student needs a look when some work is not started or a camera item was skipped`() {
+        assertTrue(needsLook(listOf(LessonResult.COMPLETED, LessonResult.NOT_STARTED)))
+        assertTrue(needsLook(listOf(LessonResult.MASTERED, BestResult(7, 10, skipped = 1))))
+        assertFalse(needsLook(listOf(LessonResult.IN_PROGRESS, BestResult(9, 10, skipped = 0), BestResult(9, 10))))
+        assertFalse(needsLook(emptyList()))
+    }
+
+    @Test
+    fun `an attempt with nothing to check says so`() {
+        assertEquals(listOf(Mark(R.drawable.ic_circle_check, "Nothing to check", Tone.PLAIN, "none")), text.examNotes(skipped = 0, late = false, extra = 0))
+    }
+
+    @Test
+    fun `notes a skipped camera item, a late attempt and an extra attempt in words, never by colour alone`() {
+        assertEquals(
+            listOf(
+                Mark(R.drawable.ic_camera_off, "2 Skipped (camera)", Tone.PLAIN, "skipped"),
+                Mark(R.drawable.ic_timer, "Received late", Tone.PLAIN, "late"),
+                Mark(R.drawable.ic_info, "1 extra attempt, not counted", Tone.PLAIN, "extra"),
+            ),
+            text.examNotes(skipped = 2, late = true, extra = 1),
+        )
+    }
+
+    @Test
+    fun `names an exam's camera item by its number, a lesson's by its work`() {
+        assertEquals("Alphabet Check 1 · item 4 · Sign Check: A", text.itemLine("Alphabet Check 1", null, 4, TextKeys.tr_a))
+        assertEquals("Colors · Sign Check: Red", text.itemLine("Colors", null, null, TextKeys.sg_red))
+        assertEquals("Everyday FSL · Lesson 3 · Sign Check: Thank you", text.itemLine("", PublicLesson(CourseId.EVERYDAY, 3), null, TextKeys.s12b_word))
     }
 }
