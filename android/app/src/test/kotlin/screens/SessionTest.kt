@@ -3,7 +3,9 @@ package ph.fslquest.app.screens
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import ph.fslquest.app.features.session.ChallengeOutcome
 import ph.fslquest.app.features.session.Count
+import ph.fslquest.app.features.session.challengeBubble
 import ph.fslquest.app.features.session.Header
 import ph.fslquest.app.features.session.Run
 import ph.fslquest.app.features.session.count
@@ -16,7 +18,7 @@ import ph.fslquest.ui.ChipStatus
 
 /** The lesson screens' header, the same as the website's session/main.test.ts: the exam countdown (FR-98), the count
  *  line of each run, no character while an exam runs, and the words of
- *  "Skip for now" in a run. */
+ *  "Skip for now" in a run; and Bao's line on a Challenge result. */
 class SessionTest {
     private val text = Text.load(File("../../shared/text").listFiles()!!.filter { it.extension == "json" }.map { it.readText() })
 
@@ -51,5 +53,14 @@ class SessionTest {
         assertEquals(TextKeys.s30_skipsub to TextKeys.s30_note, skipKeys(Run.FINAL))
         assertEquals(TextKeys.s56_skipsub to null, skipKeys(Run.EXAM))
         assertEquals(TextKeys.s62_skipsub to null, skipKeys(Run.REDO))
+    }
+
+    @Test
+    fun `a Challenge not completed says "So close!" only above half, a softer line at half or less`() {
+        assertEquals(TextKeys.s28a_bubble, challengeBubble(ChallengeOutcome.MASTERED, Count(6, 6)))
+        assertEquals(TextKeys.s28b_bubble, challengeBubble(ChallengeOutcome.COMPLETED, Count(4, 6)))
+        assertEquals(TextKeys.s15a_bubble, challengeBubble(ChallengeOutcome.NOT_COMPLETED, Count(3, 5)))
+        assertEquals(TextKeys.bao_s28c, challengeBubble(ChallengeOutcome.NOT_COMPLETED, Count(3, 6)))
+        assertEquals(TextKeys.bao_s28c, challengeBubble(ChallengeOutcome.NOT_COMPLETED, Count(0, 6)))
     }
 }

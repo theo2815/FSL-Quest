@@ -1,9 +1,16 @@
 package ph.fslquest.app.features.session
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
@@ -20,6 +27,7 @@ import ph.fslquest.ui.InlineStatus
 import ph.fslquest.ui.R
 import ph.fslquest.ui.StepParts
 import ph.fslquest.ui.TimeLeft
+import ph.fslquest.ui.Tone
 import ph.fslquest.ui.TopBar
 import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
@@ -168,3 +176,34 @@ internal fun Heading(words: String, size: TextUnit) = BasicText(
 @Composable
 internal fun SignWord(words: String) =
     BasicText(words, style = LocalType.current.display.copy(fontSize = Tokens.text2xl, lineHeight = Tokens.leadingTight.em))
+
+/** A sign's mark in signs in a row (SCR-27, FR-34): each sign is checked on its own. */
+enum class RowMark(val icon: Int, val tone: Tone, val words: TextKey) {
+    PASSED(R.drawable.ic_circle_check, Tone.RIGHT, TextKeys.mark_passed),
+    NOW(R.drawable.ic_circle_dot, Tone.PLAIN, TextKeys.mark_now),
+    UP_NEXT(R.drawable.ic_circle, Tone.PLAIN, TextKeys.mark_upnext),
+}
+
+/** One sign of a Challenge item of 2 or 3 signs in a row, in order (FR-34). */
+data class RowSign(val sign: TextKey, val mark: RowMark)
+
+/** The signs in a row, the twin of the website's SignRow: the signs in order, each with its own mark (an icon and words).
+ *  Drawn on one screen only (SCR-27), so it stays in this feature, made of `:ui` pieces only; a feature draws no edge,
+ *  so the sign checked now is said by its mark alone (the website also gives it the main colour's edge). */
+@Composable
+internal fun SignRow(row: List<RowSign>, text: Text) {
+    val chain = text.t(TextKeys.s27_chain, Slots.n to row.size)
+    Column(Modifier.fillMaxWidth().semantics { contentDescription = chain; isTraversalGroup = true }, Arrangement.spacedBy(Tokens.space2)) {
+        for (item in row) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                Arrangement.SpaceBetween,
+                Arrangement.spacedBy(Tokens.space1),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                SignWord(text.t(item.sign))
+                InlineStatus(item.mark.icon, text.t(item.mark.words), tone = item.mark.tone)
+            }
+        }
+    }
+}
