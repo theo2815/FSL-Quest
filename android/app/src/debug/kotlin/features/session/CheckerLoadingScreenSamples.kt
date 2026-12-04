@@ -1,0 +1,24 @@
+package ph.fslquest.app.features.session
+
+import ph.fslquest.app.gallery.On
+import ph.fslquest.app.gallery.Sample
+import ph.fslquest.app.gallery.Samples
+import ph.fslquest.data.Text
+import ph.fslquest.data.TextKeys
+
+private fun sample(mockup: String, state: CheckerLoadingState, leads: Map<String, String?>) = Sample(mockup, leads) { text: Text, on: On ->
+    CheckerLoadingScreen(state, text, onClose = on("onClose"), onTryAgain = on("onTryAgain"), onSkip = on("onSkip"))
+}
+
+/** The gallery's sample states of SCR-18 (never in a release build). Ready, the app moves on to SCR-19 by itself; the
+ *  gallery has no event for that, so scr-19 is opened from the list. */
+val checkerLoadingScreenSamples = Samples(
+    "FSLQ-SAMPLE",
+    listOf(
+        sample(mockup = "scr-18a", CheckerLoadingState(Header(TextKeys.s10_l1, part = 2)), mapOf("onClose" to "scr-10a", "onTryAgain" to null, "onSkip" to "scr-23")),
+        sample(
+            mockup = "scr-18b", CheckerLoadingState(Header(TextKeys.s10_l1, cameraOff = true), failed = true),
+            mapOf("onClose" to "scr-10a", "onTryAgain" to "scr-18a", "onSkip" to "scr-23"),
+        ),
+    ),
+)

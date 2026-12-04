@@ -1,0 +1,84 @@
+package ph.fslquest.app.features.session
+
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import ph.fslquest.data.Slots
+import ph.fslquest.data.Text
+import ph.fslquest.data.TextKey
+import ph.fslquest.data.TextKeys
+import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.Button
+import ph.fslquest.ui.ButtonKind
+import ph.fslquest.ui.CameraFrame
+import ph.fslquest.ui.CameraState
+import ph.fslquest.ui.FocusScreen
+import ph.fslquest.ui.InlineStatus
+import ph.fslquest.ui.Instruction
+import ph.fslquest.ui.Mascot
+import ph.fslquest.ui.Note
+import ph.fslquest.ui.NoteKind
+import ph.fslquest.ui.ProgressBar
+import ph.fslquest.ui.R
+import ph.fslquest.ui.SignerBox
+import ph.fslquest.ui.SignerKind
+import ph.fslquest.ui.Tone
+import ph.fslquest.ui.theme.LocalType
+import ph.fslquest.ui.theme.Tokens
+
+/**
+ * A miss with tries left.
+ * @param tries the try that comes next (FR-44).
+ * @param hint the one camera hint the sign check picked, such as "Sign a little slower." (FR-52).
+ * @param tip the FSL reviewer's tip for the sign; null until the reviewer has written it, and then no tip row shows.
+ */
+data class Miss(val tries: Count, val hint: TextKey, val tip: TextKey? = null)
+
+/**
+ * @param sign the sign that was asked for, and only that one (FR-41).
+ * @param miss null after 3 misses: the demo plays again with the camera off, then 3 more tries (FR-44).
+ */
+data class SignMissedState(val header: Header, val count: Count, val sign: TextKey, val miss: Miss?)
+
+/**
+ * SCR-22 Sign Check missed (F-12, F-13, F-14; FR-41, FR-44, FR-52), the twin of the website's SignMissedScreen: the miss
+ * is about the sign, never the user, in the warm miss colour with an icon and words, and no percent. It gives the
+ * sign's tip and one camera hint, and names only the sign that was asked. After 3 misses the demo plays again with the
+ * camera off. [onTryAgain] is the next try; after the replay, Sign Check ready again.
+ */
+@Composable
+fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, onTryAgain: () -> Unit, onSkip: () -> Unit) {
+    val header = state.header
+    val sign = Slots.sign to text.t(state.sign)
+    val miss = state.miss
+    AppFrame(top = { SessionTop(header, text, onClose) }) {
+        FocusScreen(
+            head = { ProgressBar(state.count.n, state.count.total, text.count(header, TextKeys.s12a_count, state.count)) },
+            media = {
+                if (miss == null) {
+                    SignWord(text.t(TextKeys.s19_word, sign))
+                    SignerBox(text.t(TextKeys.s19_demo, sign), kind = SignerKind.DEMO)
+                } else {
+                    CameraFrame(
+                        CameraState.READY, text.t(TextKeys.cam_guide), text.t(TextKeys.cam_on),
+                        mirror = text.t(TextKeys.cam_mirror), tries = text.t(TextKeys.cam_try1, Slots.n to miss.tries.n, Slots.total to miss.tries.total),
+                    )
+                }
+            },
+        ) {
+            SessionStep(header, text, onSkip, actions = { Button(text.t(TextKeys.btn_tryagain), onTryAgain, kind = ButtonKind.GO, icon = R.drawable.ic_refresh_cw) }) {
+                if (miss == null) {
+                    Heading(text.t(TextKeys.s22b_title), Tokens.text2xl)
+                    BasicText(text.t(TextKeys.s22b_msg), style = LocalType.current.body)
+                    Mascot(line = text.t(TextKeys.bao_lesson_retry))
+                    Instruction(R.drawable.ic_play, text.t(TextKeys.s22b_ins))
+                } else {
+                    InlineStatus(R.drawable.ic_x, text.t(TextKeys.s22_miss, sign), tone = Tone.MISS)
+                    if (miss.tip != null) Note(text.t(miss.tip), kind = NoteKind.MISTAKE, head = text.t(TextKeys.s22_tip))
+                    Note(text.t(miss.hint), head = text.t(TextKeys.s22_hint_label))
+                    Mascot(line = text.t(TextKeys.bao_s22a))
+                    Instruction(R.drawable.ic_refresh_cw, text.t(TextKeys.s22_ins))
+                }
+            }
+        }
+    }
+}

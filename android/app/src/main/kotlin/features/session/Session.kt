@@ -13,6 +13,7 @@ import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
+import ph.fslquest.ui.CameraStep
 import ph.fslquest.ui.ChipStatus
 import ph.fslquest.ui.Exit
 import ph.fslquest.ui.InlineStatus
@@ -70,6 +71,29 @@ fun Text.count(header: Header, lesson: TextKey, count: Count) = t(countKey(heade
 
 /** No character from the start of an exam to the end of its timer, nor on a redo of an exam item (screens-class). */
 fun withBao(header: Header) = header.run != Run.EXAM && header.run != Run.REDO
+
+/** "Skip for now" in a run (the website's skipWords): its second line, and the note said before it. A Final Quest says
+ *  first that a skip counts as not passed (FR-38); an exam's and a redo's skip is saved as Skipped (camera). */
+fun skipKeys(run: Run?): Pair<TextKey?, TextKey?> = when (run) {
+    Run.FINAL -> TextKeys.s30_skipsub to TextKeys.s30_note
+    Run.EXAM -> TextKeys.s56_skipsub to null
+    Run.REDO -> TextKeys.s62_skipsub to null
+    else -> null to null
+}
+
+/** A camera step of a lesson screen: [CameraStep], so "Skip for now" is always under it, with the run's words. */
+@Composable
+internal fun SessionStep(
+    header: Header,
+    text: Text,
+    onSkip: () -> Unit,
+    main: Boolean = false,
+    actions: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val (sub, note) = skipKeys(header.run)
+    CameraStep(text.t(TextKeys.btn_skip), onSkip, sub = sub?.let { text.t(it) }, note = note?.let { text.t(it) }, main = main, actions = actions, content = content)
+}
 
 /** From one minute left the countdown is the last minute, said in words as well as by its own chip look (OS-22). */
 fun lastMinute(left: Int) = left <= 60
@@ -139,3 +163,8 @@ internal fun Heading(words: String, size: TextUnit) = BasicText(
     Modifier.semantics { heading() },
     style = LocalType.current.display.copy(fontSize = size, lineHeight = Tokens.leadingTight.em),
 )
+
+/** The sign asked for, big, as the website's `.word` line ("Sign: A"). */
+@Composable
+internal fun SignWord(words: String) =
+    BasicText(words, style = LocalType.current.display.copy(fontSize = Tokens.text2xl, lineHeight = Tokens.leadingTight.em))

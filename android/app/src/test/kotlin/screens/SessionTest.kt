@@ -8,13 +8,15 @@ import ph.fslquest.app.features.session.Header
 import ph.fslquest.app.features.session.Run
 import ph.fslquest.app.features.session.count
 import ph.fslquest.app.features.session.countdown
+import ph.fslquest.app.features.session.skipKeys
 import ph.fslquest.app.features.session.withBao
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ChipStatus
 
 /** The lesson screens' header, the same as the website's session/main.test.ts: the exam countdown (FR-98), the count
- *  line of each run, and no character while an exam runs. */
+ *  line of each run, no character while an exam runs, and the words of
+ *  "Skip for now" in a run. */
 class SessionTest {
     private val text = Text.load(File("../../shared/text").listFiles()!!.filter { it.extension == "json" }.map { it.readText() })
 
@@ -41,5 +43,13 @@ class SessionTest {
     fun `the character shows in a lesson, a Challenge, a Final Quest and practice, never in an exam or a redo`() {
         for (run in listOf(null, Run.CHALLENGE, Run.FINAL, Run.PRACTICE)) assertEquals(true, withBao(Header(TextKeys.s10_l1, run = run)))
         for (run in listOf(Run.EXAM, Run.REDO)) assertEquals(false, withBao(Header(TextKeys.s10_l1, run = run)))
+    }
+
+    @Test
+    fun `a Final Quest says first that a skip counts as not passed, an exam and a redo say how a skip is saved`() {
+        for (run in listOf(null, Run.CHALLENGE, Run.PRACTICE)) assertEquals("$run", null to null, skipKeys(run))
+        assertEquals(TextKeys.s30_skipsub to TextKeys.s30_note, skipKeys(Run.FINAL))
+        assertEquals(TextKeys.s56_skipsub to null, skipKeys(Run.EXAM))
+        assertEquals(TextKeys.s62_skipsub to null, skipKeys(Run.REDO))
     }
 }
