@@ -371,6 +371,20 @@ class BaoLessonTest {
         }
     }
 
+    // UB-61, as the website's UB-58 check: never in the exam builder, nor on the pass, cancel and export sheets or the
+    // class settings (screens-class: pose none).
+    @Test
+    fun `no Bao in the exam builder, the teacher's pass, cancelling, class settings or export`() {
+        show("screen/scr-82a")
+        for (state in listOf(
+            "scr-82a", "scr-82b", "scr-82c", "scr-83a", "scr-83b", "scr-83c", "scr-83d", "scr-83e", "scr-84a", "scr-84b",
+            "scr-90a", "scr-90b", "scr-90c", "scr-90d", "scr-91a", "scr-91b", "scr-92a", "scr-92b", "scr-92c",
+        )) {
+            open("screen/$state")
+            assertEquals("$state: no Bao", 0, baos().size)
+        }
+    }
+
     private companion object {
         /** CH-11E: the catalog states outside the lesson, with the ones they share a screen with. */
         val OUTSIDE = listOf("scr-01", "scr-02", "scr-09a", "scr-10a", "scr-40", "scr-26", "scr-29a", "scr-29b", "scr-31a", "scr-31b", "scr-32", "scr-35b", "scr-36b")
