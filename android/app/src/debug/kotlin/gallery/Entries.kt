@@ -6,6 +6,8 @@ import androidx.compose.ui.platform.LocalContext
 import org.json.JSONObject
 import ph.fslquest.data.Text
 import ph.fslquest.app.features.account.checkNameScreenSamples
+import ph.fslquest.app.features.certificate.certificateNeedsAccountScreenSamples
+import ph.fslquest.app.features.certificate.certificateScreenSamples
 import ph.fslquest.app.features.account.privacyNoticeScreenSamples
 import ph.fslquest.app.features.account.signUpReminderSheetSamples
 import ph.fslquest.app.features.home.homeScreenSamples
@@ -13,6 +15,11 @@ import ph.fslquest.app.features.home.needsInternetSheetSamples
 import ph.fslquest.app.features.home.questMapScreenSamples
 import ph.fslquest.app.features.onboarding.languageScreenSamples
 import ph.fslquest.app.features.onboarding.welcomeScreenSamples
+import ph.fslquest.app.features.session.challengeResultScreenSamples
+import ph.fslquest.app.features.session.challengeStartScreenSamples
+import ph.fslquest.app.features.session.finalQuestResultScreenSamples
+import ph.fslquest.app.features.session.finalQuestStartScreenSamples
+import ph.fslquest.app.features.session.itemNotPassedScreenSamples
 import ph.fslquest.app.features.session.learnScreenSamples
 import ph.fslquest.app.features.session.lessonIntroScreenSamples
 import ph.fslquest.app.features.session.matchScreenSamples
@@ -192,6 +199,13 @@ val sampleFiles: List<Samples> = listOf(
     skippedScreenSamples,
     lessonSummaryScreenSamples,
     newBadgeSheetSamples,
+    challengeStartScreenSamples,
+    challengeResultScreenSamples,
+    finalQuestStartScreenSamples,
+    itemNotPassedScreenSamples,
+    finalQuestResultScreenSamples,
+    certificateScreenSamples,
+    certificateNeedsAccountScreenSamples,
     homeScreenSamples,
     questMapScreenSamples,
     needsInternetSheetSamples,
