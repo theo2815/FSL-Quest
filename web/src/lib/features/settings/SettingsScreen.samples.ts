@@ -19,7 +19,7 @@ export const samples = {
 			// SCR-70: teacher mode just switched on. "Create your first class" opens SCR-72, built by UB-52.
 			mockup: 'scr-70',
 			state: { ...loggedIn, teacher: true, tip: true } satisfies SettingsState,
-			leads: { ...none, onTeacher: 'scr-38a', onAccount: 'scr-39a', onNotNow: 'scr-38a', ...tabs }
+			leads: { ...none, onTeacher: 'scr-38a', onAccount: 'scr-39a', onCreateClass: 'scr-72a', onNotNow: 'scr-38a', ...tabs }
 		}
 	]
 } as const;
