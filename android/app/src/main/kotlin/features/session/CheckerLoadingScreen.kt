@@ -5,6 +5,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CameraFrame
@@ -34,7 +35,7 @@ fun CheckerLoadingScreen(state: CheckerLoadingState, text: Text, onClose: () -> 
     val header = state.header
     AppFrame(top = { SessionTop(header, text, onClose) }) {
         if (state.failed) {
-            CardScreen(mascot = if (withBao(header)) ({ Mascot(line = text.t(TextKeys.s18b_bubble)) }) else null) {
+            CardScreen(mascot = if (withBao(header)) ({ Mascot(use = BaoUse.camera_unavailable, line = text.t(TextKeys.s18b_bubble)) }) else null) {
                 SessionStep(header, text, onSkip, main = true) {
                     ErrorState(text.t(TextKeys.s18b_title), text.t(TextKeys.s18b_msg))
                     Instruction(R.drawable.ic_skip_forward, text.t(TextKeys.s18b_ins))
@@ -48,7 +49,7 @@ fun CheckerLoadingScreen(state: CheckerLoadingState, text: Text, onClose: () -> 
             }) {
                 SessionStep(header, text, onSkip) {
                     Heading(text.t(TextKeys.s18a_title), Tokens.text2xl)
-                    if (withBao(header)) Mascot(line = text.t(TextKeys.s18a_bubble))
+                    if (withBao(header)) Mascot(use = BaoUse.checker_loading, line = text.t(TextKeys.s18a_bubble))
                     Instruction(R.drawable.ic_timer, text.t(TextKeys.s18a_ins))
                 }
             }

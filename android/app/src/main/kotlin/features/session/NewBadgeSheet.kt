@@ -5,6 +5,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Badge
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.Instruction
@@ -28,7 +29,7 @@ fun NewBadgeSheet(state: NewBadgeState, text: Text, onOk: () -> Unit) {
     Sheet(open = true, title = text.t(TextKeys.s25_title), onClose = onOk, actions = {
         Button(text.t(TextKeys.btn_ok), onOk, kind = ButtonKind.GO, autofocus = true)
     }) {
-        Mascot(small = true, line = text.t(TextKeys.bao_s25))
+        Mascot(use = BaoUse.new_badge, small = true, line = text.t(TextKeys.bao_s25))
         Badge(earned = true, name = text.t(state.badge.name), rule = text.t(state.badge.rule), state = text.t(TextKeys.badge_earned))
         Instruction(R.drawable.ic_trophy, text.t(TextKeys.s25_ins))
     }

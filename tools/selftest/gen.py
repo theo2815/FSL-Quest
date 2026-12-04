@@ -80,6 +80,9 @@ def cases():
     yield 'each slot becomes a name, once', 'const val n = "n"' in slots and slots.count('const val n ') == 1 and 'const val total = "total"' in slots
     yield 'a line with no slot gives no name', 'const val' not in g.text_keys_kt(['a.b'], g.slot_names(['Start']))
     yield 'a slot that is a Kotlin keyword stops', stops(g.text_keys_kt, ['a.b'], g.slot_names(['{in}']))
+    bao = g.bao_keys_kt({'assets': {'bodies': {'standing': 'x.svg', 'hooray': 'y.svg'}}, 'uses': {'lesson-start': {}}})
+    yield 'a Bao pose and use become names', 'const val hooray = "hooray"' in bao and 'const val lesson_start = "lesson-start"' in bao
+    yield 'a Bao use that is no Kotlin name stops', stops(g.bao_keys_kt, {'assets': {'bodies': {}}, 'uses': {'Lesson 1': {}}})
 
 
 def main():

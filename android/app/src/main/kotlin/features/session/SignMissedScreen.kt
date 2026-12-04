@@ -7,6 +7,8 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoPose
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CameraFrame
@@ -69,13 +71,13 @@ fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, on
                 if (miss == null) {
                     Heading(text.t(TextKeys.s22b_title), Tokens.text2xl)
                     BasicText(text.t(TextKeys.s22b_msg), style = LocalType.current.body)
-                    Mascot(line = text.t(TextKeys.bao_lesson_retry))
+                    Mascot(pose = BaoPose.look, line = text.t(TextKeys.bao_lesson_retry))
                     Instruction(R.drawable.ic_play, text.t(TextKeys.s22b_ins))
                 } else {
                     InlineStatus(R.drawable.ic_x, text.t(TextKeys.s22_miss, sign), tone = Tone.MISS)
                     if (miss.tip != null) Note(text.t(miss.tip), kind = NoteKind.MISTAKE, head = text.t(TextKeys.s22_tip))
                     Note(text.t(miss.hint), head = text.t(TextKeys.s22_hint_label))
-                    Mascot(line = text.t(TextKeys.bao_s22a))
+                    Mascot(use = BaoUse.check_retry, line = text.t(TextKeys.bao_s22a))
                     Instruction(R.drawable.ic_refresh_cw, text.t(TextKeys.s22_ins))
                 }
             }

@@ -6,6 +6,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CameraFrame
@@ -47,7 +48,7 @@ fun SignCheckReadyScreen(state: SignCheckReadyState, text: Text, onClose: () -> 
                     CameraState.READY, text.t(TextKeys.cam_guide), text.t(TextKeys.cam_on),
                     mirror = text.t(TextKeys.cam_mirror), tries = text.t(TextKeys.cam_try1, Slots.n to state.tries.n, Slots.total to state.tries.total),
                 )
-                if (withBao(header)) Mascot(line = text.t(TextKeys.s19_bubble))
+                if (withBao(header)) Mascot(use = BaoUse.next_step, line = text.t(TextKeys.s19_bubble))
                 Instruction(R.drawable.ic_play, text.t(TextKeys.s19_ins))
             }
         }

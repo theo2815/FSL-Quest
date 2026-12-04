@@ -7,6 +7,8 @@ import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoPose
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.FocusScreen
@@ -118,8 +120,8 @@ fun LearnScreen(
                 also = if (sign.also) HeadLine(text.t(TextKeys.note_also), reviewer) else null,
             )
             // Bao adds a feeling; the instruction line under it says what to do (audit L555).
-            if (state.resumed) Mascot(line = text.t(TextKeys.bao_lesson_resume))
-            else if (state.count.n == 1) Mascot(line = text.t(TextKeys.bao_lesson_learn))
+            if (state.resumed) Mascot(use = BaoUse.lesson_resume, line = text.t(TextKeys.bao_lesson_resume))
+            else if (state.count.n == 1) Mascot(pose = BaoPose.look, line = text.t(TextKeys.bao_lesson_learn))
             if (state.media == LearnMedia.MISSING) Instruction(R.drawable.ic_wifi_off, text.t(TextKeys.s12d_ins))
             else Instruction(R.drawable.ic_eye, text.t(TextKeys.s12_ins))
         }
