@@ -14,6 +14,7 @@ import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Mark
 import ph.fslquest.ui.NavItem
 import ph.fslquest.ui.R
+import ph.fslquest.ui.RowAction
 import ph.fslquest.ui.Tone
 import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
@@ -68,6 +69,58 @@ fun Text.workLine(kind: WorkKind, status: WorkStatus, date: String): String = t(
 
 /** The work's state: an icon and words (NFR-26). */
 fun Text.workMark(status: WorkStatus) = Mark(status.icon, t(status.words), status.tone, status.mark)
+
+/** "7 of 10 right", "Attempt 1 of 2". */
+data class Count(val n: Int, val total: Int)
+
+/** An exam item's kind, with the line that names it. */
+enum class ItemKind(val words: TextKey) {
+    WATCH_PICK(TextKeys.s58_i1), MATCH(TextKeys.s58_i2), SIGN_CHECK(TextKeys.s58_i4),
+}
+
+/** An exam item's result (FR-102): MISS is a quiz item answered wrong, with its right answer; NOT_PASSED a camera item
+ *  missed 3 times (FR-101). */
+enum class ItemResult(@DrawableRes val icon: Int, val tone: Tone, val words: TextKey) {
+    RIGHT(R.drawable.ic_circle_check, Tone.RIGHT, TextKeys.mark_right),
+    MISS(R.drawable.ic_x, Tone.MISS, TextKeys.s13_miss),
+    NOT_PASSED(R.drawable.ic_x, Tone.MISS, TextKeys.mark_notpassed),
+    SKIPPED(R.drawable.ic_skip_forward, Tone.PLAIN, TextKeys.s58_skipped);
+
+    /** Its name for the checks, as the website's: `not-passed`. */
+    val mark get() = name.lowercase().replace('_', '-')
+}
+
+/** One item of an exam, as the review shows it (FR-102). With [to], a run of items with the same result.
+ *  @param sign a Sign Check item's sign. @param answer a missed quiz item's right answer. */
+data class ExamItem(
+    val n: Int,
+    val kind: ItemKind = ItemKind.WATCH_PICK,
+    val result: ItemResult,
+    val sign: TextKey? = null,
+    val answer: TextKey? = null,
+    val to: Int? = null,
+)
+
+/** An item's row: its name, its result as an icon and words, and whether "Report a camera miss" shows on it. */
+data class ExamRow(val title: String, val mark: Mark, val flag: Boolean)
+
+/** The website's examRow: only a missed or skipped camera item can be flagged (FR-110). */
+fun Text.examRow(item: ExamItem): ExamRow {
+    val r = item.result
+    return ExamRow(
+        if (item.to != null) t(TextKeys.s58_more, Slots.from to item.n, Slots.to to item.to)
+        else t(item.kind.words, Slots.n to item.n, Slots.sign to (item.sign?.let { t(it) } ?: "")),
+        Mark(r.icon, t(r.words, Slots.answer to (item.answer?.let { t(it) } ?: "")), r.tone, r.mark),
+        item.kind == ItemKind.SIGN_CHECK && (r == ItemResult.NOT_PASSED || r == ItemResult.SKIPPED),
+    )
+}
+
+/** "Report a camera miss" on an item's row (SCR-60). Every flagged row has the same words, so TalkBack also hears the
+ *  item's name after them. */
+fun Text.flagAction(row: ExamRow, onClick: () -> Unit): RowAction {
+    val label = t(TextKeys.s57_flag)
+    return RowAction(label, R.drawable.ic_flag, name = "${label}: ${row.title}", onClick = onClick)
+}
 
 /** The class's sections (SCR-53, SCR-59, SCR-61). */
 enum class Section(val words: TextKey, @DrawableRes val icon: Int) {

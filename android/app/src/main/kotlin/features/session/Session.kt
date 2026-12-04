@@ -113,6 +113,10 @@ internal fun Text.countdown(left: Int): Pair<ChipStatus, String> {
     else ChipStatus.TIME_LEFT to t(TextKeys.s56_time, Slots.time to time)
 }
 
+/** The hand-in confirm's count of the items with no answer yet (OS-21). */
+fun Text.handInLine(unanswered: Int, total: Int) =
+    if (unanswered > 0) t(TextKeys.s56h_left, Slots.n to unanswered, Slots.total to total) else t(TextKeys.s56h_all)
+
 /**
  * The top bar of every lesson screen: close, the lesson's name, the offline, backup and camera-off chips, and the three
  * lesson parts. A Challenge, a Final Quest or a practice set names its own close button; practice has its mark. An exam
