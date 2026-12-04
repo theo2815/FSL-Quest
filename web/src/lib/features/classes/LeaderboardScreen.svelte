@@ -11,7 +11,7 @@
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
-	import { reachLine, sections, tabs } from './main.ts';
+	import { pointsText, reachLine, sections, tabs } from './main.ts';
 	import type { LeaderboardEvents, LeaderboardState } from './LeaderboardScreen.state.ts';
 
 	let { state, onBack, onWork, onResults, onPractice, onProgress, onSettings }: {
@@ -39,7 +39,7 @@
 							{row.name}
 							{#if row.you}<InlineStatus inline icon="user" status="you" text={t('s59.you')} />{/if}
 						</span>
-						<span class="points">{t('s59.points', { n: row.points })}</span>
+						<span class="points">{pointsText(row.points)}</span>
 						{#if reach}<span class="reach">{reach}</span>{/if}
 					</li>
 				{/each}

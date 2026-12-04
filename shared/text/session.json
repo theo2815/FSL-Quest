@@ -40,8 +40,8 @@
     "kind": "label",
     "icon": null,
     "en": "Mirror view",
-    "fil": "Salamin na view",
-    "ceb": "Salamin nga view",
+    "fil": "Parang salamin",
+    "ceb": "Sama sa salamin",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "cam.notry": {
@@ -67,7 +67,7 @@
     "kind": "label",
     "icon": null,
     "en": "Camera on",
-    "fil": "Bukas ang camera",
+    "fil": "Naka-on",
     "ceb": "Naka-on",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
@@ -777,9 +777,9 @@
     "screen": "SCR-16",
     "kind": "message",
     "icon": null,
-    "en": "The video stays on this phone. It is never saved or sent.",
-    "fil": "Nasa phone na ito lang ang video. Hindi ito sine-save o ipinapadala.",
-    "ceb": "Anaa ra sa phone ang video. Dili gyud kini i-save o ipadala.",
+    "en": "The video stays on this device. It is never saved or sent.",
+    "fil": "Nasa device na ito lang ang video. Hindi ito sine-save o ipinapadala.",
+    "ceb": "Anaa ra sa device ang video. Dili gyud kini i-save o ipadala.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s16.f2": {
@@ -804,9 +804,9 @@
     "screen": "SCR-16",
     "kind": "instruction",
     "icon": "camera",
-    "en": "Tap Turn on the camera. Your phone will ask you.",
-    "fil": "I-tap ang Buksan ang camera. Magtatanong ang phone mo.",
-    "ceb": "I-tap ang Ablihi ang camera. Mangutana ang imong phone.",
+    "en": "Tap Turn on the camera. You will be asked to allow it.",
+    "fil": "I-tap ang Buksan ang camera. Tatanungin ka kung papayagan ang camera.",
+    "ceb": "I-tap ang Ablihi ang camera. Pangutan-on ka kung tugotan ba ang camera.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s16.on": {
@@ -869,7 +869,7 @@
     "icon": "skip-forward",
     "en": "Allow the camera and tap Try again, or skip for now.",
     "fil": "Payagan ang camera at i-tap ang Subukan ulit, o laktawan muna.",
-    "ceb": "Tugoti ang camera ug i-tap ang Sulayi pag-usab, o laktawi una.",
+    "ceb": "Tugoti ang camera ug i-tap ang Sulayi pag-\u2060usab, o laktawi una.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s17a.title": {
@@ -887,7 +887,7 @@
     "icon": "skip-forward",
     "en": "Connect a camera and tap Try again, or skip for now.",
     "fil": "Magkabit ng camera at i-tap ang Subukan ulit, o laktawan muna.",
-    "ceb": "Pagkabit ug camera ug i-tap ang Sulayi pag-usab, o laktawi una.",
+    "ceb": "Pagkabit ug camera ug i-tap ang Sulayi pag-\u2060usab, o laktawi una.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s17b.msg": {
@@ -959,7 +959,7 @@
     "icon": "skip-forward",
     "en": "Tap Skip for now, or Try again.",
     "fil": "I-tap ang Laktawan muna, o Subukan ulit.",
-    "ceb": "I-tap ang Laktawi una, o Sulayi pag-usab.",
+    "ceb": "I-tap ang Laktawi una, o Sulayi pag-\u2060usab.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s18b.msg": {
@@ -1130,7 +1130,7 @@
     "icon": "refresh-cw",
     "en": "Tap Try again, or skip for now.",
     "fil": "I-tap ang Subukan ulit, o laktawan muna.",
-    "ceb": "I-tap ang Sulayi pag-usab, o laktawi una.",
+    "ceb": "I-tap ang Sulayi pag-\u2060usab, o laktawi una.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s22.miss": {
@@ -1157,7 +1157,7 @@
     "icon": "play",
     "en": "Watch the demo, then tap Try again.",
     "fil": "Panoorin ang demo, saka i-tap ang Subukan ulit.",
-    "ceb": "Tan-awa ang demo, dayon i-tap ang Sulayi pag-usab.",
+    "ceb": "Tan-awa ang demo, dayon i-tap ang Sulayi pag-\u2060usab.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s22b.msg": {
@@ -1562,7 +1562,7 @@
     "icon": "rotate-ccw",
     "en": "Tap Try again. Your best result stays.",
     "fil": "I-tap ang Subukan ulit. Mananatili ang pinakamahusay mong resulta.",
-    "ceb": "I-tap ang Sulayi pag-usab. Magpabilin ang imong labing maayong resulta.",
+    "ceb": "I-tap ang Sulayi pag-\u2060usab. Magpabilin ang imong labing maayong resulta.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s28c.map": {
@@ -1841,7 +1841,7 @@
     "icon": "refresh-cw",
     "en": "Tap Try again, or review your mistakes first.",
     "fil": "I-tap ang Subukan ulit, o balikan muna ang mga mali.",
-    "ceb": "I-tap ang Sulayi pag-usab, o balikan una ang mga sayop.",
+    "ceb": "I-tap ang Sulayi pag-\u2060usab, o balikan una ang mga sayop.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s31b.review": {
@@ -1886,7 +1886,7 @@
     "icon": null,
     "en": "Close practice",
     "fil": "Isara ang Ensayo",
-    "ceb": "Sirad-i ang pagbansay",
+    "ceb": "Sirad-i ang Praktis",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s37.count": {
@@ -1904,7 +1904,7 @@
     "icon": null,
     "en": "Practice: no points",
     "fil": "Ensayo: walang puntos",
-    "ceb": "Pagbansay: walay puntos",
+    "ceb": "Praktis: walay puntos",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s37.media": {
@@ -1983,9 +1983,9 @@
     "screen": "SCR-56",
     "kind": "message",
     "icon": null,
-    "en": "Was the camera wrong? You can flag it after you hand in.",
-    "fil": "Mali ba ang camera? Puwede mo itong i-flag pagkapasa mo.",
-    "ceb": "Sayop ba ang camera? Mahimo nimo kining i-flag human nimo ipasa.",
+    "en": "Was the camera wrong? You can report it after you hand in.",
+    "fil": "Mali ba ang camera? Puwede mo itong i-report pagkapasa mo.",
+    "ceb": "Sayop ba ang camera? Mahimo nimo kining i-report human nimo ipasa.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s56c.msg": {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { examRow, needsYou, notedRow, publicLesson, reachLine, resultLines, sections, workLine, workMark, type WorkResult } from './main.ts';
+import { examRow, needsYou, notedRow, pointsText, publicLesson, reachLine, resultLines, sections, workLine, workMark, type WorkResult } from './main.ts';
 
 // The line under a piece of class work on SCR-53 and SCR-54 (FR-81, FR-85, FR-89).
 describe('class work lines', () => {
@@ -132,6 +132,11 @@ describe('leaderboard: points to the next place', () => {
 	});
 	it('still helps the student in last place', () => {
 		expect(reachLine([{ points: 90 }, { points: 60, you: true }], 1)).toBe('30 points to reach number 1');
+	});
+	// AF-45c: one point is said in the singular, on the gap and on a row's points.
+	it('says one point, not "1 points"', () => {
+		expect(reachLine([{ points: 61 }, { points: 60, you: true }], 1)).toBe('1 point to reach number 1');
+		expect([1, 2, 0].map(pointsText)).toEqual(['1 point', '2 points', '0 points']);
 	});
 });
 

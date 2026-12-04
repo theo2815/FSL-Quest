@@ -12,9 +12,9 @@
     "screen": "SCR-03",
     "kind": "message",
     "icon": null,
-    "en": "Camera video. Your signs are checked on this phone, then forgotten.",
-    "fil": "Video ng camera. Sinusuri ang mga senyas mo sa phone na ito, saka kinakalimutan.",
-    "ceb": "Video sa camera. Gisusi ang imong mga senyas niini nga phone, dayon gikalimtan.",
+    "en": "Camera video. Your signs are checked on this device, then forgotten.",
+    "fil": "Video ng camera. Sinusuri ang mga senyas mo sa device na ito, saka kinakalimutan.",
+    "ceb": "Video sa camera. Gisusi ang imong mga senyas niini nga device, dayon gikalimtan.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s03.cam.h": {
@@ -50,7 +50,7 @@
     "icon": "refresh-cw",
     "en": "Tap Try again and pick your Google account.",
     "fil": "I-tap ang Subukan ulit at piliin ang Google account mo.",
-    "ceb": "I-tap ang Sulayi pag-usab ug pilia ang imong Google account.",
+    "ceb": "I-tap ang Sulayi pag-\u2060usab ug pilia ang imong Google account.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s03.err.more": {
@@ -120,9 +120,9 @@
     "screen": "SCR-03",
     "kind": "message",
     "icon": null,
-    "en": "You can keep learning as a guest. Your progress stays on this phone.",
-    "fil": "Puwede kang magpatuloy bilang guest. Nasa phone na ito ang progreso mo.",
-    "ceb": "Makapadayon ka isip guest. Ania niini nga phone ang imong progreso.",
+    "en": "You can keep learning as a guest. Your progress stays on this device.",
+    "fil": "Puwede kang magpatuloy bilang guest. Nasa device na ito ang progreso mo.",
+    "ceb": "Makapadayon ka isip guest. Ania niini nga device ang imong progreso.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s03.off.title": {
@@ -149,7 +149,7 @@
     "icon": null,
     "en": "Under 18? Ask a parent or guardian for permission first.",
     "fil": "Wala pang 18? Humingi muna ng pahintulot sa magulang o tagapag-alaga.",
-    "ceb": "Ubos sa 18? Pangayo una og pagtugot sa ginikanan o tig-atiman.",
+    "ceb": "Ubos sa 18? Pangayo una og pagtugot sa ginikanan o tig-\u2060atiman.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s03.what": {
@@ -194,7 +194,7 @@
     "icon": null,
     "en": "The first name is empty. Type your first name to go on.",
     "fil": "Walang laman ang unang pangalan. I-type ang unang pangalan mo para magpatuloy.",
-    "ceb": "Walay sulod ang unang ngalan. I-type ang imong unang ngalan aron mopadayon.",
+    "ceb": "Walay sulod ang unang ngalan. I-\u2060type ang imong unang ngalan aron mopadayon.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s04.first": {
@@ -336,9 +336,9 @@
     "screen": "SCR-07",
     "kind": "message",
     "icon": null,
-    "en": "Your stars stay on this phone until you sign up.",
-    "fil": "Nasa phone na ito ang mga bituin mo hanggang mag-sign up ka.",
-    "ceb": "Ania niini nga phone ang imong mga bituon hangtod mag-sign up ka.",
+    "en": "Your stars stay on this device until you sign up.",
+    "fil": "Nasa device na ito ang mga bituin mo hanggang mag-sign up ka.",
+    "ceb": "Ania niini nga device ang imong mga bituon hangtod mag-sign up ka.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s08.bubble": {
@@ -444,9 +444,9 @@
     "screen": "SCR-39",
     "kind": "message",
     "icon": null,
-    "en": "Log in again to get your progress back. This phone keeps no account or class data.",
-    "fil": "Mag-log in ulit para maibalik ang progreso mo. Walang maiiwang account o class data sa phone na ito.",
-    "ceb": "Mag-log in pag-usab aron mabalik ang imong progreso. Walay mabilin nga account o class data niini nga phone.",
+    "en": "Log in again to get your progress back. This device keeps no account or class data.",
+    "fil": "Mag-log in ulit para maibalik ang progreso mo. Walang maiiwang account o class data sa device na ito.",
+    "ceb": "Mag-log in pag-usab aron mabalik ang imong progreso. Walay mabilin nga account o class data niini nga device.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s39b.safe": {
@@ -561,9 +561,9 @@
     "screen": "SCR-39",
     "kind": "message",
     "icon": null,
-    "en": "This phone goes back to a new guest.",
-    "fil": "Babalik sa bagong guest ang phone na ito.",
-    "ceb": "Mobalik kini nga phone sa bag-ong guest.",
+    "en": "This device goes back to a new guest.",
+    "fil": "Babalik sa bagong guest ang device na ito.",
+    "ceb": "Mobalik kini nga device sa bag-ong guest.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s39d.server": {

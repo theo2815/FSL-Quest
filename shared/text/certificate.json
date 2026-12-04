@@ -120,9 +120,9 @@
     "screen": "SCR-33",
     "kind": "label",
     "icon": null,
-    "en": "Your pass is saved on this phone.",
-    "fil": "Naka-save sa phone na ito ang pagpasa mo.",
-    "ceb": "Na-save niini nga phone ang imong pagpasar.",
+    "en": "Your pass is saved on this device.",
+    "fil": "Naka-save sa device na ito ang pagpasa mo.",
+    "ceb": "Na-save niini nga device ang imong pagpasar.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s33.title": {

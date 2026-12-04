@@ -219,9 +219,9 @@
     "screen": "SCR-09",
     "kind": "label",
     "icon": null,
-    "en": "Saved on this phone",
-    "fil": "Naka-save sa phone na ito",
-    "ceb": "Na-save niini nga phone",
+    "en": "Saved on this device",
+    "fil": "Naka-save sa device na ito",
+    "ceb": "Na-save niini nga device",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "chip.waiting": {

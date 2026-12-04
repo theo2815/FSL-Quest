@@ -5,7 +5,7 @@
     "icon": "rotate-ccw",
     "en": "Pick a way to practice. Tap it to start.",
     "fil": "Pumili ng paraan ng pagsasanay. I-tap para magsimula.",
-    "ceb": "Pagpili og paagi sa pagbansay. I-tap aron magsugod.",
+    "ceb": "Pagpili og paagi sa pagbansay. I-\u2060tap aron magsugod.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s36.locked": {
@@ -77,7 +77,7 @@
     "icon": null,
     "en": "Practice never lowers your stars.",
     "fil": "Hindi kailanman bababa ang bituin mo sa Ensayo.",
-    "ceb": "Dili gyud mokunhod ang imong bituon sa pagbansay.",
+    "ceb": "Dili gyud mokunhod ang imong bituon sa Praktis.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s36.shuffle": {

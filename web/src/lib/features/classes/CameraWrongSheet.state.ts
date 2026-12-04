@@ -13,7 +13,7 @@ export type CameraWrongState = {
 };
 
 export type CameraWrongEvents = {
-	/** "Send flag": saved now, sent when online. */
+	/** "Send report": saved now, sent when online. */
 	onSend: () => void;
 	/** Cancel, "OK, got it", Esc, the back gesture or a tap outside. */
 	onClose: () => void;
