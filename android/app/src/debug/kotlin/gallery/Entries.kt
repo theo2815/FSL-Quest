@@ -1,8 +1,28 @@
 package ph.fslquest.app.gallery
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import org.json.JSONObject
 import ph.fslquest.data.Text
+import ph.fslquest.ui.gallery.ActionRowGallery
+import ph.fslquest.ui.gallery.BadgeGallery
+import ph.fslquest.ui.gallery.ButtonGallery
+import ph.fslquest.ui.gallery.EmptyStateGallery
+import ph.fslquest.ui.gallery.ErrorStateGallery
+import ph.fslquest.ui.gallery.FactsGallery
+import ph.fslquest.ui.gallery.GroupGallery
+import ph.fslquest.ui.gallery.InlineStatusGallery
+import ph.fslquest.ui.gallery.InstructionGallery
+import ph.fslquest.ui.gallery.LoadingGallery
+import ph.fslquest.ui.gallery.MascotGallery
+import ph.fslquest.ui.gallery.NoteGallery
+import ph.fslquest.ui.gallery.ProgressBarGallery
+import ph.fslquest.ui.gallery.ResultLineGallery
+import ph.fslquest.ui.gallery.StatusChipGallery
+import ph.fslquest.ui.gallery.StarsGallery
 import ph.fslquest.ui.gallery.IconGallery
+import ph.fslquest.ui.gallery.Lines
 
 // What the gallery shows (UB-10). Kotlin cannot find files by name, so each new file adds one line to a list below;
 // GalleryListTest fails when a *Gallery.kt or *Samples.kt file is not listed.
@@ -32,9 +52,45 @@ class Entry(
 /** A ui piece's entry; the app hands it the words, since :ui cannot see :data. */
 fun piece(name: String, draw: @Composable (text: Text) -> Unit) = Entry("ui/$name", Kind.UI, name, draw = { text, _ -> draw(text) })
 
+/**
+ * A ui entry's words by the key's name, in [text]'s language, read from the same text files as [Text] (the build copies
+ * them into the assets). :ui cannot see :data's typed keys (UB-17); a key that does not exist throws, so the gallery
+ * checks fail on it.
+ */
+@Composable
+fun lines(text: Text): Lines {
+    val assets = LocalContext.current.assets
+    val files = remember(assets) {
+        assets.list("text").orEmpty().filter { it.endsWith(".json") }
+            .map { name -> JSONObject(assets.open("text/$name").bufferedReader().use { it.readText() }) }
+    }
+    return remember(files, text.lang) {
+        Lines { key, slots ->
+            val file = files.firstOrNull { it.has(key) } ?: error("no text key $key")
+            Text.fill(file.getJSONObject(key).getString(text.lang.code), slots.toMap())
+        }
+    }
+}
+
 /** Every ui piece: android/ui/src/debug/kotlin/gallery/<Piece>Gallery.kt. One line per piece. */
 val pieces: List<Entry> = listOf(
     piece("Icon") { IconGallery() },
+    piece("ActionRow") { text -> ActionRowGallery(lines(text)) },
+    piece("Badge") { text -> BadgeGallery(lines(text)) },
+    piece("Button") { text -> ButtonGallery(lines(text)) },
+    piece("EmptyState") { text -> EmptyStateGallery(lines(text)) },
+    piece("ErrorState") { text -> ErrorStateGallery(lines(text)) },
+    piece("Facts") { text -> FactsGallery(lines(text)) },
+    piece("Group") { text -> GroupGallery(lines(text)) },
+    piece("InlineStatus") { text -> InlineStatusGallery(lines(text)) },
+    piece("Instruction") { text -> InstructionGallery(lines(text)) },
+    piece("Loading") { text -> LoadingGallery(lines(text)) },
+    piece("Mascot") { text -> MascotGallery(lines(text)) },
+    piece("Note") { text -> NoteGallery(lines(text)) },
+    piece("ProgressBar") { text -> ProgressBarGallery(lines(text)) },
+    piece("ResultLine") { text -> ResultLineGallery(lines(text)) },
+    piece("StatusChip") { text -> StatusChipGallery(lines(text)) },
+    piece("Stars") { text -> StarsGallery(lines(text)) },
 )
 
 /** Every screen's sample file: android/app/src/debug/kotlin/features/<feature>/<Name>Samples.kt. One line per file. */
