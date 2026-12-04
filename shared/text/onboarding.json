@@ -57,9 +57,9 @@
     "screen": "SCR-02",
     "kind": "label",
     "icon": null,
-    "en": "As a guest, your progress stays on this phone.",
-    "fil": "Bilang guest, nasa phone na ito lang ang progreso mo.",
-    "ceb": "Isip guest, ania ra niini nga phone ang imong progreso.",
+    "en": "As a guest, your progress stays on this device.",
+    "fil": "Bilang guest, nasa device na ito lang ang progreso mo.",
+    "ceb": "Isip guest, ania ra niini nga device ang imong progreso.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s02.ins": {
@@ -85,8 +85,8 @@
     "kind": "label",
     "icon": null,
     "en": "Log in needs internet. Lessons work offline.",
-    "fil": "Kailangan ng internet para mag-log in. Gumagana offline ang mga aralin.",
-    "ceb": "Kinahanglan og internet aron mag-log in. Mogana offline ang mga leksyon.",
+    "fil": "Kailangan ng internet para mag-\u2060log in. Gumagana offline ang mga aralin.",
+    "ceb": "Kinahanglan og internet aron mag-\u2060log in. Mogana offline ang mga leksyon.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s02.title": {

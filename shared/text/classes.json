@@ -319,8 +319,8 @@
     "kind": "label",
     "icon": null,
     "en": "Assigned lesson · due {date}",
-    "fil": "Itinakdang aralin · due {date}",
-    "ceb": "Gi-assign nga leksyon · due {date}",
+    "fil": "Itinakdang aralin · hanggang {date}",
+    "ceb": "Gihatag nga leksyon · hangtod {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.board": {
@@ -373,8 +373,8 @@
     "kind": "label",
     "icon": null,
     "en": "Class lesson · due {date}",
-    "fil": "Aralin ng klase · due {date}",
-    "ceb": "Leksyon sa klase · due {date}",
+    "fil": "Aralin ng klase · hanggang {date}",
+    "ceb": "Leksyon sa klase · hangtod {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.l2.meta": {
@@ -382,8 +382,8 @@
     "kind": "label",
     "icon": null,
     "en": "Class lesson · was due {date}",
-    "fil": "Aralin ng klase · due noong {date}",
-    "ceb": "Leksyon sa klase · due kaniadtong {date}",
+    "fil": "Aralin ng klase · hanggang noong {date}",
+    "ceb": "Leksyon sa klase · hangtod kaniadtong {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.late": {
@@ -391,8 +391,8 @@
     "kind": "label",
     "icon": null,
     "en": "Due date passed. You can still do it.",
-    "fil": "Lumipas na ang due date. Puwede mo pa ring gawin.",
-    "ceb": "Milabay na ang due date. Mahimo pa nimo kini.",
+    "fil": "Lumipas na ang takdang petsa. Puwede mo pa ring gawin.",
+    "ceb": "Milabay na ang katapusang petsa. Mahimo pa nimo kini.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s53.leave": {
@@ -517,8 +517,8 @@
     "kind": "message",
     "icon": null,
     "en": "{n} signs: Learn, Quick Quiz, then Sign Check",
-    "fil": "{n} na senyas: Learn, Quick Quiz, saka Sign Check",
-    "ceb": "{n} ka senyas: Learn, Quick Quiz, dayon Sign Check",
+    "fil": "{n} na senyas: Matuto, Mabilis na Quiz, saka Sign Check",
+    "ceb": "{n} ka senyas: Pagkat-on, Dali nga Quiz, dayon Sign Check",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s54.skip": {
@@ -553,8 +553,8 @@
     "kind": "label",
     "icon": null,
     "en": "Due {date}",
-    "fil": "Due {date}",
-    "ceb": "Due {date}",
+    "fil": "Hanggang {date}",
+    "ceb": "Hangtod {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s54b.msg": {
@@ -651,9 +651,9 @@
     "screen": "SCR-55",
     "kind": "label",
     "icon": null,
-    "en": "Saved on this phone. It works offline.",
-    "fil": "Naka-save sa phone na ito. Gumagana kahit offline.",
-    "ceb": "Naka-save niini nga phone. Mogana bisan offline.",
+    "en": "Saved on this device. It works offline.",
+    "fil": "Naka-save sa device na ito. Gumagana kahit offline.",
+    "ceb": "Naka-save niini nga device. Mogana bisan offline.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s55b.when": {
@@ -696,9 +696,9 @@
     "screen": "SCR-55",
     "kind": "label",
     "icon": null,
-    "en": "This exam is not on this phone yet",
-    "fil": "Wala pa ang exam na ito sa phone na ito",
-    "ceb": "Wala pa kini nga exam niini nga phone",
+    "en": "This exam is not on this device yet",
+    "fil": "Wala pa ang exam na ito sa device na ito",
+    "ceb": "Wala pa kini nga exam niini nga device",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s55d.ins": {
@@ -786,9 +786,9 @@
     "screen": "SCR-57",
     "kind": "instruction",
     "icon": "arrow-left",
-    "en": "Tap Back to class, or flag a camera item.",
-    "fil": "I-tap ang Bumalik sa klase, o i-flag ang camera item.",
-    "ceb": "I-tap ang Balik sa klase, o i-flag ang camera item.",
+    "en": "Tap Back to class, or Report a camera miss.",
+    "fil": "I-tap ang Bumalik sa klase, o I-\u2060report ang mali ng camera.",
+    "ceb": "I-tap ang Balik sa klase, o I-\u2060report ang sayop sa camera.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s57.kind": {
@@ -921,9 +921,9 @@
     "screen": "SCR-58",
     "kind": "instruction",
     "icon": "flag",
-    "en": "Check each answer. Flag a camera item if it was wrong.",
-    "fil": "Suriin ang bawat sagot. I-flag ang camera item kung mali ito.",
-    "ceb": "Susiha ang matag tubag. I-flag ang camera item kung sayop kini.",
+    "en": "Check each answer. Tap Report a camera miss if it was wrong.",
+    "fil": "Suriin ang bawat sagot. Kung mali, I-\u2060report ang mali ng camera.",
+    "ceb": "Susiha ang matag tubag. Kung sayop, I-\u2060report ang sayop sa camera.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s58.more": {
@@ -980,6 +980,15 @@
     "ceb": "{n} ka puntos",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s59.points.one": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "1 point",
+    "fil": "1 punto",
+    "ceb": "1 ka punto",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s59.reach": {
     "screen": "SCR-59",
     "kind": "label",
@@ -987,6 +996,15 @@
     "en": "{n} points to reach number {rank}",
     "fil": "{n} puntos pa para maging ika-{rank}",
     "ceb": "{n} ka puntos pa aron mahimong ika-{rank}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s59.reach.one": {
+    "screen": "SCR-59",
+    "kind": "label",
+    "icon": null,
+    "en": "1 point to reach number {rank}",
+    "fil": "1 punto pa para maging ika-{rank}",
+    "ceb": "1 ka punto pa aron mahimong ika-{rank}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s59.who": {
@@ -1029,9 +1047,9 @@
     "screen": "SCR-60",
     "kind": "instruction",
     "icon": "flag",
-    "en": "Tap Send flag to tell your teacher.",
-    "fil": "I-tap ang Ipadala ang flag para sabihin sa guro mo.",
-    "ceb": "I-tap ang Ipadala ang flag aron isulti sa imong magtutudlo.",
+    "en": "Tap Send report to tell your teacher.",
+    "fil": "I-tap ang Ipadala ang report para sabihin sa guro mo.",
+    "ceb": "I-tap ang Ipadala ang report aron isulti sa imong magtutudlo.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s60.item": {
@@ -1083,9 +1101,9 @@
     "screen": "SCR-60",
     "kind": "label",
     "icon": null,
-    "en": "Send flag",
-    "fil": "Ipadala ang flag",
-    "ceb": "Ipadala ang flag",
+    "en": "Send report",
+    "fil": "Ipadala ang report",
+    "ceb": "Ipadala ang report",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s60.sign": {

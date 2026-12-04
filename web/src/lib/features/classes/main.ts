@@ -148,8 +148,12 @@ export function needsYou(results: WorkResult[]): { w: number; work: string; item
  * anything, and nothing on the top row or on a tie. */
 export function reachLine(board: { points: number; you?: boolean }[], i: number): string | undefined {
 	const gap = i > 0 ? board[i - 1].points - board[i].points : 0;
-	return board[i].you && gap > 0 ? t('s59.reach', { n: gap, rank: i }) : undefined;
+	if (!board[i].you || gap <= 0) return undefined;
+	return gap === 1 ? t('s59.reach.one', { rank: i }) : t('s59.reach', { n: gap, rank: i });
 }
+
+/** A row's points; one point in the singular (AF-45c). */
+export const pointsText = (n: number): string => (n === 1 ? t('s59.points.one') : t('s59.points', { n }));
 
 /** The class's section links (SCR-53, SCR-59, SCR-61): Class work, the leaderboard only while the teacher leaves it on
  * (FR-107), My results. The current one has no callback. */

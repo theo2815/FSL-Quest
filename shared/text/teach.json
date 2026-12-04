@@ -5,7 +5,7 @@
     "icon": "key-round",
     "en": "We make a 6-character class code for you.",
     "fil": "Gagawa kami ng 6-character na code ng klase para sa iyo.",
-    "ceb": "Maghimo kami og 6-character nga code sa klase para nimo.",
+    "ceb": "Maghimo kami og 6-\u2060character nga code sa klase para nimo.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s72.hint": {
@@ -68,7 +68,7 @@
     "icon": null,
     "en": "Assign a public lesson",
     "fil": "Magtakda ng pampublikong aralin",
-    "ceb": "Mag-assign og publikong leksyon",
+    "ceb": "Mohatag og publikong leksyon",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s73.export": {
@@ -167,7 +167,7 @@
     "icon": null,
     "en": "Assigned lesson",
     "fil": "Itinakdang aralin",
-    "ceb": "Gi-assign nga leksyon",
+    "ceb": "Gihatag nga leksyon",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s73.t.exam": {
@@ -184,8 +184,8 @@
     "kind": "label",
     "icon": null,
     "en": "Due {date}",
-    "fil": "Due {date}",
-    "ceb": "Due {date}",
+    "fil": "Hanggang {date}",
+    "ceb": "Hangtod {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s73.d.none": {
@@ -193,8 +193,8 @@
     "kind": "label",
     "icon": null,
     "en": "No due date",
-    "fil": "Walang due date",
-    "ceb": "Walay due date",
+    "fil": "Walang takdang petsa",
+    "ceb": "Walay katapusang petsa",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s73.d.opens": {
@@ -221,7 +221,7 @@
     "icon": null,
     "en": "Assigned",
     "fil": "Naitakda",
-    "ceb": "Na-assign",
+    "ceb": "Gihatag",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s73.done": {
@@ -238,8 +238,8 @@
     "kind": "label",
     "icon": null,
     "en": "Due soon",
-    "fil": "Malapit na ang due",
-    "ceb": "Hapit na ang due",
+    "fil": "Malapit na ang takdang petsa",
+    "ceb": "Hapit na ang katapusang petsa",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s73.late": {
@@ -247,8 +247,8 @@
     "kind": "label",
     "icon": null,
     "en": "Overdue",
-    "fil": "Lampas na sa due",
-    "ceb": "Lapas na sa due",
+    "fil": "Lampas na sa takdang petsa",
+    "ceb": "Lapas na sa katapusang petsa",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s73.h.title": {
@@ -815,7 +815,7 @@
     "icon": null,
     "en": "Save as draft",
     "fil": "I-save bilang draft",
-    "ceb": "I-save isip draft",
+    "ceb": "I-save una (dili pa i-publish)",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s79.due": {
@@ -823,8 +823,8 @@
     "kind": "label",
     "icon": null,
     "en": "Due date (optional)",
-    "fil": "Due date (opsyonal)",
-    "ceb": "Due date (opsyonal)",
+    "fil": "Takdang petsa (opsyonal)",
+    "ceb": "Katapusang petsa (opsyonal)",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s79.duehint": {
@@ -895,8 +895,8 @@
     "kind": "label",
     "icon": null,
     "en": "Step 2 of 2: order, note and due date",
-    "fil": "Hakbang 2 sa 2: pagkakasunod, paalala at due date",
-    "ceb": "Lakang 2 sa 2: han-ay, nota ug due date",
+    "fil": "Hakbang 2 sa 2: pagkakasunod, paalala at takdang petsa",
+    "ceb": "Lakang 2 sa 2: han-ay, nota ug katapusang petsa",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s79.up": {
@@ -913,8 +913,8 @@
     "kind": "message",
     "icon": null,
     "en": "The app makes Learn, Quick Quiz and Sign Check from these signs.",
-    "fil": "Gagawa ang app ng Learn, Quick Quiz at Sign Check mula sa mga senyas na ito.",
-    "ceb": "Himoon sa app ang Learn, Quick Quiz ug Sign Check gikan niini nga mga senyas.",
+    "fil": "Gagawa ang app ng Matuto, Mabilis na Quiz at Sign Check mula sa mga senyas na ito.",
+    "ceb": "Himoon sa app ang Pagkat-on, Dali nga Quiz ug Sign Check gikan niini nga mga senyas.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s79b.ins": {
@@ -1075,8 +1075,8 @@
     "kind": "label",
     "icon": null,
     "en": "Already assigned, due Dec 6",
-    "fil": "Naitakda na, due Dis 6",
-    "ceb": "Na-assign na, due Dis 6",
+    "fil": "Naitakda na, hanggang Dis 6",
+    "ceb": "Gihatag na, hangtod Dis 6",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s81b.already.d": {
@@ -1084,8 +1084,8 @@
     "kind": "label",
     "icon": null,
     "en": "Already assigned, due {date}",
-    "fil": "Naitakda na, due {date}",
-    "ceb": "Na-assign na, due {date}",
+    "fil": "Naitakda na, hanggang {date}",
+    "ceb": "Gihatag na, hangtod {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s81b.ins": {
@@ -1490,7 +1490,7 @@
     "icon": null,
     "en": "Publishing an exam needs internet.",
     "fil": "Kailangan ng internet para mag-publish ng exam.",
-    "ceb": "Kinahanglan og internet aron mag-publish og exam.",
+    "ceb": "Kinahanglan og internet aron mag-\u2060publish og exam.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s83e.ins": {
@@ -2290,8 +2290,8 @@
     "kind": "message",
     "icon": null,
     "en": "One column for each class lesson, assigned lesson and exam.",
-    "fil": "Isang column bawat class lesson, assigned lesson at exam.",
-    "ceb": "Usa ka column matag class lesson, assigned lesson ug exam.",
+    "fil": "Isang column bawat aralin ng klase, itinakdang aralin at exam.",
+    "ceb": "Usa ka column matag leksyon sa klase, gihatag nga leksyon ug exam.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s92.data": {
@@ -2417,7 +2417,7 @@
     "icon": null,
     "en": "Exporting grades needs internet.",
     "fil": "Kailangan ng internet para mag-export ng grado.",
-    "ceb": "Kinahanglan og internet aron mag-export og grado.",
+    "ceb": "Kinahanglan og internet aron mag-\u2060export og grado.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "sg.afternoon": {

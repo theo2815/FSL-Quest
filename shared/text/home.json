@@ -419,7 +419,7 @@
     "icon": "refresh-cw",
     "en": "Connect to the internet, then tap Try again.",
     "fil": "Kumonekta sa internet, saka i-tap ang Subukan ulit.",
-    "ceb": "Pagkonektar sa internet, dayon i-tap ang Sulayi pag-usab.",
+    "ceb": "Pagkonektar sa internet, dayon i-tap ang Sulayi pag-\u2060usab.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s42c.more": {
@@ -481,8 +481,8 @@
     "kind": "label",
     "icon": null,
     "en": "{work}: not started, due {date}",
-    "fil": "{work}: hindi pa nasisimulan, due {date}",
-    "ceb": "{work}: wala pa nasugdi, due {date}",
+    "fil": "{work}: hindi pa nasisimulan, hanggang {date}",
+    "ceb": "{work}: wala pa nasugdi, hangtod {date}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s52.next": {
