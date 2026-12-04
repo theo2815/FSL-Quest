@@ -40,7 +40,7 @@ Run in `android/` unless said otherwise. JDK 17 or newer (the laptop has Temurin
 - **The release file** holds no sample and no gallery: `python -X utf8 tools/no_samples.py android/app/build/outputs/apk/release/app-release-unsigned.apk`; `python -X utf8 tools/states.py android [SCR-nn ...|--all]` counts the drawn states with a sample. Both run in `verify.py android`; `tools/selftest/gallery.py` proves them.
 
 - **Theme** (`ui/.../theme/Theme.kt`): wrap content in `FslTheme { }`. It gives `LocalType` (body and display text styles, the packed fonts) and `LocalMotion` (motion times; `reduced` is true when the phone's animations are off). Colours, sizes and times are `Tokens.*` (the CSS name in camelCase).
-- **Words** (`data/.../Text.kt`): `text.t(TextKeys.s01_title)`, slots as `text.t(key, "name" to "Ana")`; `text.inLang(Lang.FIL)` for another language. A key that does not exist does not compile.
+- **Words** (`data/.../Text.kt`): `text.t(TextKeys.s01_title)`, slots as `text.t(key, Slots.name to "Ana")` (`Slots` is generated beside `TextKeys`, so a feature types no slot name; UB-33); `text.inLang(Lang.FIL)` for another language. A key or a slot that does not exist does not compile.
 - **Icons:** `Icon(R.drawable.ic_tree_palm)` from `:ui`, tinted with the text colour unless a colour token is given.
 - **Shared files in the app:** the build copies `shared/fonts/` (with their licences) and `shared/text/` into the app's assets (`fonts/`, `text/`); nothing is copied by hand.
 

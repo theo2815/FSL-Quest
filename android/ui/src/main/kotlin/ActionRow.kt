@@ -33,8 +33,10 @@ import ph.fslquest.ui.theme.Tokens
 fun ActionRow(modifier: Modifier = Modifier, sticky: Boolean = false, fit: Boolean = false, content: @Composable () -> Unit) {
     val scale = LocalDensity.current.fontScale
     val bar = if (!sticky) Modifier else Modifier
-        .drawBehind { drawLine(Tokens.cLockedEdge, Offset.Zero, Offset(size.width, 0f), 2.dp.toPx()) }
         .background(Tokens.cBg)
+        // A 1 dp line inside the bar, over its background. It was drawn under the background and centred on the top
+        // edge, so only its upper half showed, painted over the last line of words above the bar (UB-33).
+        .drawBehind { val y = 0.5.dp.toPx(); drawLine(Tokens.cLockedEdge, Offset(0f, y), Offset(size.width, y), 1.dp.toPx()) }
         .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
         .padding(vertical = Tokens.space3)
     Layout(content, modifier.fillMaxWidth().then(bar)) { measurables, constraints ->

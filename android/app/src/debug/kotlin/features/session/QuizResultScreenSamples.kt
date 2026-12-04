@@ -1,0 +1,28 @@
+package ph.fslquest.app.features.session
+
+import ph.fslquest.app.gallery.On
+import ph.fslquest.app.gallery.Sample
+import ph.fslquest.app.gallery.Samples
+import ph.fslquest.data.Text
+import ph.fslquest.data.TextKeys
+
+private fun sample(mockup: String, state: QuizResultState, leads: Map<String, String?>) = Sample(mockup, leads) { text: Text, on: On ->
+    QuizResultScreen(state, text, onClose = on("onClose"), onRetry = on("onRetry"), onReview = on("onReview"), onGo = on("onGo"))
+}
+
+private val header = Header(TextKeys.s10_l1)
+
+/** The gallery's sample states of SCR-15 (never in a release build). The counts, stars and points are samples. */
+val quizResultScreenSamples = Samples(
+    "FSLQ-SAMPLE",
+    listOf(
+        sample(
+            mockup = "scr-15a", QuizResultState(header, right = 2, total = 5, need = 3),
+            mapOf("onClose" to "scr-10a", "onRetry" to "scr-13a", "onReview" to "scr-12a", "onGo" to null),
+        ),
+        sample(
+            mockup = "scr-15b", QuizResultState(header, right = 4, total = 5, need = 3, passed = QuizPassed(stars = 2, points = 40)),
+            mapOf("onClose" to "scr-10a", "onRetry" to null, "onReview" to null, "onGo" to "scr-16"),
+        ),
+    ),
+)
