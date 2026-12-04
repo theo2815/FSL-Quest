@@ -146,8 +146,9 @@ fun Mascot(modifier: Modifier = Modifier, pose: String = "standing", use: String
 }
 
 /**
- * One of Bao's travel cycles (walk, swim) from its sheet, at the speed its cycle file gives, for the completion
- * crossing (CH-11G). With the phone's animations off it holds the first frame. Decoration: hidden from TalkBack.
+ * One of Bao's travel cycles (walk, swim) from its sheet, looping at the speed its cycle file gives: the gallery's cells
+ * (the crossing steps the same sheets on its own clock). With the phone's animations off it holds the first frame.
+ * Decoration: hidden from TalkBack.
  */
 @Composable
 internal fun Travel(kind: String, modifier: Modifier = Modifier) {
