@@ -6,6 +6,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CardScreen
@@ -27,7 +28,7 @@ data class ChallengeStartState(val header: Header, val items: Int)
 @Composable
 fun ChallengeStartScreen(state: ChallengeStartState, text: Text, onClose: () -> Unit, onStart: () -> Unit) {
     AppFrame(top = { SessionTop(state.header, text, onClose) }) {
-        CardScreen(mascot = { Mascot(line = text.t(TextKeys.s26_bubble)) }) {
+        CardScreen(mascot = { Mascot(use = BaoUse.quest_ready, line = text.t(TextKeys.s26_bubble)) }) {
             Heading(text.t(TextKeys.s26_title), Tokens.text3xl)
             Facts(
                 listOf(

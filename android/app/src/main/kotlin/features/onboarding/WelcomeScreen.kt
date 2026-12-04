@@ -6,6 +6,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CardScreen
@@ -30,7 +31,7 @@ fun WelcomeScreen(state: WelcomeState, text: Text, onStart: () -> Unit, onLogin:
     AppFrame(top = {
         TopBar(text.t(TextKeys.brand), chips = if (state.offline) listOf(ChipStatus.OFFLINE to text.t(TextKeys.chip_offline)) else emptyList())
     }) {
-        CardScreen(mascot = { Mascot(line = text.t(TextKeys.s02_bubble)) }) {
+        CardScreen(mascot = { Mascot(use = BaoUse.welcome, line = text.t(TextKeys.s02_bubble)) }) {
             Title(text.t(TextKeys.s02_title))
             BasicText(text.t(TextKeys.s02_lead), style = LocalType.current.body)
             Instruction(R.drawable.ic_play, text.t(TextKeys.s02_ins))

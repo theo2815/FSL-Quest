@@ -7,6 +7,7 @@ import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CardScreen
@@ -36,7 +37,7 @@ data class FinalQuestStartState(val header: Header, val card: TextKey, val items
 @Composable
 fun FinalQuestStartScreen(state: FinalQuestStartState, text: Text, onClose: () -> Unit, onStart: () -> Unit, onSignUp: () -> Unit) {
     AppFrame(top = { SessionTop(state.header, text, onClose) }) {
-        CardScreen(mascot = { Mascot(line = text.t(TextKeys.s29_bubble)) }) {
+        CardScreen(mascot = { Mascot(use = BaoUse.quest_ready, line = text.t(TextKeys.s29_bubble)) }) {
             Heading(text.t(TextKeys.s29_title), Tokens.text3xl)
             InlineStatus(R.drawable.ic_trophy, text.t(TextKeys.s29_card, Slots.card to text.t(state.card)))
             Facts(
