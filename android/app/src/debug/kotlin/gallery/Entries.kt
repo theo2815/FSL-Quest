@@ -10,6 +10,11 @@ import ph.fslquest.app.features.account.privacyNoticeScreenSamples
 import ph.fslquest.app.features.account.signUpReminderSheetSamples
 import ph.fslquest.app.features.onboarding.languageScreenSamples
 import ph.fslquest.app.features.onboarding.welcomeScreenSamples
+import ph.fslquest.app.features.session.learnScreenSamples
+import ph.fslquest.app.features.session.lessonIntroScreenSamples
+import ph.fslquest.app.features.session.matchScreenSamples
+import ph.fslquest.app.features.session.quizResultScreenSamples
+import ph.fslquest.app.features.session.watchPickScreenSamples
 import ph.fslquest.ui.gallery.ActionRowGallery
 import ph.fslquest.ui.gallery.AppFrameGallery
 import ph.fslquest.ui.gallery.NavTabsGallery
@@ -31,6 +36,7 @@ import ph.fslquest.ui.gallery.SwitchGallery
 import ph.fslquest.ui.gallery.SignerBoxGallery
 import ph.fslquest.ui.gallery.SignCardGallery
 import ph.fslquest.ui.gallery.QuizOptionGallery
+import ph.fslquest.ui.gallery.OptionGridGallery
 import ph.fslquest.ui.gallery.MatchBoardGallery
 import ph.fslquest.ui.gallery.CameraFrameGallery
 import ph.fslquest.ui.gallery.HoldRingGallery
@@ -142,6 +148,7 @@ val pieces: List<Entry> = listOf(
     piece("SignerBox") { text -> SignerBoxGallery(lines(text)) },
     piece("SignCard") { text -> SignCardGallery(lines(text)) },
     piece("QuizOption") { text -> QuizOptionGallery(lines(text)) },
+    piece("OptionGrid") { text -> OptionGridGallery(lines(text)) },
     piece("MatchBoard") { text -> MatchBoardGallery(lines(text)) },
     piece("CameraFrame") { text -> CameraFrameGallery(lines(text)) },
     piece("HoldRing") { text -> HoldRingGallery(lines(text)) },
@@ -157,6 +164,11 @@ val sampleFiles: List<Samples> = listOf(
     privacyNoticeScreenSamples,
     checkNameScreenSamples,
     signUpReminderSheetSamples,
+    lessonIntroScreenSamples,
+    learnScreenSamples,
+    watchPickScreenSamples,
+    matchScreenSamples,
+    quizResultScreenSamples,
 )
 
 val entries: List<Entry> = pieces + sampleFiles.flatMap { file ->
