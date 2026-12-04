@@ -46,7 +46,7 @@ import ph.fslquest.ui.theme.Tokens
  * A row button, such as "Remove" or "Allow a redo", on a ListRow or in a Table. Every row button is quiet and compact;
  * the strong button lives only in the confirm Sheet it opens (OS-2). [warn] (a step that changes a student) keeps the
  * warm word colour. [note] is a short line under the button saying what it does. [name]: as Button's, where every row
- * has the same words.
+ * has the same words. [kind]: the row's one visible button, such as "Passed by teacher" (SECOND), as the website's.
  */
 data class RowAction(
     val label: String,
@@ -55,6 +55,7 @@ data class RowAction(
     val off: Boolean = false,
     val note: String? = null,
     val name: String? = null,
+    val kind: ButtonKind? = null,
     val onClick: () -> Unit = {},
 )
 
@@ -147,7 +148,7 @@ internal fun RowButtons(actions: List<RowAction>, modifier: Modifier = Modifier,
         before?.invoke()
         for (a in actions) {
             ButtonWithNote(a.note) {
-                Button(a.label, a.onClick, kind = if (a.warn) ButtonKind.QUIET_WARN else ButtonKind.QUIET, icon = a.icon, off = a.off, name = a.name)
+                Button(a.label, a.onClick, kind = a.kind ?: if (a.warn) ButtonKind.QUIET_WARN else ButtonKind.QUIET, icon = a.icon, off = a.off, name = a.name)
             }
         }
     }

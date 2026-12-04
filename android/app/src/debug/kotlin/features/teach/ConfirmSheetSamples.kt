@@ -12,13 +12,18 @@ private fun sample(mockup: String, state: ConfirmState, leads: Map<String, Strin
     }
 }
 
+private const val item = "Alphabet Check 1 · item 5 · Sign Check: C"
+private val itemLeads = mapOf("onKeep" to "scr-88b", "onConfirm" to "scr-88b")
+
 /**
  * The gallery's sample states of the row-button confirms (never in a release build), drawn open in place. The name is a
- * sample. The exam item confirms (scr-88e, scr-88f) come with SCR-88.
+ * sample, and so are the student and the item.
  */
 val confirmSheetSamples = Samples(
     "FSLQ-SAMPLE",
     listOf(
         sample(mockup = "scr-79d", ConfirmState(ConfirmKind.UNPUBLISH, "Greetings"), mapOf("onKeep" to "scr-79b", "onConfirm" to "scr-73b")),
+        sample(mockup = "scr-88e", ConfirmState(ConfirmKind.EXCUSE, "Jun Perez", item), itemLeads),
+        sample(mockup = "scr-88f", ConfirmState(ConfirmKind.REDO, "Jun Perez", item), itemLeads),
     ),
 )

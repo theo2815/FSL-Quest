@@ -70,6 +70,10 @@ import ph.fslquest.app.features.teach.resetCodeSheetSamples
 import ph.fslquest.app.features.teach.studentsScreenSamples
 import ph.fslquest.app.features.teach.teachClassScreenSamples
 import ph.fslquest.app.features.teach.teacherPassSheetSamples
+import ph.fslquest.app.features.teach.classProgressScreenSamples
+import ph.fslquest.app.features.teach.examResultsScreenSamples
+import ph.fslquest.app.features.teach.attemptSheetSamples
+import ph.fslquest.app.features.teach.flagsScreenSamples
 import ph.fslquest.ui.gallery.ActionRowGallery
 import ph.fslquest.ui.gallery.AppFrameGallery
 import ph.fslquest.ui.gallery.NavTabsGallery
@@ -88,6 +92,7 @@ import ph.fslquest.ui.gallery.BigCodeGallery
 import ph.fslquest.ui.gallery.FieldGallery
 import ph.fslquest.ui.gallery.ChoiceRowGallery
 import ph.fslquest.ui.gallery.SwitchGallery
+import ph.fslquest.ui.gallery.DisclosureGallery
 import ph.fslquest.ui.gallery.SignerBoxGallery
 import ph.fslquest.ui.gallery.SignCardGallery
 import ph.fslquest.ui.gallery.QuizOptionGallery
@@ -196,6 +201,7 @@ val pieces: List<Entry> = listOf(
     piece("NextStep") { text -> NextStepGallery(lines(text)) },
     piece("ListRow") { text -> ListRowGallery(lines(text)) },
     piece("Table") { text -> TableGallery(lines(text)) },
+    piece("Disclosure") { text -> DisclosureGallery(lines(text)) },
     piece("BigCode") { text -> BigCodeGallery(lines(text)) },
     piece("Field") { text -> FieldGallery(lines(text)) },
     piece("ChoiceRow") { text -> ChoiceRowGallery(lines(text)) },
@@ -277,6 +283,10 @@ val sampleFiles: List<Samples> = listOf(
     examRulesScreenSamples,
     cancelExamSheetSamples,
     teacherPassSheetSamples,
+    classProgressScreenSamples,
+    examResultsScreenSamples,
+    attemptSheetSamples,
+    flagsScreenSamples,
     classSettingsScreenSamples,
     exportGradesSheetSamples,
 )
