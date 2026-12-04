@@ -1,0 +1,149 @@
+package ph.fslquest.app.features.teach
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.em
+import ph.fslquest.data.Slots
+import ph.fslquest.data.Text
+import ph.fslquest.data.TextKey
+import ph.fslquest.data.TextKeys
+import ph.fslquest.ui.Mark
+import ph.fslquest.ui.NavItem
+import ph.fslquest.ui.R
+import ph.fslquest.ui.RowAction
+import ph.fslquest.ui.TableBar
+import ph.fslquest.ui.TableCell
+import ph.fslquest.ui.TableRow
+import ph.fslquest.ui.Tone
+import ph.fslquest.ui.theme.LocalType
+import ph.fslquest.ui.theme.Tokens
+
+// What the teacher's class screens share, the twin of the website's teach/main.ts: a piece of class work's row and
+// state, an assigned public lesson's name, the class's section links and the main tabs.
+
+/** The 4 public courses (FR-22). Named here too: a feature never names another feature. */
+enum class CourseId(val title: TextKey) {
+    ALPHABET(TextKeys.course_alphabet),
+    EVERYDAY(TextKeys.course_everyday),
+    SCHOOL(TextKeys.course_school),
+    HEALTH(TextKeys.course_health),
+}
+
+/** An assigned public lesson: its course and its number (FR-89). */
+data class PublicLesson(val course: CourseId, val n: Int)
+
+/** "3 of 5 students done": counted in students, never a percent (FR-108). */
+data class Done(val n: Int, val total: Int)
+
+/** Due within the next days, or past its due date: handed in, since a feature never reads the clock. Overdue is warm. */
+enum class Due(val words: TextKey, val tone: Tone) {
+    DUE_SOON(TextKeys.s73_soon, Tone.PLAIN),
+    OVERDUE(TextKeys.s73_late, Tone.MISS);
+
+    /** Its name for the checks, as the website's: `due-soon`. */
+    val mark get() = name.lowercase().replace('_', '-')
+}
+
+/** A class lesson, an assigned public lesson or an exam (FR-81), with the words of its type. */
+enum class TeachKind(val words: TextKey) {
+    LESSON(TextKeys.s73_t_lesson),
+    ASSIGNED(TextKeys.s73_t_assigned),
+    EXAM(TextKeys.s73_t_exam),
+}
+
+/** A piece of work's state as its teacher sees it (FR-86, FR-89), with its mark. */
+enum class TeachStatus(@DrawableRes val icon: Int, val words: TextKey, val tone: Tone) {
+    PUBLISHED(R.drawable.ic_eye, TextKeys.s73_st_pub, Tone.PLAIN),
+    DRAFT(R.drawable.ic_pencil, TextKeys.s73b_l2_st, Tone.PLAIN),
+    ASSIGNED(R.drawable.ic_eye, TextKeys.s73_st_asg, Tone.PLAIN),
+    NOT_OPEN(R.drawable.ic_lock, TextKeys.s53_notopen, Tone.LOCKED);
+
+    /** Its name for the checks, as the website's: `not-open`. */
+    val mark get() = name.lowercase().replace('_', '-')
+}
+
+/**
+ * A piece of class work as its teacher sees it (FR-81, FR-86, FR-89): a class lesson, published or a draft; an
+ * assigned public lesson, by its course and number ([lesson]); an exam, with its open time.
+ * @param title as the teacher typed it (FR-20).
+ * @param date the due date, or an exam's open time, as it is shown; none: no due date. A sample value until S2.
+ * @param done how many students are done; none before anyone can do it.
+ */
+data class TeachWork(
+    val kind: TeachKind,
+    val status: TeachStatus,
+    val title: String = "",
+    val lesson: PublicLesson? = null,
+    val date: String? = null,
+    val done: Done? = null,
+    val due: Due? = null,
+)
+
+/** The work's name: as typed, or "Everyday FSL · Lesson 3" for an assigned public lesson. */
+fun Text.workTitle(work: TeachWork): String =
+    work.lesson?.let { t(TextKeys.s53_a1, Slots.course to t(it.course.title), Slots.n to it.n) } ?: work.title
+
+/** The work's state: an icon and words (NFR-26). */
+fun Text.workMark(status: TeachStatus) = Mark(status.icon, t(status.words), status.tone, status.mark)
+
+/**
+ * The work as a row of the class page's table (SCR-73, AF-41): its title, type, date, state with a due-soon or overdue
+ * mark, how many students are done as words and a bar, counted in students, never a percent (FR-108), and "Open", to
+ * its builder or its results. The website gives "Open" a column of its own; here it sits under the bar, as the Table
+ * gallery shows, since a sixth column broke its word in two at 1024 dp.
+ */
+fun Text.workRow(work: TeachWork, onOpen: () -> Unit): TableRow {
+    val title = workTitle(work)
+    val date = when {
+        work.kind == TeachKind.EXAM && work.date != null -> t(TextKeys.s73_d_opens, Slots.date to work.date)
+        work.date != null -> t(TextKeys.s73_d_due, Slots.date to work.date)
+        else -> t(TextKeys.s73_d_none)
+    }
+    // A due mark only on work students can see that has a due date, so it never contradicts "No due date" or a draft.
+    val due = work.due?.takeIf { work.date != null && work.status != TeachStatus.DRAFT }?.let { Mark(R.drawable.ic_timer, t(it.words), it.tone, it.mark) }
+    val done = work.done?.takeIf { it.total > 0 } // no bar before anyone joins
+    val open = t(TextKeys.s88_open)
+    return TableRow(title, listOf(
+        TableCell(t(work.kind.words)),
+        TableCell(date),
+        TableCell(marks = listOfNotNull(workMark(work.status), due)),
+        TableCell(
+            bar = done?.let { TableBar(it.n, it.total, t(TextKeys.s73_done, Slots.n to it.n, Slots.total to it.total)) },
+            // Every row's "Open" has the same words, so TalkBack also hears the work's name.
+            actions = listOf(RowAction(open, R.drawable.ic_arrow_right, name = "$open, $title", onClick = onOpen)),
+        ),
+    ))
+}
+
+/** The class's sections: Work, Students, Results, Class settings. */
+enum class Section(val words: TextKey, @DrawableRes val icon: Int) {
+    WORK(TextKeys.s73_work, R.drawable.ic_book_open),
+    STUDENTS(TextKeys.s73_students, R.drawable.ic_users),
+    RESULTS(TextKeys.s73_results, R.drawable.ic_clipboard_list),
+    SETTINGS(TextKeys.s73_clsettings, R.drawable.ic_settings),
+}
+
+/** The section links. The current one opens nothing. */
+fun Text.sections(current: Section, onSelect: (Section) -> Unit): List<NavItem> = Section.entries.map {
+    if (it == current) NavItem(t(it.words), it.icon, current = true) else NavItem(t(it.words), it.icon, onSelect = { onSelect(it) })
+}
+
+/** The main tabs on a class page, with Home as this page (a class is reached from Home). */
+fun Text.tabs(onPractice: () -> Unit, onProgress: () -> Unit, onSettings: () -> Unit) = listOf(
+    NavItem(t(TextKeys.nav_home), R.drawable.ic_house, current = true),
+    NavItem(t(TextKeys.nav_practice), R.drawable.ic_rotate_ccw, onSelect = onPractice),
+    NavItem(t(TextKeys.nav_progress), R.drawable.ic_trophy, onSelect = onProgress),
+    NavItem(t(TextKeys.nav_settings), R.drawable.ic_settings, onSelect = onSettings),
+)
+
+/** A card's heading in the display font, as the website's h2. */
+@Composable
+internal fun Title(words: String) = BasicText(
+    words,
+    Modifier.semantics { heading() },
+    style = LocalType.current.display.copy(fontSize = Tokens.text2xl, lineHeight = Tokens.leadingTight.em),
+)

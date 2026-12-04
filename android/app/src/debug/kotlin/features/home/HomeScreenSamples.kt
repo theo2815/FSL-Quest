@@ -43,19 +43,33 @@ private val withClass = returning.copy(
     ),
 )
 
+// SCR-71: teacher mode on. The teacher, the classes, the counts, the codes, the work and the date are samples.
+private val teacher = returning.copy(name = "Lea")
+private val teaching = teacher.copy(
+    teaching = listOf(
+        TeachClass("Grade 9 FSL Club", 5, "HX7RP3", codeOn = true, next = TeachNext("Alphabet Check 1", "Dec 8")),
+        TeachClass("Grade 8 Sign Buddies", 12, "KM4TQ9", codeOn = false),
+    ),
+    classes = emptyList(),
+)
+
 private val tabs = mapOf("onPractice" to "scr-36", "onProgress" to "scr-35a", "onSettings" to "scr-38a")
+// A teacher's Settings tab opens Settings with teacher mode on (SCR-70).
+private val teachTabs = tabs + ("onSettings" to "scr-70")
 private val guestTabs = mapOf("onPractice" to "scr-36b", "onProgress" to "scr-35b", "onSettings" to "scr-38b")
 
-private fun sample(mockup: String, state: HomeState, map: String, tabs: Map<String, String>, more: Map<String, String> = emptyMap()) =
+private fun sample(mockup: String, state: HomeState, map: String, tabs: Map<String, String>, more: Map<String, String?> = emptyMap()) =
     Sample(mockup, mapOf("onNext" to map, "onOpenCourse" to map) + tabs + more) { text, on ->
         HomeScreen(
             state, text, onNext = on("onNext"), onOpenCourse = { on("onOpenCourse")() },
             onPractice = on("onPractice"), onProgress = on("onProgress"), onSettings = on("onSettings"),
             onOpenClass = { on("onOpenClass")() }, onJoinClass = on("onJoinClass"),
+            onOpenTeachClass = { on("onOpenTeachClass")() }, onCopyCode = { on("onCopyCode")() }, onCreateClass = on("onCreateClass"),
         )
     }
 
-/** The gallery's sample states of SCR-09, of SCR-41, the backup chip in Home's top bar, and of SCR-52, a class card (never in a release build). */
+/** The gallery's sample states of SCR-09, of SCR-41, the backup chip in Home's top bar, of SCR-52, a class card, and of
+ *  SCR-71, the classes I teach (never in a release build). */
 val homeScreenSamples = Samples(
     "FSLQ-SAMPLE",
     listOf(
@@ -65,5 +79,10 @@ val homeScreenSamples = Samples(
         sample(mockup = "scr-41-backed-up", returning, "scr-10b", tabs),
         sample(mockup = "scr-41-waiting", returning.copy(backup = Backup.WAITING), "scr-10b", tabs),
         sample(mockup = "scr-52", withClass, "scr-10b", tabs, mapOf("onNext" to "scr-54a", "onOpenClass" to "scr-53a", "onJoinClass" to "scr-50a")),
+        sample(
+            mockup = "scr-71a", teaching, "scr-10b", teachTabs,
+            mapOf("onOpenTeachClass" to "scr-73b", "onCopyCode" to null, "onCreateClass" to "scr-72a", "onJoinClass" to "scr-50a"),
+        ),
+        sample(mockup = "scr-71b", teacher.copy(teaching = emptyList()), "scr-10b", teachTabs, mapOf("onCreateClass" to "scr-72a")),
     ),
 )
