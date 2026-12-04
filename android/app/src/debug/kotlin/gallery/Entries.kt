@@ -5,6 +5,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import org.json.JSONObject
 import ph.fslquest.data.Text
+import ph.fslquest.app.features.account.checkNameScreenSamples
+import ph.fslquest.app.features.account.privacyNoticeScreenSamples
+import ph.fslquest.app.features.account.signUpReminderSheetSamples
+import ph.fslquest.app.features.onboarding.languageScreenSamples
+import ph.fslquest.app.features.onboarding.welcomeScreenSamples
 import ph.fslquest.ui.gallery.ActionRowGallery
 import ph.fslquest.ui.gallery.AppFrameGallery
 import ph.fslquest.ui.gallery.NavTabsGallery
@@ -146,7 +151,13 @@ val pieces: List<Entry> = listOf(
 )
 
 /** Every screen's sample file: android/app/src/debug/kotlin/features/<feature>/<Name>Samples.kt. One line per file. */
-val sampleFiles: List<Samples> = listOf()
+val sampleFiles: List<Samples> = listOf(
+    languageScreenSamples,
+    welcomeScreenSamples,
+    privacyNoticeScreenSamples,
+    checkNameScreenSamples,
+    signUpReminderSheetSamples,
+)
 
 val entries: List<Entry> = pieces + sampleFiles.flatMap { file ->
     file.list.map { s ->
