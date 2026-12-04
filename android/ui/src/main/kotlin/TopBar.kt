@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Constraints
 import ph.fslquest.ui.theme.LocalType
@@ -47,6 +48,14 @@ fun TopBar(
 ) {
     // A bigger title from a tablet up; on a phone the smaller one leaves room for the chips (AF-15).
     val size = if (LocalFrameWidth.current == FrameWidth.PHONE) Tokens.textLg else Tokens.textXl
+    // The chips' words in StatusChip's text style (the countdown's bigger one always has its own row): each chip's
+    // line and the widest word. Measured as Android lays words out: it keeps "Naka-save" whole, where a min intrinsic
+    // width breaks at the hyphen.
+    val measurer = rememberTextMeasurer()
+    val chipStyle = LocalType.current.body.copy(fontSize = Tokens.textSm, fontWeight = Tokens.weightStrong)
+    val shown = chips.take(2).map { it.second }
+    val chipText = shown.sumOf { measurer.measure(it, chipStyle).size.width }
+    val chipWord = shown.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, chipStyle).size.width } ?: 0
     Column(
         modifier.fillMaxWidth().background(Tokens.cBg2)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
@@ -63,7 +72,9 @@ fun TopBar(
             },
             // In a timed exam the chips get their own row, so the bar keeps one layout as the time runs down.
             ownRow = time != null,
-            hasChips = chips.isNotEmpty(),
+            chipCount = shown.size,
+            chipText = chipText,
+            chipWord = chipWord,
         )
         if (time != null) Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space2), verticalAlignment = Alignment.CenterVertically) {
             // The clock in front tells the time bar from a progress bar that fills (SCR-56a).
@@ -76,11 +87,13 @@ fun TopBar(
 
 /**
  * Back or close, the title and the chips share one row (AF-26): the title gets what the chips leave, but never less
- * than 9 times the text size; the chips wrap their own words first. Only when even that does not fit (a long title, a
- * 320 dp phone, big text) do the chips go to their own row, from the start, so nothing scrolls sideways.
+ * than 9 times the text size; the chips wrap their own words first, never inside a word. Only when even that does not
+ * fit (a long title, a long word, a 320 dp phone, big text) do the chips go to their own row, from the start, so nothing
+ * scrolls sideways.
  */
 @Composable
-private fun Line(exit: @Composable () -> Unit, title: @Composable () -> Unit, chips: @Composable () -> Unit, ownRow: Boolean, hasChips: Boolean) {
+private fun Line(exit: @Composable () -> Unit, title: @Composable () -> Unit, chips: @Composable () -> Unit, ownRow: Boolean, chipCount: Int, chipText: Int, chipWord: Int) {
+    val hasChips = chipCount > 0
     val titleMin = em(Tokens.textMd, 9f)
     val chipsMin = em(Tokens.textMd, 7f)
     Layout(listOf(exit, title, chips)) { (exits, titles, chipRows), constraints ->
@@ -90,7 +103,10 @@ private fun Line(exit: @Composable () -> Unit, title: @Composable () -> Unit, ch
         val start = back?.let { it.width + gap } ?: 0
         val room = width - start
         val chipWant = if (hasChips) chipRows.first().maxIntrinsicWidth(Constraints.Infinity) else 0
-        val chipWidth = minOf(chipWant, maxOf(room - gap - titleMin.roundToPx(), chipsMin.roundToPx()))
+        // The widest word on one line, with a chip's edge, icon and padding (what the row wants beyond its words): beside
+        // the title the chips never get less, so no word is split in two.
+        val chipNeed = if (hasChips) (chipWant - chipText - Tokens.space2.roundToPx() * (chipCount - 1)) / chipCount + chipWord else 0
+        val chipWidth = minOf(chipWant, maxOf(room - gap - titleMin.roundToPx(), chipsMin.roundToPx(), chipNeed))
         val oneRow = !hasChips || (!ownRow && room - gap - chipWidth >= titleMin.roundToPx())
         // The chips first, with all the room the title leaves: measured at exactly their intrinsic width, words can wrap.
         val chip = if (hasChips) chipRows.first().measure(Constraints(maxWidth = if (oneRow) room - gap - titleMin.roundToPx() else width)) else null
