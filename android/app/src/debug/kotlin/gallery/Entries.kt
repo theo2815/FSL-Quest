@@ -6,6 +6,15 @@ import androidx.compose.ui.platform.LocalContext
 import org.json.JSONObject
 import ph.fslquest.data.Text
 import ph.fslquest.ui.gallery.ActionRowGallery
+import ph.fslquest.ui.gallery.AppFrameGallery
+import ph.fslquest.ui.gallery.NavTabsGallery
+import ph.fslquest.ui.gallery.TopBarGallery
+import ph.fslquest.ui.gallery.StepPartsGallery
+import ph.fslquest.ui.gallery.FocusScreenGallery
+import ph.fslquest.ui.gallery.CardScreenGallery
+import ph.fslquest.ui.gallery.SheetGallery
+import ph.fslquest.ui.gallery.SubNavGallery
+import ph.fslquest.ui.gallery.BuilderLayoutGallery
 import ph.fslquest.ui.gallery.BadgeGallery
 import ph.fslquest.ui.gallery.ButtonGallery
 import ph.fslquest.ui.gallery.EmptyStateGallery
@@ -91,6 +100,15 @@ val pieces: List<Entry> = listOf(
     piece("ResultLine") { text -> ResultLineGallery(lines(text)) },
     piece("StatusChip") { text -> StatusChipGallery(lines(text)) },
     piece("Stars") { text -> StarsGallery(lines(text)) },
+    piece("AppFrame") { text -> AppFrameGallery(lines(text)) },
+    piece("NavTabs") { text -> NavTabsGallery(lines(text)) },
+    piece("TopBar") { text -> TopBarGallery(lines(text)) },
+    piece("StepParts") { text -> StepPartsGallery(lines(text)) },
+    piece("FocusScreen") { text -> FocusScreenGallery(lines(text)) },
+    piece("CardScreen") { text -> CardScreenGallery(lines(text)) },
+    piece("Sheet") { text -> SheetGallery(lines(text)) },
+    piece("SubNav") { text -> SubNavGallery(lines(text)) },
+    piece("BuilderLayout") { text -> BuilderLayoutGallery(lines(text)) },
 )
 
 /** Every screen's sample file: android/app/src/debug/kotlin/features/<feature>/<Name>Samples.kt. One line per file. */

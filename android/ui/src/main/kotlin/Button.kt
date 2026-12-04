@@ -24,11 +24,14 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -65,6 +68,7 @@ enum class ButtonKind { MAIN, GO, SECOND, QUIET, WARN }
  * @param skip set only by SkipForNow: the `skip` mark the skip check reads.
  * @param name what TalkBack says instead of the words, where several buttons share them (a Remove on every row): start it
  *   with the words, so a spoken command still finds it.
+ * @param autofocus takes the focus when it appears: the safe choice of a Sheet (a keyboard user starts there).
  */
 @Composable
 fun Button(
@@ -81,6 +85,7 @@ fun Button(
     interactionSource: MutableInteractionSource? = null,
     skip: Boolean = false,
     name: String? = null,
+    autofocus: Boolean = false,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -131,7 +136,10 @@ fun Button(
     val textSize = if (sub != null) Tokens.textXl else Tokens.textLg
     val iconSize = if (showIconOnly) 24.dp else em(textSize)
 
+    val focus = remember { FocusRequester() }
+    if (autofocus) LaunchedEffect(Unit) { focus.requestFocus() }
     val action = Modifier
+        .then(if (autofocus) Modifier.focusRequester(focus) else Modifier)
         .then(if (skip) Modifier.testTag("skip") else if (loading != null) Modifier.testTag("status=loading") else Modifier)
         .then(if (showIconOnly || name != null) Modifier.semantics { contentDescription = name ?: label } else Modifier)
         .then(
