@@ -12,4 +12,4 @@ Data only, no program code. Both apps read it at build time: nothing is copied b
 | `models/` | The hand tracker file and our sign checker file |
 | `tokens/` | Colours, sizes, motion |
 | `fonts/`, `icons/` | Each with its licence file |
-| `animations/` | `bao/`: Bao's approved art, copied unchanged from the vault, and `catalog.json`, which names the body, face, motion and line each UI state uses. Check: `tools/bao_assets.py`. Bao's own lines are in `text/bao.json`. |
+| `animations/` | `bao/`: Bao's approved art, copied unchanged from the vault, and `catalog.json`, which names the body, face, motion and line each UI state uses. Check: `tools/bao_assets.py`. Bao's own lines are in `text/bao.json`. `bao/android/`: the same stills, faces and waterline as transparent PNGs for Android, drawn by headless Edge or Chrome with `python -X utf8 tools/bao_raster.py`; rerun it when the art changes and commit what it writes. |
