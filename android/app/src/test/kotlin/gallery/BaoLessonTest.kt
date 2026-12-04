@@ -346,6 +346,21 @@ class BaoLessonTest {
         }
     }
 
+    // UB-55, as the website's UB-52 check: on the teacher's screens only in an empty state or the first-time tip, never
+    // on a form, the work list, the students table or a sheet (screens-class: character on teacher screens).
+    @Test
+    fun `no Bao on the teacher's forms, lists, table and sheets, one beside each empty state`() {
+        show("screen/scr-71a")
+        for (state in listOf("scr-71a", "scr-72a", "scr-72b", "scr-72c", "scr-73b", "scr-73c", "scr-74a", "scr-74b", "scr-74c", "scr-74d", "scr-75a", "scr-76a", "scr-76b")) {
+            open("screen/$state")
+            assertEquals("$state: no Bao", 0, baos().size)
+        }
+        for (state in listOf("scr-71b", "scr-73a", "scr-75b")) {
+            open("screen/$state")
+            assertEquals("$state: Bao beside the empty state", 1, baos().size)
+        }
+    }
+
     private companion object {
         /** CH-11E: the catalog states outside the lesson, with the ones they share a screen with. */
         val OUTSIDE = listOf("scr-01", "scr-02", "scr-09a", "scr-10a", "scr-40", "scr-26", "scr-29a", "scr-29b", "scr-31a", "scr-31b", "scr-32", "scr-35b", "scr-36b")
