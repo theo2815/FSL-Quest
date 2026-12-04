@@ -1,0 +1,42 @@
+package ph.fslquest.app.features.practice
+
+import ph.fslquest.app.gallery.On
+import ph.fslquest.app.gallery.Sample
+import ph.fslquest.app.gallery.Samples
+import ph.fslquest.data.Text
+import ph.fslquest.data.TextKeys
+
+private fun sample(mockup: String, state: PracticeState, leads: Map<String, String?>) = Sample(mockup, leads) { text: Text, on: On ->
+    PracticeScreen(
+        state, text,
+        onReview = on("onReview"), onShuffle = on("onShuffle"), onReplay = { on("onReplay")() },
+        onHome = on("onHome"), onProgress = on("onProgress"), onSettings = on("onSettings"),
+    )
+}
+
+/** The gallery's sample states of SCR-36 (never in a release build). The lessons and their stars are samples. */
+val practiceScreenSamples = Samples(
+    "FSLQ-SAMPLE",
+    listOf(
+        sample(
+            mockup = "scr-36",
+            PracticeState(
+                Backup.BACKED_UP, mistakes = 5,
+                lessons = listOf(Replay(TextKeys.s36_r1, 3), Replay(TextKeys.s36_r2, 2), Replay(TextKeys.s36_r3, 1)),
+                someLocked = true,
+            ),
+            mapOf(
+                "onReview" to "scr-37", "onShuffle" to "scr-37", "onReplay" to "scr-12a",
+                "onHome" to "scr-09b", "onProgress" to "scr-35a", "onSettings" to "scr-38a",
+            ),
+        ),
+        sample(
+            mockup = "scr-36b",
+            PracticeState(Backup.ON_PHONE, mistakes = 0, lessons = listOf(Replay(TextKeys.s36_r1, 2)), someLocked = false),
+            mapOf(
+                "onReview" to null, "onShuffle" to "scr-37", "onReplay" to "scr-12a",
+                "onHome" to "scr-09a", "onProgress" to "scr-35b", "onSettings" to "scr-38b",
+            ),
+        ),
+    ),
+)

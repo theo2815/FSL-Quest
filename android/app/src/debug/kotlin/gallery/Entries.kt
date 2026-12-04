@@ -6,6 +6,12 @@ import androidx.compose.ui.platform.LocalContext
 import org.json.JSONObject
 import ph.fslquest.data.Text
 import ph.fslquest.app.features.account.checkNameScreenSamples
+import ph.fslquest.app.features.account.accountScreenSamples
+import ph.fslquest.app.features.account.deleteAccountSheetSamples
+import ph.fslquest.app.features.account.logOutSheetSamples
+import ph.fslquest.app.features.practice.practiceScreenSamples
+import ph.fslquest.app.features.progress.progressScreenSamples
+import ph.fslquest.app.features.settings.settingsScreenSamples
 import ph.fslquest.app.features.certificate.certificateNeedsAccountScreenSamples
 import ph.fslquest.app.features.certificate.certificateScreenSamples
 import ph.fslquest.app.features.account.privacyNoticeScreenSamples
@@ -209,6 +215,12 @@ val sampleFiles: List<Samples> = listOf(
     homeScreenSamples,
     questMapScreenSamples,
     needsInternetSheetSamples,
+    progressScreenSamples,
+    practiceScreenSamples,
+    settingsScreenSamples,
+    accountScreenSamples,
+    logOutSheetSamples,
+    deleteAccountSheetSamples,
 )
 
 val entries: List<Entry> = pieces + sampleFiles.flatMap { file ->

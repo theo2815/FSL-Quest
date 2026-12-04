@@ -37,5 +37,14 @@ val watchPickScreenSamples = Samples(
             mockup = "scr-27a", WatchPickState(Header(TextKeys.s10_challenge, run = Run.CHALLENGE), Count(3, 10), letters()),
             mapOf("onClose" to "scr-10b", "onPick" to null, "onNext" to null),
         ),
+        // SCR-37: the same screen in a practice set, "Review my mistakes" (FR-67, FR-69).
+        sample(
+            mockup = "scr-37",
+            WatchPickState(
+                Header(TextKeys.s31b_review, run = Run.PRACTICE), Count(2, 5),
+                listOf(PickOption(TextKeys.letter_b), PickOption(TextKeys.letter_c), PickOption(TextKeys.letter_d), PickOption(TextKeys.letter_e)),
+            ),
+            mapOf("onClose" to "scr-36", "onPick" to null, "onNext" to null),
+        ),
     ),
 )
