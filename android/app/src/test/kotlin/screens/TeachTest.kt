@@ -10,6 +10,11 @@ import ph.fslquest.app.features.teach.CourseId
 import ph.fslquest.app.features.teach.Done
 import ph.fslquest.app.features.teach.Due
 import ph.fslquest.app.features.teach.PublicLesson
+import ph.fslquest.app.features.teach.PickRow
+import ph.fslquest.app.features.teach.PickSign
+import ph.fslquest.app.features.teach.dateWords
+import ph.fslquest.app.features.teach.pickRow
+import ph.fslquest.app.features.teach.selectAll
 import ph.fslquest.app.features.teach.Section
 import ph.fslquest.app.features.teach.TeachKind
 import ph.fslquest.app.features.teach.TeachStatus
@@ -18,6 +23,8 @@ import ph.fslquest.app.features.teach.sections
 import ph.fslquest.app.features.teach.workMark
 import ph.fslquest.app.features.teach.workRow
 import ph.fslquest.data.Text
+import ph.fslquest.data.Lang
+import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Mark
 import ph.fslquest.ui.R
 import ph.fslquest.ui.TableBar
@@ -114,5 +121,57 @@ class TeachTest {
         links.forEach { it.onSelect() }
         assertEquals("the current one opens nothing", listOf(Section.WORK, Section.RESULTS, Section.SETTINGS), picked)
         assertTrue(text.sections(Section.WORK) {}[0].current)
+    }
+
+    // A sign in the lesson builder's list, SCR-78 (FR-82), as the website's teach/main.test.ts: ticked or not; a sign
+    // locked on the teacher's own map can still be picked and says so; once 8 are picked, the others are off.
+    @Test
+    fun `a picked sign is chosen and never off, even when the list is full`() {
+        assertEquals(PickRow("Hello", chosen = true, off = false), text.pickRow(PickSign(TextKeys.sg_hello), listOf(TextKeys.sg_hello), full = true))
+    }
+
+    @Test
+    fun `a sign not picked is off only when the list is full`() {
+        val book = PickSign(TextKeys.sg_book)
+        assertEquals(PickRow("Book", chosen = false, off = false), text.pickRow(book, listOf(TextKeys.sg_hello), full = false))
+        assertEquals(PickRow("Book", chosen = false, off = true), text.pickRow(book, listOf(TextKeys.sg_hello), full = true))
+    }
+
+    @Test
+    fun `a sign locked on your map says so with the lock icon, and can still be picked`() {
+        assertEquals(
+            PickRow("Teacher", chosen = false, off = false, sub = Mark(R.drawable.ic_lock, "Locked on your map. You can still pick it.", Tone.LOCKED, "locked")),
+            text.pickRow(PickSign(TextKeys.sg_teacher, locked = true), emptyList(), full = false),
+        )
+    }
+
+    @Test
+    fun `an off sign never says You can still pick it`() {
+        assertEquals(PickRow("Book", chosen = false, off = true), text.pickRow(PickSign(TextKeys.sg_book, locked = true), listOf(TextKeys.sg_hello), full = true))
+    }
+
+    @Test
+    fun `Select all picks the course's signs not yet picked, in list order, only as many as fit in 8`() {
+        val signs = listOf(TextKeys.sg_hello, TextKeys.sg_morning, TextKeys.sg_bye).map { PickSign(it) }
+        assertEquals(listOf(TextKeys.sg_hello, TextKeys.sg_bye), selectAll(signs, listOf(TextKeys.sg_morning)))
+        val seven = listOf(TextKeys.sg_afternoon, TextKeys.sg_sorry, TextKeys.sg_please, TextKeys.sg_teacher, TextKeys.sg_book, TextKeys.s12b_word, TextKeys.course_alphabet)
+        assertEquals(listOf(TextKeys.sg_hello), selectAll(signs, seven))
+        assertEquals(emptyList<Any>(), selectAll(signs, signs.map { it.word }))
+    }
+
+    // As the website's dateWords (text.test.ts): a date field's value in words under the field (AF-16).
+    @Test
+    fun `a date is said in words in the text language`() {
+        assertEquals("Thu, Dec 10", text.dateWords("2026-12-10"))
+        assertEquals("Sun, Jan 3", text.dateWords("2027-01-03"))
+        assertEquals("Tue, Feb 29", text.dateWords("2028-02-29"))
+        assertEquals("Wed, Dec 31", text.dateWords("1969-12-31"))
+        assertEquals("Huw, Dis 10", text.inLang(Lang.FIL).dateWords("2026-12-10"))
+        assertEquals("Dom, Ene 3", text.inLang(Lang.CEB).dateWords("2027-01-03"))
+    }
+
+    @Test
+    fun `an empty or impossible date says nothing`() {
+        for (bad in listOf("", "2026-02-30", "2026-13-01", "10/12/2026", "2026-1-5", "0050-01-01")) assertEquals(bad, "", text.dateWords(bad))
     }
 }

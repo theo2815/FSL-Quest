@@ -54,8 +54,12 @@ import ph.fslquest.app.features.session.signMissedScreenSamples
 import ph.fslquest.app.features.session.skippedScreenSamples
 import ph.fslquest.app.features.session.lessonSummaryScreenSamples
 import ph.fslquest.app.features.session.newBadgeSheetSamples
+import ph.fslquest.app.features.teach.assignLessonScreenSamples
 import ph.fslquest.app.features.teach.codeToolsSheetSamples
+import ph.fslquest.app.features.teach.confirmSheetSamples
 import ph.fslquest.app.features.teach.createClassScreenSamples
+import ph.fslquest.app.features.teach.lessonDetailsScreenSamples
+import ph.fslquest.app.features.teach.lessonPickSignsScreenSamples
 import ph.fslquest.app.features.teach.removeStudentSheetSamples
 import ph.fslquest.app.features.teach.resetCodeSheetSamples
 import ph.fslquest.app.features.teach.studentsScreenSamples
@@ -259,6 +263,10 @@ val sampleFiles: List<Samples> = listOf(
     resetCodeSheetSamples,
     studentsScreenSamples,
     removeStudentSheetSamples,
+    lessonPickSignsScreenSamples,
+    lessonDetailsScreenSamples,
+    confirmSheetSamples,
+    assignLessonScreenSamples,
 )
 
 val entries: List<Entry> = pieces + sampleFiles.flatMap { file ->

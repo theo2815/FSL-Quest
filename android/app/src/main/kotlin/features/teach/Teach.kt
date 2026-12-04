@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.em
+import java.time.LocalDate
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
@@ -31,6 +32,47 @@ enum class CourseId(val title: TextKey) {
     EVERYDAY(TextKeys.course_everyday),
     SCHOOL(TextKeys.course_school),
     HEALTH(TextKeys.course_health),
+}
+
+/**
+ * A sign of the app's list in the lesson builder (FR-82): its meaning in the text language, and whether it is not yet
+ * unlocked on the teacher's own map (it can still be picked). shortcut: the meaning's text key stands for the sign until
+ * S2 gives each sign its own ID.
+ */
+data class PickSign(val word: TextKey, val locked: Boolean = false)
+
+/** A sign's row, handed to ChoiceRow. */
+data class PickRow(val label: String, val chosen: Boolean, val off: Boolean, val sub: Mark? = null)
+
+/**
+ * A sign's row: ticked or not; off once 8 are picked ([full]) and it is not one of them (a line at the top says why); a
+ * locked sign that can be picked says so.
+ */
+fun Text.pickRow(sign: PickSign, picked: List<TextKey>, full: Boolean): PickRow {
+    val chosen = sign.word in picked
+    val off = full && !chosen
+    val sub = if (sign.locked && !off) Mark(R.drawable.ic_lock, t(TextKeys.s78_locked), Tone.LOCKED, Tone.LOCKED.mark) else null
+    return PickRow(t(sign.word), chosen, off, sub)
+}
+
+/** A course's "Select all" (SCR-78): its signs not yet picked, in list order, only as many as still fit in the 8. */
+fun selectAll(signs: List<PickSign>, picked: List<TextKey>): List<TextKey> =
+    signs.map { it.word }.filter { it !in picked }.take(maxOf(0, 8 - picked.size))
+
+private val WEEKDAYS = listOf(TextKeys.date_wd0, TextKeys.date_wd1, TextKeys.date_wd2, TextKeys.date_wd3, TextKeys.date_wd4, TextKeys.date_wd5, TextKeys.date_wd6)
+private val MONTHS = listOf(
+    TextKeys.date_m1, TextKeys.date_m2, TextKeys.date_m3, TextKeys.date_m4, TextKeys.date_m5, TextKeys.date_m6,
+    TextKeys.date_m7, TextKeys.date_m8, TextKeys.date_m9, TextKeys.date_m10, TextKeys.date_m11, TextKeys.date_m12,
+)
+
+/**
+ * A date field's value (YYYY-MM-DD) in words, "Thu, Dec 10", shown under the field (AF-16), as the website's dateWords.
+ * Empty or impossible: "". Only the date itself is read, never the clock.
+ */
+fun Text.dateWords(value: String): String {
+    // ISO_LOCAL_DATE is strict: two-digit month and day, a real day of that month.
+    val date = runCatching { LocalDate.parse(value) }.getOrNull()?.takeIf { it.year >= 1000 } ?: return ""
+    return t(TextKeys.date_words, Slots.wd to t(WEEKDAYS[date.dayOfWeek.value % 7]), Slots.m to t(MONTHS[date.monthValue - 1]), Slots.d to date.dayOfMonth)
 }
 
 /** An assigned public lesson: its course and its number (FR-89). */
