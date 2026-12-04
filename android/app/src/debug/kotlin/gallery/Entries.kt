@@ -15,6 +15,14 @@ import ph.fslquest.ui.gallery.CardScreenGallery
 import ph.fslquest.ui.gallery.SheetGallery
 import ph.fslquest.ui.gallery.SubNavGallery
 import ph.fslquest.ui.gallery.BuilderLayoutGallery
+import ph.fslquest.ui.gallery.CourseCardGallery
+import ph.fslquest.ui.gallery.NextStepGallery
+import ph.fslquest.ui.gallery.ListRowGallery
+import ph.fslquest.ui.gallery.TableGallery
+import ph.fslquest.ui.gallery.BigCodeGallery
+import ph.fslquest.ui.gallery.FieldGallery
+import ph.fslquest.ui.gallery.ChoiceRowGallery
+import ph.fslquest.ui.gallery.SwitchGallery
 import ph.fslquest.ui.gallery.BadgeGallery
 import ph.fslquest.ui.gallery.ButtonGallery
 import ph.fslquest.ui.gallery.EmptyStateGallery
@@ -109,6 +117,14 @@ val pieces: List<Entry> = listOf(
     piece("Sheet") { text -> SheetGallery(lines(text)) },
     piece("SubNav") { text -> SubNavGallery(lines(text)) },
     piece("BuilderLayout") { text -> BuilderLayoutGallery(lines(text)) },
+    piece("CourseCard") { text -> CourseCardGallery(lines(text)) },
+    piece("NextStep") { text -> NextStepGallery(lines(text)) },
+    piece("ListRow") { text -> ListRowGallery(lines(text)) },
+    piece("Table") { text -> TableGallery(lines(text)) },
+    piece("BigCode") { text -> BigCodeGallery(lines(text)) },
+    piece("Field") { text -> FieldGallery(lines(text)) },
+    piece("ChoiceRow") { text -> ChoiceRowGallery(lines(text)) },
+    piece("Switch") { text -> SwitchGallery(lines(text)) },
 )
 
 /** Every screen's sample file: android/app/src/debug/kotlin/features/<feature>/<Name>Samples.kt. One line per file. */
