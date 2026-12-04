@@ -18,6 +18,16 @@ import ph.fslquest.app.features.session.lessonIntroScreenSamples
 import ph.fslquest.app.features.session.matchScreenSamples
 import ph.fslquest.app.features.session.quizResultScreenSamples
 import ph.fslquest.app.features.session.watchPickScreenSamples
+import ph.fslquest.app.features.session.cameraPermissionScreenSamples
+import ph.fslquest.app.features.session.cameraProblemScreenSamples
+import ph.fslquest.app.features.session.checkerLoadingScreenSamples
+import ph.fslquest.app.features.session.signCheckReadyScreenSamples
+import ph.fslquest.app.features.session.signingScreenSamples
+import ph.fslquest.app.features.session.signPassedScreenSamples
+import ph.fslquest.app.features.session.signMissedScreenSamples
+import ph.fslquest.app.features.session.skippedScreenSamples
+import ph.fslquest.app.features.session.lessonSummaryScreenSamples
+import ph.fslquest.app.features.session.newBadgeSheetSamples
 import ph.fslquest.ui.gallery.ActionRowGallery
 import ph.fslquest.ui.gallery.AppFrameGallery
 import ph.fslquest.ui.gallery.NavTabsGallery
@@ -172,6 +182,16 @@ val sampleFiles: List<Samples> = listOf(
     watchPickScreenSamples,
     matchScreenSamples,
     quizResultScreenSamples,
+    cameraPermissionScreenSamples,
+    cameraProblemScreenSamples,
+    checkerLoadingScreenSamples,
+    signCheckReadyScreenSamples,
+    signingScreenSamples,
+    signPassedScreenSamples,
+    signMissedScreenSamples,
+    skippedScreenSamples,
+    lessonSummaryScreenSamples,
+    newBadgeSheetSamples,
     homeScreenSamples,
     questMapScreenSamples,
     needsInternetSheetSamples,
