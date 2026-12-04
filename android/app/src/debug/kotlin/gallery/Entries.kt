@@ -8,6 +8,9 @@ import ph.fslquest.data.Text
 import ph.fslquest.app.features.account.checkNameScreenSamples
 import ph.fslquest.app.features.account.privacyNoticeScreenSamples
 import ph.fslquest.app.features.account.signUpReminderSheetSamples
+import ph.fslquest.app.features.home.homeScreenSamples
+import ph.fslquest.app.features.home.needsInternetSheetSamples
+import ph.fslquest.app.features.home.questMapScreenSamples
 import ph.fslquest.app.features.onboarding.languageScreenSamples
 import ph.fslquest.app.features.onboarding.welcomeScreenSamples
 import ph.fslquest.app.features.session.learnScreenSamples
@@ -169,6 +172,9 @@ val sampleFiles: List<Samples> = listOf(
     watchPickScreenSamples,
     matchScreenSamples,
     quizResultScreenSamples,
+    homeScreenSamples,
+    questMapScreenSamples,
+    needsInternetSheetSamples,
 )
 
 val entries: List<Entry> = pieces + sampleFiles.flatMap { file ->
