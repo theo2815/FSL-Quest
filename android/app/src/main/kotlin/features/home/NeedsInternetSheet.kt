@@ -3,6 +3,7 @@ package ph.fslquest.app.features.home
 import androidx.compose.runtime.Composable
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.Instruction
@@ -21,7 +22,7 @@ fun NeedsInternetSheet(text: Text, onOk: () -> Unit) {
     Sheet(open = true, title = text.t(TextKeys.s40_title), onClose = onOk, actions = {
         Button(text.t(TextKeys.btn_ok), onOk, kind = ButtonKind.SECOND, autofocus = true)
     }) {
-        Mascot(line = text.t(TextKeys.s40_bubble))
+        Mascot(use = BaoUse.offline, line = text.t(TextKeys.s40_bubble))
         Instruction(R.drawable.ic_wifi_off, text.t(TextKeys.s40_more))
     }
 }

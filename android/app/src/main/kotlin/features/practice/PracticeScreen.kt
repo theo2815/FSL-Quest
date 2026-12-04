@@ -15,6 +15,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoPose
 import ph.fslquest.ui.ChipStatus
 import ph.fslquest.ui.EmptyState
 import ph.fslquest.ui.InlineStatus
@@ -101,8 +102,8 @@ fun PracticeScreen(
                 notes = listOf(text.t(TextKeys.s36_nopoints)), onOpen = onShuffle,
             )
             if (state.mistakes == 0) {
-                // Bao beside the empty card, not inside it: a feature names no pose (CH-11E wires his art).
-                Mascot(line = text.t(TextKeys.s36b_bubble))
+                // Bao beside the empty card, not inside it: the empty-progress body without a second face in the bubble (AF-18).
+                Mascot(pose = BaoPose.rest, line = text.t(TextKeys.s36b_bubble))
                 EmptyState(text.t(TextKeys.s36b_title), R.drawable.ic_book_open, text.t(TextKeys.s36b_text))
             }
             Heading(text.t(TextKeys.s36_replay), type.body.copy(fontSize = Tokens.textLg, fontWeight = Tokens.weightStrong, lineHeight = Tokens.leadingTight.em))

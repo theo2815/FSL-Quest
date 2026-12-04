@@ -13,6 +13,7 @@ import ph.fslquest.data.Lang
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CardScreen
@@ -33,7 +34,7 @@ import ph.fslquest.ui.theme.Tokens
 @Composable
 fun LanguageScreen(text: Text, onPick: (Lang) -> Unit) {
     AppFrame(top = { TopBar(text.t(TextKeys.brand)) }) {
-        CardScreen(mascot = { Mascot(line = text.t(TextKeys.s01_bubble)) }) {
+        CardScreen(mascot = { Mascot(use = BaoUse.welcome, line = text.t(TextKeys.s01_bubble)) }) {
             Title(text.t(TextKeys.s01_title))
             Instruction(R.drawable.ic_languages, text.t(TextKeys.s01_ins))
             // Three equal choices, each the width of the card: one column at every width, never a row of 2 and 1.

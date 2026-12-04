@@ -21,9 +21,11 @@ import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -55,8 +57,9 @@ import ph.fslquest.ui.theme.LocalMotion
 import ph.fslquest.ui.theme.motion
 
 /**
- * Bao on the lesson island on Android (CH-11G), the twin of web/tests/bao-lesson.spec.ts: the lesson and checker states
- * draw the catalog's body, face and line, the lesson moments keep him standing and still, and a new completion hops once,
+ * Bao on Android (CH-11G, CH-11E), the twin of web/tests/bao-lesson.spec.ts and bao-screens.spec.ts: every catalog state
+ * draws its body, face and line; outside the lesson he greets only on a first visit, stands beside the certificate, and
+ * with him hidden each screen keeps its instruction and a way on. The lesson moments keep him standing and still, and a new completion hops once,
  * crosses walk-swim-walk and welcomes the learner on the next island. Continue, Skip crossing (touch, TalkBack's action and
  * the keyboard), reduced motion (from the start or switched on midway), a revisit and a hidden Bao each work.
  */
@@ -158,33 +161,33 @@ class BaoLessonTest {
     }
 
     @Test
-    fun `every lesson and checker state draws its catalog body, face and line`() {
+    fun `every catalog state draws its body, face and line`() {
         val uses = JSONObject(rule.activity.assets.open("bao/catalog.json").bufferedReader().use { it.readText() }).getJSONObject("uses")
-        // Outside the lesson: CH-11E wires these. scr-24a is the crossing, checked below.
-        val later = setOf("scr-01", "scr-02", "scr-09a", "scr-40", "scr-26", "scr-29a", "scr-31a", "scr-32", "scr-35b", "scr-36b", "scr-24a")
-        // The lesson states the catalog leaves out keep the website's pose (CH-11F).
-        val poses = mapOf("scr-15a" to "almost", "scr-15b" to "hooray", "scr-22b" to "look", "scr-23" to "skip")
+        // scr-24a is the crossing, checked below.
+        val crossing = setOf("scr-24a")
+        // The empty states draw the use's body without a portrait: Bao stands right beside the card (AF-18).
+        val faceless = setOf("scr-35b", "scr-36b")
+        // The states the catalog leaves out keep the website's pose (CH-11F, CH-11D).
+        val poses = mapOf("scr-15a" to "almost", "scr-15b" to "hooray", "scr-22b" to "look", "scr-23" to "skip", "scr-31b" to "almost")
         val want = mutableMapOf<String, Triple<String, String?, String?>>()
         for (use in uses.keys()) {
             val states = uses.getJSONObject(use).getJSONObject("states")
-            for (state in states.keys()) if (state !in later) {
+            for (state in states.keys()) if (state !in crossing) {
                 want[state] = Triple(uses.getJSONObject(use).getString("body"), uses.getJSONObject(use).getString("face"), states.getString(state))
             }
         }
         for ((state, pose) in poses) want[state] = Triple(pose, null, null)
         show("screen/scr-11")
-        var checked = 0
         for ((state, w) in want) {
-            if (entries.none { it.path == "screen/$state" }) continue
+            assertTrue("$state: a gallery sample", entries.any { it.path == "screen/$state" })
             open("screen/$state")
             val b = baos().singleOrNull() ?: error("$state: one Bao, found ${baos().size}")
             assertEquals("$state body", w.first, b.get(MascotBody))
-            if (w.second != null) assertEquals("$state face", w.second, b.get(MascotFace))
+            if (state in faceless) assertNull("$state: no second face beside the card", b.get(MascotFace))
+            else if (w.second != null) assertEquals("$state face", w.second, b.get(MascotFace))
             if (w.third != null) assertEquals("$state line", line(w.third!!), b.get(MascotLine))
             assertNull("$state: only the lesson summary crosses", b.get(MascotPhase))
-            checked++
         }
-        assertTrue("checked the lesson states ($checked)", checked >= 15)
     }
 
     @Test
@@ -305,7 +308,37 @@ class BaoLessonTest {
         assertEquals("onContinue", events.last())
     }
 
+    @Test
+    fun `outside the lesson he greets only on a first visit and stands beside the certificate, never on it`() {
+        show("screen/scr-09b")
+        assertEquals("scr-09b: no Bao on a return", 0, baos().size)
+        open("screen/scr-10b")
+        assertEquals("scr-10b: no Bao on a return", 0, baos().size)
+        open("screen/scr-32")
+        val top = rule.onNodeWithText(text.t(TextKeys.cert_title)).fetchSemanticsNode().boundsInRoot.top
+        val bottom = rule.onNodeWithText(text.t(TextKeys.cert_line)).fetchSemanticsNode().boundsInRoot.bottom
+        val b = bounds("mascot")
+        assertTrue("Bao beside the certificate paper ($b, paper $top..$bottom)", b.bottom <= top || b.top >= bottom)
+    }
+
+    @Test
+    fun `with Bao hidden, every screen outside the lesson keeps its instruction and a way on`() {
+        show("screen/scr-01", character = false)
+        for (state in OUTSIDE) {
+            open("screen/$state")
+            assertEquals("$state: no Bao", 0, baos().size)
+            assertTrue("$state: an instruction", rule.onAllNodesWithTag("instruction", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            val before = events.size
+            rule.onAllNodes(hasClickAction()).onLast().performClick()
+            rule.mainClock.advanceTimeByFrame()
+            assertTrue("$state: its last control still works", events.size > before)
+        }
+    }
+
     private companion object {
+        /** CH-11E: the catalog states outside the lesson, with the ones they share a screen with. */
+        val OUTSIDE = listOf("scr-01", "scr-02", "scr-09a", "scr-10a", "scr-40", "scr-26", "scr-29a", "scr-29b", "scr-31a", "scr-31b", "scr-32", "scr-35b", "scr-36b")
+
         const val SUMMARY = "screen/scr-24a"
     }
 }

@@ -14,6 +14,7 @@ import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.Badge
+import ph.fslquest.ui.BaoPose
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.ChipStatus
@@ -117,8 +118,8 @@ fun ProgressScreen(
     ) {
         // No page heading: the top bar's title already says Progress (AF-32).
         if (done == null) {
-            // Bao beside the empty card, not inside it: a feature names no pose (CH-11E wires his art).
-            Mascot(line = text.t(TextKeys.s35b_bubble))
+            // Bao beside the empty card, not inside it: the empty-progress body without a second face in the bubble (AF-18).
+            Mascot(pose = BaoPose.rest, line = text.t(TextKeys.s35b_bubble))
             EmptyState(
                 text.t(TextKeys.s35b_title), R.drawable.ic_star, text.t(TextKeys.s35b_ins),
                 action = { Button(text.t(TextKeys.btn_start), onNext, kind = ButtonKind.GO, icon = R.drawable.ic_play) },

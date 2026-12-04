@@ -20,6 +20,7 @@ import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CardScreen
@@ -52,7 +53,7 @@ fun CertificateScreen(state: CertificateState, text: Text, onClose: () -> Unit, 
     val body = LocalType.current.body.copy(textAlign = TextAlign.Center)
     val display = LocalType.current.display.copy(textAlign = TextAlign.Center, lineHeight = Tokens.leadingTight.em)
     AppFrame(top = { TopBar(text.t(state.title), exit = Exit(close = true, text.t(TextKeys.fq_close), onClose)) }) {
-        CardScreen(mascot = { Mascot(line = text.t(TextKeys.s32_bubble)) }) {
+        CardScreen(mascot = { Mascot(use = BaoUse.quest_passed, line = text.t(TextKeys.s32_bubble)) }) {
             RewardBurst(text.t(TextKeys.s32_word), icon = R.drawable.ic_graduation_cap)
             // The paper: the words centred, in the order the website reads them.
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Tokens.space2)) {

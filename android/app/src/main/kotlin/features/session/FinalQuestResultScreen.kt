@@ -7,6 +7,8 @@ import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.Badge
+import ph.fslquest.ui.BaoPose
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CardScreen
@@ -56,7 +58,10 @@ fun FinalQuestResultScreen(
 ) {
     val items = arrayOf(Slots.n to state.items.n, Slots.total to state.items.total)
     AppFrame(top = { SessionTop(state.header, text, onClose) }) {
-        CardScreen(mascot = { Mascot(line = text.t(if (state.passed) TextKeys.s31a_bubble else TextKeys.s31b_bubble)) }) {
+        CardScreen(mascot = {
+            if (state.passed) Mascot(use = BaoUse.quest_passed, line = text.t(TextKeys.s31a_bubble))
+            else Mascot(pose = BaoPose.almost, line = text.t(TextKeys.s31b_bubble))
+        }) {
             if (state.passed) {
                 RewardBurst(text.t(TextKeys.s21_word), line = text.t(TextKeys.s31a_line, *items), icon = R.drawable.ic_trophy)
                 state.badge?.let { Badge(earned = true, name = text.t(it.name), rule = text.t(it.rule), state = text.t(TextKeys.badge_earned)) }

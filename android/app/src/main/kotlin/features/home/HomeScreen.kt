@@ -6,6 +6,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.CourseCard
 import ph.fslquest.ui.Instruction
 import ph.fslquest.ui.Island
@@ -71,7 +72,7 @@ fun HomeScreen(
         side = if (state.firstVisit) null else ({ NextCard(state.next, text, onNext) }),
     ) {
         if (state.firstVisit) {
-            Mascot(line = text.t(TextKeys.s09_bubble))
+            Mascot(use = BaoUse.welcome, line = text.t(TextKeys.s09_bubble))
             NextCard(state.next, text, onNext)
         }
         Title(state.name?.let { text.t(TextKeys.s09b_title, Slots.name to it) } ?: text.t(TextKeys.s09_title))
