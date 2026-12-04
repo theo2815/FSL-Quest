@@ -4,7 +4,7 @@ Usage: python -X utf8 tools/gen_android.py          write the files
 
 Writes  android/ui/src/main/kotlin/theme/Tokens.kt      from shared/tokens/tokens.css
         android/ui/src/main/res/drawable/ic_*.xml        from shared/icons/*.svg
-        android/data/src/main/kotlin/TextKeys.kt         from the keys of shared/text/*.json
+        android/data/src/main/kotlin/TextKeys.kt         from the keys and {slot} names of shared/text/*.json
 It stops on a token or an icon shape it cannot turn into Kotlin or a vector drawable, so nothing is lost silently.
 """
 import json, re, sys
@@ -240,7 +240,15 @@ KOTLIN_KEYWORDS = {'as', 'break', 'class', 'continue', 'do', 'else', 'false', 'f
                    'typeof', 'val', 'var', 'when', 'while'}
 
 
-def text_keys_kt(keys):
+def slot_names(lines):
+    """The {slot} names of the lines, as Text.kt fills them (\\{(\\w+)\\})."""
+    return sorted({m for line in lines for m in re.findall(r'\{(\w+)\}', line)})
+
+
+def text_keys_kt(keys, slots=()):
+    for slot in slots:
+        if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', slot) or slot in KOTLIN_KEYWORDS:
+            raise Stop('slot "{%s}" cannot be a Kotlin name' % slot)
     names = {}
     for key in sorted(keys):
         name = key.replace('.', '_')
@@ -255,7 +263,9 @@ def text_keys_kt(keys):
         '/** Every key of shared/text/, named with _ for the dot. A key that does not exist does not compile. */\n',
         'object TextKeys {\n',
         *('    val %s = TextKey("%s")\n' % (n, k) for n, k in names.items()),
-        '}\n'])
+        '}\n',
+        *(['\n/** Every {slot} name of shared/text/: `text.t(TextKeys.s13_count, Slots.n to 2)`. A slot no line has does not compile. */\n',
+           'object Slots {\n', *('    const val %s = "%s"\n' % (s, s) for s in slots), '}\n'] if slots else [])])
 
 
 # --- run -----------------------------------------------------------------------------------------------------
@@ -264,8 +274,10 @@ def outputs():
     files = {TOKENS_KT: tokens_kt((SHARED / 'tokens/tokens.css').read_text('utf-8'))}
     for svg in sorted((SHARED / 'icons').glob('*.svg')):
         files[DRAWABLE / ('ic_%s.xml' % svg.stem.replace('-', '_'))] = vector_xml(svg.read_text('utf-8'), 'shared/icons/' + svg.name)
-    keys = [k for f in sorted((SHARED / 'text').glob('*.json')) for k in json.loads(f.read_text('utf-8'))]
-    files[TEXTKEYS_KT] = text_keys_kt(keys)
+    text = [json.loads(f.read_text('utf-8')) for f in sorted((SHARED / 'text').glob('*.json'))]
+    keys = [k for t in text for k in t]
+    lines = [line for t in text for entry in t.values() for line in entry.values() if isinstance(line, str)]
+    files[TEXTKEYS_KT] = text_keys_kt(keys, slot_names(lines))
     return files
 
 

@@ -76,6 +76,10 @@ def cases():
     keys = g.text_keys_kt(['s01.title', 'btn.back'])
     yield 'a key becomes a name', 'val s01_title = TextKey("s01.title")' in keys and 'val btn_back' in keys
     yield 'two keys with one name stop', stops(g.text_keys_kt, ['a.b', 'a_b'])
+    slots = g.text_keys_kt(['s13.count'], g.slot_names(['Sign {n} of {total}', 'Tanong {n} sa {total}']))
+    yield 'each slot becomes a name, once', 'const val n = "n"' in slots and slots.count('const val n ') == 1 and 'const val total = "total"' in slots
+    yield 'a line with no slot gives no name', 'const val' not in g.text_keys_kt(['a.b'], g.slot_names(['Start']))
+    yield 'a slot that is a Kotlin keyword stops', stops(g.text_keys_kt, ['a.b'], g.slot_names(['{in}']))
 
 
 def main():
