@@ -204,6 +204,8 @@ def web():
         # CH-11B: Bao's art offline, his first cues once, still under reduced motion, and hidden. CH-11F and CH-11D:
         # his lesson moments and crossing (bao-lesson.spec.ts) and his catalog uses elsewhere (bao-screens.spec.ts).
         ('bao', lambda: e2e_titled('bao:')),
+        # UB-64: each flow of the vault's flows notes tapped through in the gallery, with the tap counts they promise.
+        ('flows', lambda: e2e_titled('flows:')),
         ('browser tests', browser_tests),
         # UB-11d: how a report merged from CI's machines is read; a machine that never reported is a FAIL.
         ('report self-test', lambda: script('selftest/e2e_report.py')),
