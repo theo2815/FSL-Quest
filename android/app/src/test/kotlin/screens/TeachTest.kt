@@ -13,6 +13,16 @@ import ph.fslquest.app.features.teach.PublicLesson
 import ph.fslquest.app.features.teach.PickRow
 import ph.fslquest.app.features.teach.PickSign
 import ph.fslquest.app.features.teach.dateWords
+import ph.fslquest.app.features.teach.ExamSign
+import ph.fslquest.app.features.teach.ExamType
+import ph.fslquest.app.features.teach.ItemStatus
+import ph.fslquest.app.features.teach.When
+import ph.fslquest.app.features.teach.cameraCount
+import ph.fslquest.app.features.teach.examRow
+import ph.fslquest.app.features.teach.itemMark
+import ph.fslquest.app.features.teach.signCheckOff
+import ph.fslquest.app.features.teach.whenWords
+import ph.fslquest.app.features.teach.windowShort
 import ph.fslquest.app.features.teach.pickRow
 import ph.fslquest.app.features.teach.selectAll
 import ph.fslquest.app.features.teach.Section
@@ -173,5 +183,75 @@ class TeachTest {
     @Test
     fun `an empty or impossible date says nothing`() {
         for (bad in listOf("", "2026-02-30", "2026-13-01", "10/12/2026", "2026-1-5", "0050-01-01")) assertEquals(bad, "", text.dateWords(bad))
+    }
+
+    // The exam builder's signs and Sign Check, SCR-82 (FR-47, FR-91), as the website's teach/main.test.ts.
+    private val examSigns = listOf(ExamSign(TextKeys.tr_a, camera = true), ExamSign(TextKeys.tr_j, camera = false), ExamSign(TextKeys.tr_z, camera = false))
+
+    @Test
+    fun `a sign on the camera list is a plain row`() {
+        assertEquals(PickRow("A", chosen = true, off = false), text.examRow(examSigns[0], listOf(TextKeys.tr_a)))
+    }
+
+    @Test
+    fun `a sign not on the camera list says so with the camera-off icon`() {
+        assertEquals(
+            PickRow("J", chosen = false, off = false, sub = Mark(R.drawable.ic_camera_off, "Not on the camera list. Watch & Pick and Match only.", Tone.PLAIN, "no-camera")),
+            text.examRow(examSigns[1], emptyList()),
+        )
+    }
+
+    @Test
+    fun `Sign Check is off only when signs are picked and none of them is on the camera list`() {
+        assertTrue(signCheckOff(examSigns, listOf(TextKeys.tr_j, TextKeys.tr_z)))
+        assertFalse(signCheckOff(examSigns, listOf(TextKeys.tr_a, TextKeys.tr_j)))
+        assertFalse(signCheckOff(examSigns, emptyList()))
+    }
+
+    @Test
+    fun `names the question types`() {
+        assertEquals(listOf("Watch & Pick", "Match", "Sign Check"), ExamType.entries.map { text.t(it.words) })
+        assertEquals(listOf("watch-pick", "match", "sign-check"), ExamType.entries.map { it.mark })
+    }
+
+    @Test
+    fun `counts the camera items, picked signs on the camera list, only while Sign Check is ticked`() {
+        val all = ExamType.entries
+        val picks = listOf(TextKeys.tr_a, TextKeys.tr_j)
+        assertEquals("Camera items: 1, without camera: 1", text.cameraCount(examSigns, picks, all))
+        assertEquals("Camera items: 0, without camera: 2", text.cameraCount(examSigns, picks, listOf(ExamType.WATCH_PICK)))
+        assertEquals("Camera items: 0, without camera: 2", text.cameraCount(examSigns, listOf(TextKeys.tr_j, TextKeys.tr_z), all))
+        assertEquals("a sign listed under two courses is still one pick", "Camera items: 1, without camera: 1", text.cameraCount(examSigns + examSigns[0], picks, all))
+    }
+
+    // The recap before Publish, SCR-83, in Philippine time as the fields hold it (FR-93).
+    @Test
+    fun `says a date and time in words, the time on one line`() {
+        val nb = ' '
+        assertEquals("Thu, Dec 10, 9:00${nb}AM", text.whenWords(When("2026-12-10", "09:00")))
+        assertEquals("Thu, Dec 10, 5:05${nb}PM", text.whenWords(When("2026-12-10", "17:05")))
+        assertEquals("Thu, Dec 10, 12:30${nb}AM", text.whenWords(When("2026-12-10", "00:30")))
+        assertEquals("Thu, Dec 10, 12:00${nb}PM", text.whenWords(When("2026-12-10", "12:00")))
+        assertEquals("", text.whenWords(When("", "09:00")))
+        assertEquals("", text.whenWords(When("2026-12-10", "")))
+    }
+
+    @Test
+    fun `warns only when the open window is shorter than the time limit`() {
+        val opens = When("2026-12-10", "09:00")
+        val closes = When("2026-12-10", "17:00")
+        assertFalse(windowShort("20", opens, closes))
+        assertFalse(windowShort("480", opens, closes))
+        assertTrue(windowShort("481", opens, closes))
+        assertTrue(windowShort("20", opens, When("2026-12-10", "09:15")))
+        assertFalse(windowShort("20", When("2026-12-09", "23:50"), When("2026-12-10", "00:10")))
+    }
+
+    // A camera item the teacher checks (SCR-89, SCR-90; FR-110, FR-111): an icon and words, a miss in the warm colour.
+    @Test
+    fun `a camera item's result is an icon and words`() {
+        assertEquals(Mark(R.drawable.ic_flag, "Student says the camera was wrong", Tone.PLAIN, "flagged"), text.itemMark(ItemStatus.FLAGGED))
+        assertEquals(Mark(R.drawable.ic_circle_dashed, text.t(TextKeys.mark_notpassed), Tone.MISS, "not-passed"), text.itemMark(ItemStatus.NOT_PASSED))
+        assertEquals(Mark(R.drawable.ic_camera_off, text.t(TextKeys.s58_skipped), Tone.PLAIN, "skipped"), text.itemMark(ItemStatus.SKIPPED))
     }
 }

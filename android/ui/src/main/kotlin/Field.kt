@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -98,6 +99,8 @@ internal fun dateValue(millis: Long): String = Instant.ofEpochMilli(millis).atZo
  * @param off the field cannot be used now, and why, such as "Creating a class needs internet."
  * @param wide fills its column past the usual 28 times the text size (long text and a name always do).
  * @param interactionSource the gallery hands one that already holds a focus, to show that look standing still.
+ * @param name what TalkBack says instead of the label, where two fields share it (the Date of Opens and of Closes):
+ *   start it with the label, then say whose it is. The label shows as it is.
  */
 @Composable
 fun Field(
@@ -115,6 +118,7 @@ fun Field(
     done: String = "",
     cancel: String = "",
     interactionSource: MutableInteractionSource? = null,
+    name: String? = null,
     onValueChange: (String) -> Unit = {},
 ) {
     // The text field keeps its own source: a focus the gallery holds draws the look but starts no blinking caret.
@@ -149,7 +153,7 @@ fun Field(
             .heightIn(min = Tokens.tapMin).padding(horizontal = Tokens.space3, vertical = Tokens.space2)
         val frame = @Composable { inner: @Composable () -> Unit ->
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Tokens.space1)) {
-                BasicText(label, style = type.body.copy(fontWeight = Tokens.weightStrong))
+                BasicText(label, if (name != null) Modifier.semantics { contentDescription = name } else Modifier, style = type.body.copy(fontWeight = Tokens.weightStrong))
                 Box(box, contentAlignment = Alignment.CenterStart) { inner() }
                 if (words != null) BasicText(words, Modifier.padding(top = Tokens.space1), style = type.body.copy(fontWeight = Tokens.weightStrong))
                 if (hint != null) BasicText(hint, Modifier.padding(top = if (words == null) Tokens.space1 else 0.dp), style = type.body.copy(fontSize = Tokens.textSm, color = Tokens.cText2))

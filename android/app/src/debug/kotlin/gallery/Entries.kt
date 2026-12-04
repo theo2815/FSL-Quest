@@ -55,15 +55,21 @@ import ph.fslquest.app.features.session.skippedScreenSamples
 import ph.fslquest.app.features.session.lessonSummaryScreenSamples
 import ph.fslquest.app.features.session.newBadgeSheetSamples
 import ph.fslquest.app.features.teach.assignLessonScreenSamples
+import ph.fslquest.app.features.teach.cancelExamSheetSamples
+import ph.fslquest.app.features.teach.classSettingsScreenSamples
 import ph.fslquest.app.features.teach.codeToolsSheetSamples
 import ph.fslquest.app.features.teach.confirmSheetSamples
 import ph.fslquest.app.features.teach.createClassScreenSamples
+import ph.fslquest.app.features.teach.examPickScreenSamples
+import ph.fslquest.app.features.teach.examRulesScreenSamples
+import ph.fslquest.app.features.teach.exportGradesSheetSamples
 import ph.fslquest.app.features.teach.lessonDetailsScreenSamples
 import ph.fslquest.app.features.teach.lessonPickSignsScreenSamples
 import ph.fslquest.app.features.teach.removeStudentSheetSamples
 import ph.fslquest.app.features.teach.resetCodeSheetSamples
 import ph.fslquest.app.features.teach.studentsScreenSamples
 import ph.fslquest.app.features.teach.teachClassScreenSamples
+import ph.fslquest.app.features.teach.teacherPassSheetSamples
 import ph.fslquest.ui.gallery.ActionRowGallery
 import ph.fslquest.ui.gallery.AppFrameGallery
 import ph.fslquest.ui.gallery.NavTabsGallery
@@ -267,6 +273,12 @@ val sampleFiles: List<Samples> = listOf(
     lessonDetailsScreenSamples,
     confirmSheetSamples,
     assignLessonScreenSamples,
+    examPickScreenSamples,
+    examRulesScreenSamples,
+    cancelExamSheetSamples,
+    teacherPassSheetSamples,
+    classSettingsScreenSamples,
+    exportGradesSheetSamples,
 )
 
 val entries: List<Entry> = pieces + sampleFiles.flatMap { file ->

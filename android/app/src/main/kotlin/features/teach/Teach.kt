@@ -7,7 +7,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.em
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
@@ -75,6 +80,77 @@ fun Text.dateWords(value: String): String {
     return t(TextKeys.date_words, Slots.wd to t(WEEKDAYS[date.dayOfWeek.value % 7]), Slots.m to t(MONTHS[date.monthValue - 1]), Slots.d to date.dayOfMonth)
 }
 
+/** The state names the checks read on the exam builder and the teacher's sheets, as the website's: `no-camera`. */
+enum class TeachMark {
+    NONE, NO_CAMERA, OPEN, WINDOW_SHORT, HIDDEN, EMPTY;
+
+    val mark get() = name.lowercase().replace('_', '-')
+}
+
+/** A sign of the app's list in the exam builder (FR-91): its meaning, and whether it is on the camera list (FR-47). */
+data class ExamSign(val word: TextKey, val camera: Boolean)
+
+/** A sign's row: ticked or not; a sign not on the camera list says so (Watch & Pick and Match only). */
+fun Text.examRow(sign: ExamSign, picked: List<TextKey>) = PickRow(
+    t(sign.word), sign.word in picked, off = false,
+    sub = if (sign.camera) null else Mark(R.drawable.ic_camera_off, t(TextKeys.s82_oncam), Tone.PLAIN, TeachMark.NO_CAMERA.mark),
+)
+
+/** Sign Check is off when signs are picked and none of them is on the camera list (FR-91); the screen says why. */
+fun signCheckOff(signs: List<ExamSign>, picked: List<TextKey>) = picked.isNotEmpty() && signs.none { it.camera && it.word in picked }
+
+/** The question types of an exam (FR-91). */
+enum class ExamType(val words: TextKey) {
+    WATCH_PICK(TextKeys.s82_wp),
+    MATCH(TextKeys.s82_match),
+    SIGN_CHECK(TextKeys.s82_sc);
+
+    /** Its name for the checks, as the website's: `watch-pick`. */
+    val mark get() = name.lowercase().replace('_', '-')
+}
+
+/** The tray's count of camera items: the picked signs on the camera list, while Sign Check is ticked (FR-47). */
+fun Text.cameraCount(signs: List<ExamSign>, picked: List<TextKey>, types: List<ExamType>): String {
+    val cam = if (ExamType.SIGN_CHECK in types) picked.count { w -> signs.any { it.camera && it.word == w } } else 0
+    return t(TextKeys.s82_cam, Slots.cam to cam, Slots.off to picked.size - cam)
+}
+
+/** A date and a time as the fields hold them (YYYY-MM-DD, HH:MM), in Philippine time (FR-93). */
+data class When(val date: String, val time: String)
+
+/**
+ * A date and time in words, "Thu, Dec 10, 9:00 AM" (FR-93), with a no-break space before AM or PM so the time stays on
+ * one line. AM and PM are English in every text language, as on the website; java.time writes them. Empty: "".
+ */
+fun Text.whenWords(at: When): String {
+    val time = runCatching { LocalTime.parse(at.time) }.getOrNull()
+    val date = dateWords(at.date)
+    if (time == null || date.isEmpty()) return ""
+    val clock = time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.US)).map { if (it.isWhitespace()) ' ' else it }
+    return "$date, ${clock.joinToString("")}"
+}
+
+/** The exam is open for less time than its time limit. Both times are Philippine time, so no zone is needed. */
+fun windowShort(limit: String, opens: When, closes: When): Boolean {
+    fun at(w: When) = runCatching { LocalDate.parse(w.date).atTime(LocalTime.parse(w.time)) }.getOrNull()
+    val from = at(opens) ?: return false
+    val to = at(closes) ?: return false
+    return Duration.between(from, to).toMinutes() < (limit.toLongOrNull() ?: 0)
+}
+
+/** A camera item the teacher checks: flagged "camera was wrong" (FR-110), not passed, or skipped (FR-111). */
+enum class ItemStatus(@DrawableRes val icon: Int, val words: TextKey, val tone: Tone) {
+    FLAGGED(R.drawable.ic_flag, TextKeys.s89_flagged, Tone.PLAIN),
+    NOT_PASSED(R.drawable.ic_circle_dashed, TextKeys.mark_notpassed, Tone.MISS),
+    SKIPPED(R.drawable.ic_camera_off, TextKeys.s58_skipped, Tone.PLAIN);
+
+    /** Its name for the checks, as the website's: `not-passed`. */
+    val mark get() = name.lowercase().replace('_', '-')
+}
+
+/** A camera item's result: an icon and words (NFR-26), a miss in the warm colour. */
+fun Text.itemMark(status: ItemStatus) = Mark(status.icon, t(status.words), status.tone, status.mark)
+
 /** An assigned public lesson: its course and its number (FR-89). */
 data class PublicLesson(val course: CourseId, val n: Int)
 
@@ -126,8 +202,11 @@ data class TeachWork(
 )
 
 /** The work's name: as typed, or "Everyday FSL · Lesson 3" for an assigned public lesson. */
-fun Text.workTitle(work: TeachWork): String =
-    work.lesson?.let { t(TextKeys.s53_a1, Slots.course to t(it.course.title), Slots.n to it.n) } ?: work.title
+fun Text.workTitle(work: TeachWork): String = workTitle(work.title, work.lesson)
+
+/** A work's name from its title as typed, or the assigned public lesson's course and number. */
+fun Text.workTitle(title: String, lesson: PublicLesson?): String =
+    lesson?.let { t(TextKeys.s53_a1, Slots.course to t(it.course.title), Slots.n to it.n) } ?: title
 
 /** The work's state: an icon and words (NFR-26). */
 fun Text.workMark(status: TeachStatus) = Mark(status.icon, t(status.words), status.tone, status.mark)
