@@ -16,6 +16,10 @@ import ph.fslquest.app.features.certificate.certificateNeedsAccountScreenSamples
 import ph.fslquest.app.features.certificate.certificateScreenSamples
 import ph.fslquest.app.features.account.privacyNoticeScreenSamples
 import ph.fslquest.app.features.account.signUpReminderSheetSamples
+import ph.fslquest.app.features.classes.classPageScreenSamples
+import ph.fslquest.app.features.classes.classWorkStartScreenSamples
+import ph.fslquest.app.features.classes.joinClassScreenSamples
+import ph.fslquest.app.features.classes.joinConfirmScreenSamples
 import ph.fslquest.app.features.home.homeScreenSamples
 import ph.fslquest.app.features.home.needsInternetSheetSamples
 import ph.fslquest.app.features.home.questMapScreenSamples
@@ -221,6 +225,10 @@ val sampleFiles: List<Samples> = listOf(
     accountScreenSamples,
     logOutSheetSamples,
     deleteAccountSheetSamples,
+    joinClassScreenSamples,
+    joinConfirmScreenSamples,
+    classPageScreenSamples,
+    classWorkStartScreenSamples,
 )
 
 val entries: List<Entry> = pieces + sampleFiles.flatMap { file ->

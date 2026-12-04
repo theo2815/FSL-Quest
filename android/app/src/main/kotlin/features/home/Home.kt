@@ -60,6 +60,14 @@ fun Text.tabs(onPractice: () -> Unit, onProgress: () -> Unit, onSettings: () -> 
     NavItem(t(TextKeys.nav_settings), R.drawable.ic_settings, onSelect = onSettings),
 )
 
+/** A smaller heading in the body font, as the website's h3. */
+@Composable
+internal fun Subtitle(words: String) = BasicText(
+    words,
+    Modifier.semantics { heading() },
+    style = LocalType.current.body.copy(fontSize = Tokens.textLg, fontWeight = Tokens.weightStrong, lineHeight = Tokens.leadingTight.em),
+)
+
 /** Home's heading in the display font, as the website's h2. */
 @Composable
 internal fun Title(words: String) = BasicText(
