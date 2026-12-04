@@ -51,8 +51,11 @@ import ph.fslquest.ui.theme.LocalMotion
 import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
 
-/** main (teal), go (the sun game button), second, quiet, warn (a step that cannot be undone: warm, never red). */
-enum class ButtonKind { MAIN, GO, SECOND, QUIET, WARN }
+/**
+ * main (teal), go (the sun game button), second, quiet, warn (a step that cannot be undone: warm, never red), quiet warn
+ * (a row button of a step that changes a student: quiet, in the warm word colour; its strong button is in the confirm Sheet).
+ */
+enum class ButtonKind { MAIN, GO, SECOND, QUIET, WARN, QUIET_WARN }
 
 /**
  * The one button of the app (design-system.md § Components; NFR-27: 48 dp or more), the twin of web/src/lib/ui/Button.svelte.
@@ -92,7 +95,7 @@ fun Button(
     val hovered by source.collectIsHoveredAsState()
     val focused by source.collectIsFocusedAsState()
     val motion = LocalMotion.current
-    val quiet = kind == ButtonKind.QUIET
+    val quiet = kind == ButtonKind.QUIET || kind == ButtonKind.QUIET_WARN
     val showIconOnly = iconOnly && loading == null
 
     var bg: Color
@@ -107,6 +110,7 @@ fun Button(
         ButtonKind.WARN -> { bg = Tokens.cSurface; fg = Tokens.cMiss; edgeColor = Tokens.cMiss; border = Tokens.cMiss }
         // A faint pill, so it reads as a button.
         ButtonKind.QUIET -> { bg = Tokens.cBg2.copy(alpha = 0.6f); fg = Tokens.cLink; edgeColor = Color.Transparent; border = Color.Transparent }
+        ButtonKind.QUIET_WARN -> { bg = Tokens.cBg2.copy(alpha = 0.6f); fg = Tokens.cMiss; edgeColor = Color.Transparent; border = Color.Transparent }
     }
     if (quiet && showIconOnly) border = Tokens.cLink
     val flat = kind == ButtonKind.MAIN || kind == ButtonKind.GO
@@ -115,7 +119,7 @@ fun Button(
     else if (!flat && (hovered || pressed)) bg = Tokens.cBg2
     // Chosen (a toggle that is on): it stays pressed down, shows a check and changes its fill.
     if (chosen == true) when (kind) {
-        ButtonKind.WARN -> { bg = Tokens.cMissFill; fg = Tokens.cText }
+        ButtonKind.WARN, ButtonKind.QUIET_WARN -> { bg = Tokens.cMissFill; fg = Tokens.cText }
         ButtonKind.SECOND, ButtonKind.QUIET -> { bg = Tokens.cIsland1; fg = Tokens.cText; border = Tokens.cText }
         else -> bg = edgeColor
     }
