@@ -78,7 +78,8 @@ fun NavTabs(label: String, tabs: List<NavItem>, modifier: Modifier = Modifier) {
         // No gap and a thin edge: each word gets its whole quarter, so "Pagsasanay" fits on one line from 320 dp.
         Row(
             group.fillMaxWidth()
-                .drawBehind { drawLine(Tokens.cLockedEdge, Offset.Zero, Offset(size.width, 0f), 2.dp.toPx()) }
+                // Inside the bar: centred on its top edge, half the line painted over the content's last pixels (UB-42).
+                .drawBehind { val y = 1.dp.toPx(); drawLine(Tokens.cLockedEdge, Offset(0f, y), Offset(size.width, y), 2.dp.toPx()) }
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                 .padding(Tokens.space1),
         ) {
