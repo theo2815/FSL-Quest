@@ -34,9 +34,10 @@ import ph.fslquest.ui.theme.Tokens
  * Something is on its way: a turning circle with words (still under reduced motion), or tan blocks where the content
  * will be, with the same words. The words are never left out: a wait reads without the motion.
  * @param blocks how many tan lines stand in for the content.
+ * @param color the circle and words on a box that sets its own colours (a loading SignerBox, the camera getting ready).
  */
 @Composable
-fun Loading(text: String, modifier: Modifier = Modifier, blocks: Int = 0) {
+fun Loading(text: String, modifier: Modifier = Modifier, blocks: Int = 0, color: Color = Tokens.cText2) {
     Column(modifier, Arrangement.spacedBy(Tokens.space2)) {
         // The tan edge: the page's second colour was too pale to see on the page (AF-22).
         repeat(blocks) { i ->
@@ -46,8 +47,8 @@ fun Loading(text: String, modifier: Modifier = Modifier, blocks: Int = 0) {
             Modifier.testTag("status=loading").semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             Arrangement.spacedBy(Tokens.space2),
         ) {
-            Spinner(Tokens.cText2, em(Tokens.textMd), Modifier.padding(top = 2.dp))
-            BasicText(text, style = LocalType.current.body.copy(color = Tokens.cText2, fontWeight = Tokens.weightStrong))
+            Spinner(color, em(Tokens.textMd), Modifier.padding(top = 2.dp))
+            BasicText(text, style = LocalType.current.body.copy(color = color, fontWeight = Tokens.weightStrong))
         }
     }
 }

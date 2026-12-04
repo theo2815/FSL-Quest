@@ -21,7 +21,9 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.then
 import com.github.takahirom.roborazzi.RoborazziATFAccessibilityCheckOptions
@@ -116,7 +118,13 @@ private class Checker(val rule: Rule, val entry: Entry, val lang: Lang) {
         val words = text.t(TextKeys.btn_skip)
         return nodes().filter { it.tag() == "camera-step" }.mapIndexedNotNull { i, step ->
             val which = "camera step ${i + 1}"
-            val button = step.all().firstOrNull { it.tag() == "skip" }
+            // Scrolled into view first, as the website's check does (its trial click): a step below the fold still counts,
+            // a skip that is cut away or has no size does not (UB-20).
+            val button = step.all().firstOrNull { it.tag() == "skip" }?.let { found ->
+                val node = rule.onNode(SemanticsMatcher("skip ${found.id}") { it.id == found.id }, useUnmergedTree = true)
+                runCatching { node.performScrollTo() }
+                node.fetchSemanticsNode()
+            }
             when {
                 button == null -> "$which has no \"Skip for now\""
                 button.boundsInRoot.isEmpty -> "$which: \"Skip for now\" is not visible"

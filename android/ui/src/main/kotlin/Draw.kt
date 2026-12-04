@@ -10,11 +10,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import ph.fslquest.ui.theme.Tokens
+import kotlin.math.roundToInt
 
 // Small drawing helpers the ui pieces share. Not pieces: a feature never draws.
 
@@ -36,6 +44,26 @@ internal fun Modifier.dashedBorder(width: Dp, color: Color, corner: Dp) = drawWi
         color, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(r),
         style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * w, 2 * w))),
     )
+}
+
+/**
+ * At least [ratio] of its width tall (the website's `aspect-ratio: 4 / 3`), and taller when its words need it, so large
+ * text is never cut (NFR-25). It answers intrinsic sizes too, so a row can line its cells up (MatchBoard).
+ */
+internal fun Modifier.minAspect(ratio: Float): Modifier = this then MinAspect(ratio)
+
+private class MinAspect(val ratio: Float) : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val min = if (constraints.hasBoundedWidth) (constraints.maxWidth * ratio).roundToInt() else 0
+        val placeable = measurable.measure(constraints.copy(minHeight = maxOf(constraints.minHeight, min).coerceAtMost(constraints.maxHeight)))
+        return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) =
+        maxOf(measurable.minIntrinsicHeight(width), (width * ratio).roundToInt())
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) =
+        maxOf(measurable.maxIntrinsicHeight(width), (width * ratio).roundToInt())
 }
 
 /** The focus ring (a keyboard on a tablet or a Chromebook): the focus colour, a gap outside the piece. */
