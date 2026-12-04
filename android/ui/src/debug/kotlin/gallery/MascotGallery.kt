@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
+import ph.fslquest.ui.Crossing
 import ph.fslquest.ui.Instruction
 import ph.fslquest.ui.Mascot
 import ph.fslquest.ui.R
@@ -22,7 +23,8 @@ private val MOODS = listOf("welcome", "check-passed", "check-retry", "checker-lo
 
 /**
  * Gallery entry of Mascot (CH-11C, the twin of the website's): every body still, a portrait for each of the eight moods
- * beside its line (Hello with its Blink, Hooray and Wait move once), small, and the walk and swim cycles of the crossing.
+ * beside its line (Hello with its Blink, Hooray and Wait move once), small, the walk and swim cycles of the crossing, and
+ * the lesson island after a crossing (a revisit: Bao already on the next island, CH-11G; the crossing itself is SCR-24a).
  * Hidden: the gallery's "Character off" link. The instruction and the button under it stay when the character is hidden
  * (NFR-23); the button plays the moves again.
  */
@@ -45,6 +47,13 @@ fun MascotGallery(t: Lines) = States {
     Cell("small, beside a longer line") { Mascot(use = "next-step", line = t("s87b.bubble"), small = true) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.space4)) {
         for (kind in listOf("walk", "swim")) Cell(kind) { Travel(kind) }
+    }
+    Cell("lesson-completed, a revisit: already on the next island") {
+        val island = t("bao.lesson.island", "n" to 2)
+        Mascot(
+            use = "lesson-completed", line = t("bao.lesson.completed"),
+            crossing = Crossing(t("bao.lesson.arrival", "island" to island, "topic" to t("bao.lesson.topic.l2")), t("bao.lesson.skip"), arrived = true),
+        )
     }
     Cell("the words and the action stay when the character is hidden") {
         Instruction(R.drawable.ic_play, t("s35b.ins"))

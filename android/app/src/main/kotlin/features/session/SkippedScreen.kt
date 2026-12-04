@@ -6,6 +6,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoPose
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CardScreen
@@ -28,7 +29,7 @@ data class SkippedState(val header: Header, val lesson: Int)
 @Composable
 fun SkippedScreen(state: SkippedState, text: Text, onClose: () -> Unit, onContinue: () -> Unit) {
     AppFrame(top = { SessionTop(state.header, text, onClose) }) {
-        CardScreen(mascot = { Mascot(line = text.t(TextKeys.s23_bubble)) }) {
+        CardScreen(mascot = { Mascot(pose = BaoPose.skip, line = text.t(TextKeys.s23_bubble)) }) {
             Heading(text.t(TextKeys.s23_title), Tokens.text2xl)
             InlineStatus(R.drawable.ic_circle_check, text.t(TextKeys.s23_status, Slots.n to state.lesson))
             Facts(listOf(Fact(R.drawable.ic_star, text.t(TextKeys.s23_msg)), Fact(R.drawable.ic_map, text.t(TextKeys.s23_later))))

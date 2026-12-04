@@ -10,6 +10,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.ChipStatus
 import ph.fslquest.ui.Exit
 import ph.fslquest.ui.InlineStatus
@@ -84,7 +85,7 @@ fun QuestMapScreen(
                     needsInternet = if (stop.needsInternet) text.t(TextKeys.s10_need) else null,
                     island = Island.entries[state.course.ordinal],
                 )
-                if (stop.next && state.firstVisit) Mascot(line = text.t(TextKeys.s10_bubble), small = true)
+                if (stop.next && state.firstVisit) Mascot(use = BaoUse.next_step, line = text.t(TextKeys.s10_bubble), small = true)
             }
         }
     }

@@ -6,6 +6,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.Fact
@@ -35,7 +36,7 @@ fun LessonIntroScreen(state: LessonIntroState, text: Text, onClose: () -> Unit, 
         FocusScreen(media = {
             SignerBox(text.t(TextKeys.s11_video))
             InlineStatus(R.drawable.ic_timer, text.t(TextKeys.s11_time))
-            Mascot(line = text.t(TextKeys.bao_lesson_start))
+            Mascot(use = BaoUse.lesson_start, line = text.t(TextKeys.bao_lesson_start))
         }) {
             Heading(text.t(TextKeys.s11_title), Tokens.text2xl)
             BasicText(text.t(TextKeys.s11_fsl), style = LocalType.current.body)

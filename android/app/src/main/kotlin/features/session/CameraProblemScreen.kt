@@ -6,6 +6,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CardScreen
@@ -31,7 +32,7 @@ data class CameraProblemState(val header: Header, val problem: CameraProblem)
 @Composable
 fun CameraProblemScreen(state: CameraProblemState, text: Text, onClose: () -> Unit, onTryAgain: () -> Unit, onSkip: () -> Unit) {
     AppFrame(top = { SessionTop(state.header, text, onClose) }) {
-        CardScreen(mascot = if (withBao(state.header)) ({ Mascot(line = text.t(TextKeys.s17_bubble)) }) else null) {
+        CardScreen(mascot = if (withBao(state.header)) ({ Mascot(use = BaoUse.camera_unavailable, line = text.t(TextKeys.s17_bubble)) }) else null) {
             SessionStep(state.header, text, onSkip) {
                 if (state.problem == CameraProblem.REFUSED) {
                     Heading(text.t(TextKeys.s17a_title), Tokens.text2xl)

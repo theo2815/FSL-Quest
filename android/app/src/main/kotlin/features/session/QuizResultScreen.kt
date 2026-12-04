@@ -8,6 +8,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoPose
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.CardScreen
@@ -43,8 +44,8 @@ fun QuizResultScreen(state: QuizResultState, text: Text, onClose: () -> Unit, on
     val score = text.t(TextKeys.s15a_title, Slots.right to state.right, Slots.total to state.total)
     AppFrame(top = { SessionTop(state.header, text, onClose) }) {
         CardScreen(mascot = {
-            if (passed != null) Mascot(line = text.t(TextKeys.s15b_bubble))
-            else Mascot(line = text.t(TextKeys.s15a_bubble))
+            if (passed != null) Mascot(pose = BaoPose.hooray, line = text.t(TextKeys.s15b_bubble))
+            else Mascot(pose = BaoPose.almost, line = text.t(TextKeys.s15a_bubble))
         }) {
             if (passed != null) {
                 Heading(score, Tokens.text3xl)

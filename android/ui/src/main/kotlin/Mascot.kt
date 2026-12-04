@@ -2,6 +2,23 @@ package ph.fslquest.ui
 
 import android.content.res.AssetManager
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.VectorConverter
@@ -58,6 +75,10 @@ import java.util.WeakHashMap
 val MascotBody = SemanticsPropertyKey<String>("MascotBody")
 val MascotFace = SemanticsPropertyKey<String>("MascotFace")
 
+/** Bao's line as the bubble shows it now, and the completion crossing's phase (hop, cross, away): the website's bubble text and data-phase. */
+val MascotLine = SemanticsPropertyKey<String>("MascotLine")
+val MascotPhase = SemanticsPropertyKey<String>("MascotPhase")
+
 /** Bao's height: 96 dp, and 48 dp small; two of the sizes the art is drawn for (character note § Still files). */
 private val BODY = 96.dp
 
@@ -71,14 +92,16 @@ private val BODY = 96.dp
  * @param pose a still pose of the catalog's bodies, such as standing, rest, look, hooray.
  * @param use a use of the catalog (welcome, check-passed, ...): its body, face and cue. A screen state picks it; it wins over pose.
  * @param small 48 dp instead of 96 dp.
+ * @param crossing with a use whose cue travels (lesson-completed): the completion crossing to the next island (CH-11G).
  */
 @Composable
-fun Mascot(modifier: Modifier = Modifier, pose: String = "standing", use: String? = null, line: String? = null, small: Boolean = false) {
+fun Mascot(modifier: Modifier = Modifier, pose: String = "standing", use: String? = null, line: String? = null, small: Boolean = false, crossing: Crossing? = null) {
     if (!LocalCharacterShown.current) return
     val bao = bao()
     val chosen = use?.let { bao.catalog.getJSONObject("uses").getJSONObject(it) }
     val body = chosen?.getString("body") ?: pose
     val face = chosen?.getString("face")
+    if (crossing != null && face != null && line != null) return CrossingScene(bao, body, face, line, crossing, modifier)
     val cue = chosen?.optString("cue")?.ifEmpty { null }
     val blink = cue?.let { bao.catalog.getJSONObject("cues").getJSONObject(it).optString("blink").ifEmpty { null } }
     val reduced = LocalMotion.current.reduced
@@ -90,6 +113,7 @@ fun Mascot(modifier: Modifier = Modifier, pose: String = "standing", use: String
     BoxWithConstraints(modifier.clearAndSetSemantics {
         testTag = "mascot"
         this[MascotBody] = body
+        if (line != null) this[MascotLine] = line
         if (face != null) this[MascotFace] = if (blinking && blink != null) blink else face
     }) {
         // The bubble sits beside Bao while it gets 8 times the text size; below that it wraps under him.
@@ -113,17 +137,18 @@ fun Mascot(modifier: Modifier = Modifier, pose: String = "standing", use: String
         if (line == null) still()
         else if (beside) Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space2), verticalAlignment = Alignment.Bottom) {
             still()
-            Bubble(line, portrait, up = false, at = size / 2, Modifier.weight(1f, fill = false))
+            Bubble(line, portrait, Tail.SIDE, at = size / 2, Modifier.weight(1f, fill = false))
         } else Column(verticalArrangement = Arrangement.spacedBy(Tokens.space2)) {
             still()
-            Bubble(line, portrait, up = true, at = size / 2)
+            Bubble(line, portrait, Tail.UP, at = size / 2)
         }
     }
 }
 
 /**
- * One of Bao's travel cycles (walk, swim) from its sheet, at the speed its cycle file gives, for the completion
- * crossing (CH-11G). With the phone's animations off it holds the first frame. Decoration: hidden from TalkBack.
+ * One of Bao's travel cycles (walk, swim) from its sheet, looping at the speed its cycle file gives: the gallery's cells
+ * (the crossing steps the same sheets on its own clock). With the phone's animations off it holds the first frame.
+ * Decoration: hidden from TalkBack.
  */
 @Composable
 internal fun Travel(kind: String, modifier: Modifier = Modifier) {
@@ -143,26 +168,36 @@ internal fun Travel(kind: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** The speech bubble, with the portrait before the line; its tail points at Bao: from its side when beside him, from its top once wrapped under him. */
+private enum class Tail { SIDE, UP, DOWN, NONE }
+
+/**
+ * The speech bubble, with the portrait before the line; its tail points at Bao: from its side when beside him, from its
+ * top once wrapped under him, from its bottom above the lesson island, and not at all while he crosses the sea.
+ */
 @Composable
-private fun Bubble(line: String, portrait: (@Composable () -> Unit)?, up: Boolean, at: Dp, modifier: Modifier = Modifier) {
+private fun Bubble(line: String, portrait: (@Composable () -> Unit)?, tail: Tail, at: Dp, modifier: Modifier = Modifier, max: Dp = 256.dp) {
     val shape = RoundedCornerShape(Tokens.radiusMd)
     Row(
         modifier
-            .widthIn(max = 256.dp)
+            .widthIn(max = max)
             .drawWithContent {
                 drawContent()
+                if (tail == Tail.NONE) return@drawWithContent
                 val half = 6.dp.toPx()
                 val reach = 7.dp.toPx()
-                val c = if (up) at.toPx().coerceIn(Tokens.space3.toPx() + half, size.width - Tokens.space3.toPx() - half) else size.height / 2
-                val tail = Path().apply {
-                    if (up) { moveTo(c - half, 0f); lineTo(c, -reach); lineTo(c + half, 0f) }
+                val across = tail != Tail.SIDE
+                val c = if (across) at.toPx().coerceIn(Tokens.space3.toPx() + half, size.width - Tokens.space3.toPx() - half) else size.height / 2
+                val edge = if (tail == Tail.DOWN) size.height else 0f
+                val out = if (tail == Tail.DOWN) reach else -reach
+                val path = Path().apply {
+                    if (across) { moveTo(c - half, edge); lineTo(c, edge + out); lineTo(c + half, edge) }
                     else { moveTo(0f, c - half); lineTo(-reach, c); lineTo(0f, c + half) }
                 }
-                drawPath(tail, Tokens.cSurface)
-                drawPath(tail, Tokens.cText, style = Stroke(2.dp.toPx()))
+                drawPath(path, Tokens.cSurface)
+                drawPath(path, Tokens.cText, style = Stroke(2.dp.toPx()))
                 // Cover the bubble's own edge where the tail joins it.
-                if (up) drawLine(Tokens.cSurface, Offset(c - half + 2.dp.toPx(), 1.dp.toPx()), Offset(c + half - 2.dp.toPx(), 1.dp.toPx()), 2.dp.toPx())
+                val inner = if (tail == Tail.DOWN) edge - 1.dp.toPx() else 1.dp.toPx()
+                if (across) drawLine(Tokens.cSurface, Offset(c - half + 2.dp.toPx(), inner), Offset(c + half - 2.dp.toPx(), inner), 2.dp.toPx())
                 else drawLine(Tokens.cSurface, Offset(1.dp.toPx(), c - half + 2.dp.toPx()), Offset(1.dp.toPx(), c + half - 2.dp.toPx()), 2.dp.toPx())
             }
             .background(Tokens.cSurface, shape)
@@ -173,6 +208,145 @@ private fun Bubble(line: String, portrait: (@Composable () -> Unit)?, up: Boolea
     ) {
         portrait?.invoke()
         BasicText(line, Modifier.weight(1f, fill = false), style = LocalType.current.body.copy(fontWeight = Tokens.weightStrong))
+    }
+}
+
+/** The completion crossing's words, finished by the screen: the welcome on the next island, the Skip control's words,
+ *  and whether the crossing already played for this completion (a revisit: Bao is already there). */
+data class Crossing(val arrival: String, val skip: String, val arrived: Boolean = false)
+
+/** The approved preview's pacing (_journal/2026-12-01-bao-completion-hop), as the website's: the hop, then the crossing, in ms. */
+private const val HOP = 380
+private const val CROSS = 2600
+private val easeInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f) // CSS ease-in-out, the website's hop
+
+/**
+ * The lesson island (CH-11G, the twin of the website's crossing): Bao stands on this island on the left, the next one is
+ * on the right, the sea between. A proud hop, then walk, swim, walk to the next island, where the line turns into the
+ * welcome with the Happy portrait. Skip crossing, the phone's animations off (also switched off midway) and a revisit land
+ * him there at once; leaving the screen stops it all. The bubble and the scene are decoration; Skip is a real button.
+ */
+@Composable
+private fun CrossingScene(bao: Bao, body: String, face: String, line: String, crossing: Crossing, modifier: Modifier) {
+    val reduced = LocalMotion.current.reduced
+    var landed by remember { mutableStateOf(crossing.arrived || reduced) }
+    LaunchedEffect(reduced) { if (reduced) landed = true }
+    val clock = remember { Animatable(0f) }
+    LaunchedEffect(landed) {
+        if (landed) return@LaunchedEffect
+        clock.animateTo((HOP + CROSS).toFloat(), tween(HOP + CROSS, easing = LinearEasing))
+        landed = true
+    }
+    // Read once per composition, so the marks, the face and the line always agree.
+    val phase = remember { derivedStateOf { if (landed) "away" else if (clock.value < HOP) "hop" else "cross" } }.value
+    // Walk on the first beach, swim from 21 % to 80 % of the way, walk up the next beach.
+    val wet = remember { derivedStateOf { ((clock.value - HOP) / CROSS).let { it >= 0.21f && it < 0.8f } } }.value
+    val leg = if (wet) "swim" else "walk"
+    val here = if (phase == "away") bao.catalog.getJSONObject("uses").getJSONObject(BaoUse.lesson_arrival).getString("face") else face
+    val words = if (phase == "away") crossing.arrival else line
+    val focus = LocalFocusManager.current
+    val skip = remember { MutableInteractionSource() }
+    val skipFocused by skip.collectIsFocusedAsState()
+
+    Column(
+        modifier.widthIn(max = 352.dp).semantics {
+            testTag = "mascot"
+            this[MascotBody] = if (phase == "cross") leg else body
+            this[MascotFace] = here
+            this[MascotLine] = words
+            this[MascotPhase] = phase
+        },
+        verticalArrangement = Arrangement.spacedBy(Tokens.space2),
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val w = maxWidth
+            val from = maxOf(w * 0.15f, BODY / 2) // Bao's feet: 15 % in from this island's edge, as far in on the next one
+            val tail = when (phase) { "hop" -> Tail.DOWN to from; "away" -> Tail.DOWN to w - from; else -> Tail.NONE to from }
+            Column(verticalArrangement = Arrangement.spacedBy(Tokens.space2)) {
+                Bubble(
+                    words, { Image(bao.face(here), null, Modifier.size(Tokens.space6), filterQuality = FilterQuality.High) },
+                    tail.first, at = tail.second, Modifier.fillMaxWidth().clearAndSetSemantics { }, max = 352.dp,
+                )
+                Scene(bao, body, phase, leg, wet, clock, from, w)
+            }
+        }
+        if (phase != "away") Button(
+            crossing.skip,
+            {
+                // The control leaves with the crossing, so keyboard focus goes on to the next control after Bao.
+                if (skipFocused) focus.moveFocus(FocusDirection.Next)
+                landed = true
+            },
+            kind = ButtonKind.QUIET,
+            interactionSource = skip,
+        )
+    }
+}
+
+/** The sea, the two islands and Bao on his way: where he is comes from the crossing's clock, read only to lay out and draw. */
+@Composable
+private fun Scene(bao: Bao, body: String, phase: String, leg: String, wet: Boolean, clock: Animatable<Float, AnimationVector1D>, from: Dp, w: Dp) {
+    val shape = RoundedCornerShape(Tokens.radiusMd)
+    val feet = 44.dp // above the scene's bottom
+    val height = BODY + 52.dp
+    val travel = bao.catalog.getJSONObject("assets").getJSONObject("travel")
+    val cycles = remember(bao) { listOf("walk", "swim").associateWith { bao.json(travel.getJSONObject(it).getString("cycle")) } }
+    // Along the route: 0 on this island, 1 on the next one.
+    val f = { if (phase == "away") 1f else ((clock.value - HOP) / CROSS).coerceIn(0f, 1f) }
+    val x = { from + (w - from * 2) * f() - BODY / 2 }
+    Box(
+        Modifier.fillMaxWidth().height(height).clip(shape).testTag("bao-scene").drawBehind {
+            val sea = 36.dp.toPx()
+            drawRect(Tokens.cSurface)
+            drawRect(Tokens.cSeaDeep, Offset(0f, size.height - sea))
+            val island = Size(size.width * 0.32f, 48.dp.toPx())
+            for (left in listOf(-size.width * 0.01f, size.width * 0.69f)) {
+                // The top half of an oval, as the website's rounded island.
+                drawArc(Tokens.cBg2, 180f, 180f, true, Offset(left, size.height - island.height), island.copy(height = island.height * 2))
+            }
+        },
+    ) {
+        if (phase == "cross") {
+            val cycle = cycles.getValue(leg)
+            val sheet = bao.picture(travel.getJSONObject(leg).getString("sheet"))
+            val sink = if (wet) 0.58f else 0.09f // the swim frames draw Bao in their middle: the sea reaches his middle
+            Canvas(
+                Modifier.offset { IntOffset(x().roundToPx(), (height - feet - BODY + BODY * sink).roundToPx()) }.size(BODY).testTag("bao-traveler"),
+            ) {
+                val frames = cycle.getInt("frames")
+                val i = (((clock.value - HOP) / 1000f) * cycle.getInt("fps")).toInt().coerceAtLeast(0) % frames
+                val fw = cycle.getInt("frameWidth")
+                drawImage(sheet, IntOffset(i * fw, 0), IntSize(fw, cycle.getInt("frameHeight")), dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.High)
+            }
+            if (wet) {
+                val line = bao.picture(travel.getJSONObject("swim").getString("waterline"))
+                val lh = BODY * line.height.toFloat() / line.width
+                Image(
+                    line, null,
+                    Modifier.offset { IntOffset(x().roundToPx(), (height - feet - lh * 0.3f).roundToPx()) }.size(BODY, lh),
+                    filterQuality = FilterQuality.High,
+                )
+            }
+        } else Image(
+            bao.body(body), null,
+            Modifier
+                .offset {
+                    // The proud hop: up 16 % of his height at the middle and back, each way eased in and out.
+                    val h = if (phase == "hop") (clock.value / HOP).coerceIn(0f, 1f) else 0f
+                    val up = if (h < 0.5f) easeInOut.transform(h / 0.5f) else 1f - easeInOut.transform((h - 0.5f) / 0.5f)
+                    IntOffset(x().roundToPx(), (height - feet - BODY + BODY * (0.09f - 0.16f * up)).roundToPx())
+                }
+                .size(BODY).testTag("bao-traveler")
+                .graphicsLayer {
+                    // He crouches before he rises and as he lands.
+                    val h = if (phase == "hop") (clock.value / HOP).coerceIn(0f, 1f) else 0f
+                    val s = when { h < 0.15f -> easeInOut.transform(h / 0.15f); h < 0.86f -> 1f; h < 1f -> 1f - easeInOut.transform((h - 0.86f) / 0.14f); else -> 0f }
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                    scaleX = 1f + 0.03f * s
+                    scaleY = 1f - 0.05f * s
+                },
+            filterQuality = FilterQuality.High,
+        )
     }
 }
 

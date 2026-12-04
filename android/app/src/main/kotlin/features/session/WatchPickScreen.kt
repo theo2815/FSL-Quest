@@ -7,6 +7,7 @@ import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.FocusScreen
@@ -79,8 +80,8 @@ fun WatchPickScreen(state: WatchPickState, text: Text, onClose: () -> Unit, onPi
                 SignerBox(text.t(if (practice) TextKeys.s37_media else TextKeys.s13_media, Slots.n to state.count.n), kind = SignerKind.PHOTO)
                 // No character while the exam's timer runs.
                 if (withBao(header)) when (state.result?.right) {
-                    true -> Mascot(small = true, line = text.t(TextKeys.bao_lesson_correct))
-                    false -> Mascot(line = text.t(TextKeys.bao_lesson_retry))
+                    true -> Mascot(use = BaoUse.lesson_correct, small = true, line = text.t(TextKeys.bao_lesson_correct))
+                    false -> Mascot(use = BaoUse.lesson_retry, line = text.t(TextKeys.bao_lesson_retry))
                     null -> Unit
                 }
             },

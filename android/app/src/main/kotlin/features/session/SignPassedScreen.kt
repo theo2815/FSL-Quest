@@ -7,6 +7,7 @@ import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
+import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
 import ph.fslquest.ui.FocusScreen
@@ -32,7 +33,7 @@ fun SignPassedScreen(state: SignPassedState, text: Text, onClose: () -> Unit, on
             head = { ProgressBar(state.count.n, state.count.total, text.count(header, TextKeys.s12a_count, state.count)) },
             media = {
                 RewardBurst(text.t(TextKeys.s21_word), line = text.t(TextKeys.s21_line, Slots.sign to text.t(state.sign)))
-                Mascot(line = text.t(TextKeys.s21_bubble))
+                Mascot(use = BaoUse.check_passed, line = text.t(TextKeys.s21_bubble))
             },
         ) {
             SessionStep(header, text, onSkip) {

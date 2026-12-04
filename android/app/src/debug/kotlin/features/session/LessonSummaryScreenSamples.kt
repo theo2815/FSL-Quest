@@ -18,7 +18,9 @@ val lessonSummaryScreenSamples = Samples(
     listOf(
         sample(
             mockup = "scr-24a",
-            LessonSummaryState(header, lesson = 1, stars = 2, next = TextKeys.s10_l2, mastered = true, points = 60, badge = TextKeys.badge_first, opened = true),
+            LessonSummaryState(header, lesson = 1, stars = 2, next = TextKeys.s10_l2, mastered = true, points = 60, badge = TextKeys.badge_first, opened = true,
+                island = NextIsland(2, TextKeys.bao_lesson_topic_l2),
+            ),
             mapOf("onClose" to "scr-10a", "onContinue" to "scr-10b", "onSeeBadge" to "scr-25"),
         ),
         sample(
