@@ -122,6 +122,89 @@ fun Text.flagAction(row: ExamRow, onClick: () -> Unit): RowAction {
     return RowAction(label, R.drawable.ic_flag, name = "${label}: ${row.title}", onClick = onClick)
 }
 
+/** What the teacher or the student noted on an item (SCR-61): FR-111, FR-100, FR-100, and a flag sent and waiting for the
+ *  teacher (FR-110). [why] says what it means, where the words alone do not. */
+enum class Note(@DrawableRes val icon: Int, val tone: Tone, val words: TextKey, val why: TextKey?) {
+    TEACHER_PASS(R.drawable.ic_circle_check, Tone.RIGHT, TextKeys.s61_tpass, TextKeys.s61_tpass_why),
+    REDO(R.drawable.ic_refresh_cw, Tone.PLAIN, TextKeys.s61_redo, null),
+    EXCUSED(R.drawable.ic_circle_dashed, Tone.PLAIN, TextKeys.s61_excused, TextKeys.s61_excused_why),
+    FLAGGED(R.drawable.ic_flag, Tone.PLAIN, TextKeys.s61_flagwait, null);
+
+    /** Its name for the checks, as the website's: `teacher-pass`. */
+    val mark get() = name.lowercase().replace('_', '-')
+}
+
+/** An item of class work the teacher or the student noted, as My results shows it. A class lesson's camera item has no
+ *  number [n]. */
+data class NotedItem(val sign: TextKey, val note: Note, val n: Int? = null) {
+    /** The teacher allowed it again, so it has a "Redo item" button (FR-100). */
+    val redoable get() = note == Note.REDO && n != null
+}
+
+/** A noted item's row: its name, the decision as an icon and words, and why. */
+data class NotedRow(val title: String, val mark: Mark, val why: String?)
+
+fun Text.notedRow(item: NotedItem): NotedRow {
+    val sign = t(item.sign)
+    return NotedRow(
+        if (item.n != null) t(TextKeys.s58_i4, Slots.n to item.n, Slots.sign to sign) else t(TextKeys.s61_l2_sc, Slots.sign to sign),
+        Mark(item.note.icon, t(item.note.words), item.note.tone, item.note.mark),
+        item.note.why?.let { t(it) },
+    )
+}
+
+/** A finished class lesson (FR-113). */
+enum class Done(@DrawableRes val icon: Int, val words: TextKey) {
+    COMPLETED(R.drawable.ic_circle_check, TextKeys.mark_completed),
+    MASTERED(R.drawable.ic_star, TextKeys.mark_mastered),
+}
+
+/** A piece of class work on My results (FR-113): an exam's best attempt and its items right, or a class lesson and how
+ *  far it is done. Its [title] as the teacher typed it (FR-20). */
+sealed interface WorkResult {
+    val title: String
+    val items: List<NotedItem>
+}
+
+/** @param out items the teacher excused (FR-100). */
+data class ExamResult(
+    override val title: String,
+    val attempts: Int,
+    val result: Count,
+    val out: Int = 0,
+    override val items: List<NotedItem> = emptyList(),
+) : WorkResult
+
+data class LessonResult(override val title: String, val done: Done? = null, override val items: List<NotedItem> = emptyList()) : WorkResult
+
+/** A piece of work's kind line, its count of items right (never a percent) and a finished lesson's mark. */
+data class ResultLines(val meta: String, val count: String? = null, val mark: Mark? = null)
+
+/** The website's resultLines: a count that holds a teacher's pass says so (FR-112); an excused item is left out (FR-100). */
+fun Text.resultLines(work: WorkResult): ResultLines = when (work) {
+    is LessonResult -> ResultLines(
+        t(TextKeys.s61_l2_meta),
+        mark = work.done?.let { Mark(it.icon, t(it.words), Tone.RIGHT, it.name.lowercase()) },
+    )
+    is ExamResult -> {
+        val pass = work.items.any { it.note == Note.TEACHER_PASS }
+        val n = Slots.n to work.result.n
+        val total = Slots.total to work.result.total
+        ResultLines(
+            if (work.attempts == 1) t(TextKeys.s61_e1_meta) else t(TextKeys.s61_e0_meta, Slots.n to work.attempts),
+            if (work.out > 0) t(if (pass) TextKeys.s61_e0_res_tpass else TextKeys.s61_e0_res, n, total, Slots.out to work.out)
+            else t(if (pass) TextKeys.s61_res_tpass else TextKeys.s57_res, n, total),
+        )
+    }
+}
+
+/** An item the teacher allowed again, with its work's place in the list and the work's title. */
+data class NeedsYou(val w: Int, val work: String, val item: NotedItem)
+
+/** "Needs you" at the top of My results (AF-39): every item the teacher allowed again. */
+fun needsYou(results: List<WorkResult>): List<NeedsYou> =
+    results.flatMapIndexed { w, work -> work.items.filter { it.redoable }.map { NeedsYou(w, work.title, it) } }
+
 /** The class's sections (SCR-53, SCR-59, SCR-61). */
 enum class Section(val words: TextKey, @DrawableRes val icon: Int) {
     WORK(TextKeys.s53_work, R.drawable.ic_book_open),

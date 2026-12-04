@@ -335,6 +335,17 @@ class BaoLessonTest {
         }
     }
 
+    // UB-50, as the website's UB-46 check: never on the leaderboard, empty or not, nor on the flag, leave and removed
+    // sheets (screens-class: pose none).
+    @Test
+    fun `no Bao on the class leaderboard, the flag, leaving or being removed`() {
+        show("screen/scr-59a")
+        for (state in listOf("scr-59a", "scr-59b", "scr-59c", "scr-60a", "scr-60b", "scr-63a", "scr-66")) {
+            open("screen/$state")
+            assertEquals("$state: no Bao", 0, baos().size)
+        }
+    }
+
     private companion object {
         /** CH-11E: the catalog states outside the lesson, with the ones they share a screen with. */
         val OUTSIDE = listOf("scr-01", "scr-02", "scr-09a", "scr-10a", "scr-40", "scr-26", "scr-29a", "scr-29b", "scr-31a", "scr-31b", "scr-32", "scr-35b", "scr-36b")

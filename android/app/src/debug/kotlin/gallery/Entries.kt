@@ -16,6 +16,7 @@ import ph.fslquest.app.features.certificate.certificateNeedsAccountScreenSamples
 import ph.fslquest.app.features.certificate.certificateScreenSamples
 import ph.fslquest.app.features.account.privacyNoticeScreenSamples
 import ph.fslquest.app.features.account.signUpReminderSheetSamples
+import ph.fslquest.app.features.classes.cameraWrongSheetSamples
 import ph.fslquest.app.features.classes.classPageScreenSamples
 import ph.fslquest.app.features.classes.classWorkStartScreenSamples
 import ph.fslquest.app.features.classes.examHandedInScreenSamples
@@ -23,9 +24,13 @@ import ph.fslquest.app.features.classes.examReviewScreenSamples
 import ph.fslquest.app.features.classes.examStartScreenSamples
 import ph.fslquest.app.features.classes.joinClassScreenSamples
 import ph.fslquest.app.features.classes.joinConfirmScreenSamples
+import ph.fslquest.app.features.classes.leaderboardScreenSamples
+import ph.fslquest.app.features.classes.leaveClassSheetSamples
+import ph.fslquest.app.features.classes.myResultsScreenSamples
 import ph.fslquest.app.features.home.homeScreenSamples
 import ph.fslquest.app.features.home.needsInternetSheetSamples
 import ph.fslquest.app.features.home.questMapScreenSamples
+import ph.fslquest.app.features.home.removedNoticeSheetSamples
 import ph.fslquest.app.features.onboarding.languageScreenSamples
 import ph.fslquest.app.features.onboarding.welcomeScreenSamples
 import ph.fslquest.app.features.session.challengeResultScreenSamples
@@ -237,6 +242,11 @@ val sampleFiles: List<Samples> = listOf(
     handInSheetSamples,
     examHandedInScreenSamples,
     examReviewScreenSamples,
+    leaderboardScreenSamples,
+    cameraWrongSheetSamples,
+    myResultsScreenSamples,
+    leaveClassSheetSamples,
+    removedNoticeSheetSamples,
 )
 
 val entries: List<Entry> = pieces + sampleFiles.flatMap { file ->
