@@ -23,8 +23,17 @@ data class Hold(val left: Int, val window: Int)
  * @param sign the one sign asked for (FR-41).
  * @param tries which try of this sign (FR-44).
  * @param noHands too dark, or the hands are out of the frame: a plain message, and no try is used (FR-51).
+ * @param row a Challenge item of 2 or 3 signs in a row, each with its mark (SCR-27, FR-34); [sign] is the one now.
  */
-data class SigningState(val header: Header, val count: Count, val sign: TextKey, val tries: Count, val hold: Hold, val noHands: Boolean = false)
+data class SigningState(
+    val header: Header,
+    val count: Count,
+    val sign: TextKey,
+    val tries: Count,
+    val hold: Hold,
+    val noHands: Boolean = false,
+    val row: List<RowSign>? = null,
+)
 
 /**
  * SCR-20 Signing (F-12, F-13, F-14; FR-42, FR-44, FR-50, FR-51, FR-54), the twin of the website's SigningScreen: the
@@ -56,6 +65,7 @@ fun SigningScreen(state: SigningState, text: Text, onClose: () -> Unit, onSkip: 
         ) {
             SessionStep(header, text, onSkip) {
                 SignWord(text.t(TextKeys.s19_word, sign))
+                state.row?.let { SignRow(it, text) }
                 if (state.noHands) Instruction(R.drawable.ic_eye, text.t(TextKeys.s20b_ins))
                 else Instruction(R.drawable.ic_timer, text.t(TextKeys.s20_ins, sign))
             }

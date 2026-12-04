@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -58,8 +61,9 @@ fun SkipForNow(
  * it holds, then "Skip for now" under it, never on the camera view and never behind the character (FR-45, NFR-28). A
  * screen cannot forget the skip. The parameters it shares with [SkipForNow] go to the skip.
  *
- * @param actions the step's own buttons: they and "Skip for now" share one bar (`ActionRow(sticky = true)`), so a frame
- *   that takes a `bar` keeps both in view on a phone.
+ * @param actions the step's own buttons: they and "Skip for now" share one bar (`ActionRow(sticky = true)`). In an
+ *   AppFrame the frame pins it under its scrolling part ([LocalPinnedBar]), so both stay in view on a phone. The pinned
+ *   bar then carries the step's mark, since the frame, not the step, holds it.
  */
 @Composable
 fun CameraStep(
@@ -74,9 +78,17 @@ fun CameraStep(
     actions: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().testTag("camera-step"), Arrangement.spacedBy(Tokens.space4)) {
+    val skip = @Composable { SkipForNow(label, onSkip, sub = sub, note = note, main = main, interactionSource = interactionSource, name = name) }
+    val pin = if (actions != null) LocalPinnedBar.current else null
+    Column(modifier.fillMaxWidth().then(if (pin == null) Modifier.testTag("camera-step") else Modifier), Arrangement.spacedBy(Tokens.space4)) {
         content()
-        val skip = @Composable { SkipForNow(label, onSkip, sub = sub, note = note, main = main, interactionSource = interactionSource, name = name) }
-        if (actions != null) ActionRow(sticky = true) { actions(); skip() } else skip()
+        if (actions != null && pin == null) ActionRow(sticky = true) { actions(); skip() } else if (actions == null) skip()
+    }
+    if (pin != null && actions != null) {
+        val row by rememberUpdatedState(@Composable { ActionRow(Modifier.testTag("camera-step"), sticky = true) { actions(); skip() } })
+        DisposableEffect(pin) {
+            pin.bar = { row() }
+            onDispose { pin.bar = null }
+        }
     }
 }

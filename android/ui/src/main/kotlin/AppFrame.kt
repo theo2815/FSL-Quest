@@ -22,6 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +53,14 @@ internal fun frameWidth(width: Dp, fontScale: Float): FrameWidth {
 /** The layout of the AppFrame around a piece, as the website's `@container app`: the frames inside it answer to it. */
 internal val LocalFrameWidth = staticCompositionLocalOf { FrameWidth.PHONE }
 
+/** A bar a piece inside the content hands to its frame, which pins it under the scrolling part (CameraStep's buttons
+ *  and "Skip for now", FR-45), as the website's sticky bar. */
+internal class PinnedBar { var bar by mutableStateOf<(@Composable () -> Unit)?>(null) }
+
+/** Null when the frame has its own bar, its content does not scroll, or it is under 30 em high: there a pinned bar would
+ *  cover most of the screen, so the piece keeps its bar in its own place, as on the website. */
+internal val LocalPinnedBar = staticCompositionLocalOf<PinnedBar?> { null }
+
 /**
  * The shell of every screen (design-system.md § Components), the twin of web/src/lib/ui/AppFrame.svelte: the top bar,
  * the screen's content and, on a main screen, the tabs. One navigation, three layouts, from the frame's own width
@@ -58,7 +70,8 @@ internal val LocalFrameWidth = staticCompositionLocalOf { FrameWidth.PHONE }
  * @param top the TopBar.
  * @param nav the NavTabs of a main screen; a lesson, a form or a sheet has none.
  * @param side a side panel (the character, a hint): above the content, beside it from 1024 dp.
- * @param bar stays in view under the content while it scrolls: an `ActionRow(sticky = true)`.
+ * @param bar stays in view under the content while it scrolls: an `ActionRow(sticky = true)`. Without one, a CameraStep
+ *   in the content hands its bar to the frame ([LocalPinnedBar]), so its buttons stay in view the same way.
  * @param scrolls the content scrolls in the frame. False for a piece that scrolls its own parts (BuilderLayout).
  */
 @Composable
@@ -72,8 +85,11 @@ fun AppFrame(
     content: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize().background(Tokens.cBg).imePadding()) {
-        val layout = frameWidth(maxWidth, LocalDensity.current.fontScale)
-        CompositionLocalProvider(LocalFrameWidth provides layout) {
+        val scale = LocalDensity.current.fontScale
+        val layout = frameWidth(maxWidth, scale)
+        val pinned = remember { PinnedBar() }.takeIf { bar == null && scrolls && maxHeight.value / scale >= 30 * Tokens.textMd.value }
+        val under = bar ?: pinned?.bar
+        CompositionLocalProvider(LocalFrameWidth provides layout, LocalPinnedBar provides pinned) {
             val bottomTabs = nav != null && layout == FrameWidth.PHONE
             Row(Modifier.fillMaxSize()) {
                 if (nav != null && !bottomTabs) Box(Modifier.fillMaxHeight()) { nav() }
@@ -81,9 +97,9 @@ fun AppFrame(
                     if (top != null) top() else Box(Modifier.windowInsetsPadding(WindowInsets.statusBars))
                     Main(layout, side, scrolls, Modifier.weight(1f), content)
                     // The tabs below pad for the navigation bar themselves; the bar does so only when it is the last thing.
-                    if (bar != null) Box((if (bottomTabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier).padding(horizontal = Tokens.space4)) { bar() }
+                    if (under != null) Box((if (bottomTabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier).padding(horizontal = Tokens.space4)) { under() }
                     if (bottomTabs) nav()
-                    else if (bar == null) Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+                    else if (under == null) Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
                 }
             }
         }

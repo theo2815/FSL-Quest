@@ -32,5 +32,10 @@ val watchPickScreenSamples = Samples(
             WatchPickState(header, count, letters(b = PickMark.ANSWER, d = PickMark.MISS), PickResult(right = false, TextKeys.letter_b)),
             mapOf("onClose" to "scr-10a", "onPick" to null, "onNext" to "scr-14"),
         ),
+        // SCR-27: the same screen as a Challenge item (FR-34, FR-128).
+        sample(
+            mockup = "scr-27a", WatchPickState(Header(TextKeys.s10_challenge, run = Run.CHALLENGE), Count(3, 10), letters()),
+            mapOf("onClose" to "scr-10b", "onPick" to null, "onNext" to null),
+        ),
     ),
 )
