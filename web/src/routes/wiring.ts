@@ -6,6 +6,7 @@ import type { Clock, Rng } from '#lib/core/clock.ts';
 import type { Content } from '#lib/core/content.ts';
 import type { LessonId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
+import { buildKind } from '#lib/data/buildKind.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { online } from '#lib/data/online.svelte.ts';
 import { numbers } from '#lib/data/rules.ts';
@@ -18,8 +19,7 @@ let deps: Deps | undefined;
 
 export function getDeps(): Deps {
 	return (deps ??= {
-		// shortcut: the build kind is fixed to dev, until S2-16 reads it from the build (F-014)
-		content: loadContent('dev'),
+		content: loadContent(buildKind()),
 		numbers,
 		store,
 		clock: () => new Date().toISOString(),

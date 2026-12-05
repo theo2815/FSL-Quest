@@ -3,6 +3,7 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { buildKindPlugin } from './vite-plugins/build-kind.ts';
 import { sharedFiles } from './vite-plugins/shared-files.ts';
 
 // `vite --mode gallery` builds the gallery (UB-05); every other mode leaves it out (src/routes/gallery/).
@@ -10,6 +11,8 @@ import { sharedFiles } from './vite-plugins/shared-files.ts';
 // .svelte-kit afterwards (a per-mode SvelteKit outDir does not work: prerendering still writes to .svelte-kit).
 export default defineConfig(({ mode }) => mode === 'gallery-files' ? { build: { outDir: 'build-gallery' } } : ({
 	plugins: [
+		// FSLQ_BUILD: dev, study or normal; a normal build fails on content that is not reviewed (S2-16).
+		buildKindPlugin(),
 		// SvelteKit's preview serves its own output, not build/, so it has no 200.html; the host serves build/200.html,
 		// and the service worker installs it (S2-09).
 		{

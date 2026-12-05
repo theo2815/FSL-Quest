@@ -1,10 +1,12 @@
 <script lang="ts">
 	import '#shared/tokens/tokens.css';
 	import { onMount } from 'svelte';
+	import { buildKind, indexable, previewLine } from '#lib/data/buildKind.ts';
 	import { loadPaused } from '#lib/data/motion.svelte.ts';
 	import { startDevice } from '#lib/data/settings.svelte.ts';
 	import { store } from '#lib/data/store.ts';
-	import { lang } from '#lib/data/text.svelte.ts';
+	import { lang, t } from '#lib/data/text.svelte.ts';
+	import Note from '#lib/ui/Note.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -13,6 +15,8 @@
 	// (F-018). The gallery draws at once, keeps its ?lang= language and reads only the map's stored Pause choice (IM-5).
 	const gallery = import.meta.env.MODE === 'gallery';
 	let ready = $state(gallery);
+	// S2-16: a dev or study build says what it is, and asks search engines not to list it (F-036, F-057).
+	const kind = buildKind();
 
 	onMount(async () => {
 		if (!gallery) await startDevice();
@@ -26,7 +30,16 @@
 	});
 </script>
 
+<svelte:head>
+	{#if !indexable(kind)}
+		<meta name="robots" content="noindex" />
+	{/if}
+</svelte:head>
+
 {#if ready}
+	{#if previewLine(kind) && !gallery}
+		<Note text={t('build.preview')} />
+	{/if}
 	{@render children()}
 {/if}
 

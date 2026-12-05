@@ -93,6 +93,9 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL .*sign-a\.json.*id'),
     ('a sign with no version', lambda r: edit_json(r, C + 'signs/sign-a.json', lambda d: d.pop('version')),
      r'^FAIL .*sign-a.*version'),
+    # S2-16: the website bundles every JSON file under shared/content, so the check reads every one too.
+    ('a sign in a sub-folder', lambda r: (r / C / 'signs/old').mkdir() or shutil.copy2(r / C / 'signs/sign-a.json',
+     r / C / 'signs/old/sign-z.json'), r'^FAIL signs/old/sign-z\.json: .*not a content file'),
     # S2-03: the rules check (tools/rules.py) on shared/rules.
     ('a rule file that index.json does not list', lambda r: edit_json(r, R + 'index.json', lambda d: d.update(
         rules=[x for x in d['rules'] if x['id'] != 'points'])), r'^FAIL .*points\.json.*not listed'),
@@ -112,6 +115,32 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('stars not in rising order', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['stars'].update(one=80, two=60)),
      r'^FAIL .*numbers.*stars'),
 ]
+
+
+def reviewed(root):
+    """Every sign not draft, with a full SR-17 record: what a normal build may hold."""
+    for f in (root / C / 'signs').glob('*.json'):
+        edit_json(root, f.relative_to(root), lambda d: d.update(draft=False, sr17={
+            'source': 'Self-test source', 'licence': 'Self-test licence', 'reviewer': 'Self-test reviewer', 'approved': '2026-12-06'}))
+
+
+# S2-16: tools/content.py --build on a copy of shared/content. (what, how, build, the FAIL line or None for a pass)
+BUILDS = [
+    ('a draft sign in a normal build', lambda r: None, 'normal', r'^FAIL sign-a: draft sign in a normal build'),
+    ('a sign not draft with no sr17 in a normal build', lambda r: edit_json(r, C + 'signs/sign-a.json',
+     lambda d: d.update(draft=False)), 'normal', r'^FAIL sign-a: no SR-17 record in a normal build'),
+    ('every sign reviewed, in a normal build', reviewed, 'normal', None),
+    ('a draft sign in a dev build', lambda r: None, 'dev', None),
+    ('a draft camera-list entry in a normal build', lambda r: edit_json(r, C + 'camera-list.json',
+     lambda d: d.update(signs=[{'sign': 'sign-a', 'state': 'draft'}])), 'normal',
+     r'^FAIL sign-a: camera list entry is draft in a normal build'),
+]
+
+
+def content_build(root, build):
+    p = subprocess.run([sys.executable, '-X', 'utf8', str(root / 'tools/content.py'), str(root / C), '--build', build],
+                       capture_output=True, text=True, encoding='utf-8')
+    return p.returncode, p.stdout + p.stderr
 
 
 def tokens(root, old, new):
@@ -154,6 +183,16 @@ def main():
             code, out = verify(root)
             ok = code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M)
             results.append((ok, 'planted %s: RESULT FAIL with a line like /%s/' % (what, expect)))
+            if not ok:
+                print(out)
+        for i, (what, plant, build, expect) in enumerate(BUILDS):
+            root = Path(tmp) / ('build%d' % i)
+            copy(root)
+            plant(root)
+            code, out = content_build(root, build)
+            ok = (code == 0 and re.search(r'^RESULT PASS$', out, re.M)) if expect is None else (
+                code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M))
+            results.append((ok, 'content.py --build %s, %s: %s' % (build, what, 'RESULT PASS' if expect is None else '/%s/' % expect)))
             if not ok:
                 print(out)
     for ok, line in results:
