@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import ph.fslquest.app.features.session.sessionGraph
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Icon
@@ -31,14 +32,14 @@ import ph.fslquest.ui.theme.Tokens
  *  opened with IDs only (code-structure § 3, Routes.kt). */
 // shortcut: text is the container's, or another language from MainActivity's lang extra, until S2-20 stores the language.
 @Composable
-fun App(c: AppContainer, text: Text = c.text) {
+fun App(c: AppContainer, text: Text = c.text, start: Any = Start) {
     val controller = rememberNavController()
     val activity = LocalActivity.current
-    @Suppress("unused") // S2-15b hands it to sessionGraph.
     val nav = remember(controller) { Nav(controller) { activity?.finish() } }
     FslTheme {
-        NavHost(controller, startDestination = Start) {
+        NavHost(controller, startDestination = start) {
             composable<Start> { StartScreen(text) }
+            sessionGraph(c, nav, text)
         }
     }
 }

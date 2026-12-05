@@ -7,6 +7,7 @@
     <application
         android:name=".FslApplication"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:label="FSL QUEST"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
