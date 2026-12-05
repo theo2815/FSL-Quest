@@ -1,4 +1,4 @@
-// Keeps the built site on the device so it opens offline (NFR-35). Lesson downloads come in S2.
+// Keeps the built site on the device so it opens offline (NFR-35). Lesson downloads come with S2-29a.
 // Shape from https://svelte.dev/docs/kit/service-workers (SvelteKit 3).
 import { self } from '$app/service-worker';
 import { version } from '$app/env';
@@ -11,9 +11,11 @@ const CACHE = `cache-${version}`;
 const FILES = [...immutable, ...assets, ...prerendered].map(
 	(file) => new URL(file.path, self.registration.scope).pathname
 );
+// The page that opens an address with an ID, which has no page of its own (S2-09).
+const FALLBACK = new URL('200.html', self.registration.scope).pathname;
 
 self.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([...FILES, FALLBACK])));
 });
 
 self.addEventListener('activate', (event) => {
@@ -37,15 +39,17 @@ self.addEventListener('fetch', (event) => {
 			if (cached) return cached;
 		}
 
-		// Anything else: the network first, the cache when offline.
+		// Anything else: the network first, the cache when offline. An address with no page gets 200.html.
+		const fallback = async () => (event.request.mode === 'navigate' ? cache.match(FALLBACK) : undefined);
 		try {
 			const response = await fetch(event.request);
+			if (response.status === 404) return (await fallback()) ?? response;
 			if (response.status === 200 && url.origin === self.location.origin) {
 				void cache.put(event.request, response.clone());
 			}
 			return response;
 		} catch (error) {
-			const cached = await cache.match(event.request);
+			const cached = (await cache.match(event.request)) ?? (await fallback());
 			if (cached) return cached;
 			throw error;
 		}

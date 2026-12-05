@@ -206,6 +206,7 @@ def web():
     return quick + [
         # The browser tests run once (e2e above); each line below reads its part of the report.
         ('offline open', lambda: e2e_titled('offline open')),
+        ('address', lambda: e2e_titled('address:')),  # S2-09
         ('other hosts', other_hosts),
         *[(check, lambda check=check: gallery_check(check)) for check in GALLERY_CHECKS],
         ('languages', languages),
