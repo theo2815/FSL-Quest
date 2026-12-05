@@ -3,6 +3,7 @@ package ph.fslquest.app.features.session
 import ph.fslquest.app.gallery.On
 import ph.fslquest.app.gallery.Sample
 import ph.fslquest.app.gallery.Samples
+import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 
@@ -37,6 +38,19 @@ val matchScreenSamples = Samples(
             mockup = "scr-14-settled",
             { text -> MatchState(header, Count(4, 5), signs.map { MatchItem(text.t(it), PairMark.RIGHT) }, meanings.map { MatchItem(text.t(it), PairMark.RIGHT) }) },
             mapOf("onClose" to "scr-10a", "onPick" to null, "onNext" to "scr-15b"),
+        ),
+        // Draft signs with no picture yet: each box names its sign as a stand-in (F-179).
+        sample(
+            mockup = "scr-14-standin",
+            { text ->
+                MatchState(
+                    header, Count(4, 5),
+                    listOf("letter C", "letter A", "letter E").map { MatchItem(text.t(TextKeys.s13_standin, Slots.sign to it)) },
+                    meanings.map { MatchItem(text.t(it)) },
+                    photo = true,
+                )
+            },
+            mapOf("onClose" to "scr-10a", "onPick" to "scr-14", "onNext" to null),
         ),
     ),
 )

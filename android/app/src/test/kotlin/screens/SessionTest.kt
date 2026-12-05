@@ -66,6 +66,11 @@ class SessionTest {
     }
 
     @Test
+    fun `a completed challenge with no camera step has no camera bubble`() {
+        assertEquals(TextKeys.s28a_bubble, challengeBubble(ChallengeOutcome.COMPLETED, Count(4, 6), noCamera = true))
+    }
+
+    @Test
     fun `the hand-in confirm counts the items with no answer yet`() {
         assertEquals("Not answered: 3 of 10 items.", text.handInLine(3, 10))
         assertEquals("Every item has an answer.", text.handInLine(0, 10))
