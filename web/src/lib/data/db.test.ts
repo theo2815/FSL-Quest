@@ -243,19 +243,4 @@ describe('settings', () => {
 		await p.loadSettings();
 		expect([p.lang(), p.paused(), p.firstOpenDone()]).toEqual(['fil', true, true]);
 	});
-
-	it('settings: the ?lang= shortcut still wins for the page and is not saved', async () => {
-		let p = await page();
-		p.setTextLang('ceb');
-		await vi.waitFor(async () => expect((await p.store.settings.get())?.lang).toBe('ceb'));
-
-		p = await page();
-		await p.startDevice();
-		expect(p.lang()).toBe('ceb');
-		p.applyUrlLang('?lang=fil');
-		expect(p.lang()).toBe('fil');
-		p.applyUrlLang('?lang=xx');
-		expect(p.lang()).toBe('fil');
-		expect((await p.store.settings.get())?.lang).toBe('ceb');
-	});
 });

@@ -1,18 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { seed } from './app-fixture.ts';
+import { blockOtherHosts } from './gallery-checks.ts';
 
 // other hosts: every request of every test must go to the app's own host (NFR-20).
 // A request anywhere else is stopped here, before it leaves the laptop, and fails the test.
 let otherHosts: string[] = [];
 
 test.beforeEach(async ({ context, baseURL }) => {
-	otherHosts = [];
-	const own = new URL(baseURL!).host;
-	await context.route('**/*', (route) => {
-		const url = new URL(route.request().url());
-		if (url.host === own) return route.continue();
-		otherHosts.push(url.href);
-		return route.abort('blockedbyclient');
-	});
+	otherHosts = await blockOtherHosts(context, baseURL!);
 });
 
 test.afterEach(() => {
@@ -29,7 +24,7 @@ test('offline open: the built site opens with the network off', async ({ page, c
 
 for (const lang of ['en', 'fil', 'ceb']) {
 	test(`start page in ${lang}: the name, one line and the html lang`, async ({ page }) => {
-		await page.goto(`/?lang=${lang}`);
+		await seed(page, { settings: { lang } }); // the stored language (Settings, FR-15)
 		await expect(page.locator('html')).toHaveAttribute('lang', lang);
 		await expect(page.getByRole('heading', { name: 'FSL QUEST' })).toBeVisible();
 		await expect(page.locator('main svg')).toBeVisible();
