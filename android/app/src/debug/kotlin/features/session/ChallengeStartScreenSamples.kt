@@ -13,5 +13,9 @@ val challengeStartScreenSamples = Samples(
         Sample(mockup = "scr-26", leads = mapOf("onClose" to "scr-10b", "onStart" to "scr-27a")) { text: Text, on: On ->
             ChallengeStartScreen(ChallengeStartState(Header(TextKeys.s10_challenge, run = Run.CHALLENGE), items = 10), text, onClose = on("onClose"), onStart = on("onStart"))
         },
+        // A Challenge with no camera step: quiz questions only (FR-48).
+        Sample(mockup = "scr-26-nocamera", leads = mapOf("onClose" to "scr-10b", "onStart" to "scr-27a")) { text: Text, on: On ->
+            ChallengeStartScreen(ChallengeStartState(Header(TextKeys.s10_challenge, run = Run.CHALLENGE, noCamera = true), items = 10), text, onClose = on("onClose"), onStart = on("onStart"))
+        },
     ),
 )

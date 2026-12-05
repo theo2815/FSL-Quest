@@ -32,7 +32,8 @@ data class FinalQuestStartState(val header: Header, val card: TextKey, val items
  * SCR-29 Final Quest start (F-16; FR-31, FR-36 to FR-38, FR-44, FR-63, FR-128), the twin of the website's
  * FinalQuestStartScreen: the items, the pass mark as a count ("16 of 20"), and before the quest starts that a skipped
  * camera item counts as not passed. A guest is told now that the certificate needs an account; "Start" stays the main
- * button, so a guest is never pushed to sign up ([onSignUp] opens the privacy notice, SCR-03).
+ * button, so a guest is never pushed to sign up ([onSignUp] opens the privacy notice, SCR-03). With no camera step
+ * (FR-48) it draws no skip or tries fact.
  */
 @Composable
 fun FinalQuestStartScreen(state: FinalQuestStartState, text: Text, onClose: () -> Unit, onStart: () -> Unit, onSignUp: () -> Unit) {
@@ -44,8 +45,8 @@ fun FinalQuestStartScreen(state: FinalQuestStartState, text: Text, onClose: () -
                 listOfNotNull(
                     Fact(R.drawable.ic_list_checks, text.t(TextKeys.s29_items, Slots.n to state.items)),
                     Fact(R.drawable.ic_flag, text.t(TextKeys.s29_pass, Slots.n to state.pass, Slots.total to state.items)),
-                    Fact(R.drawable.ic_skip_forward, text.t(TextKeys.s29_skip)),
-                    Fact(R.drawable.ic_refresh_cw, text.t(TextKeys.s29_tries)),
+                    if (state.header.noCamera) null else Fact(R.drawable.ic_skip_forward, text.t(TextKeys.s29_skip)),
+                    if (state.header.noCamera) null else Fact(R.drawable.ic_refresh_cw, text.t(TextKeys.s29_tries)),
                     if (state.guest) null else Fact(R.drawable.ic_star, text.t(TextKeys.s29_retry)),
                     if (state.guest) null else Fact(R.drawable.ic_award, text.t(TextKeys.s29_cert)),
                 ),

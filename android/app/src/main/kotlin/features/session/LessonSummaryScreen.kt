@@ -57,7 +57,8 @@ data class NextIsland(val n: Int, val topic: String, val arrived: Boolean = fals
  * SCR-24 Lesson summary (F-17; FR-55 to FR-59), the twin of the website's LessonSummaryScreen: the stars, the points, a
  * new badge and what opened, on one screen. A replay, or a run after a skip, says plainly that nothing new came: the
  * best stars stay and no points are added, and the character does not celebrate. [onContinue] goes back to the quest
- * map; [onSeeBadge] opens the new badge sheet.
+ * map; [onSeeBadge] opens the new badge sheet. A lesson with no camera step says so on its Mastered line, since no Sign
+ * Check was passed (FR-48).
  */
 @Composable
 fun LessonSummaryScreen(state: LessonSummaryState, text: Text, onClose: () -> Unit, onContinue: () -> Unit, onSeeBadge: () -> Unit) {
@@ -77,7 +78,7 @@ fun LessonSummaryScreen(state: LessonSummaryState, text: Text, onClose: () -> Un
         }
         CardScreen(mascot = mascot) {
             Heading(text.t(if (state.again) TextKeys.s24b_title else TextKeys.s24_title, n), Tokens.text3xl)
-            if (state.mastered) InlineStatus(R.drawable.ic_star, text.t(TextKeys.s24_mastered), tone = Tone.RIGHT)
+            if (state.mastered) InlineStatus(R.drawable.ic_star, text.t(if (state.header.noCamera) TextKeys.s24c_mastered else TextKeys.s24_mastered), tone = Tone.RIGHT)
             Stars(state.stars, if (state.again) text.t(TextKeys.s24b_best, Slots.stars to stars) else stars)
             Facts(
                 listOf(

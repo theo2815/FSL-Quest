@@ -24,5 +24,15 @@ val quizResultScreenSamples = Samples(
             mockup = "scr-15b", QuizResultState(header, right = 4, total = 5, need = 3, passed = QuizPassed(stars = 2, points = 40)),
             mapOf("onClose" to "scr-10a", "onRetry" to null, "onReview" to null, "onGo" to "scr-16"),
         ),
+        // Passed in a lesson with no camera step: Continue goes on to the results (FR-48).
+        sample(
+            mockup = "scr-15-nocamera", QuizResultState(header.copy(noCamera = true), right = 4, total = 5, need = 3, passed = QuizPassed(stars = 2, points = 40)),
+            mapOf("onClose" to "scr-10a", "onRetry" to null, "onReview" to null, "onGo" to "scr-24-nocamera"),
+        ),
+        // Passed on a replay: no points line (FR-56).
+        sample(
+            mockup = "scr-15-replay", QuizResultState(header, right = 5, total = 5, need = 3, passed = QuizPassed(stars = 3, points = null)),
+            mapOf("onClose" to "scr-10a", "onRetry" to null, "onReview" to null, "onGo" to "scr-16"),
+        ),
     ),
 )

@@ -55,6 +55,7 @@ data class Timer(val left: Int, val limit: Int)
  * @param part the lesson part now (FR-26): 0 Learn, 1 Quick Quiz, 2 Sign Check. Null: the parts are not shown.
  * @param offline the offline chip (FR-125).
  * @param cameraOff the "Camera off" chip, when a camera step cannot use the camera or the demo plays (FR-54).
+ * @param noCamera this lesson, Challenge or Final Quest has no camera step; the camera list is empty (FR-48).
  */
 data class Header(
     val title: TextKey? = null,
@@ -65,6 +66,7 @@ data class Header(
     val run: Run? = null,
     val backup: Backup? = null,
     val timer: Timer? = null,
+    val noCamera: Boolean = false,
 )
 
 /** "Sign 2 of 5", "Question 4 of 5". */
@@ -119,8 +121,8 @@ fun Text.handInLine(unanswered: Int, total: Int) =
     if (unanswered > 0) t(TextKeys.s56h_left, Slots.n to unanswered, Slots.total to total) else t(TextKeys.s56h_all)
 
 /**
- * The top bar of every lesson screen: close, the lesson's name, the offline, backup and camera-off chips, and the three
- * lesson parts. A Challenge, a Final Quest or a practice set names its own close button; practice has its mark. An exam
+ * The top bar of every lesson screen: close, the lesson's name, the offline, backup and camera-off chips, and the lesson
+ * parts (two when the lesson has no camera step). A Challenge, a Final Quest or a practice set names its own close button; practice has its mark. An exam
  * has no close button and shows its countdown, as words and a bar, always in view (FR-98); its way out is one steady
  * "Hand in now" under the bar ([onClose] opens the confirm, OS-21).
  */
@@ -156,10 +158,10 @@ fun SessionTop(header: Header, text: Text, onClose: () -> Unit) {
             else -> ({
                 StepParts(
                     text.t(TextKeys.lesson_parts),
-                    listOf(
+                    listOfNotNull(
                         text.t(TextKeys.part_learn) to R.drawable.ic_book_open,
                         text.t(TextKeys.part_quiz) to R.drawable.ic_list_checks,
-                        text.t(TextKeys.part_check) to R.drawable.ic_camera,
+                        if (header.noCamera) null else text.t(TextKeys.part_check) to R.drawable.ic_camera,
                     ),
                     now = header.part,
                     done = text.t(TextKeys.mark_completed),

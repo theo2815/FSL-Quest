@@ -23,8 +23,8 @@ import ph.fslquest.ui.Tone
 import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
 
-/** Passed: Sign Check opens, with the stars (1 to 3) and the points (FR-55, FR-57). */
-data class QuizPassed(val stars: Int, val points: Int)
+/** Passed: Sign Check opens, with the stars (1 to 3) and the points (FR-55, FR-57); [points] null on a replay, which adds none (FR-56). */
+data class QuizPassed(val stars: Int, val points: Int?)
 
 /**
  * @param right the count of right answers is the quiz, never a sign score (FR-52).
@@ -36,7 +36,8 @@ data class QuizResultState(val header: Header, val right: Int, val total: Int, v
 /**
  * SCR-15 Quiz result (F-11; FR-30, FR-31, FR-55, FR-57), the twin of the website's QuizResultScreen: under 60% Sign
  * Check stays locked and the quiz can be tried again ([onRetry], [onReview]); 60% or more shows the stars and points
- * and opens Sign Check ([onGo]). The count of right answers is the quiz, not a sign score.
+ * and opens Sign Check ([onGo]), or goes on with "Continue" in a lesson with no camera step (FR-48). A replay shows no
+ * points line (FR-56). The count of right answers is the quiz, not a sign score.
  */
 @Composable
 fun QuizResultScreen(state: QuizResultState, text: Text, onClose: () -> Unit, onRetry: () -> Unit, onReview: () -> Unit, onGo: () -> Unit) {
@@ -50,10 +51,16 @@ fun QuizResultScreen(state: QuizResultState, text: Text, onClose: () -> Unit, on
             if (passed != null) {
                 Heading(score, Tokens.text3xl)
                 Stars(passed.stars, text.t(listOf(TextKeys.stars_1, TextKeys.stars_2, TextKeys.stars_3)[passed.stars - 1]), big = true)
-                Facts(listOf(Fact(R.drawable.ic_sparkles, text.t(TextKeys.s15b_points, Slots.points to passed.points))), big = true)
-                InlineStatus(R.drawable.ic_lock_open, text.t(TextKeys.s15b_open), tone = Tone.RIGHT)
-                Instruction(R.drawable.ic_camera, text.t(TextKeys.s15b_ins))
-                ActionRow { Button(text.t(TextKeys.s15b_go), onGo, kind = ButtonKind.GO, icon = R.drawable.ic_camera) }
+                passed.points?.let { Facts(listOf(Fact(R.drawable.ic_sparkles, text.t(TextKeys.s15b_points, Slots.points to it))), big = true) }
+                if (state.header.noCamera) {
+                    InlineStatus(R.drawable.ic_check, text.t(TextKeys.s15c_open), tone = Tone.RIGHT)
+                    Instruction(R.drawable.ic_arrow_right, text.t(TextKeys.s15c_ins))
+                    ActionRow { Button(text.t(TextKeys.btn_continue), onGo, kind = ButtonKind.GO, icon = R.drawable.ic_arrow_right) }
+                } else {
+                    InlineStatus(R.drawable.ic_lock_open, text.t(TextKeys.s15b_open), tone = Tone.RIGHT)
+                    Instruction(R.drawable.ic_camera, text.t(TextKeys.s15b_ins))
+                    ActionRow { Button(text.t(TextKeys.s15b_go), onGo, kind = ButtonKind.GO, icon = R.drawable.ic_camera) }
+                }
             } else {
                 // Under 60%: a kind heading first, the score under it, smaller (OS-7; the gate FR-30 is unchanged).
                 Heading(text.t(TextKeys.s15a_head), Tokens.text3xl)
