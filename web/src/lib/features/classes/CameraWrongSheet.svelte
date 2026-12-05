@@ -30,7 +30,7 @@
 		<Facts
 			items={[
 				{ icon: 'user', text: t('s60.name') },
-				{ icon: 'type', text: t('s60.sign', { sign: t(state.sign) }) },
+				{ icon: 'type', text: t('s60.sign', { sign: state.sign.word }) },
 				{ icon: 'list-checks', text: t('s60.item', { work: state.work, n: state.item }) }
 			]}
 		/>

@@ -1,4 +1,4 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { SignRef } from './main.ts';
 
 type Result = { right: number; total: number };
 
@@ -22,7 +22,7 @@ export type AttemptState =
 			/** Started in time, reached the server after the close time: it still counts (NFR-42). */
 			late: boolean;
 			/** The camera items to decide on: not passed, or "Skipped (camera)" (FR-100, FR-111). */
-			items: { n: number; sign: TextKey; status: 'not-passed' | 'skipped' }[];
+			items: { n: number; sign: SignRef; status: 'not-passed' | 'skipped' }[];
 	  }
 	| {
 			kind: 'extra';

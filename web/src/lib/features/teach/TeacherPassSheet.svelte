@@ -34,7 +34,7 @@
 
 <Sheet open title={t('s90.title')} onclose={onCancel}>
 	<p><strong>{sheet.student}</strong></p>
-	<p>{t('s90.item', { work, sign: t(sheet.sign) })}</p>
+	<p>{t('s90.item', { work, sign: sheet.sign.word })}</p>
 	<!-- Its result now, before what a pass does (audit L1105): the same mark as on the flags list (SCR-89). -->
 	<InlineStatus {...itemMark(sheet.status)} />
 	{#if sheet.offline}

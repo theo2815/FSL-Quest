@@ -43,8 +43,8 @@
 		{#each screen.courses as { course, signs } (course)}
 			<Group title={courseName(course)} icon="tree-palm" fieldset>
 				<div class="signs">
-					{#each signs as sign (sign.word)}
-						<ChoiceRow type="many" {...examRow(sign, screen.picked)} onchange={(chosen: boolean) => onPick(sign.word, chosen)} />
+					{#each signs as sign (sign.id)}
+						<ChoiceRow type="many" {...examRow(sign, screen.picked)} onchange={(chosen: boolean) => onPick(sign.id, chosen)} />
 					{/each}
 				</div>
 			</Group>
@@ -69,7 +69,7 @@
 		{#snippet tray()}
 			{#if !none}
 				<ol>
-					{#each screen.picked as word (word)}<li>{t(word)}</li>{/each}
+					{#each screen.picked as id (id)}{@const sign = signs.find((s) => s.id === id)}{#if sign}<li>{sign.word}</li>{/if}{/each}
 				</ol>
 				<!-- How many camera items the exam will have, from the picks (FR-47; audit L1074). -->
 				<InlineStatus icon="camera" text={cameraCount(signs, screen.picked, screen.types)} />

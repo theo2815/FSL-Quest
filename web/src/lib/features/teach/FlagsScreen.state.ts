@@ -1,8 +1,7 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
-import type { WorkName } from './main.ts';
+import type { SignRef, WorkName } from './main.ts';
 
 /** A camera item to check: the student, the work, an exam item's number, the sign. Never a video or picture (FR-110). */
-export type CameraItem = { student: string; work: WorkName; n?: number; sign: TextKey };
+export type CameraItem = { student: string; work: WorkName; n?: number; sign: SignRef };
 
 export type FlagsState = {
 	/** "Camera was wrong" flags the students sent (FR-110), each with the date it was sent, as shown: shown first. */

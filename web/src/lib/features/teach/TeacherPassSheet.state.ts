@@ -1,5 +1,4 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
-import type { CourseId, ItemStatus } from './main.ts';
+import type { CourseId, ItemStatus, SignRef } from './main.ts';
 
 export type TeacherPassState = {
 	/** The student's first and last name (FR-06). */
@@ -7,7 +6,7 @@ export type TeacherPassState = {
 	/** The work: a class lesson, its name as typed (FR-20); or an assigned public lesson, by its course and number. */
 	work: { kind: 'lesson'; title: string } | { kind: 'assigned'; course: CourseId; lesson: number };
 	/** The camera item's sign. */
-	sign: TextKey;
+	sign: SignRef;
 	/** Its result now: flagged "camera was wrong", not passed, or skipped (FR-110, FR-111), shown first (audit L1105). */
 	status: ItemStatus;
 	/** "I checked this sign in person" is ticked; "Pass" stays off until it is (FR-111). The app opens it unticked (OS-20). */

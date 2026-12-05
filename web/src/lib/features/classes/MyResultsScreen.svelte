@@ -57,7 +57,7 @@
 							<p>{lines.meta}</p>
 							{#if lines.count}<ResultLine small text={lines.count} />{/if}
 							{#if lines.mark}<InlineStatus {...lines.mark} />{/if}
-							{#each work.items.filter((item) => !redoable(item)) as item (item.n ?? item.sign)}
+							{#each work.items.filter((item) => !redoable(item)) as item (item.n ?? item.sign.id)}
 								{@const row = notedRow(item)}
 								<ListRow flat title={row.title} status={row.mark} notes={row.why ? [row.why] : []} />
 							{/each}
