@@ -2,7 +2,7 @@
 // the run after every step and gives the screen to draw, with ready words and its events. The rules stay in core.
 import type { Clock, Rng } from '#lib/core/clock.ts';
 import { cameraSigns, type Content, type Sign } from '#lib/core/content.ts';
-import { buildPlan, type Plan } from '#lib/core/engine/plan.ts';
+import { buildPlan, type Plan, type Step } from '#lib/core/engine/plan.ts';
 import type { RunState, SavedRun } from '#lib/core/engine/state.ts';
 import { advance, bestOf, resumeRun, runResult, settleQuiz, startRun } from '#lib/core/engine/step.ts';
 import type { LessonId, SignId } from '#lib/core/ids.ts';
@@ -47,6 +47,9 @@ export type LessonHolder = { readonly view: LessonView; start(): Promise<void> }
 type Board = { step: number; picked?: number; chosen?: SignId; pairs: readonly { sign: SignId; meaning: SignId }[] };
 
 const isQuiz = (s: Plan['steps'][number]) => s.kind === 'watch-pick' || s.kind === 'match';
+/** Two steps alike but for a question's signs: the same kind, the same sign card, as many options. */
+const sameShape = (a: Step, b: Step) =>
+	a.kind === b.kind && (a.kind !== 'sign' || (b.kind === 'sign' && a.sign === b.sign)) && (!('options' in a) || ('options' in b && a.options.length === b.options.length));
 const signsOf = (p: Plan) => p.steps.flatMap((s) => (s.kind === 'note' ? [] : s.kind === 'sign' ? [s.sign] : s.kind === 'camera' ? s.signs : s.options));
 
 export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
@@ -66,20 +69,26 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		}
 		const row = await d.store.run.get(id);
 		const now = d.clock();
-		// A stored row is outside input: one of another kind, naming a sign the content no longer has, or past its quiz
-		// with no result, is ignored and the lesson starts again.
+		const plan = buildPlan({ activity: 'lesson', id, c: d.content, n, camera: cameraSigns(d.content, 'dev'), rng: d.rng });
+		// A stored row is outside input: it is used only when its plan has this lesson's shape (only the questions may
+		// differ), names signs the content has, and a result or summary holds its result. Else the lesson starts again.
+		const { phase, result, index } = row?.state ?? {};
 		const usable =
 			row &&
+			row.plan.id === id &&
 			row.plan.activity === 'lesson' &&
+			row.plan.gateAfter === plan.gateAfter &&
+			row.plan.steps.length === plan.steps.length &&
+			row.plan.steps.every((s, i) => sameShape(s, plan.steps[i])) &&
 			signsOf(row.plan).every((s) => findSign(d.content, s)) &&
-			(row.state.result || (row.state.phase !== 'result' && row.state.phase !== 'done'));
+			(phase === 'done' ? result?.passed && index === plan.steps.length : phase !== 'result' || result);
 		if (!usable) {
-			const plan = buildPlan({ activity: 'lesson', id, c: d.content, n, camera: cameraSigns(d.content, 'dev'), rng: d.rng });
 			run = { plan, state: startRun(plan, now) };
 			return;
 		}
-		// The quiz result was saved; its best may not have been (F-188). The merge is repeat-safe, so it is saved again.
-		if (row.state.result) best = await d.store.best.save(id, bestOf(row.plan, row.state, n));
+		// At its result or summary the run was saved; its best may not have been (F-188). The merge is repeat-safe, so it is
+		// saved again. A retry that kept an earlier result is not settled yet, so it writes nothing.
+		if (phase === 'result' || phase === 'done') best = await d.store.best.save(id, bestOf(row.plan, row.state, n));
 		if (row.state.phase === 'done') run = row; // shown again as its summary, never resumed as a lesson
 		else {
 			run = { plan: row.plan, state: resumeRun(row.plan, row.state, now) };
@@ -121,7 +130,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 	const pick = (index: number) =>
 		step(async ({ plan, state }) => {
 			const q = plan.steps[state.index];
-			if (q.kind !== 'watch-pick' || state.answers.some((a) => a.step === state.index) || q.options[index] === undefined) return;
+			if (q?.kind !== 'watch-pick' || state.answers.some((a) => a.step === state.index) || q.options[index] === undefined) return;
 			const right = q.options[index] === q.sign;
 			const after = advance(plan, state, { t: 'answer', right }, d.clock());
 			await note(q.sign, right);
@@ -131,7 +140,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 	const pair = (side: 'sign' | 'meaning', index: number) =>
 		step(async ({ plan, state }) => {
 			const q = plan.steps[state.index];
-			if (q.kind !== 'match' || state.answers.some((a) => a.step === state.index)) return;
+			if (q?.kind !== 'match' || state.answers.some((a) => a.step === state.index)) return;
 			const b: Board = board.step === state.index ? board : { step: state.index, pairs: [] };
 			const id = side === 'sign' ? q.options[index] : [...q.options].sort()[index];
 			if (id === undefined || b.pairs.some((p) => p[side] === id)) return; // a pair is final

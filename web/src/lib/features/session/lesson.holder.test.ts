@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { Clock } from '#lib/core/clock.ts';
 import type { Content, Lesson, Topic } from '#lib/core/content.ts';
 import { buildPlan } from '#lib/core/engine/plan.ts';
+import type { RunState, SavedRun } from '#lib/core/engine/state.ts';
 import type { SignNote } from '#lib/core/notes.ts';
 import type { QuizItem } from '#lib/core/quizBuild.ts';
 import { replayRng } from '#lib/core/testkit.ts';
@@ -247,6 +248,12 @@ it('lesson: under 60 percent shows the not passed result and retry restarts the 
 	expect(viewOf(h, 'watch-pick').state.count).toEqual({ n: 1, total: 5 });
 	const saved = (await d.store.run.get(L1))!.state;
 	expect(saved).toMatchObject({ index: 6, phase: 'quiz', answers: [] });
+	for (let q = 0; q < 4; q++) {
+		await answer(h, d, true);
+		await tap(viewOf(h, 'watch-pick').events.onNext);
+	}
+	await started(d); // closed before the last answer of the retry: not passed until the quiz is settled
+	expect(await d.store.best.get(L1)).toMatchObject({ quizPassed: false, completed: false });
 });
 
 it('lesson: a passed quiz in a lesson with no camera step completes the lesson and the header has noCamera', async () => {
@@ -412,4 +419,22 @@ it('lesson: with refused storage the run still works in memory', async () => {
 	expect(viewOf(h, 'summary').state).toMatchObject({ stars: 3, points: 50 });
 	await tap(viewOf(h, 'summary').events.onContinue);
 	expect(home).toHaveBeenCalledWith(true);
+});
+
+it('lesson: an edited run row that does not fit the lesson is ignored and the lesson starts again', async () => {
+	const d = deps();
+	const plan = buildPlan({ activity: 'lesson', id: L1, c: content, n: numbers, camera: new Set(), rng: replayRng([0]) });
+	const state: RunState = { v: 1, index: 3, phase: 'learn', answers: [], tries: 0, matched: 0, savedAt: NOW };
+	const match = plan.steps.findIndex((s) => s.kind === 'match');
+	const edited: SavedRun[] = [
+		{ plan: { ...plan, id: 'lesson-other' }, state }, // another plan saved under this lesson's key
+		{ plan: { ...plan, steps: plan.steps.map((s, i) => (i === match ? { ...(s as QuizItem), options: ['sign-a', 'sign-b', 'sign-c', 'sign-d'] } : s)) }, state }, // a 4-pair board
+		{ plan: { ...plan, steps: [], gateAfter: undefined }, state: { ...state, index: 0 } }, // nothing to show
+		{ plan, state: { ...state, phase: 'done', result: { stars: 0, pointsAdded: 0, again: false, passed: false } } } // a summary of no pass
+	];
+	for (const row of edited) {
+		await d.store.run.save(L1, row);
+		const h = await started(d);
+		expect(viewOf(h, 'intro').state.note).toBe(content.lessons.get(L1)!.intro!.note.en);
+	}
 });
