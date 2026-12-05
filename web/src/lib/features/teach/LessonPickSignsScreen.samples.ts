@@ -49,13 +49,21 @@ export const samples = {
 				return {
 					status: 'few',
 					search: '',
-					courses: [{ course: 'everyday', signs: [
+					courses: [
+						{
+							course: 'everyday',
+							signs: [
+								{ id: 'sign-hello', word: t('sg.hello') },
+								{ id: 'sign-good-morning', word: t('sg.morning') },
+								{ id: 'sign-good-afternoon', word: t('sg.afternoon') },
+								{ id: 'sign-thank-you', word: t('s12b.word') }
+							]
+						}
+					],
+					picked: [
 						{ id: 'sign-hello', word: t('sg.hello') },
-						{ id: 'sign-good-morning', word: t('sg.morning') },
-						{ id: 'sign-good-afternoon', word: t('sg.afternoon') },
-						{ id: 'sign-thank-you', word: t('s12b.word') }
-					] }],
-					picked: [{ id: 'sign-hello', word: t('sg.hello') }, { id: 'sign-good-morning', word: t('sg.morning') }]
+						{ id: 'sign-good-morning', word: t('sg.morning') }
+					]
 				} satisfies LessonPickSignsState;
 			},
 			leads: { ...leads, onNext: null }
@@ -104,12 +112,17 @@ export const samples = {
 		{
 			mockup: 'scr-78d',
 			get state() {
-				return { status: 'none', search: 'kalabaw', courses: [], picked: [
-					{ id: 'sign-hello', word: t('sg.hello') },
-					{ id: 'sign-good-morning', word: t('sg.morning') },
-					{ id: 'sign-thank-you', word: t('s12b.word') },
-					{ id: 'sign-bye', word: t('sg.bye') }
-				] } satisfies LessonPickSignsState;
+				return {
+					status: 'none',
+					search: 'kalabaw',
+					courses: [],
+					picked: [
+						{ id: 'sign-hello', word: t('sg.hello') },
+						{ id: 'sign-good-morning', word: t('sg.morning') },
+						{ id: 'sign-thank-you', word: t('s12b.word') },
+						{ id: 'sign-bye', word: t('sg.bye') }
+					]
+				} satisfies LessonPickSignsState;
 			},
 			leads
 		}

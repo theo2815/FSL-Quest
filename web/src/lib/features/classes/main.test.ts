@@ -110,7 +110,9 @@ describe('my class results: the sign id', () => {
 		expect(notedRow(en).title).toBe('Item 5 · Sign Check: C');
 		expect(notedRow(fil).title).toBe('Item 5 · Sign Check: Si');
 		const work = (item: typeof en | typeof fil): WorkResult[] => [{ kind: 'exam', title: 'A', attempts: 1, result: { n: 8, total: 10 }, items: [item] }];
-		expect(needsYou(work(en))[0].item.sign.id).toBe(needsYou(work(fil))[0].item.sign.id);
+		// What is handed on (and stored) is the item itself, its id untouched; only the printed title follows the language.
+		expect(needsYou(work(fil))[0].item).toBe(fil);
+		expect(fil.sign.id).toBe(en.sign.id);
 	});
 });
 
