@@ -46,7 +46,7 @@ class AppContainer(
     opened: Opened = FslDatabase.open(context),
     val online: Flow<Boolean> = Connectivity(context).online,
 ) {
-    // shortcut: content loads on the main thread at start, fine while it is one lesson and the letters; move it off when the real sign list arrives.
+    // shortcut: the database opens and content loads on the main thread at start, fine while it is one lesson and the letters; move both off when the real sign list arrives.
     val content: Content = ContentLoader.fromAssets(context.assets, kind)
     val numbers: Numbers = RulesLoader.numbersFromAssets(context.assets)
     val storeMode: StoreMode = opened.mode
