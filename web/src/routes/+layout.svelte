@@ -1,14 +1,24 @@
 <script lang="ts">
 	import '#shared/tokens/tokens.css';
-	import { lang, setLang, LANGS, type Lang } from '#lib/data/text.svelte.ts';
+	import { onMount } from 'svelte';
+	import { loadPaused } from '#lib/data/motion.svelte.ts';
+	import { applyUrlLang, startDevice } from '#lib/data/settings.svelte.ts';
+	import { store } from '#lib/data/store.ts';
+	import { lang } from '#lib/data/text.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
-	// shortcut: ?lang=fil or ?lang=ceb picks the text language until Settings stores it (S2).
-	$effect(() => {
-		const asked = new URLSearchParams(location.search).get('lang');
-		if (LANGS.includes(asked as Lang)) setLang(asked as Lang);
+	// The page draws only once the stored settings are read, so a stored language never shows one English frame first
+	// (F-018). The gallery draws at once, keeps its ?lang= language and reads only the map's stored Pause choice (IM-5).
+	const gallery = import.meta.env.MODE === 'gallery';
+	let ready = $state(gallery);
+
+	onMount(async () => {
+		if (!gallery) await startDevice();
+		applyUrlLang(location.search); // over the stored language, and not saved
+		ready = true;
+		if (gallery) loadPaused((await store.settings.get())?.paused);
 	});
 
 	// <html lang> follows the text language, so a screen reader picks the right voice.
@@ -17,7 +27,9 @@
 	});
 </script>
 
-{@render children()}
+{#if ready}
+	{@render children()}
+{/if}
 
 <style>
 	:global(body) {

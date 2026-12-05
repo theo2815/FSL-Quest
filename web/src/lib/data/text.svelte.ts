@@ -1,5 +1,6 @@
 // The app's words, read straight from shared/text/ (one file per feature; a key lives in one file only).
 // Rules both loaders follow: shared/rules/text-examples.json.
+import type { LangCode } from '#lib/core/ids.ts';
 import account from '#shared/text/account.json';
 import bao from '#shared/text/bao.json';
 import certificate from '#shared/text/certificate.json';
@@ -29,7 +30,7 @@ const lines = {
 };
 
 export type TextKey = keyof typeof lines;
-export type Lang = 'en' | 'fil' | 'ceb';
+export type Lang = LangCode;
 export const LANGS: readonly Lang[] = ['en', 'fil', 'ceb'];
 export type Slots = Record<string, string | number>;
 

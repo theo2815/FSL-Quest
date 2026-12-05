@@ -1,46 +1,48 @@
+import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { paused, setPaused, startsPaused } from './motion.svelte.ts';
 
-// IM-5 (S3, WCAG 2.2.2): the map's "Pause motion" choice is remembered on this device, and a device set to reduce
-// motion starts still.
-function device(reduce: boolean, saved: Record<string, string> = {}) {
+// IM-5 (S3, WCAG 2.2.2): the map's "Pause motion" choice is kept in the settings store, and a device set to reduce
+// motion starts still. Each test loads the modules again, so each has a fresh page.
+async function page(reduce: boolean) {
 	vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduce && q === '(prefers-reduced-motion: reduce)' }));
-	vi.stubGlobal('localStorage', {
-		getItem: (k: string) => saved[k] ?? null,
-		setItem: (k: string, v: string) => void (saved[k] = v)
-	});
-	return saved;
+	vi.resetModules();
+	return { ...(await import('./motion.svelte.ts')), ...(await import('./store.ts')) };
 }
 
 describe('motion setting', () => {
 	afterEach(() => vi.unstubAllGlobals());
 
-	it('starts still on a device set to reduce motion, even after "Play motion" was pressed', () => {
-		device(true);
-		expect(startsPaused()).toBe(true);
-		const saved = device(true);
-		setPaused(false);
-		expect(startsPaused()).toBe(true);
-		expect(Object.keys(saved)).toHaveLength(1);
+	it('motion: reduce motion starts still even when the stored choice is playing', async () => {
+		const p = await page(true);
+		expect(p.startsPaused(false)).toBe(true);
+		p.loadPaused(false);
+		expect(p.paused()).toBe(true);
+		p.setPaused(false); // "Play motion" still works on the page
+		expect(p.paused()).toBe(false);
 	});
 
-	it('moves by default, and remembers the last choice on this device', () => {
-		const saved = device(false);
-		expect(startsPaused()).toBe(false);
-		setPaused(true);
-		expect(paused()).toBe(true);
-		expect(startsPaused()).toBe(true);
-		setPaused(false);
-		expect(paused()).toBe(false);
-		expect(startsPaused()).toBe(false);
-		expect(Object.keys(saved)).toHaveLength(1);
+	it('motion: setPaused saves the choice and loadPaused restores it', async () => {
+		let p = await page(false);
+		expect(p.startsPaused()).toBe(false);
+		p.setPaused(true);
+		expect(p.paused()).toBe(true);
+		await vi.waitFor(async () => expect((await p.store.settings.get())?.paused).toBe(true));
+
+		p = await page(false);
+		expect(p.paused()).toBe(false);
+		p.loadPaused((await p.store.settings.get())?.paused);
+		expect(p.paused()).toBe(true);
+		p.setPaused(false);
+		await vi.waitFor(async () => expect((await p.store.settings.get())?.paused).toBe(false));
 	});
 
-	it('moves when there is no browser storage, and pressing Pause still holds on the page', () => {
+	it('moves when there is no browser storage, and pressing Pause still holds on the page', async () => {
+		vi.stubGlobal('indexedDB', undefined);
+		const p = await page(false);
 		vi.stubGlobal('matchMedia', undefined);
-		vi.stubGlobal('localStorage', undefined);
-		expect(startsPaused()).toBe(false);
-		setPaused(true);
-		expect(paused()).toBe(true);
+		expect(p.startsPaused()).toBe(false);
+		p.setPaused(true);
+		expect(p.paused()).toBe(true);
+		expect(p.storeMode()).toBe('memory');
 	});
 });
