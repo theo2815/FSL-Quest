@@ -1,0 +1,59 @@
+package ph.fslquest.app
+
+import android.content.Context
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import kotlin.random.Random
+import kotlinx.coroutines.flow.Flow
+import ph.fslquest.core.BuildKind
+import ph.fslquest.core.Clock
+import ph.fslquest.core.Content
+import ph.fslquest.core.Numbers
+import ph.fslquest.core.Rng
+import ph.fslquest.data.BadgeStore
+import ph.fslquest.data.BestStore
+import ph.fslquest.data.Connectivity
+import ph.fslquest.data.ContentLoader
+import ph.fslquest.data.FslDatabase
+import ph.fslquest.data.NoteStore
+import ph.fslquest.data.Opened
+import ph.fslquest.data.RulesLoader
+import ph.fslquest.data.RunStore
+import ph.fslquest.data.SettingsStore
+import ph.fslquest.data.StoreMode
+import ph.fslquest.data.Text
+
+/** The app reads the clock here, never in :core; written as the website's Clock writes it (2026-12-06T09:00:00.000Z). */
+private object SystemClock : Clock {
+    private val format = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
+    override fun now(): String = format.format(Instant.now())
+}
+
+private object RandomRng : Rng {
+    override fun int(maxExclusive: Int) = Random.nextInt(maxExclusive)
+}
+
+/**
+ * What every state holder is handed (F-012), the website's Deps in web/src/routes/wiring.ts. Built once by
+ * [FslApplication], so every screen shares one database; a test hands in its own clock, rng, database and online.
+ */
+class AppContainer(
+    context: Context,
+    val kind: BuildKind = BuildKind.DEV,
+    val clock: Clock = SystemClock,
+    val rng: Rng = RandomRng,
+    opened: Opened = FslDatabase.open(context),
+    val online: Flow<Boolean> = Connectivity(context).online,
+) {
+    // shortcut: content loads on the main thread at start, fine while it is one lesson and the letters; move it off when the real sign list arrives.
+    val content: Content = ContentLoader.fromAssets(context.assets, kind)
+    val numbers: Numbers = RulesLoader.numbersFromAssets(context.assets)
+    val storeMode: StoreMode = opened.mode
+    val best = BestStore(opened.db, clock)
+    val run = RunStore(opened.db)
+    val notes = NoteStore(opened.db)
+    val badges = BadgeStore(opened.db)
+    val settings = SettingsStore(context)
+    val text: Text = Text.fromAssets(context.assets)
+}
