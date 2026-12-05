@@ -32,5 +32,11 @@ val challengeResultScreenSamples = Samples(
             ChallengeResultState(header, ChallengeOutcome.NOT_COMPLETED, Count(3, 6), need = 4, CameraItems(0, 0, 4)),
             mapOf("onClose" to "scr-10b", "onContinue" to null, "onTryAgain" to "scr-26", "onMap" to "scr-10b"),
         ),
+        // Completed with no camera step: no camera fact, no "what makes it Mastered" line (FR-48).
+        sample(
+            mockup = "scr-28-nocamera",
+            ChallengeResultState(header.copy(noCamera = true), ChallengeOutcome.COMPLETED, quiz, need = 4, CameraItems(0, 0, 0), points = 80, opened = TextKeys.s29_title),
+            mapOf("onClose" to "scr-10b", "onContinue" to "scr-29a", "onTryAgain" to "scr-26", "onMap" to null),
+        ),
     ),
 )

@@ -3,6 +3,7 @@ package ph.fslquest.app.features.session
 import ph.fslquest.app.gallery.On
 import ph.fslquest.app.gallery.Sample
 import ph.fslquest.app.gallery.Samples
+import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 
@@ -36,6 +37,12 @@ val watchPickScreenSamples = Samples(
             mockup = "scr-13c",
             { WatchPickState(header, count, letters(it, b = PickMark.ANSWER, d = PickMark.MISS), PickResult(right = false, it.t(TextKeys.letter_b))) },
             mapOf("onClose" to "scr-10a", "onPick" to null, "onNext" to "scr-14"),
+        ),
+        // A draft sign with no picture yet: the box names it as a stand-in (F-179).
+        sample(
+            mockup = "scr-13-standin",
+            { WatchPickState(header, count, letters(it), box = it.t(TextKeys.s13_standin, Slots.sign to "letter A"), photo = true) },
+            mapOf("onClose" to "scr-10a", "onPick" to "scr-13b", "onNext" to null),
         ),
         // SCR-27: the same screen as a Challenge item (FR-34, FR-128).
         sample(

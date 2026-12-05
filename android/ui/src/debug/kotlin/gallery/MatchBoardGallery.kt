@@ -6,7 +6,8 @@ import ph.fslquest.ui.MatchItem
 import ph.fslquest.ui.OptionState
 
 /**
- * Gallery entry of MatchBoard: a board at rest, and one with a right pair, a chosen sign and a pair that is not one. The
+ * Gallery entry of MatchBoard: a board at rest, one with a right pair, a chosen sign and a pair that is not one, and signs
+ * as video. The
  * second board's open meaning is D, so no two controls on the page sound the same.
  */
 @Composable
@@ -28,5 +29,8 @@ fun MatchBoardGallery(t: Lines) = States {
             ),
             { _, _ -> },
         )
+    }
+    Cell("signs as video") {
+        MatchBoard(listOf("match.s1", "match.s2").map { MatchItem(t(it), photo = false) }, listOf("letter.e", "letter.d").map { MatchItem(t(it)) }, { _, _ -> })
     }
 }

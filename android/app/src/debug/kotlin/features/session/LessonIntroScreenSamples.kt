@@ -11,5 +11,9 @@ val lessonIntroScreenSamples = Samples(
         Sample(mockup = "scr-11", leads = mapOf("onClose" to "scr-10a", "onStart" to "scr-12a")) { text, on ->
             LessonIntroScreen(LessonIntroState(Header(TextKeys.s10_l1)), text, onClose = on("onClose"), onStart = on("onStart"))
         },
+        // A lesson with no camera step: no camera tips (FR-48).
+        Sample(mockup = "scr-11-nocamera", leads = mapOf("onClose" to "scr-10a", "onStart" to "scr-12a")) { text, on ->
+            LessonIntroScreen(LessonIntroState(Header(TextKeys.s10_l1, noCamera = true)), text, onClose = on("onClose"), onStart = on("onStart"))
+        },
     ),
 )

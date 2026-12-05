@@ -25,8 +25,8 @@ enum class PairMark(val state: OptionState, val words: TextKey) {
 /** A sign (it names its small signer box, "Sign 1") or a meaning; [chosen]: the first tap of a pair, waiting for the second. */
 data class MatchItem(val label: String, val mark: PairMark? = null, val chosen: Boolean = false)
 
-/** @param count which question of the quiz's 5 (FR-128). */
-data class MatchState(val header: Header, val count: Count, val signs: List<MatchItem>, val meanings: List<MatchItem>)
+/** @param count which question of the quiz's 5 (FR-128). @param photo the signs are photos; false, videos (FR-27). */
+data class MatchState(val header: Header, val count: Count, val signs: List<MatchItem>, val meanings: List<MatchItem>, val photo: Boolean = true)
 
 /**
  * SCR-14 Quick Quiz: Match (F-11; FR-28, FR-29, FR-128), the twin of the website's MatchScreen: signs on the left,
@@ -38,7 +38,7 @@ fun MatchScreen(state: MatchState, text: Text, onClose: () -> Unit, onPick: (sid
     val item = { i: MatchItem ->
         BoardItem(
             i.label, i.mark?.state ?: OptionState.REST,
-            i.mark?.let { text.t(it.words) } ?: if (i.chosen) text.t(TextKeys.mark_chosen) else null, i.chosen,
+            i.mark?.let { text.t(it.words) } ?: if (i.chosen) text.t(TextKeys.mark_chosen) else null, i.chosen, state.photo,
         )
     }
     // Every pair settled: the question is answered, so Next shows (audit L578).
