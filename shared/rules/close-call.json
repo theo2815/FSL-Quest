@@ -1,0 +1,9 @@
+{
+  "rule": "close-call",
+  "about": "F-059, F-183: whether a Challenge result was a close call, which the result screen words. close is true when correct * 100 <= total * numbers.json challenge.closeCallPercent, in whole numbers. input { correct, total }, expect { close }.",
+  "examples": [
+    {"name": "close-5-of-10-is-half", "input": {"correct": 5, "total": 10}, "expect": {"close": true}},
+    {"name": "close-6-of-10-is-more-than-half", "input": {"correct": 6, "total": 10}, "expect": {"close": false}},
+    {"name": "close-0-of-10-is-close", "input": {"correct": 0, "total": 10}, "expect": {"close": true}}
+  ]
+}

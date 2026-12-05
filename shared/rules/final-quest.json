@@ -1,0 +1,14 @@
+{
+  "rule": "final-quest",
+  "about": "F-183; FR-37, FR-38: whether a Final Quest is passed. correct and total are whole items; a skipped camera item counts as not right. passed is true when total > 0 and correct * 100 >= total * numbers.json finalQuestPass, in whole numbers. input { correct, total }, expect { passed }.",
+  "examples": [
+    {"name": "final-79-of-100-is-not-passed", "input": {"correct": 79, "total": 100}, "expect": {"passed": false}, "why": "FR-37"},
+    {"name": "final-80-of-100-is-passed", "input": {"correct": 80, "total": 100}, "expect": {"passed": true}, "why": "FR-37"},
+    {"name": "final-16-of-20-is-passed", "input": {"correct": 16, "total": 20}, "expect": {"passed": true}},
+    {"name": "final-15-of-20-is-not-passed", "input": {"correct": 15, "total": 20}, "expect": {"passed": false}},
+    {"name": "final-4-skipped-of-20-with-16-right-is-passed", "input": {"correct": 16, "total": 20}, "expect": {"passed": true}, "why": "FR-38: the 4 skipped items count as not right"},
+    {"name": "final-5-skipped-of-20-is-not-passed", "input": {"correct": 15, "total": 20}, "expect": {"passed": false}, "why": "FR-38: 5 skipped of 20 is more than 20 percent"},
+    {"name": "final-0-of-0-is-not-passed", "input": {"correct": 0, "total": 0}, "expect": {"passed": false}},
+    {"name": "final-100-of-100-is-passed", "input": {"correct": 100, "total": 100}, "expect": {"passed": true}}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "rule": "tries",
+  "about": "F-183; FR-44, FR-51: what follows a camera try that did not pass. input { activity, misses, canSee }: activity is lesson, practice, challenge or final; misses is the misses on this item before this try; canSee is false when the camera could not see the hand, and then this try is not a miss. count is misses, plus 1 when canSee. final: not-passed-next-item when count >= numbers.json tries.base, else try-again. lesson, practice and challenge: only-skip when count >= tries.base + tries.more; else replay-demo-then-3-more when count is tries.base and tries.demoReplay; else try-again. expect { action }.",
+  "examples": [
+    {"name": "lesson-1-miss-leaves-2-tries", "input": {"activity": "lesson", "misses": 0, "canSee": true}, "expect": {"action": "try-again"}},
+    {"name": "lesson-3-misses-replays-the-demo", "input": {"activity": "lesson", "misses": 2, "canSee": true}, "expect": {"action": "replay-demo-then-3-more"}, "why": "FR-44"},
+    {"name": "lesson-6-misses-has-no-more-tries-offered-only-skip", "input": {"activity": "lesson", "misses": 5, "canSee": true}, "expect": {"action": "only-skip"}, "why": "Skip for now stays"},
+    {"name": "practice-has-the-lesson-tries", "input": {"activity": "practice", "misses": 2, "canSee": true}, "expect": {"action": "replay-demo-then-3-more"}, "why": "FR-44"},
+    {"name": "challenge-has-the-lesson-tries", "input": {"activity": "challenge", "misses": 2, "canSee": true}, "expect": {"action": "replay-demo-then-3-more"}, "why": "FR-44"},
+    {"name": "final-3-misses-is-not-passed-and-moves-on", "input": {"activity": "final", "misses": 2, "canSee": true}, "expect": {"action": "not-passed-next-item"}, "why": "FR-44"},
+    {"name": "a-hand-the-camera-cannot-see-uses-no-try", "input": {"activity": "lesson", "misses": 2, "canSee": false}, "expect": {"action": "try-again"}, "why": "FR-51: still 2 misses, so not the third"}
+  ]
+}

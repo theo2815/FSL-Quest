@@ -1,0 +1,12 @@
+{
+  "rule": "course-status",
+  "about": "F-183; FR-24, FR-65: the status of a course card. input { open, steps, finalPassed }: open is true when the card is unlocked; steps is a list of { status, started }, status as in percent.json and started true when the step has a saved run; finalPassed is true when its Final Quest is passed. locked when not open; else completed when finalPassed; else in-progress when a step has a status other than locked and not-started, or has started true; else not-started. expect { status }.",
+  "examples": [
+    {"name": "card-is-locked", "input": {"open": false, "steps": [{"status": "locked", "started": false}, {"status": "locked", "started": false}, {"status": "locked", "started": false}], "finalPassed": false}, "expect": {"status": "locked"}},
+    {"name": "card-is-not-started", "input": {"open": true, "steps": [{"status": "not-started", "started": false}, {"status": "locked", "started": false}, {"status": "locked", "started": false}], "finalPassed": false}, "expect": {"status": "not-started"}},
+    {"name": "card-is-in-progress-after-one-lesson", "input": {"open": true, "steps": [{"status": "completed", "started": false}, {"status": "not-started", "started": false}, {"status": "locked", "started": false}], "finalPassed": false}, "expect": {"status": "in-progress"}},
+    {"name": "card-is-in-progress-with-only-a-saved-run", "input": {"open": true, "steps": [{"status": "not-started", "started": true}, {"status": "locked", "started": false}, {"status": "locked", "started": false}], "finalPassed": false}, "expect": {"status": "in-progress"}},
+    {"name": "card-is-completed-when-the-final-quest-is-passed", "input": {"open": true, "steps": [{"status": "completed", "started": false}, {"status": "mastered", "started": false}, {"status": "completed", "started": false}], "finalPassed": true}, "expect": {"status": "completed"}},
+    {"name": "card-is-not-completed-with-every-lesson-done-and-no-final-quest", "input": {"open": true, "steps": [{"status": "completed", "started": false}, {"status": "mastered", "started": false}, {"status": "not-started", "started": false}], "finalPassed": false}, "expect": {"status": "in-progress"}}
+  ]
+}
