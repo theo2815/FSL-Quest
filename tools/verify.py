@@ -207,6 +207,9 @@ def web():
         # The browser tests run once (e2e above); each line below reads its part of the report.
         ('offline open', lambda: e2e_titled('offline open')),
         ('address', lambda: e2e_titled('address:')),  # S2-09
+        # S2-10b: Lesson 1 played as a guest in the built app, and S2's security line: a guest run sends nothing.
+        ('lesson 1', lambda: e2e_titled('lesson1:')),
+        ('guest run', lambda: e2e_titled('guest run:')),
         ('other hosts', other_hosts),
         *[(check, lambda check=check: gallery_check(check)) for check in GALLERY_CHECKS],
         ('languages', languages),
