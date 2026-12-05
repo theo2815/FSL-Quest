@@ -19,7 +19,7 @@
 
 	let { state, onClose, onSkip }: { state: SigningState } & SigningEvents = $props();
 
-	const sign = $derived({ sign: t(state.sign) });
+	const sign = $derived({ sign: state.sign.word });
 </script>
 
 <AppFrame>

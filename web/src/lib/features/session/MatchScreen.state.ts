@@ -1,8 +1,8 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { SignId } from '#lib/core/ids.ts';
 import type { Count, Header } from './main.ts';
 
 /** A sign or a meaning: a right pair, not a pair, or the first tap of a pair waiting for the second. */
-export type MatchItem = { label: TextKey; mark?: 'right' | 'miss'; chosen?: boolean };
+export type MatchItem = { id: SignId; label: string; mark?: 'right' | 'miss'; chosen?: boolean };
 
 export type MatchState = {
 	header: Header;

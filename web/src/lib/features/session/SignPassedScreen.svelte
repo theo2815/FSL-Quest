@@ -25,7 +25,7 @@
 			<ProgressBar value={state.count.n} max={state.count.total} text={t(countKey(state.header, 's12a.count'), state.count)} />
 		{/snippet}
 		{#snippet media()}
-			<RewardBurst word={t('s21.word')} line={t('s21.line', { sign: t(state.sign) })} />
+			<RewardBurst word={t('s21.word')} line={t('s21.line', { sign: state.sign.word })} />
 			<Mascot use="check-passed" line={t('s21.bubble')} />
 		{/snippet}
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>

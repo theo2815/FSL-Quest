@@ -21,11 +21,10 @@
 
 	// Each course's folder in the map set (D17-3).
 	const FOLDER = { alphabet: 'fsl-alphabet', everyday: 'everyday-fsl', school: 'fsl-for-school', health: 'fsl-for-healthcare' } as const;
-	// shortcut: a stop's kind is read from its name, until the lesson engine hands each stop's kind in the state.
 	const steps = $derived.by(() => {
 		let lesson = 0;
 		return state.stops.map((s) =>
-			s.name === 's10.final' ? 'final-quest' : s.name === 's10.challenge' ? 'challenge' : ++lesson
+			s.kind === 'final' ? 'final-quest' : s.kind === 'challenge' ? 'challenge' : ++lesson
 		);
 	});
 
@@ -58,7 +57,7 @@
 	{#snippet side()}
 		<NextStep
 			label={t('s09.next')}
-			name={t(state.next.name)}
+			name={state.next.name}
 			action={t(state.next.started ? 'btn.continue' : 'btn.start')}
 			onstart={onNext}
 			instruction
@@ -74,10 +73,10 @@
 				<PathStop
 					status={stop.status}
 					word={mark(stop.status).text}
-					name={t(stop.name)}
+					name={stop.name}
 					course={FOLDER[state.course]}
 					step={steps[i]}
-					opens={stop.opens && t(stop.opens)}
+					opens={stop.opens}
 					next={stop.next ? t('mark.next') : undefined}
 					needsInternet={stop.needsInternet ? t('s10.need') : undefined}
 					guide={stop.next && state.firstVisit ? bao : undefined}

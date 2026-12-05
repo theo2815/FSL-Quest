@@ -17,14 +17,12 @@
 	let { state, onClose, onNext, onBack, onHalf, onPause, onTryAgain }: { state: LearnState } & LearnEvents = $props();
 
 	const sign = $derived(state.sign);
-	// Until the FSL reviewer's words exist, every how-to line holds their placeholder.
-	const reviewer = $derived(t('reviewer.words'));
 	const signer = $derived(
 		state.media === 'loading'
 			? { text: t('signer.loading'), state: 'loading' as const }
 			: state.media === 'missing'
 				? { text: t('signer.missing'), state: 'missing' as const, retryLabel: t('btn.tryagain'), onretry: onTryAgain }
-				: { text: t(sign.box), kind: sign.photo ? ('photo' as const) : ('video' as const), state: state.half ? ('half' as const) : ('rest' as const) }
+				: { text: sign.box, kind: sign.photo ? ('photo' as const) : ('video' as const), state: state.half ? ('half' as const) : ('rest' as const) }
 	);
 	// No video tools for a photo, nor while there is no video to play.
 	const tools = $derived(!sign.photo && !state.media);
@@ -41,20 +39,20 @@
 			halfLabel={tools ? t('btn.half') : undefined}
 			half={state.half}
 			pauseLabel={tools ? t('btn.pause') : undefined}
-			meaning={t(sign.word)}
+			meaning={sign.word}
 			moreLabel={t('meaning.more')}
 			others={[
-				{ lang: t('meaning.other1'), text: t(sign.others[0]) },
-				{ lang: t('meaning.other2'), text: t(sign.others[1]) }
+				{ lang: t('meaning.other1'), text: sign.others[0] },
+				{ lang: t('meaning.other2'), text: sign.others[1] }
 			]}
 			open={state.open}
 			howto={[
-				{ head: t('howto.shape'), text: reviewer },
-				{ head: t('howto.where'), text: reviewer },
-				{ head: t('howto.move'), text: reviewer }
+				{ head: t('howto.shape'), text: sign.howTo[0] },
+				{ head: t('howto.where'), text: sign.howTo[1] },
+				{ head: t('howto.move'), text: sign.howTo[2] }
 			]}
-			mistake={{ head: t('note.mistake'), text: reviewer }}
-			also={sign.also ? { head: t('note.also'), text: reviewer } : undefined}
+			mistake={{ head: t('note.mistake'), text: sign.mistake }}
+			also={sign.also ? { head: t('note.also'), text: sign.also } : undefined}
 			onhalf={onHalf}
 			onpause={onPause}
 		/>

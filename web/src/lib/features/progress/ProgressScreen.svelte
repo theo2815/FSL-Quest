@@ -42,7 +42,7 @@
 {#snippet next()}
 	<NextStep
 		label={t('s09.next')}
-		name={t(state.next.name)}
+		name={state.next.name}
 		action={t(state.next.started ? 'btn.continue' : 'btn.start')}
 		onstart={onNext}
 	/>

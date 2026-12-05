@@ -15,10 +15,10 @@
 </script>
 
 <ol aria-label={t('s27.chain', { n: row.length })}>
-	{#each row as item, i (i)}
+	{#each row as item (item.id)}
 		{@const mark = MARKS[item.mark]}
 		<li class:now={item.mark === 'now'} aria-current={item.mark === 'now' ? 'step' : undefined}>
-			<span class="sign">{t(item.sign)}</span>
+			<span class="sign">{item.sign}</span>
 			<InlineStatus inline icon={mark.icon} tone={mark.tone} status={item.mark} text={t(mark.text)} />
 		</li>
 	{/each}

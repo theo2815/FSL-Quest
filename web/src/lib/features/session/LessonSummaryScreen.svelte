@@ -18,11 +18,11 @@
 
 	const n = $derived({ n: state.lesson });
 	const stars = $derived(t(`stars.${state.stars}`));
-	const lesson = $derived({ lesson: t(state.next) });
+	const lesson = $derived({ lesson: state.next });
 	// The welcome on the next lesson's island, in the text language (CH-11F).
 	const island = $derived(
 		state.island && {
-			arrival: t('bao.lesson.arrival', { island: t('bao.lesson.island', { n: state.island.n }), topic: t(state.island.topic) }),
+			arrival: t('bao.lesson.arrival', { island: t('bao.lesson.island', { n: state.island.n }), topic: state.island.topic }),
 			skip: t('bao.lesson.skip'),
 			arrived: state.island.arrived
 		}

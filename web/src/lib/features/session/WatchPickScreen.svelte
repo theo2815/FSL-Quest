@@ -55,7 +55,7 @@
 			{/if}
 		{/snippet}
 		{#if state.result}
-			{@const answer = t(state.result.answer)}
+			{@const answer = state.result.answer}
 			{#if state.result.right}
 				<Note kind="right" text={t('s13.right', { answer })} />
 			{:else}
@@ -65,11 +65,11 @@
 			<Instruction icon="circle-question-mark" text={t('s13.ins')} />
 		{/if}
 		<ul>
-			{#each state.options as option, i (option.label)}
+			{#each state.options as option, i (option.id)}
 				{@const chosen = state.chosen === i}
 				<li>
 					<QuizOption
-						label={t(option.label)}
+						label={option.label}
 						state={option.mark ?? (answered && !chosen ? 'off' : 'rest')}
 						mark={option.mark ? t(MARKS[option.mark]) : chosen ? t('mark.chosen') : undefined}
 						{chosen}

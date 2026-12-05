@@ -73,10 +73,10 @@
 	{/if}
 	<h3>{t('s36.replay')}</h3>
 	<ul>
-		{#each state.lessons as lesson, i (lesson.name)}
+		{#each state.lessons as lesson (lesson.id)}
 			<li>
 				<!-- The stars inside the row's tap area (AF-32, audit L766). -->
-				<ListRow title={t(lesson.name)} onopen={() => onReplay(i)}>
+				<ListRow title={lesson.name} onopen={() => onReplay(lesson.id)}>
 					{#snippet below()}<Stars small count={lesson.stars} text={t(STARS[lesson.stars])} />{/snippet}
 				</ListRow>
 			</li>

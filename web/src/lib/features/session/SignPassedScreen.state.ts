@@ -1,11 +1,11 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { SignId } from '#lib/core/ids.ts';
 import type { Count, Header } from './main.ts';
 
 export type SignPassedState = {
 	header: Header;
 	count: Count;
 	/** The sign that was asked for, and only that one (FR-41). */
-	sign: TextKey;
+	sign: { id: SignId; word: string };
 };
 
 export type SignPassedEvents = {

@@ -1,4 +1,4 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { SignId } from '#lib/core/ids.ts';
 import type { Count, Header, RowSign } from './main.ts';
 
 export type SignCheckReadyState = {
@@ -7,7 +7,7 @@ export type SignCheckReadyState = {
 	count: Count;
 	/** The one sign asked for, by its name in the text language ("A", "Thank you"). Sign Check checks only this sign
 	 * (FR-41). */
-	sign: TextKey;
+	sign: { id: SignId; word: string };
 	/** Which try of this sign (FR-44). */
 	tries: Count;
 	/** A Challenge item of 2 or 3 signs in a row, in order (FR-34); `sign` is the one checked now. */
