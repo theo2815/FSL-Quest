@@ -6,6 +6,6 @@
 		// TypeScript refuses a package.json "imports" target outside web/, so #shared/* is repeated here.
 		"paths": { "#shared/*": ["../shared/*"] }
 	},
-	"include": ["src", "tests", "vite.config.ts", "eslint.config.js", "playwright.config.ts"],
+	"include": ["src", "tests", "vite-plugins", "vite.config.ts", "eslint.config.js", "playwright.config.ts"],
 	"exclude": ["src/service-worker"]
 }

@@ -19,7 +19,7 @@ Run in `web/` unless said otherwise. Node 22.17 or newer; npm.
 | `npm run build` | The static site into `build/` (adapter-static; every page prerendered). |
 | `npm run preview` | Serves `build/` at http://localhost:4173. |
 | `npm run check` | Types: svelte-check, then the service worker's own TypeScript project. A text key that does not exist fails here. |
-| `npm test` | Unit tests (Vitest), `src/**/*.test.ts`. The text loader is tested against `shared/rules/text-examples.json`. |
+| `npm test` | Unit tests (Vitest), `src/**/*.test.ts` and `vite-plugins/**/*.test.ts`. The text loader is tested against `shared/rules/text-examples.json`. |
 | `npm run test:e2e` | Browser tests (Playwright), `tests/*.spec.ts`. It builds and serves both sites itself, one after the other: the gallery build at :4174, then the release site at :4173. Every test fails if any request goes to another host. The report for `verify.py` is `test-results/results.json`. |
 | `npm run gallery` | The gallery on a local server: open the address it prints with `/gallery` at the end. `-- --host` shows it on a phone on the same Wi-Fi. Add `?lang=fil` or `?lang=ceb`, and `&character=off` to hide every character. |
 | `npm run build:gallery` | The gallery build into `build-gallery/` (`vite build --mode gallery`). `npm run preview:gallery` serves those files at :4174. |
