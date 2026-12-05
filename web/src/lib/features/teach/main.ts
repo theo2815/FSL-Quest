@@ -1,6 +1,7 @@
 // What the teacher's class screens share: a piece of class work's line and state, an assigned public lesson's name,
 // a course's name, a sign row of the lesson builder, the class's section links and the main tabs.
-import { dateWords, oneLine, t, type TextKey } from '#lib/data/text.svelte.ts';
+import type { SignId } from '#lib/core/ids.ts';
+import { dateWords, oneLine, t } from '#lib/data/text.svelte.ts';
 import type { Mark } from '#lib/ui/mark.ts';
 import type { Tab } from '#lib/ui/NavTabs.svelte';
 
@@ -21,44 +22,45 @@ export function courseName(course: CourseId): string {
 	return t(COURSES[course]);
 }
 
-/**
- * A sign of the app's list in the lesson builder (FR-82): its meaning in the text language. shortcut: the meaning's
- * text key stands for the sign until S2 gives each sign its own ID.
- */
-export type PickSign = { word: TextKey; /** Not yet unlocked on the teacher's own map; it can still be picked. */ locked?: boolean };
+/** A sign: its ID (NFR-49) and its meaning, already in the text language. Named here too: a feature never imports another
+ * feature. */
+export type SignRef = { id: SignId; word: string };
+
+/** A sign of the app's list in the lesson builder (FR-82). */
+export type PickSign = SignRef & { /** Not yet unlocked on the teacher's own map; it can still be picked. */ locked?: boolean };
 
 /**
  * A sign's row: ticked or not; off once 8 are picked (`full`) and it is not one of them (a line at the top says why); a locked
  * sign that can be picked says so.
  */
-export function pickRow(sign: PickSign, picked: readonly TextKey[], full: boolean) {
-	const chosen = picked.includes(sign.word);
+export function pickRow(sign: PickSign, picked: readonly SignId[], full: boolean) {
+	const chosen = picked.includes(sign.id);
 	const off = full && !chosen;
 	const sub: Mark | undefined =
 		sign.locked && !off ? { icon: 'lock', tone: 'locked', status: 'locked', text: t('s78.locked') } : undefined;
-	return { label: t(sign.word), chosen, off, ...(sub && { sub }) };
+	return { label: sign.word, chosen, off, ...(sub && { sub }) };
 }
 
 /** A course's "Select all" (SCR-78): its signs not yet picked, in list order, only as many as still fit in the 8. */
-export function selectAll(signs: readonly PickSign[], picked: readonly TextKey[]): TextKey[] {
+export function selectAll(signs: readonly PickSign[], picked: readonly SignId[]): SignId[] {
 	return signs
-		.map((s) => s.word)
-		.filter((w) => !picked.includes(w))
+		.map((s) => s.id)
+		.filter((id) => !picked.includes(id))
 		.slice(0, Math.max(0, 8 - picked.length));
 }
 
 /** A sign of the app's list in the exam builder (FR-91): its meaning, and whether it is on the camera list (FR-47). */
-export type ExamSign = { word: TextKey; camera: boolean };
+export type ExamSign = SignRef & { camera: boolean };
 
 /** A sign's row: ticked or not; a sign not on the camera list says so (Watch & Pick and Match only). */
-export function examRow(sign: ExamSign, picked: readonly TextKey[]) {
+export function examRow(sign: ExamSign, picked: readonly SignId[]) {
 	const sub: Mark | undefined = sign.camera ? undefined : { icon: 'camera-off', tone: 'plain', status: 'no-camera', text: t('s82.oncam') };
-	return { label: t(sign.word), chosen: picked.includes(sign.word), ...(sub && { sub }) };
+	return { label: sign.word, chosen: picked.includes(sign.id), ...(sub && { sub }) };
 }
 
 /** Sign Check is off when signs are picked and none of them is on the camera list (FR-91); the screen says why. */
-export function signCheckOff(signs: readonly ExamSign[], picked: readonly TextKey[]): boolean {
-	return picked.length > 0 && !signs.some((s) => s.camera && picked.includes(s.word));
+export function signCheckOff(signs: readonly ExamSign[], picked: readonly SignId[]): boolean {
+	return picked.length > 0 && !signs.some((s) => s.camera && picked.includes(s.id));
 }
 
 /** The question types of an exam (FR-91). */
@@ -71,8 +73,8 @@ export function typeName(type: ExamType): string {
 }
 
 /** The tray's count of camera items: the picked signs on the camera list, while Sign Check is ticked (FR-47). */
-export function cameraCount(signs: readonly ExamSign[], picked: readonly TextKey[], types: readonly ExamType[]): string {
-	const cam = types.includes('sign-check') ? picked.filter((w) => signs.some((s) => s.camera && s.word === w)).length : 0;
+export function cameraCount(signs: readonly ExamSign[], picked: readonly SignId[], types: readonly ExamType[]): string {
+	const cam = types.includes('sign-check') ? picked.filter((id) => signs.some((s) => s.camera && s.id === id)).length : 0;
 	return t('s82.cam', { cam, off: picked.length - cam });
 }
 
@@ -222,9 +224,9 @@ export function itemMark(status: ItemStatus): Mark {
 }
 
 /** A camera item by its work and sign; an exam's also by its number: "Alphabet Check 1 · item 4 · Sign Check: A". */
-export function itemLine(item: { work: WorkName; n?: number; sign: TextKey }): string {
+export function itemLine(item: { work: WorkName; n?: number; sign: SignRef }): string {
 	const work = workTitle(item.work);
-	const sign = t(item.sign);
+	const sign = item.sign.word;
 	return item.n === undefined ? t('s90.item', { work, sign }) : t('s89.e4', { work, n: item.n, sign });
 }
 

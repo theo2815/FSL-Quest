@@ -1,4 +1,4 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { SignRef } from './main.ts';
 
 export type LessonDetailsState = {
 	/**
@@ -9,7 +9,7 @@ export type LessonDetailsState = {
 	/** The lesson's name, as typed (FR-20). No requirement names this field (plan § Fields for AR-2). */
 	name: string;
 	/** The picked signs in the order students learn them (FR-83). */
-	signs: TextKey[];
+	signs: SignRef[];
 	/** How many students have a result. Above 0 the signs are locked; the note and the due date can still change (FR-86, Q-14). */
 	results: number;
 	/** The note to students, as typed, up to 500 characters (FR-84, FR-20). */

@@ -1,5 +1,4 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
-import type { ExamType } from './main.ts';
+import type { ExamType, SignRef } from './main.ts';
 
 /** A date and a time as the fields hold them (YYYY-MM-DD, HH:MM), in Philippine time (FR-93). */
 export type When = { date: string; time: string };
@@ -19,7 +18,7 @@ export type ExamRules = {
 export type ExamRulesState = ExamRules & {
 	/** The exam's name, as typed (FR-20), and its signs: for the recap before Publish, and the locked list once open. */
 	title: string;
-	signs: readonly TextKey[];
+	signs: readonly SignRef[];
 } & (
 		| {
 				/**

@@ -1,5 +1,5 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
-import type { CourseId, PickSign } from './main.ts';
+import type { SignId } from '#lib/core/ids.ts';
+import type { CourseId, PickSign, SignRef } from './main.ts';
 
 export type LessonPickSignsState = {
 	/**
@@ -11,15 +11,15 @@ export type LessonPickSignsState = {
 	search: string;
 	/** The app's own signs by course, the ones that match the search; signs the teacher has not unlocked too. */
 	courses: { course: CourseId; signs: PickSign[] }[];
-	/** The picked signs, in the order they were picked (the tray). */
-	picked: TextKey[];
+	/** The picked signs, in the order they were picked (the tray). Words too: a search can hide a picked sign's course. */
+	picked: SignRef[];
 };
 
 export type LessonPickSignsEvents = {
 	onBack: () => void;
 	onSearch: (search: string) => void;
 	/** A sign was ticked or unticked. */
-	onPick: (sign: TextKey, chosen: boolean) => void;
+	onPick: (sign: SignId, chosen: boolean) => void;
 	/** "Next", to the order, the note and the due date. Off while fewer than 3 are picked. */
 	onNext: () => void;
 };

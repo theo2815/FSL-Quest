@@ -49,7 +49,7 @@
 					<li>
 						<!-- Quiet row buttons, each with its line under it; Excuse and Allow a redo only open their confirm (OS-2). -->
 						<ListRow
-							title={t('s58.i4', { n: item.n, sign: t(item.sign) })}
+							title={t('s58.i4', { n: item.n, sign: item.sign.word })}
 							status={itemMark(item.status)}
 							actions={item.status === 'skipped'
 								? [

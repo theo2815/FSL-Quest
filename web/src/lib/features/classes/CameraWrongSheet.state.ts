@@ -1,9 +1,9 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { SignRef } from './main.ts';
 
 /** SCR-60: what a "Report a camera miss" flag sends, and whether it is saved (FR-110). */
 export type CameraWrongState = {
 	/** The sign the camera checked. */
-	sign: TextKey;
+	sign: SignRef;
 	/** The class work's title as typed (FR-20). */
 	work: string;
 	/** The item's number in that work. */

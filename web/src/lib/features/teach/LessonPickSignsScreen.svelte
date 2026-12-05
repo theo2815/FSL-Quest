@@ -18,6 +18,8 @@
 
 	let { state, onBack, onSearch, onPick, onNext }: { state: LessonPickSignsState } & LessonPickSignsEvents = $props();
 
+	const ids = $derived(state.picked.map((s) => s.id));
+
 	const INS = {
 		pick: { icon: 'search', key: 's78.ins' },
 		few: { icon: 'circle-check', key: 's78b.ins' },
@@ -40,16 +42,16 @@
 			<EmptyState title={t('s78d.title')} icon="search" text={t('s78d.ins')} />
 		{:else}
 			{#each state.courses as { course, signs } (course)}
-				{@const more = selectAll(signs, state.picked)}
+				{@const more = selectAll(signs, ids)}
 				<Group title={courseName(course)} icon="tree-palm" fieldset>
 					<!-- One onPick per sign (no new event, plan AF-17): the owner of this screen must add each pick to the
 					     latest list, not to a copy taken before the first call, or only the last sign stays picked. -->
 					<div class="all">
-						<Button kind="quiet" icon="list-checks" label={t('s78.all')} off={!more.length} onclick={() => more.forEach((word) => onPick(word, true))} />
+						<Button kind="quiet" icon="list-checks" label={t('s78.all')} off={!more.length} onclick={() => more.forEach((id) => onPick(id, true))} />
 					</div>
 					<div class="signs">
-						{#each signs as sign (sign.word)}
-							<ChoiceRow type="many" {...pickRow(sign, state.picked, state.status === 'full')} onchange={(chosen: boolean) => onPick(sign.word, chosen)} />
+						{#each signs as sign (sign.id)}
+							<ChoiceRow type="many" {...pickRow(sign, ids, state.status === 'full')} onchange={(chosen: boolean) => onPick(sign.id, chosen)} />
 						{/each}
 					</div>
 				</Group>
@@ -58,7 +60,7 @@
 		{#snippet tray()}
 			{#if state.picked.length}
 				<ol>
-					{#each state.picked as word (word)}<li>{t(word)}</li>{/each}
+					{#each state.picked as sign (sign.id)}<li>{sign.word}</li>{/each}
 				</ol>
 			{/if}
 		{/snippet}

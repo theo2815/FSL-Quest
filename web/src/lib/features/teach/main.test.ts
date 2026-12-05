@@ -24,15 +24,27 @@ import {
 // A sign in the lesson builder's list, SCR-78 (FR-82): ticked or not; a sign locked on the teacher's own map can still
 // be picked and says so; once 8 are picked, the others are off until one is unticked.
 describe("the lesson builder's sign rows", () => {
+	const hello = { id: 'sign-hello', word: 'Hello' };
+	const book = { id: 'sign-book', word: 'Book' };
 	it('a picked sign is chosen and never off, even when the list is full', () => {
-		expect(pickRow({ word: 'sg.hello' }, ['sg.hello'], true)).toEqual({ label: 'Hello', chosen: true, off: false });
+		expect(pickRow(hello, ['sign-hello'], true)).toEqual({ label: 'Hello', chosen: true, off: false });
 	});
 	it('a sign not picked is off only when the list is full', () => {
-		expect(pickRow({ word: 'sg.book' }, ['sg.hello'], false)).toMatchObject({ chosen: false, off: false });
-		expect(pickRow({ word: 'sg.book' }, ['sg.hello'], true)).toMatchObject({ chosen: false, off: true });
+		expect(pickRow(book, ['sign-hello'], false)).toMatchObject({ chosen: false, off: false });
+		expect(pickRow(book, ['sign-hello'], true)).toMatchObject({ chosen: false, off: true });
+	});
+	it('pickRow marks a sign chosen by its id, not by its word', () => {
+		const one = { id: 'sign-a1', word: 'A' };
+		const two = { id: 'sign-a2', word: 'A' };
+		expect(pickRow(one, ['sign-a2'], false).chosen).toBe(false);
+		expect(pickRow(two, ['sign-a2'], false).chosen).toBe(true);
+		expect(pickRow(one, ['A'], false).chosen).toBe(false);
+	});
+	it('pickRow shows the word of the text language', () => {
+		expect(pickRow({ id: 'sign-hello', word: 'Kumusta' }, [], false).label).toBe('Kumusta');
 	});
 	it('a sign locked on your map says so with the lock icon, and can still be picked', () => {
-		expect(pickRow({ word: 'sg.teacher', locked: true }, [], false)).toEqual({
+		expect(pickRow({ id: 'sign-teacher', word: 'Teacher', locked: true }, [], false)).toEqual({
 			label: 'Teacher',
 			chosen: false,
 			off: false,
@@ -40,14 +52,19 @@ describe("the lesson builder's sign rows", () => {
 		});
 	});
 	it('an off sign never says "You can still pick it"', () => {
-		expect(pickRow({ word: 'sg.book', locked: true }, ['sg.hello'], true)).toEqual({ label: 'Book', chosen: false, off: true });
+		expect(pickRow({ ...book, locked: true }, ['sign-hello'], true)).toEqual({ label: 'Book', chosen: false, off: true });
 	});
+	const course = [hello, { id: 'sign-morning', word: 'Good morning' }, { id: 'sign-bye', word: 'Goodbye' }];
+	const seven = ['sign-afternoon', 'sign-sorry', 'sign-please', 'sign-teacher', 'sign-book', 'sign-thanks', 'sign-a'];
 	it('"Select all" picks the signs of the course not yet picked, in list order, only as many as fit in 8', () => {
-		const signs = [{ word: 'sg.hello' }, { word: 'sg.morning' }, { word: 'sg.bye' }] as const;
-		expect(selectAll(signs, ['sg.morning'])).toEqual(['sg.hello', 'sg.bye']);
-		const seven = ['sg.afternoon', 'sg.sorry', 'sg.please', 'sg.teacher', 'sg.book', 's12b.word', 'tr.a'] as const;
-		expect(selectAll(signs, seven)).toEqual(['sg.hello']);
-		expect(selectAll(signs, ['sg.hello', 'sg.morning', 'sg.bye'])).toEqual([]);
+		expect(selectAll(course, ['sign-morning'])).toEqual(['sign-hello', 'sign-bye']);
+		expect(selectAll(course, seven)).toEqual(['sign-hello']);
+		expect(selectAll(course, ['sign-hello', 'sign-morning', 'sign-bye'])).toEqual([]);
+	});
+	it('selectAll returns ids not yet picked, in list order, only as many as still fit in 8', () => {
+		expect(selectAll(course, ['Hello'])).toEqual(['sign-hello', 'sign-morning', 'sign-bye']);
+		expect(selectAll(course, seven.slice(0, 6))).toEqual(['sign-hello', 'sign-morning']);
+		expect(selectAll(course, [...seven, 'sign-z'])).toEqual([]);
 	});
 	it('names a course', () => {
 		expect(courseName('school')).toBe('FSL for School');
@@ -115,12 +132,16 @@ describe("the teacher's class work", () => {
 // so in words, and Sign Check is off only when no picked sign is on it, never hidden without its reason.
 describe("the exam builder's signs and Sign Check", () => {
 	const signs = [
-		{ word: 'tr.a', camera: true },
-		{ word: 'tr.j', camera: false },
-		{ word: 'tr.z', camera: false }
-	] as const;
+		{ id: 'sign-a', word: 'A', camera: true },
+		{ id: 'sign-j', word: 'J', camera: false },
+		{ id: 'sign-z', word: 'Z', camera: false }
+	];
 	it('a sign on the camera list is a plain row', () => {
-		expect(examRow(signs[0], ['tr.a'])).toEqual({ label: 'A', chosen: true });
+		expect(examRow(signs[0], ['sign-a'])).toEqual({ label: 'A', chosen: true });
+	});
+	it('examRow marks a sign that is not on the camera list', () => {
+		expect(examRow(signs[1], ['sign-j'])).toMatchObject({ label: 'J', chosen: true, sub: { icon: 'camera-off', status: 'no-camera' } });
+		expect(examRow(signs[1], ['J'])).toMatchObject({ chosen: false });
 	});
 	it('a sign not on the camera list says so with the camera-off icon', () => {
 		expect(examRow(signs[1], [])).toEqual({
@@ -130,9 +151,13 @@ describe("the exam builder's signs and Sign Check", () => {
 		});
 	});
 	it('Sign Check is off only when signs are picked and none of them is on the camera list', () => {
-		expect(signCheckOff(signs, ['tr.j', 'tr.z'])).toBe(true);
-		expect(signCheckOff(signs, ['tr.a', 'tr.j'])).toBe(false);
+		expect(signCheckOff(signs, ['sign-j', 'sign-z'])).toBe(true);
+		expect(signCheckOff(signs, ['sign-a', 'sign-j'])).toBe(false);
 		expect(signCheckOff(signs, [])).toBe(false);
+	});
+	it('signCheckOff is true when signs are picked and none is on the camera list', () => {
+		expect(signCheckOff(signs, ['sign-j'])).toBe(true);
+		expect(signCheckOff(signs, ['A', 'sign-j'])).toBe(true);
 	});
 	it('names the question types', () => {
 		expect(['watch-pick', 'match', 'sign-check'].map((type) => typeName(type as ExamType))).toEqual(['Watch & Pick', 'Match', 'Sign Check']);
@@ -140,11 +165,16 @@ describe("the exam builder's signs and Sign Check", () => {
 	// AF-42 item 1 (audit L1074): the tray counts the camera items the exam will have, from the picks.
 	it('counts the camera items: picked signs on the camera list, only while Sign Check is ticked', () => {
 		const all: ExamType[] = ['watch-pick', 'match', 'sign-check'];
-		expect(cameraCount(signs, ['tr.a', 'tr.j'], all)).toBe('Camera items: 1, without camera: 1');
-		expect(cameraCount(signs, ['tr.a', 'tr.j'], ['watch-pick'])).toBe('Camera items: 0, without camera: 2');
-		expect(cameraCount(signs, ['tr.j', 'tr.z'], all)).toBe('Camera items: 0, without camera: 2');
+		expect(cameraCount(signs, ['sign-a', 'sign-j'], all)).toBe('Camera items: 1, without camera: 1');
+		expect(cameraCount(signs, ['sign-a', 'sign-j'], ['watch-pick'])).toBe('Camera items: 0, without camera: 2');
+		expect(cameraCount(signs, ['sign-j', 'sign-z'], all)).toBe('Camera items: 0, without camera: 2');
 		// A sign listed under two courses is still one pick.
-		expect(cameraCount([...signs, signs[0]], ['tr.a', 'tr.j'], all)).toBe('Camera items: 1, without camera: 1');
+		expect(cameraCount([...signs, signs[0]], ['sign-a', 'sign-j'], all)).toBe('Camera items: 1, without camera: 1');
+	});
+	it('cameraCount counts the picked signs on the camera list when Sign Check is ticked', () => {
+		const all: ExamType[] = ['watch-pick', 'match', 'sign-check'];
+		expect(cameraCount(signs, ['sign-a'], all)).toBe('Camera items: 1, without camera: 0');
+		expect(cameraCount(signs, ['A', 'sign-j'], all)).toBe('Camera items: 0, without camera: 2');
 	});
 });
 
@@ -244,11 +274,11 @@ describe("the teacher's results", () => {
 	});
 
 	it("names an exam's camera item by its number, a lesson's by its work", () => {
-		expect(itemLine({ work: { kind: 'exam', title: 'Alphabet Check 1' }, n: 4, sign: 'tr.a' })).toBe(
+		expect(itemLine({ work: { kind: 'exam', title: 'Alphabet Check 1' }, n: 4, sign: { id: 'sign-a', word: 'A' } })).toBe(
 			'Alphabet Check 1 · item 4 · Sign Check: A'
 		);
-		expect(itemLine({ work: { kind: 'lesson', title: 'Colors' }, sign: 'sg.red' })).toBe('Colors · Sign Check: Red');
-		expect(itemLine({ work: { kind: 'assigned', course: 'everyday', lesson: 3 }, sign: 's12b.word' })).toBe(
+		expect(itemLine({ work: { kind: 'lesson', title: 'Colors' }, sign: { id: 'sign-red', word: 'Red' } })).toBe('Colors · Sign Check: Red');
+		expect(itemLine({ work: { kind: 'assigned', course: 'everyday', lesson: 3 }, sign: { id: 'sign-thanks', word: 'Thank you' } })).toBe(
 			'Everyday FSL · Lesson 3 · Sign Check: Thank you'
 		);
 	});

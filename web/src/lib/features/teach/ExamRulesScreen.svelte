@@ -59,7 +59,7 @@
 				<InlineStatus icon="lock" tone="locked" status="locked" text={t('s83c.lockwhy')} />
 				<Facts
 					items={[
-						{ icon: 'type', text: t('s83c.signs', { signs: open.signs.map((s) => t(s)).join(', ') }) },
+						{ icon: 'type', text: t('s83c.signs', { signs: open.signs.map((s) => s.word).join(', ') }) },
 						{ icon: 'list-checks', text: t('s83c.types', { types: open.types.map(typeName).join(', ') }) },
 						{ icon: 'timer', text: t('s83c.limit', { n: screen.limit }) }
 					]}

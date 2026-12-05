@@ -55,9 +55,9 @@
 		<Group title={t('s79.order')} icon="list-checks" hint={published ? undefined : t('s79.orderhint')}>
 			{#if locked}<InlineStatus icon="lock" tone="locked" status="locked" text={t('s79b.locked', { n: screen.results })} />{/if}
 			<ol>
-				{#each screen.signs as sign, i (sign)}
+				{#each screen.signs as sign, i (sign.id)}
 					<li>
-						<span class="name">{t(sign)}</span>
+						<span class="name">{sign.word}</span>
 						{#if !locked}
 							<Button kind="second" icon="arrow-up" iconOnly label={t('s79.up')} off={i === 0} onclick={() => onMove(i, -1)} />
 							<Button kind="second" icon="arrow-down" iconOnly label={t('s79.down')} off={i === screen.signs.length - 1} onclick={() => onMove(i, 1)} />
