@@ -4,7 +4,7 @@ Data only, no program code. Both apps read it at build time: nothing is copied b
 
 | Folder | Holds |
 |---|---|
-| `content/` | One file per sign and per lesson with its words in three languages; course cards; the camera list; schemas |
+| `content/` | One file per sign and per lesson with its words in three languages: `signs/`, `lessons/`, `topics/`, `cards/` (one file each, named by its ID), `camera-list.json`, and their shapes in `schemas/`. Check: `tools/content.py`. A content file's `draft` mark (a sign not reviewed yet) is not the `draft` note inside `text/` (a line not yet checked by a fluent speaker). |
 | `text/` | The app's own words, one file per feature; each key keeps its three languages |
 | `media/` | Sign videos and photos. Never a signer recording for training. |
 | `rules/` | The rule examples both apps must pass (NFR-52). `signcheck/`: hand points as numbers, from the owner's own hands only. |

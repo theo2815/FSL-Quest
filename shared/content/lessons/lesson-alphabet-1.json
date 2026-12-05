@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "lesson-alphabet-1",
+  "topic": "topic-alphabet-1",
+  "name": {
+    "en": "Lesson 1 · A to E",
+    "fil": "Aralin 1 · A hanggang E",
+    "ceb": "Leksyon 1 · A hangtod E"
+  },
+  "signs": [
+    "sign-a",
+    "sign-b",
+    "sign-c",
+    "sign-d",
+    "sign-e"
+  ],
+  "intro": {
+    "note": {
+      "en": "Filipino Sign Language (FSL) is the national sign language of Filipino Deaf people (RA 11106).",
+      "fil": "Ang Filipino Sign Language (FSL) ang pambansang wikang pasenyas ng mga Pilipinong Bingi (RA 11106).",
+      "ceb": "Ang Filipino Sign Language (FSL) mao ang nasyonal nga pinulongang senyas sa mga Pilipinong Bungol (RA 11106)."
+    }
+  }
+}

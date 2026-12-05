@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The camera list",
+  "description": "shared/content/camera-list.json: the signs that have a camera step. A normal build ships passed only (S2-16).",
+  "type": "object",
+  "required": [
+    "version",
+    "signs"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "signs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "sign",
+          "state"
+        ],
+        "properties": {
+          "sign": {
+            "type": "string",
+            "pattern": "^sign-[a-z0-9-]+$"
+          },
+          "state": {
+            "enum": [
+              "draft",
+              "passed"
+            ]
+          },
+          "test": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    }
+  }
+}

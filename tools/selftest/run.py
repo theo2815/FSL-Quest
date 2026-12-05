@@ -32,6 +32,23 @@ def second_file(root):
     edit(root, 's12.ins', lambda e, d: d.__setitem__('brand', brand))
 
 
+def edit_json(root, rel, change):
+    """Run change(data) on the JSON file rel under the copy, then save that file (S2-02)."""
+    f = root / rel
+    data = json.loads(f.read_text('utf-8'))
+    change(data)
+    f.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', 'utf-8')
+
+
+def standin(root):
+    """A stand-in sign that carries a video: a copy of sign-a named sign-standin-1."""
+    data = json.loads((root / 'shared/content/signs/sign-a.json').read_text('utf-8'))
+    data.update(id='sign-standin-1', media={'video': 'media/standin.mp4'})
+    (root / 'shared/content/signs/sign-standin-1.json').write_text(json.dumps(data, indent=2), 'utf-8')
+
+
+C = 'shared/content/'
+
 PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('a missing Cebuano line', lambda r: edit(r, 's01.title', lambda e, d: e.pop('ceb')), r'^FAIL .*s01\.title.*ceb'),
     ('a slot in one language only', lambda r: edit(r, 's01.title', lambda e, d: e.update(en=e['en'] + ' {name}')),
@@ -54,6 +71,28 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL android/ui/src/main/kotlin/theme/Tokens\.kt is not what tools/gen_android\.py writes'),
     ('a token in a form the generator does not know', lambda r: tokens(r, '--space-8: 4rem;', '--space-8: 4rem;\n  --space-9: 4vw;'),
      r'^FAIL --space-9: no rule for the value "4vw"'),
+    # S2-02: the content check (tools/content.py) on shared/content.
+    ('a lesson that names a sign with no file', lambda r: edit_json(r, C + 'lessons/lesson-alphabet-1.json',
+     lambda d: d['signs'].__setitem__(4, 'sign-zz')), r'^FAIL .*lesson-alphabet-1.*sign-zz'),
+    ('a sign with no Cebuano meaning', lambda r: edit_json(r, C + 'signs/sign-a.json', lambda d: d['meaning'].pop('ceb')),
+     r'^FAIL .*sign-a.*meaning.*ceb'),
+    ('a sign with two how-to lines', lambda r: edit_json(r, C + 'signs/sign-a.json', lambda d: d['howTo'].pop()),
+     r'^FAIL .*sign-a.*howTo'),
+    ('a lesson with 2 signs', lambda r: edit_json(r, C + 'lessons/lesson-alphabet-1.json', lambda d: d.update(signs=d['signs'][:2])),
+     r'^FAIL .*lesson-alphabet-1.*3 to 5'),
+    ('a topic that names a lesson with no file', lambda r: edit_json(r, C + 'topics/topic-alphabet-1.json',
+     lambda d: d['lessons'].append('lesson-nope')), r'^FAIL .*topic-alphabet-1.*lesson-nope'),
+    ('a card that names a topic with no file', lambda r: edit_json(r, C + 'cards/alphabet.json',
+     lambda d: d['topics'].append('topic-nope')), r'^FAIL .*alphabet.*topic-nope'),
+    ('a camera-list entry that names no sign', lambda r: edit_json(r, C + 'camera-list.json',
+     lambda d: d['signs'].append({'sign': 'sign-zz', 'state': 'draft'})), r'^FAIL .*camera-list.*sign-zz'),
+    ('a sign not draft with no sr17 record', lambda r: edit_json(r, C + 'signs/sign-a.json', lambda d: d.update(draft=False)),
+     r'^FAIL .*sign-a.*sr17'),
+    ('a stand-in sign with a video', standin, r'^FAIL .*sign-standin-1.*stand-in'),
+    ('a sign whose id is not its file name', lambda r: edit_json(r, C + 'signs/sign-a.json', lambda d: d.update(id='sign-x')),
+     r'^FAIL .*sign-a\.json.*id'),
+    ('a sign with no version', lambda r: edit_json(r, C + 'signs/sign-a.json', lambda d: d.pop('version')),
+     r'^FAIL .*sign-a.*version'),
 ]
 
 

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "alphabet",
+  "name": {
+    "en": "FSL Alphabet",
+    "fil": "FSL Alphabet",
+    "ceb": "FSL Alphabet"
+  },
+  "covers": {
+    "en": "A to Z, and spelling short words",
+    "fil": "A hanggang Z, at pagbaybay ng maiikling salita",
+    "ceb": "A hangtod Z, ug pag-espeling sa mugbong pulong"
+  },
+  "topics": [
+    "topic-alphabet-1"
+  ],
+  "finalQuest": {
+    "id": "final-alphabet"
+  }
+}
