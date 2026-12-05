@@ -45,3 +45,45 @@ test('address: a visit to an ID address makes no request to another host', async
 	await page.waitForLoadState('networkidle');
 	// afterEach fails the test on any request to another host.
 });
+
+// Waits until the service worker controls the page, so the page's fetches go through it.
+async function controlled(page: Page) {
+	await page.evaluate(async () => {
+		await navigator.serviceWorker.ready;
+		if (navigator.serviceWorker.controller) return;
+		await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
+	});
+}
+
+// A video is read in parts; a part of a saved file comes from the saved copy (S2-29a, F-051). A script file stands in
+// for a video until the first one exists.
+test('address: a Range request for a saved file answers 206 with the network off', async ({ page, context }) => {
+	await page.goto('/');
+	await controlled(page);
+	await context.setOffline(true);
+	const part = await page.evaluate(async () => {
+		const script = performance.getEntriesByType('resource').map((entry) => entry.name).find((name) => name.endsWith('.js'));
+		const response = await fetch(script!, { headers: { Range: 'bytes=0-9' } });
+		return { status: response.status, range: response.headers.get('content-range'), bytes: (await response.arrayBuffer()).byteLength };
+	});
+	expect(part.status).toBe(206);
+	expect(part.range).toMatch(/^bytes 0-9\//);
+	expect(part.bytes).toBe(10);
+});
+
+// The page asks how far the offline download is (S2-29b shows it).
+test('address: the worker answers an offline-status message with done and total', async ({ page }) => {
+	await page.goto('/');
+	await controlled(page);
+	const reply = await page.evaluate(
+		() =>
+			new Promise<Record<string, unknown>>((resolve) => {
+				navigator.serviceWorker.addEventListener('message', (event) => resolve(event.data as Record<string, unknown>), { once: true });
+				navigator.serviceWorker.controller!.postMessage({ type: 'offline-status' });
+			})
+	);
+	expect(reply.type).toBe('offline-progress');
+	expect(typeof reply.done).toBe('number');
+	expect(typeof reply.total).toBe('number');
+	expect(typeof reply.stopped).toBe('boolean');
+});
