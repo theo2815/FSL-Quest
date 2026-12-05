@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Numbers } from './numbers.ts';
-import { registry, runExamples, type RuleIndex, type RuleFile } from './testkit.ts';
+import { compared, registry, runExamples, type RuleIndex, type RuleFile } from './testkit.ts';
 
 // The shared rule examples both apps must pass (shared/rules/index.json, NFR-52).
 const read = (file: string): unknown =>
@@ -14,7 +14,7 @@ const rows = index.rules
 
 describe('shared rule examples', () => {
 	it.each(rows)('rule $id: $name', (x) => {
-		expect(registry[x.id](x.input, numbers)).toEqual(x.expect);
+		expect(compared(x.id, registry[x.id](x.input, numbers), x.expect)).toEqual(x.expect);
 	});
 });
 
