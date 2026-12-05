@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import ph.fslquest.core.SignId
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.BuilderLayout
@@ -43,13 +43,13 @@ data class PickCourse(val course: CourseId, val signs: List<PickSign>)
 
 /**
  * @param search the search word, in any of the 3 languages; it stays in the field when nothing matches.
- * @param picked the picked signs, in the order they were picked (the tray).
+ * @param picked the picked signs, in the order they were picked (the tray). Words too: a search can hide a picked sign's course.
  */
 data class LessonPickSignsState(
     val status: PickStatus,
     val search: String = "",
     val courses: List<PickCourse> = emptyList(),
-    val picked: List<TextKey> = emptyList(),
+    val picked: List<SignRef> = emptyList(),
 )
 
 /**
@@ -64,16 +64,17 @@ fun LessonPickSignsScreen(
     text: Text,
     onBack: () -> Unit,
     onSearch: (String) -> Unit,
-    onPick: (sign: TextKey, chosen: Boolean) -> Unit,
+    onPick: (sign: SignId, chosen: Boolean) -> Unit,
     onNext: () -> Unit,
 ) {
     val strong = LocalType.current.body.copy(fontWeight = Tokens.weightStrong)
+    val ids = state.picked.map { it.id }
     AppFrame(top = { TopBar(text.t(TextKeys.s73_newlesson), exit = Exit(false, text.t(TextKeys.btn_back), onBack)) }, scrolls = false) {
         BuilderLayout(
             text.t(TextKeys.s78_tray),
             tray = {
                 Column(verticalArrangement = Arrangement.spacedBy(Tokens.space1)) {
-                    state.picked.forEachIndexed { i, word -> BasicText("${i + 1}. ${text.t(word)}", style = strong) }
+                    state.picked.forEachIndexed { i, sign -> BasicText("${i + 1}. ${sign.word}", style = strong) }
                 }
             },
             bar = {
@@ -99,14 +100,14 @@ fun LessonPickSignsScreen(
                 EmptyState(text.t(TextKeys.s78d_title), R.drawable.ic_search, text.t(TextKeys.s78d_ins))
             } else {
                 for ((course, signs) in state.courses) {
-                    val more = selectAll(signs, state.picked)
+                    val more = selectAll(signs, ids)
                     Group(text.t(course.title), R.drawable.ic_tree_palm) {
                         Button(text.t(TextKeys.s78_all), { more.forEach { onPick(it, true) } }, kind = ButtonKind.QUIET, icon = R.drawable.ic_list_checks, off = more.isEmpty())
                         // One column on a phone, two from 600 dp, as the website's grid of signs.
                         OptionGrid(signs.map { sign ->
                             @Composable {
-                                val row = text.pickRow(sign, state.picked, state.status == PickStatus.FULL)
-                                ChoiceRow(row.label, row.chosen, { onPick(sign.word, it) }, many = true, sub = row.sub, off = row.off)
+                                val row = text.pickRow(sign, ids, state.status == PickStatus.FULL)
+                                ChoiceRow(row.label, row.chosen, { onPick(sign.id, it) }, many = true, sub = row.sub, off = row.off)
                             }
                         })
                     }

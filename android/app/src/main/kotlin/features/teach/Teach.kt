@@ -13,6 +13,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import ph.fslquest.core.SignId
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
@@ -39,12 +40,14 @@ enum class CourseId(val title: TextKey) {
     HEALTH(TextKeys.course_health),
 }
 
+/** A sign: its ID (NFR-49) and its meaning, already in the text language. Named here too: a feature never names another feature. */
+data class SignRef(val id: SignId, val word: String)
+
 /**
- * A sign of the app's list in the lesson builder (FR-82): its meaning in the text language, and whether it is not yet
- * unlocked on the teacher's own map (it can still be picked). shortcut: the meaning's text key stands for the sign until
- * S2 gives each sign its own ID.
+ * A sign of the app's list in the lesson builder (FR-82): its ID, its meaning in the text language, and whether it is not
+ * yet unlocked on the teacher's own map (it can still be picked).
  */
-data class PickSign(val word: TextKey, val locked: Boolean = false)
+data class PickSign(val id: SignId, val word: String, val locked: Boolean = false)
 
 /** A sign's row, handed to ChoiceRow. */
 data class PickRow(val label: String, val chosen: Boolean, val off: Boolean, val sub: Mark? = null)
@@ -53,16 +56,16 @@ data class PickRow(val label: String, val chosen: Boolean, val off: Boolean, val
  * A sign's row: ticked or not; off once 8 are picked ([full]) and it is not one of them (a line at the top says why); a
  * locked sign that can be picked says so.
  */
-fun Text.pickRow(sign: PickSign, picked: List<TextKey>, full: Boolean): PickRow {
-    val chosen = sign.word in picked
+fun Text.pickRow(sign: PickSign, picked: List<SignId>, full: Boolean): PickRow {
+    val chosen = sign.id in picked
     val off = full && !chosen
     val sub = if (sign.locked && !off) Mark(R.drawable.ic_lock, t(TextKeys.s78_locked), Tone.LOCKED, Tone.LOCKED.mark) else null
-    return PickRow(t(sign.word), chosen, off, sub)
+    return PickRow(sign.word, chosen, off, sub)
 }
 
 /** A course's "Select all" (SCR-78): its signs not yet picked, in list order, only as many as still fit in the 8. */
-fun selectAll(signs: List<PickSign>, picked: List<TextKey>): List<TextKey> =
-    signs.map { it.word }.filter { it !in picked }.take(maxOf(0, 8 - picked.size))
+fun selectAll(signs: List<PickSign>, picked: List<SignId>): List<SignId> =
+    signs.map { it.id }.filter { it !in picked }.take(maxOf(0, 8 - picked.size))
 
 private val WEEKDAYS = listOf(TextKeys.date_wd0, TextKeys.date_wd1, TextKeys.date_wd2, TextKeys.date_wd3, TextKeys.date_wd4, TextKeys.date_wd5, TextKeys.date_wd6)
 private val MONTHS = listOf(
@@ -87,17 +90,17 @@ enum class TeachMark {
     val mark get() = name.lowercase().replace('_', '-')
 }
 
-/** A sign of the app's list in the exam builder (FR-91): its meaning, and whether it is on the camera list (FR-47). */
-data class ExamSign(val word: TextKey, val camera: Boolean)
+/** A sign of the app's list in the exam builder (FR-91): its ID, its meaning, and whether it is on the camera list (FR-47). */
+data class ExamSign(val id: SignId, val word: String, val camera: Boolean)
 
 /** A sign's row: ticked or not; a sign not on the camera list says so (Watch & Pick and Match only). */
-fun Text.examRow(sign: ExamSign, picked: List<TextKey>) = PickRow(
-    t(sign.word), sign.word in picked, off = false,
+fun Text.examRow(sign: ExamSign, picked: List<SignId>) = PickRow(
+    sign.word, sign.id in picked, off = false,
     sub = if (sign.camera) null else Mark(R.drawable.ic_camera_off, t(TextKeys.s82_oncam), Tone.PLAIN, TeachMark.NO_CAMERA.mark),
 )
 
 /** Sign Check is off when signs are picked and none of them is on the camera list (FR-91); the screen says why. */
-fun signCheckOff(signs: List<ExamSign>, picked: List<TextKey>) = picked.isNotEmpty() && signs.none { it.camera && it.word in picked }
+fun signCheckOff(signs: List<ExamSign>, picked: List<SignId>) = picked.isNotEmpty() && signs.none { it.camera && it.id in picked }
 
 /** The question types of an exam (FR-91). */
 enum class ExamType(val words: TextKey) {
@@ -110,8 +113,8 @@ enum class ExamType(val words: TextKey) {
 }
 
 /** The tray's count of camera items: the picked signs on the camera list, while Sign Check is ticked (FR-47). */
-fun Text.cameraCount(signs: List<ExamSign>, picked: List<TextKey>, types: List<ExamType>): String {
-    val cam = if (ExamType.SIGN_CHECK in types) picked.count { w -> signs.any { it.camera && it.word == w } } else 0
+fun Text.cameraCount(signs: List<ExamSign>, picked: List<SignId>, types: List<ExamType>): String {
+    val cam = if (ExamType.SIGN_CHECK in types) picked.count { id -> signs.any { it.camera && it.id == id } } else 0
     return t(TextKeys.s82_cam, Slots.cam to cam, Slots.off to picked.size - cam)
 }
 
@@ -155,10 +158,10 @@ fun Text.itemMark(status: ItemStatus) = Mark(status.icon, t(status.words), statu
  * A camera item by its work and sign; an exam's ([n], its number) also by its number: "Alphabet Check 1 · item 4 ·
  * Sign Check: A". The work is its title as typed, or [lesson], an assigned public lesson.
  */
-fun Text.itemLine(title: String, lesson: PublicLesson?, n: Int?, sign: TextKey): String {
+fun Text.itemLine(title: String, lesson: PublicLesson?, n: Int?, sign: String): String {
     val work = workTitle(title, lesson)
-    return if (n == null) t(TextKeys.s90_item, Slots.work to work, Slots.sign to t(sign))
-    else t(TextKeys.s89_e4, Slots.work to work, Slots.n to n, Slots.sign to t(sign))
+    return if (n == null) t(TextKeys.s90_item, Slots.work to work, Slots.sign to sign)
+    else t(TextKeys.s89_e4, Slots.work to work, Slots.n to n, Slots.sign to sign)
 }
 
 /** A student's result on one piece of class work (FR-108): a lesson's state, or an exam's best attempt. Never a percent. */

@@ -8,9 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import ph.fslquest.core.SignId
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.BuilderLayout
@@ -41,7 +41,7 @@ data class ExamCourse(val course: CourseId, val signs: List<ExamSign>)
 data class ExamPickState(
     val name: String = "",
     val courses: List<ExamCourse> = emptyList(),
-    val picked: List<TextKey> = emptyList(),
+    val picked: List<SignId> = emptyList(),
     val types: List<ExamType> = emptyList(),
 )
 
@@ -56,7 +56,7 @@ fun ExamPickScreen(
     state: ExamPickState,
     text: Text,
     onBack: () -> Unit,
-    onPick: (sign: TextKey, chosen: Boolean) -> Unit,
+    onPick: (sign: SignId, chosen: Boolean) -> Unit,
     onType: (type: ExamType, chosen: Boolean) -> Unit,
     onNext: (name: String) -> Unit,
 ) {
@@ -71,7 +71,8 @@ fun ExamPickScreen(
             tray = {
                 if (!none) {
                     Column(verticalArrangement = Arrangement.spacedBy(Tokens.space1)) {
-                        state.picked.forEachIndexed { i, word -> BasicText("${i + 1}. ${text.t(word)}", style = strong) }
+                        // A picked ID with no sign in the list is skipped.
+                        state.picked.mapNotNull { id -> signs.find { it.id == id } }.forEachIndexed { i, sign -> BasicText("${i + 1}. ${sign.word}", style = strong) }
                     }
                     // How many camera items the exam will have, from the picks (FR-47).
                     InlineStatus(R.drawable.ic_camera, text.cameraCount(signs, state.picked, state.types))
@@ -99,7 +100,7 @@ fun ExamPickScreen(
                     OptionGrid(courseSigns.map { sign ->
                         @Composable {
                             val row = text.examRow(sign, state.picked)
-                            ChoiceRow(row.label, row.chosen, { onPick(sign.word, it) }, many = true, sub = row.sub)
+                            ChoiceRow(row.label, row.chosen, { onPick(sign.id, it) }, many = true, sub = row.sub)
                         }
                     })
                 }

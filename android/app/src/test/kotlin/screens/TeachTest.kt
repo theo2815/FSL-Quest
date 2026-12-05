@@ -29,6 +29,7 @@ import ph.fslquest.app.features.teach.itemMark
 import ph.fslquest.app.features.teach.signCheckOff
 import ph.fslquest.app.features.teach.whenWords
 import ph.fslquest.app.features.teach.windowShort
+import ph.fslquest.core.SignId
 import ph.fslquest.app.features.teach.pickRow
 import ph.fslquest.app.features.teach.selectAll
 import ph.fslquest.app.features.teach.Section
@@ -139,40 +140,60 @@ class TeachTest {
         assertTrue(text.sections(Section.WORK) {}[0].current)
     }
 
+    private fun ids(vararg v: String) = v.map(::SignId)
+    private val hello = PickSign(SignId("sign-hello"), "Hello")
+    private val book = PickSign(SignId("sign-book"), "Book")
+    private val course = listOf(hello, PickSign(SignId("sign-morning"), "Good morning"), PickSign(SignId("sign-bye"), "Goodbye"))
+    private val seven = ids("sign-afternoon", "sign-sorry", "sign-please", "sign-teacher", "sign-book", "sign-thanks", "sign-a")
+
     // A sign in the lesson builder's list, SCR-78 (FR-82), as the website's teach/main.test.ts: ticked or not; a sign
     // locked on the teacher's own map can still be picked and says so; once 8 are picked, the others are off.
     @Test
     fun `a picked sign is chosen and never off, even when the list is full`() {
-        assertEquals(PickRow("Hello", chosen = true, off = false), text.pickRow(PickSign(TextKeys.sg_hello), listOf(TextKeys.sg_hello), full = true))
+        assertEquals(PickRow("Hello", chosen = true, off = false), text.pickRow(hello, ids("sign-hello"), full = true))
     }
 
     @Test
     fun `a sign not picked is off only when the list is full`() {
-        val book = PickSign(TextKeys.sg_book)
-        assertEquals(PickRow("Book", chosen = false, off = false), text.pickRow(book, listOf(TextKeys.sg_hello), full = false))
-        assertEquals(PickRow("Book", chosen = false, off = true), text.pickRow(book, listOf(TextKeys.sg_hello), full = true))
+        assertEquals(PickRow("Book", chosen = false, off = false), text.pickRow(book, ids("sign-hello"), full = false))
+        assertEquals(PickRow("Book", chosen = false, off = true), text.pickRow(book, ids("sign-hello"), full = true))
+    }
+
+    @Test
+    fun `a pick is kept by ID, so a reworded sign is still the same pick`() {
+        val one = PickSign(SignId("sign-a1"), "A")
+        val two = PickSign(SignId("sign-a2"), "A")
+        assertFalse(text.pickRow(one, ids("sign-a2"), full = false).chosen)
+        assertTrue(text.pickRow(two, ids("sign-a2"), full = false).chosen)
+        assertFalse(text.pickRow(one, ids("A"), full = false).chosen)
+        assertEquals(PickRow("Kumusta", chosen = true, off = false), text.pickRow(PickSign(SignId("sign-hello"), "Kumusta"), ids("sign-hello"), full = false))
     }
 
     @Test
     fun `a sign locked on your map says so with the lock icon, and can still be picked`() {
         assertEquals(
             PickRow("Teacher", chosen = false, off = false, sub = Mark(R.drawable.ic_lock, "Locked on your map. You can still pick it.", Tone.LOCKED, "locked")),
-            text.pickRow(PickSign(TextKeys.sg_teacher, locked = true), emptyList(), full = false),
+            text.pickRow(PickSign(SignId("sign-teacher"), "Teacher", locked = true), emptyList(), full = false),
         )
     }
 
     @Test
     fun `an off sign never says You can still pick it`() {
-        assertEquals(PickRow("Book", chosen = false, off = true), text.pickRow(PickSign(TextKeys.sg_book, locked = true), listOf(TextKeys.sg_hello), full = true))
+        assertEquals(PickRow("Book", chosen = false, off = true), text.pickRow(book.copy(locked = true), ids("sign-hello"), full = true))
     }
 
     @Test
     fun `Select all picks the course's signs not yet picked, in list order, only as many as fit in 8`() {
-        val signs = listOf(TextKeys.sg_hello, TextKeys.sg_morning, TextKeys.sg_bye).map { PickSign(it) }
-        assertEquals(listOf(TextKeys.sg_hello, TextKeys.sg_bye), selectAll(signs, listOf(TextKeys.sg_morning)))
-        val seven = listOf(TextKeys.sg_afternoon, TextKeys.sg_sorry, TextKeys.sg_please, TextKeys.sg_teacher, TextKeys.sg_book, TextKeys.s12b_word, TextKeys.course_alphabet)
-        assertEquals(listOf(TextKeys.sg_hello), selectAll(signs, seven))
-        assertEquals(emptyList<Any>(), selectAll(signs, signs.map { it.word }))
+        assertEquals(ids("sign-hello", "sign-bye"), selectAll(course, ids("sign-morning")))
+        assertEquals(ids("sign-hello"), selectAll(course, seven))
+        assertEquals(emptyList<SignId>(), selectAll(course, ids("sign-hello", "sign-morning", "sign-bye")))
+    }
+
+    @Test
+    fun `Select all hands back sign IDs in list order and only as many as fit in 8`() {
+        assertEquals(ids("sign-hello", "sign-morning", "sign-bye"), selectAll(course, ids("Hello")))
+        assertEquals(ids("sign-hello", "sign-morning"), selectAll(course, seven.take(6)))
+        assertEquals(emptyList<SignId>(), selectAll(course, seven + SignId("sign-z")))
     }
 
     // As the website's dateWords (text.test.ts): a date field's value in words under the field (AF-16).
@@ -192,11 +213,11 @@ class TeachTest {
     }
 
     // The exam builder's signs and Sign Check, SCR-82 (FR-47, FR-91), as the website's teach/main.test.ts.
-    private val examSigns = listOf(ExamSign(TextKeys.tr_a, camera = true), ExamSign(TextKeys.tr_j, camera = false), ExamSign(TextKeys.tr_z, camera = false))
+    private val examSigns = listOf(ExamSign(SignId("sign-a"), "A", camera = true), ExamSign(SignId("sign-j"), "J", camera = false), ExamSign(SignId("sign-z"), "Z", camera = false))
 
     @Test
     fun `a sign on the camera list is a plain row`() {
-        assertEquals(PickRow("A", chosen = true, off = false), text.examRow(examSigns[0], listOf(TextKeys.tr_a)))
+        assertEquals(PickRow("A", chosen = true, off = false), text.examRow(examSigns[0], ids("sign-a")))
     }
 
     @Test
@@ -209,9 +230,10 @@ class TeachTest {
 
     @Test
     fun `Sign Check is off only when signs are picked and none of them is on the camera list`() {
-        assertTrue(signCheckOff(examSigns, listOf(TextKeys.tr_j, TextKeys.tr_z)))
-        assertFalse(signCheckOff(examSigns, listOf(TextKeys.tr_a, TextKeys.tr_j)))
+        assertTrue(signCheckOff(examSigns, ids("sign-j", "sign-z")))
+        assertFalse(signCheckOff(examSigns, ids("sign-a", "sign-j")))
         assertFalse(signCheckOff(examSigns, emptyList()))
+        assertTrue("a word is not an ID", signCheckOff(examSigns, ids("A", "sign-j")))
     }
 
     @Test
@@ -223,11 +245,18 @@ class TeachTest {
     @Test
     fun `counts the camera items, picked signs on the camera list, only while Sign Check is ticked`() {
         val all = ExamType.entries
-        val picks = listOf(TextKeys.tr_a, TextKeys.tr_j)
+        val picks = ids("sign-a", "sign-j")
         assertEquals("Camera items: 1, without camera: 1", text.cameraCount(examSigns, picks, all))
         assertEquals("Camera items: 0, without camera: 2", text.cameraCount(examSigns, picks, listOf(ExamType.WATCH_PICK)))
-        assertEquals("Camera items: 0, without camera: 2", text.cameraCount(examSigns, listOf(TextKeys.tr_j, TextKeys.tr_z), all))
-        assertEquals("a sign listed under two courses is still one pick", "Camera items: 1, without camera: 1", text.cameraCount(examSigns + examSigns[0], picks, all))
+        assertEquals("Camera items: 0, without camera: 2", text.cameraCount(examSigns, ids("sign-j", "sign-z"), all))
+    }
+
+    @Test
+    fun `a sign listed under two courses is still one pick, counted once by ID`() {
+        val twice = examSigns + examSigns[0].copy(word = "A (Everyday)")
+        assertEquals("Camera items: 1, without camera: 1", text.cameraCount(twice, ids("sign-a", "sign-j"), ExamType.entries))
+        assertEquals("Camera items: 0, without camera: 2", text.cameraCount(twice, ids("A", "sign-j"), ExamType.entries))
+        assertEquals(PickRow("A (Everyday)", chosen = true, off = false), text.examRow(twice.last(), ids("sign-a")))
     }
 
     // The recap before Publish, SCR-83, in Philippine time as the fields hold it (FR-93).
@@ -317,8 +346,8 @@ class TeachTest {
 
     @Test
     fun `names an exam's camera item by its number, a lesson's by its work`() {
-        assertEquals("Alphabet Check 1 · item 4 · Sign Check: A", text.itemLine("Alphabet Check 1", null, 4, TextKeys.tr_a))
-        assertEquals("Colors · Sign Check: Red", text.itemLine("Colors", null, null, TextKeys.sg_red))
-        assertEquals("Everyday FSL · Lesson 3 · Sign Check: Thank you", text.itemLine("", PublicLesson(CourseId.EVERYDAY, 3), null, TextKeys.s12b_word))
+        assertEquals("Alphabet Check 1 · item 4 · Sign Check: A", text.itemLine("Alphabet Check 1", null, 4, "A"))
+        assertEquals("Colors · Sign Check: Red", text.itemLine("Colors", null, null, "Red"))
+        assertEquals("Everyday FSL · Lesson 3 · Sign Check: Thank you", text.itemLine("", PublicLesson(CourseId.EVERYDAY, 3), null, "Thank you"))
     }
 }

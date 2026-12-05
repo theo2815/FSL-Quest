@@ -4,7 +4,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
@@ -24,7 +23,7 @@ import ph.fslquest.ui.theme.Tokens
  * @param sign the sign the camera checked. @param work the class work's title as typed (FR-20). @param item the item's
  *   number in that work. @param saved the flag is saved and waits for internet; before that, the student is asked.
  */
-data class CameraWrongState(val sign: TextKey, val work: String, val item: Int, val saved: Boolean = false)
+data class CameraWrongState(val sign: SignRef, val work: String, val item: Int, val saved: Boolean = false)
 
 /**
  * SCR-60 "Report a camera miss" (F-30; FR-110), the twin of the website's CameraWrongSheet: says that only the name, the
@@ -54,7 +53,7 @@ fun CameraWrongSheet(state: CameraWrongState, text: Text, onSend: () -> Unit, on
             BasicText(text.t(TextKeys.s60_only), style = body.copy(fontWeight = Tokens.weightStrong))
             Facts(listOf(
                 Fact(R.drawable.ic_user, text.t(TextKeys.s60_name)),
-                Fact(R.drawable.ic_type, text.t(TextKeys.s60_sign, Slots.sign to text.t(state.sign))),
+                Fact(R.drawable.ic_type, text.t(TextKeys.s60_sign, Slots.sign to state.sign.word)),
                 Fact(R.drawable.ic_list_checks, item),
             ))
             InlineStatus(R.drawable.ic_camera_off, text.t(TextKeys.s60_novideo), status = ChipStatus.CAMERA_OFF.mark)
