@@ -71,7 +71,11 @@ def main():
     for folder, shape in KINDS.items():
         files += [('%s/%s' % (folder, f.name), shape, f) for f in sorted((root / folder).glob('*.json'))]
     files.append(('camera-list.json', 'camera-list', root / 'camera-list.json'))
-    fails, data, ids = [], {}, {}  # ids: id -> the files that use it (as an id, a challenge.id or a finalQuest.id)
+    # The website bundles every JSON file under the folder (S2-16), so a file this check does not read is a fail.
+    read = {f for _, _, f in files}
+    fails = [(f.relative_to(root).as_posix(), 'not a content file: move it into its folder or out of the content')
+             for f in sorted(root.rglob('*.json')) if f not in read and f.relative_to(root).parts[0] != 'schemas']
+    data, ids = {}, {}  # ids: id -> the files that use it (as an id, a challenge.id or a finalQuest.id)
     for shown, shape, f in files:
         if shape not in shapes:
             fails.append((shown, 'no shape schemas/%s.schema.json' % shape))

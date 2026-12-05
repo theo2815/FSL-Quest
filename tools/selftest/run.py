@@ -93,6 +93,9 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL .*sign-a\.json.*id'),
     ('a sign with no version', lambda r: edit_json(r, C + 'signs/sign-a.json', lambda d: d.pop('version')),
      r'^FAIL .*sign-a.*version'),
+    # S2-16: the website bundles every JSON file under shared/content, so the check reads every one too.
+    ('a sign in a sub-folder', lambda r: (r / C / 'signs/old').mkdir() or shutil.copy2(r / C / 'signs/sign-a.json',
+     r / C / 'signs/old/sign-z.json'), r'^FAIL signs/old/sign-z\.json: .*not a content file'),
     # S2-03: the rules check (tools/rules.py) on shared/rules.
     ('a rule file that index.json does not list', lambda r: edit_json(r, R + 'index.json', lambda d: d.update(
         rules=[x for x in d['rules'] if x['id'] != 'points'])), r'^FAIL .*points\.json.*not listed'),

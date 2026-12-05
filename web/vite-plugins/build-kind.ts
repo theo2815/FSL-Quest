@@ -15,13 +15,18 @@ export function buildKindPlugin(): Plugin {
 		},
 		buildStart() {
 			if (kind !== 'normal') return;
-			// Paths from web/, where every npm script runs.
-			const dir = process.env.FSLQ_CONTENT_DIR ?? '../shared/content';
-			const p = spawnSync('python', ['-X', 'utf8', '../tools/content.py', dir, '--build', 'normal'], { encoding: 'utf-8' });
-			if (p.error) throw new Error(`build-kind: the content check did not start: ${p.error.message}`);
-			// Only the FAIL lines: they name sign IDs, never a path or the content's text.
-			const fails = (p.stdout ?? '').split('\n').filter((l) => l.startsWith('FAIL'));
-			if (p.status !== 0) throw new Error(`build-kind: a normal build needs reviewed content\n${fails.join('\n')}`);
+			// Paths from web/, where every npm script runs. The folder the site bundles is always checked; FSLQ_CONTENT_DIR
+			// adds another (verify.py's planted copy), never replaces it.
+			const dirs = new Set([process.env.FSLQ_CONTENT_DIR ?? '../shared/content', '../shared/content']);
+			for (const dir of dirs) {
+				const p = spawnSync('python', ['-X', 'utf8', '../tools/content.py', dir, '--build', 'normal'], { encoding: 'utf-8' });
+				if (p.error) throw new Error(`build-kind: the content check did not start: ${p.error.message}`);
+				if (p.status === 0) continue;
+				// The FAIL lines name sign IDs; with none, the check itself broke and its last error line says why.
+				const fails = (p.stdout ?? '').split('\n').filter((l) => l.startsWith('FAIL'));
+				const why = fails.length ? fails : (p.stderr ?? '').trim().split('\n').slice(-1);
+				throw new Error(`build-kind: a normal build needs reviewed content\n${why.join('\n')}`);
+			}
 		}
 	};
 }
