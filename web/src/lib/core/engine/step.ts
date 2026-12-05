@@ -1,0 +1,157 @@
+import type { Numbers } from '#lib/core/numbers.ts';
+import { lessonStatus, type Status } from '#lib/core/rules/lessonStatus.ts';
+import type { Best } from '#lib/core/rules/merge.ts';
+import { pointsFor } from '#lib/core/rules/points.ts';
+import { starsFor } from '#lib/core/rules/stars.ts';
+import type { Activity, Plan } from '#lib/core/engine/plan.ts';
+import { policyFor } from '#lib/core/engine/policy.ts';
+import type { RunOutcome, RunState } from '#lib/core/engine/state.ts';
+
+// The session engine (F-008; FR-26, FR-30, FR-31, FR-48, NFR-39, NFR-40), as shared/rules/engine.json says.
+export type RunEvent = { t: 'next' } | { t: 'back' } | { t: 'answer'; right: boolean } | { t: 'skip' };
+
+const isQuiz = (p: Plan, i: number) => ['watch-pick', 'match'].includes(p.steps[i]?.kind);
+const firstQuiz = (p: Plan) => p.steps.findIndex((s) => s.kind === 'watch-pick' || s.kind === 'match');
+const answered = (s: RunState, i: number) => s.answers.some((a) => a.step === i);
+const quizAnswers = (p: Plan, s: RunState) => s.answers.filter((a) => isQuiz(p, a.step));
+
+function phaseAt(p: Plan, i: number): RunState['phase'] {
+	const kind = p.steps[i]?.kind;
+	if (kind === undefined) return 'done';
+	return kind === 'camera' ? 'camera' : kind === 'note' || kind === 'sign' ? 'learn' : 'quiz';
+}
+
+/** Moving to a step clears its tries and matched pairs. */
+const moveTo = (p: Plan, s: RunState, index: number, now: string): RunState => ({ ...s, index, phase: phaseAt(p, index), tries: 0, matched: 0, savedAt: now });
+
+/** The quiz score as it stands: the right answers of the quiz steps, of all of them. */
+function score(p: Plan, s: RunState, n: Numbers) {
+	const total = p.steps.filter((_, i) => isQuiz(p, i)).length;
+	const correct = quizAnswers(p, s).filter((a) => a.right).length;
+	const pass = policyFor(p.activity, n).passPercent;
+	return { correct, total, passes: pass !== null && correct * 100 >= pass * total }; // no pass mark (practice): never passed
+}
+
+export function startRun(p: Plan, now: string): RunState {
+	return { v: 1, index: 0, phase: phaseAt(p, 0), answers: [], tries: 0, matched: 0, savedAt: now };
+}
+
+/**
+ * A saved run picks up where it was, with the plan it was saved with. A saved state of another version, or one whose
+ * step or phase does not fit the plan, starts over: the stored row is outside input.
+ */
+export function resumeRun(p: Plan, s: RunState, now: string): RunState {
+	const fits =
+		(s as RunState | null)?.v === 1 &&
+		Number.isInteger(s.index) &&
+		s.index >= 0 &&
+		s.index <= p.steps.length &&
+		(s.phase === phaseAt(p, s.index) || (s.phase === 'result' && s.index === p.gateAfter));
+	return fits ? { ...s, savedAt: now } : startRun(p, now);
+}
+
+/**
+ * One event. An event these rules do not name gives the state back unchanged. next on the gate step is settleQuiz's, as
+ * it needs the best row: the holder calls settleQuiz first and advance when that gave the state back unchanged.
+ */
+export function advance(p: Plan, s: RunState, ev: RunEvent, now: string): RunState {
+	const i = s.index;
+	const step = p.steps[i];
+	const failed = s.phase === 'result' && !s.result?.passed && p.activity !== 'final';
+	if (ev.t === 'next') {
+		if (s.phase === 'learn') return moveTo(p, s, i + 1, now);
+		if (s.phase === 'result') {
+			if (!failed) return moveTo(p, s, (p.gateAfter ?? i) + 1, now);
+			return { ...moveTo(p, s, firstQuiz(p), now), answers: s.answers.filter((a) => !isQuiz(p, a.step)) }; // FR-30: the quiz alone again
+		}
+		if ((s.phase === 'quiz' || s.phase === 'camera') && answered(s, i) && i !== p.gateAfter) return moveTo(p, s, i + 1, now);
+		return s;
+	}
+	if (ev.t === 'back') {
+		if ((s.phase === 'learn' || s.phase === 'quiz') && i > 0) return moveTo(p, s, i - 1, now);
+		const firstSign = p.steps.findIndex((x) => x.kind === 'sign');
+		if (failed && firstSign >= 0) return { ...moveTo(p, s, firstSign, now), answers: s.answers.filter((a) => !isQuiz(p, a.step)) };
+		return s;
+	}
+	if ((s.phase !== 'quiz' && s.phase !== 'camera') || answered(s, i)) return s;
+	if (ev.t === 'skip') return step.kind === 'camera' ? moveTo(p, { ...s, answers: [...s.answers, { step: i, right: false, skipped: true }] }, i + 1, now) : s;
+	if (ev.t !== 'answer') return s;
+	const tries = s.tries + 1;
+	if (step.kind === 'watch-pick') return { ...s, tries, answers: [...s.answers, { step: i, right: ev.right }], savedAt: now };
+	if (step.kind === 'match') {
+		const matched = s.matched + (ev.right ? 1 : 0);
+		// FR-28: the board is right only when every pair was right the first time (S2 plan answer c).
+		const done = matched === step.options.length ? [{ step: i, right: tries === matched }] : [];
+		return { ...s, tries, matched, answers: [...s.answers, ...done], savedAt: now };
+	}
+	// shortcut: a wrong camera answer only counts a try; what a run of misses leads to is the tries rule, S2-18.
+	return { ...s, tries, answers: ev.right ? [...s.answers, { step: i, right: true }] : s.answers, savedAt: now };
+}
+
+/**
+ * The quiz result, once per pass through the gate: on the answered gate step it stores what the run added (F-188) and
+ * goes to the result; in any other state it gives s back unchanged, so a second call changes nothing. A retry keeps the
+ * earlier result and the next settle adds to its points, so `before` must be the best as merged after the earlier
+ * settle, never the best from before the run. The holder saves this state first, then merges bestOf.
+ */
+export function settleQuiz(p: Plan, s: RunState, before: Best | undefined, n: Numbers, now: string): RunState {
+	if (s.phase !== 'quiz' || s.index !== p.gateAfter || !answered(s, s.index)) return s;
+	const settled: RunState = { ...s, phase: 'result', savedAt: now };
+	const row = bestOf(p, settled, n);
+	const added = Math.max(0, row.points - (before?.points ?? 0));
+	const result = {
+		stars: row.stars as RunOutcome['stars'],
+		pointsAdded: (s.result?.pointsAdded ?? 0) + added,
+		again: s.result ? s.result.again : (before?.completed ?? false),
+		passed: row.quizPassed
+	};
+	return { ...settled, result };
+}
+
+/** FR-31, FR-56: the run's own best row at its quiz result; passedAt is the time of the settle. */
+export function bestOf(p: Plan, s: RunState, n: Numbers): Best {
+	const { correct, total, passes } = score(p, s, n);
+	return {
+		quiz: correct,
+		stars: starsFor(correct, total, n),
+		points: pointsFor({ quizCorrect: correct, cameraItems: 0 }, n),
+		completed: passes && !p.steps.some((x) => x.kind === 'camera'),
+		quizPassed: passes,
+		signCheckPassed: false,
+		passedAt: passes ? s.savedAt : null
+	};
+}
+
+/** FR-32, FR-48, FR-55: what the run shows. passed only once the quiz is settled; camera steps add their points. */
+export function runResult(p: Plan, s: RunState, n: Numbers): { correct: number; total: number; stars: 0 | 1 | 2 | 3; passed: boolean; points: number; status: Status } {
+	const { correct, total, passes } = score(p, s, n);
+	const passed = passes && (s.phase === 'result' || s.phase === 'camera' || s.phase === 'done');
+	const camera = p.steps.flatMap((x, i) => (x.kind === 'camera' ? [{ i, signs: x.signs }] : []));
+	const answer = (i: number) => s.answers.find((a) => a.step === i);
+	const cameraRight = camera.filter((c) => answer(c.i)?.right).length;
+	return {
+		correct,
+		total,
+		stars: starsFor(correct, total, n),
+		passed,
+		points: pointsFor({ quizCorrect: correct, cameraItems: cameraRight }, n),
+		status: lessonStatus({
+			locked: false,
+			started: true,
+			quizPassed: passed,
+			completed: passed && camera.every((c) => answer(c.i)),
+			signCheckPassed: camera.length > 0 && cameraRight === camera.length,
+			cameraSigns: camera.reduce((k, c) => k + c.signs.length, 0)
+		})
+	};
+}
+
+/** F-187: a practice set is never saved and never replaces a saved run. */
+export function isSaved(activity: Activity): boolean {
+	return activity !== 'practice';
+}
+
+/** F-187: Home's "Continue": the saved run with the newest savedAt (a tie: the first), never a practice set. */
+export function latestRun<R extends { savedAt: string; plan: { activity: Activity } }>(runs: readonly R[]): R | undefined {
+	return runs.filter((r) => isSaved(r.plan.activity)).reduce<R | undefined>((a, r) => (a === undefined || r.savedAt > a.savedAt ? r : a), undefined);
+}

@@ -1,7 +1,19 @@
 // Tests only: never imported by app code. Runs the shared rule examples (shared/rules/index.json, NFR-52).
+// Adapter contract: each registry entry takes an example's input and gives the shape of its expect, with the field
+// names of its rule file. quiz-build: input holds the plan inputs and randoms, expect the items. sign-notes: input
+// holds the notes and an event (expect the notes) or no event (expect the mistakes). engine: input.op picks the
+// function; a run's input holds the plan or the saved run, the events and the best row, and its expect the resulting
+// state, result, runResult, plan and best. engine compares only the keys its expect lists (see compared).
 import { isDeepStrictEqual } from 'node:util';
 import type { Rng } from './clock.ts';
 import type { Numbers } from './numbers.ts';
+import { assemblePlan, type Activity, type Plan } from './engine/plan.ts';
+import { policyFor } from './engine/policy.ts';
+import type { RunState, SavedRun } from './engine/state.ts';
+import { advance, bestOf, latestRun, resumeRun, runResult, settleQuiz, startRun, type RunEvent } from './engine/step.ts';
+import { applyNote, mistakeSet, type SignNote } from './notes.ts';
+import { buildQuiz, type QuizInput, type QuizItem } from './quizBuild.ts';
+import type { SignId } from './ids.ts';
 import { lessonStatus } from './rules/lessonStatus.ts';
 import { mergeBest, type Best } from './rules/merge.ts';
 import { pointsFor } from './rules/points.ts';
@@ -18,6 +30,44 @@ export type RuleFile = { rule: string; about: string; examples: readonly { name:
 export type Registry = Record<string, (input: any, n: Numbers) => unknown>;
 
 type Quiz = { correct: number; total: number };
+const noBest: Best = { quiz: 0, stars: 0, points: 0, completed: false, quizPassed: false, signCheckPassed: false, passedAt: null };
+
+/** Plays events the way the lesson holder does: next settles the quiz when settleQuiz takes it, then the merged best. */
+export function playRun(p: Plan, s: RunState, events: readonly (RunEvent & { at: string })[], best: Best, n: Numbers) {
+	for (const ev of events) {
+		const settled = ev.t === 'next' ? settleQuiz(p, s, best, n, ev.at) : s;
+		if (settled !== s) best = mergeBest(best, bestOf(p, settled, n));
+		s = settled !== s ? settled : advance(p, s, ev, ev.at);
+	}
+	return { state: s, best };
+}
+
+/** engine.json's inputs: op picks the fields it reads. */
+type EngineInput = {
+	op: 'plan' | 'run' | 'policy' | 'latest';
+	activity: Activity;
+	id: string;
+	intro: boolean;
+	signs: SignId[];
+	quizItems: QuizItem[];
+	camera: SignId[];
+	plan: Plan;
+	saved?: SavedRun;
+	now: string;
+	events: (RunEvent & { at: string })[];
+	best?: Best;
+	runs: { planId: string; savedAt: string; plan: { activity: Activity } }[];
+};
+
+function engine(i: EngineInput, n: Numbers): unknown {
+	if (i.op === 'plan') return { plan: assemblePlan({ ...i, camera: new Set(i.camera) }) };
+	if (i.op === 'policy') return policyFor(i.activity, n);
+	if (i.op === 'latest') return { planId: latestRun(i.runs)?.planId ?? null };
+	const p: Plan = i.saved ? i.saved.plan : i.plan;
+	const start = i.saved ? resumeRun(p, i.saved.state, i.now) : startRun(p, i.now);
+	const { state, best } = playRun(p, start, i.events, i.best ?? noBest, n);
+	return { ...state, runResult: runResult(p, state, n), plan: p, best };
+}
 
 /** Each rule id of index.json that the website runs, wrapped to give the shape of its examples' expect. */
 export const registry: Registry = {
@@ -25,18 +75,36 @@ export const registry: Registry = {
 	'quiz-gate': (i: Quiz, n) => ({ open: gateOpen(i.correct, i.total, n) }),
 	'lesson-status': (i: Parameters<typeof lessonStatus>[0]) => ({ status: lessonStatus(i) }),
 	points: (i: Parameters<typeof pointsFor>[0], n) => ({ points: pointsFor(i, n) }),
-	'best-merge': (i: { a: Best; b: Best }) => ({ best: mergeBest(i.a, i.b) })
+	'best-merge': (i: { a: Best; b: Best }) => ({ best: mergeBest(i.a, i.b) }),
+	'quiz-build': (i: QuizInput & { randoms: number[] }, n) => ({
+		items: buildQuiz(i, n, replayRng(i.randoms)).map(({ kind, sign, options }) => ({ kind, sign, options }))
+	}),
+	'sign-notes': (i: { notes: SignNote[]; event?: { sign: string; ev: 'missed' | 'right' | 'first-try-pass'; at: string } }, n) => {
+		if (!i.event) return { mistakes: mistakeSet(i.notes, n) };
+		const { sign, ev, at } = i.event;
+		const note = applyNote(
+			i.notes.find((x) => x.sign === sign),
+			sign,
+			ev,
+			at
+		);
+		const rest = i.notes.map((x) => (x.sign === sign ? note : x)).filter((x) => x !== undefined);
+		return { notes: note && !i.notes.some((x) => x.sign === sign) ? [...rest, note] : rest };
+	},
+	engine
 };
 
-/** Gives the listed whole numbers in order, and throws when it runs out. */
+/** engine.json compares only the keys its expect lists (its about line); every other rule compares the whole answer. */
+export function compared(id: string, got: unknown, expect: unknown): unknown {
+	if (id !== 'engine' || !got || typeof got !== 'object' || !expect || typeof expect !== 'object') return got;
+	return Object.fromEntries(Object.keys(expect).map((k) => [k, (got as Record<string, unknown>)[k]]));
+}
+
+/** The examples' Rng (quiz-build.json about line): the listed numbers in order, from the first again when used up, each
+ * modulo max; an empty list gives 0. */
 export function replayRng(randoms: readonly number[]): Rng {
 	let next = 0;
-	return {
-		int() {
-			if (next >= randoms.length) throw new Error(`replayRng ran out after ${randoms.length} numbers`);
-			return randoms[next++];
-		}
-	};
+	return { int: (max) => (randoms.length === 0 ? 0 : randoms[next++ % randoms.length] % max) };
 }
 
 /** Runs every example of every rule listed for web. Gives the problems found; empty means pass. */
@@ -52,7 +120,7 @@ export function runExamples(index: RuleIndex, files: Readonly<Record<string, unk
 		else if (!fn) problems.push(`${r.id}: listed for web but has no function`);
 		else
 			for (const e of file.examples) {
-				const got = fn(e.input, n);
+				const got = compared(r.id, fn(e.input, n), e.expect);
 				ran++;
 				if (!isDeepStrictEqual(got, e.expect)) problems.push(`${r.id}: ${e.name}: gave ${JSON.stringify(got)}, expected ${JSON.stringify(e.expect)}`);
 			}
