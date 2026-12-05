@@ -4,13 +4,15 @@
 on a copy that holds one planted mistake. Each plant is made in a temporary copy; the repo is never changed.
 Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL.
 """
-import json, re, shutil, subprocess, sys, tempfile
+import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons', 'shared/rules',
-        # what tools/gen_android.py writes (UB-08)
-        'android/ui/src/main/kotlin/theme', 'android/ui/src/main/res/drawable', 'android/data/src/main/kotlin']
+COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons', 'shared/rules', 'shared/animations',
+        'shared/content',
+        # what tools/gen_android.py writes (UB-08, CH-11G)
+        'android/ui/src/main/kotlin/theme', 'android/ui/src/main/res/drawable', 'android/data/src/main/kotlin',
+        'android/ui/src/main/kotlin/BaoKeys.kt']
 
 
 def edit(root, key, change):
@@ -63,14 +65,19 @@ def tokens(root, old, new):
 
 
 def verify(root):
+    # FSLQ_IN_SELFTEST: verify.py shared leaves out this self-test, which would otherwise run itself without end
     p = subprocess.run([sys.executable, '-X', 'utf8', str(root / 'tools/verify.py'), 'shared'],
-                       capture_output=True, text=True, encoding='utf-8')
+                       capture_output=True, text=True, encoding='utf-8', env={**os.environ, 'FSLQ_IN_SELFTEST': '1'})
     return p.returncode, p.stdout + p.stderr
 
 
 def copy(dest):
     for part in COPY:
-        shutil.copytree(ROOT / part, dest / part, ignore=shutil.ignore_patterns('__pycache__'))
+        if (ROOT / part).is_file():
+            (dest / part).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / part, dest / part)
+        else:
+            shutil.copytree(ROOT / part, dest / part, ignore=shutil.ignore_patterns('__pycache__'))
 
 
 def main():

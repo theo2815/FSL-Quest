@@ -1,15 +1,15 @@
 """Self-test of the gallery's two scripts (UB-05, Android parts UB-10). Usage: python -X utf8 tools/selftest/gallery.py [--no-build]
 
-- tools/states.py: sample files are planted in web/src/lib/features/home/ as __plant__NN.samples.ts and in
-  android/app/src/debug/kotlin/features/home/ as __plant__NNSamples.kt, and deleted again
-  (a leftover from a killed run is deleted at the start).
+- tools/states.py: a copy of it and of tools/mockup-states.json runs in a temporary root, with sample files planted in
+  its web/src/lib/features/home/ (__plant__NN.samples.ts) or android/app/src/debug/kotlin/features/home/
+  (__plant__NNSamples.kt), so the real sample files never mix with the planted ones (S2-31a).
 - tools/no_samples.py: temporary folders and APK files, and one real release build per app of a feature that holds a
   sample (skipped with --no-build). The build output is deleted afterwards, so no planted build is ever checked by mistake.
 The browser checks prove themselves in web/tests/gallery.spec.ts (the good and the bad fixture); the Android ones in
 android/app/src/test/kotlin/gallery/ (GallerySelfTest).
 Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL.
 """
-import re, shutil, subprocess, sys, tempfile, zipfile
+import json, re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,8 +20,8 @@ AHOME = ANDROID / 'app/src/debug/kotlin/features/home'
 APK = ANDROID / 'app/build/outputs/apk/release'
 
 
-def run(tool, *args):
-    p = subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'tools' / tool), *map(str, args)],
+def run(tool, *args, root=ROOT):
+    p = subprocess.run([sys.executable, '-X', 'utf8', str(root / 'tools' / tool), *map(str, args)],
                        capture_output=True, text=True, encoding='utf-8')
     return p.returncode, p.stdout + p.stderr
 
@@ -37,8 +37,15 @@ def kotlin_sample_file(*mockups):
 
 
 # Where each app's sample files live, and how a planted one is named and written.
-PLANTS = {'web': (HOME, '__plant__%02d.samples.ts', sample_file),
-          'android': (AHOME, '__plant__%02dSamples.kt', kotlin_sample_file)}
+PLANTS = {'web': ('web/src/lib/features/home', '__plant__%02d.samples.ts', sample_file),
+          'android': ('android/app/src/debug/kotlin/features/home', '__plant__%02dSamples.kt', kotlin_sample_file)}
+
+
+def totals():
+    """How many drawn states each app has: web every unique state, android without the website-only screens."""
+    drawn = json.loads((ROOT / 'tools/mockup-states.json').read_text('utf-8'))
+    count = lambda skip: len({s for screen, states in drawn.items() if screen not in skip for s in states})
+    return {'web': count(()), 'android': count({'SCR-08', 'SCR-42'})}  # the WEB_ONLY of tools/states.py
 
 
 def clean():
@@ -49,36 +56,38 @@ def clean():
             d.rmdir()
 
 
-def states_cases(part):
+def states_cases(part, tmp):
+    total = totals()[part]
     # (what, the planted files' mockup IDs, the arguments, None for a pass or the regex of the FAIL line, a regex that must also show)
     cases = [
-        ('no sample yet', [], [], None, r'^INFO 0 of 168 states have a sample$'),
+        ('no sample yet', [], [], None, r'^INFO 0 of %d states have a sample$' % total),
         ('a sample of a state that was never drawn', [['scr-99z']], [], r'^FAIL .*scr-99z.*never drawn', None),
         ('two samples for one state, in two files', [['scr-09a'], ['scr-09a']], [], r'^FAIL .*scr-09a.*two samples', None),
         ('two samples for one state, in one file', [['scr-09a', 'scr-09a']], [], r'^FAIL .*scr-09a.*two samples', None),
         ('a state of a named screen with no sample', [['scr-09a']], ['SCR-09'], r'^FAIL scr-09b has no sample', None),
         ('--all with a state missing', [], ['--all'], r'^FAIL scr-01 has no sample', None),
         ('a screen ID that does not exist', [], ['SCR-05'], r'^FAIL SCR-05 is not a screen', None),
-        ('every state of a named screen', [['scr-09a', 'scr-09b']], ['SCR-09'], None, r'^INFO 2 of 168 states have a sample$'),
+        ('every state of a named screen', [['scr-09a', 'scr-09b']], ['SCR-09'], None, r'^INFO 2 of %d states have a sample$' % total),
     ]
     if part == 'android':  # UB-65: SCR-08 and SCR-42 are website only
         cases += [
-            # '' = either result: SCR-10's two motion states stay open until the Android island map lands
-            ('--all asks no website-only state of Android', [], ['--all'], '', r'\A(?![\s\S]*^FAIL scr-(08|42))[\s\S]*^INFO \d+ of 178 states'),
+            ('--all asks no website-only state of Android', [], ['--all'], r'^FAIL scr-01 has no sample',
+             r'\A(?![\s\S]*^FAIL scr-(08|42))[\s\S]*^INFO 0 of %d states' % total),
             ('a sample of a website-only state', [['scr-08']], [], r'^FAIL scr-08: .*never drawn', None),
         ]
     folder, name, write = PLANTS[part]
     results = []
-    for what, files, args, fail, also in cases:
-        clean()
-        try:
-            folder.mkdir(parents=True, exist_ok=True)
-            for i, mockups in enumerate(files):
-                (folder / (name % i)).write_text(write(*mockups), 'utf-8')
-            code, out = run('states.py', part, *args)
-        finally:
-            clean()
-        ok = (code == 0 and 'RESULT PASS' in out) if fail is None else fail == '' or (code != 0 and re.search(fail, out, re.M) is not None)
+    for n, (what, files, args, fail, also) in enumerate(cases):
+        root = tmp / ('states-%s-%d' % (part, n))
+        (root / 'tools').mkdir(parents=True)
+        for f in ['states.py', 'mockup-states.json']:
+            shutil.copy2(ROOT / 'tools' / f, root / 'tools' / f)
+        for f in PLANTS.values():
+            (root / f[0]).mkdir(parents=True)
+        for i, mockups in enumerate(files):
+            (root / folder / (name % i)).write_text(write(*mockups), 'utf-8')
+        code, out = run('states.py', part, *args, root=root)
+        ok = (code == 0 and 'RESULT PASS' in out) if fail is None else (code != 0 and re.search(fail, out, re.M) is not None)
         ok &= also is None or re.search(also, out, re.M) is not None
         results.append((ok, 'states.py %s %s: %s' % (part, 'passes' if fail is None else 'prints /%s/' % fail, what)))
         if not ok:
@@ -162,7 +171,7 @@ def check(what, fail, code, out):
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        results = states_cases('web') + states_cases('android') + no_samples_cases(Path(tmp), '--no-build' not in sys.argv)
+        results = states_cases('web', Path(tmp)) + states_cases('android', Path(tmp)) + no_samples_cases(Path(tmp), '--no-build' not in sys.argv)
     for ok, line in results:
         print(('PASS ' if ok else 'FAIL ') + line)
     ok = all(r[0] for r in results)

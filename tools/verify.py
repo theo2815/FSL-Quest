@@ -2,8 +2,8 @@
 Usage: python -X utf8 tools/verify.py shared|web|android
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
-The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 the gallery checks. The self-tests are tools/selftest/run.py (shared),
-tools/selftest/web.py (the website walls), tools/selftest/e2e_report.py (a report merged from CI's machines), tools/selftest/android.py (the Android walls) and tools/selftest/gallery.py (states.py and no_samples.py); the browser
+The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 the gallery checks. The self-tests run as checks of their part (S2-31a):
+tools/selftest/run.py and tools/selftest/gallery.py --no-build (states.py and no_samples.py) in shared, tools/selftest/web.py (the website walls) and tools/selftest/e2e_report.py (a report merged from CI's machines) in web, tools/selftest/android.py (the Android walls) in android; the browser
 checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture), and so do the Android ones
 (android/app/src/test/kotlin/gallery/GallerySelfTest.kt).
 """
@@ -73,6 +73,10 @@ def shared():
         ('map', lambda: script('map_assets.py') if (SHARED / 'animations/map').is_dir()
             else (True, ['INFO map: no shared/animations/map/ yet (IM-3 adds it)'])),
         ('map self-test', lambda: script('map_assets.py', '--selftest')),
+        # S2-31a: the self-tests prove the checks above stop their planted mistakes. run.py runs this part on copies
+        # of tools/ with FSLQ_IN_SELFTEST=1, so a copy leaves itself out instead of running without end.
+        *([] if os.environ.get('FSLQ_IN_SELFTEST') else [('self-test shared checks', lambda: script('selftest/run.py'))]),
+        ('self-test gallery scripts', lambda: script('selftest/gallery.py', '--no-build')),
     ]
 
 
@@ -189,6 +193,7 @@ def web():
         # svelte-check prints the machine line only under Claude Code (CLAUDECODE=1), the human one everywhere else.
         ('types', lambda: npm(r'COMPLETED \d+ FILES 0 ERRORS|svelte-check found 0 errors', 'npm', 'run', 'check')),
         ('unit', lambda: npm(r'Tests\s+\d+ passed \(\d+\)$', 'npm', 'test')),
+        ('self-test website walls', lambda: script('selftest/web.py')),  # S2-31a
     ]
     # CI on main after a merge sets E2E_REPORT=off: its pull request ran the browser tests on the same code.
     if os.environ.get('E2E_REPORT') == 'off':
@@ -292,6 +297,7 @@ def android():
         ('flows', lambda: junit_named('flows[')),
         ('generated', lambda: script('gen_android.py', '--check')),
         ('generator self-test', lambda: script('selftest/gen.py')),
+        ('self-test android walls', lambda: script('selftest/android.py')),  # S2-31a
     ]
 
 
