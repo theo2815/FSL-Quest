@@ -246,7 +246,7 @@ jobs:
         working-directory: android
         env:
           REVIEW: ci
-        run: ./gradlew --console=plain :app:testDebugUnitTest --tests 'ph.fslquest.app.gallery.GalleryChecksTest' || true
+        run: ./gradlew --console=plain :app:testDevDebugUnitTest --tests 'ph.fslquest.app.gallery.GalleryChecksTest' || true
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

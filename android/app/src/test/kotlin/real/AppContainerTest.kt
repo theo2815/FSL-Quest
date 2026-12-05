@@ -13,6 +13,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.gallery.PHONE
+import ph.fslquest.core.BuildKind
 import ph.fslquest.core.Clock
 import ph.fslquest.core.LessonId
 import ph.fslquest.core.Rng
@@ -42,6 +43,12 @@ class AppContainerTest {
         assertEquals(best, c.best.get("lesson-alphabet-1"))
         assertEquals(emptyList<Any>(), c.notes.all())
         assertEquals(null, c.run.latest())
+    }
+
+    @Test
+    fun theContainerKeepsTheKindItIsGiven() {
+        val c = AppContainer(app, BuildKind.NORMAL, clock, rng, FslDatabase.open(app, "kind-test.db"), flowOf(true))
+        assertEquals(BuildKind.NORMAL, c.kind)
     }
 
     @Test

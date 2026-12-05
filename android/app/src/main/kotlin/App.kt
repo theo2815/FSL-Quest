@@ -2,6 +2,11 @@ package ph.fslquest.app
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -20,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import ph.fslquest.app.features.session.sessionGraph
+import ph.fslquest.core.BuildKind
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Icon
@@ -37,9 +43,14 @@ fun App(c: AppContainer, text: Text = c.text, start: Any = Start) {
     val activity = LocalActivity.current
     val nav = remember(controller) { Nav(controller) { activity?.finish() } }
     FslTheme {
-        NavHost(controller, startDestination = start) {
-            composable<Start> { StartScreen(text) }
-            sessionGraph(c, nav, text)
+        // A normal build draws the screens as before; a dev or study one puts the preview line under the status bar.
+        val preview = c.kind != BuildKind.NORMAL
+        Column {
+            if (preview) Box(Modifier.statusBarsPadding()) { PreviewLine(text) }
+            NavHost(controller, start, if (preview) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier) {
+                composable<Start> { StartScreen(text) }
+                sessionGraph(c, nav, text)
+            }
         }
     }
 }

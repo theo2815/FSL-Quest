@@ -21,6 +21,16 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+    // S2-17 (FR-21): three kinds of build. dev: stand-in content and the preview line; study: also the accuracy-test
+    // screens (app/src/study/); normal: the pilot, refused while any sign is draft (checkNormalContent below).
+    buildFeatures { buildConfig = true }
+    flavorDimensions += "kind"
+    productFlavors {
+        for (kind in listOf("dev", "study", "normal")) create(kind) {
+            dimension = "kind"
+            buildConfigField("String", "KIND", "\"$kind\"")
+        }
+    }
     // The gallery checks (src/test/kotlin/gallery/) run the screens on the laptop with Robolectric: they need the
     // app's resources and assets (the fonts, the text). REVIEW=<task> makes them save pictures into review/<task>/android/.
     testOptions {
@@ -79,22 +89,36 @@ abstract class CopySharedAssets : DefaultTask() {
     }
 }
 
-val copySharedAssets = tasks.register<CopySharedAssets>("copySharedAssets") {
-    val shared = rootProject.layout.projectDirectory.dir("../shared")
-    fonts.set(shared.dir("fonts"))
-    text.set(shared.dir("text"))
-    content.set(shared.dir("content"))
-    rules.set(shared.dir("rules"))
-    media.set(shared.dir("media"))
-    models.set(shared.dir("models"))
+// S2-16's content check for a normal build: fails while any sign is draft or has no SR-17 record (FR-21, SR-17).
+val checkNormalContent = tasks.register<Exec>("checkNormalContent") {
+    workingDir = rootProject.layout.projectDirectory.dir("..").asFile
+    commandLine("python", "-X", "utf8", "tools/content.py", "shared/content", "--build", "normal")
 }
 
+// The variants kept; studyRelease and normalDebug have no use (S2-17).
+val keptVariants = setOf("devDebug", "devRelease", "studyDebug", "normalRelease")
+
 androidComponents {
+    beforeVariants { variant -> if (variant.name !in keptVariants) variant.enable = false }
     onVariants { variant ->
-        // Every variant packs the same files for now; the per-variant filter and the draft-sign failure arrive in S2-17.
-        variant.sources.assets?.addGeneratedSourceDirectory(copySharedAssets, CopySharedAssets::out)
+        // One copy per variant, so the normal one alone waits on the content check. The camera list needs no filter:
+        // cameraSigns(content, kind) keeps only passed entries in a normal build (S2-11).
+        val copy = tasks.register<CopySharedAssets>("copySharedAssets${variant.name.replaceFirstChar { it.uppercase() }}") {
+            val shared = rootProject.layout.projectDirectory.dir("../shared")
+            fonts.set(shared.dir("fonts"))
+            text.set(shared.dir("text"))
+            content.set(shared.dir("content"))
+            rules.set(shared.dir("rules"))
+            media.set(shared.dir("media"))
+            models.set(shared.dir("models"))
+            if (variant.flavorName == "normal") dependsOn(checkNormalContent)
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(copy, CopySharedAssets::out)
     }
 }
+
+// The gallery checks run once, in devDebug; the other variants' unit-test tasks do nothing.
+tasks.withType<Test>().configureEach { onlyIf { name == "testDevDebugUnitTest" } }
 
 dependencies {
     implementation(project(":core"))

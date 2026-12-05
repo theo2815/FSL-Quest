@@ -7,14 +7,16 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
   import or full name of kotlin.random, java.util.Random, SecureRandom or UUID, Math.random); both are handed in.
 - Kotlin in app/src/*/kotlin/features/<feature>/: never names another feature (it opens one through the app's
   navigation); no Material 3 (it lives in :ui); no clickable, toggleable, selectable, BasicTextField, Dialog or Popup
-  (the ui pieces own them); no sound class.
+  (the ui pieces own them); no sound class. The accuracy-test screens (features/accuracytest/) only under
+  app/src/study/, so they exist only in a study build (S2-17, FR-129).
 - Build files: no module declares a library `api`; Material 3 only in :ui; every library and plugin comes from the
   version list (libs.*), which tools/deps.py checks.
-- The merged manifest of the debug and the release build asks for one permission, ACCESS_NETWORK_STATE, to read
+- The merged manifest of every variant built (each folder under merged_manifests/, S2-17) asks for one permission, ACCESS_NETWORK_STATE, to read
   whether the phone is online (FR-125, D5e); the camera and internet permissions wait for S3 and S4. Also let through:
   a signature permission the app declares for itself (androidx.core adds DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION):
   only an app signed with our key can hold it, so it asks the user and the system for nothing. Its <application> has
-  android:allowBackup="false", so no copy of the saved rows leaves the phone (F-082). Run after a build.
+  android:allowBackup="false", so no copy of the saved rows leaves the phone (F-082). Run after a build: at least one
+  folder ends in Debug and one in Release.
 Typed words and colour values in features are tools/rawtext.py; the libraries themselves are tools/deps.py.
 Prints a FAIL line per find, then RESULT PASS or RESULT FAIL.
 """
@@ -71,6 +73,8 @@ def kotlin(android, f):
         finds += [(m.start(), 'Material is only for :ui; use the ui piece') for m in MATERIAL.finditer(code)]
         finds += [(m.start(), '%s belongs to the ui pieces; use the one in :ui' % m.group(1)) for m in RAW_UI.finditer(code)]
         finds += [(m.start(), 'sound (%s): the app never plays or needs a sound' % m.group(0)) for m in SOUND.finditer(code)]
+        if own == 'accuracytest' and not rel.startswith('app/src/study/'):
+            finds.append((0, 'the accuracy-test screens belong under app/src/study/: only a study build holds them'))
     return ['FAIL %s:%d %s' % (rel, at(src, i), what) for i, what in sorted(finds)]
 
 
@@ -91,16 +95,12 @@ ALLOWED_PERMISSION = 'android.permission.ACCESS_NETWORK_STATE'
 
 
 def manifests(android):
-    fails, found = [], 0
-    for variant in ('debug', 'release'):
-        files = sorted((android / 'app/build/intermediates/merged_manifests' / variant).glob('*/AndroidManifest.xml'))
-        if len(files) != 1:
-            fails.append('FAIL no merged manifest for %s (found %d): build it first (gradlew :app:assemble%s)'
-                         % (variant, len(files), variant.title()))
-            continue
-        found += 1
-        rel = files[0].relative_to(android).as_posix()
-        root = ET.parse(files[0]).getroot()
+    files = sorted((android / 'app/build/intermediates/merged_manifests').glob('*/*/AndroidManifest.xml'))
+    fails = ['FAIL no merged manifest for a %s build: build one first (gradlew :app:assembleDev%s)' % (end, end)
+             for end in ('Debug', 'Release') if not any(f.parent.parent.name.lower().endswith(end.lower()) for f in files)]
+    for f in files:
+        rel = f.relative_to(android).as_posix()
+        root = ET.parse(f).getroot()
         own = {p.get(NS + 'name') for p in root.iter('permission')
                if 'signature' in (p.get(NS + 'protectionLevel') or '')
                and (p.get(NS + 'name') or '').startswith(root.get('package', '?') + '.')}
@@ -112,7 +112,7 @@ def manifests(android):
         app = root.find('application')
         if app is None or app.get(NS + 'allowBackup') != 'false':
             fails.append('FAIL %s <application> must set android:allowBackup="false" (F-082)' % rel)
-    return fails, found
+    return fails, len(files)
 
 
 def main():

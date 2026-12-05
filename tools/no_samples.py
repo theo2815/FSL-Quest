@@ -1,5 +1,5 @@
 """A release build holds no sample state and no gallery (UB-05, the Android file UB-10).
-Usage: python -X utf8 tools/no_samples.py web/build | android/app/build/outputs/apk/release/app-release-unsigned.apk [--normal]
+Usage: python -X utf8 tools/no_samples.py web/build | android/app/build/outputs/apk/<kind>/release/app-<kind>-release-unsigned.apk [--normal]
 
 Every sample file holds the string FSLQ-SAMPLE in its data and the gallery holds FSLQ-GALLERY, so either one survives
 into any built file that took them in. An Android release file (.apk) is a zip whose code is compressed, so each file

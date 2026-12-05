@@ -17,7 +17,7 @@ WEB = ROOT / 'web'
 HOME = WEB / 'src/lib/features/home'
 ANDROID = ROOT / 'android'
 AHOME = ANDROID / 'app/src/debug/kotlin/features/home'
-APK = ANDROID / 'app/build/outputs/apk/release'
+APK = ANDROID / 'app/build/outputs/apk/dev/release'  # S2-17: the dev release build
 
 
 def run(tool, *args, root=ROOT):
@@ -136,12 +136,12 @@ def planted_android_build():
         (ANDROID / 'app/src/main/kotlin/features/home/__plant__HomeSamples.kt').write_text(
             'package ph.fslquest.app.features.home\n\nval plantSample = listOf("FSLQ-SAMPLE", "scr-09a")\n', 'utf-8')
         wrapper = ANDROID / ('gradlew.bat' if sys.platform == 'win32' else 'gradlew')
-        p = subprocess.run([str(wrapper), '--console=plain', ':app:assembleRelease'], cwd=ANDROID,
+        p = subprocess.run([str(wrapper), '--console=plain', ':app:assembleDevRelease'], cwd=ANDROID,
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
         if p.returncode != 0:
             print(p.stdout[-2000:] + p.stderr[-2000:])
             return False, '%s: the planted build did not build' % what
-        return check(what, r'^FAIL .*classes\d*\.dex holds FSLQ-SAMPLE', *run('no_samples.py', APK / 'app-release-unsigned.apk'))
+        return check(what, r'^FAIL .*classes\d*\.dex holds FSLQ-SAMPLE', *run('no_samples.py', APK / 'app-dev-release-unsigned.apk'))
     finally:
         clean()
         shutil.rmtree(APK, ignore_errors=True)
