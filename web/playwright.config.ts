@@ -19,7 +19,7 @@ export default defineConfig({
 		{ command: 'npm run build && npm run preview', port: 4173 }
 	],
 	projects: [
-		{ name: 'shell', testMatch: 'shell.spec.ts', use: { baseURL: 'http://localhost:4173' } },
+		{ name: 'shell', testMatch: ['shell.spec.ts', 'addresses.spec.ts'], use: { baseURL: 'http://localhost:4173' } },
 		{ name: 'gallery', testMatch: ['gallery.spec.ts', 'bao-lesson.spec.ts', 'bao-screens.spec.ts', 'island-map.spec.ts', 'flows.spec.ts'], use: { baseURL: 'http://localhost:4174' } }
 	]
 });

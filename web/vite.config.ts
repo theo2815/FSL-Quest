@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { sharedFiles } from './vite-plugins/shared-files.ts';
 
 // `vite --mode gallery` builds the gallery (UB-05); every other mode leaves it out (src/routes/gallery/).
@@ -8,6 +10,17 @@ import { sharedFiles } from './vite-plugins/shared-files.ts';
 // .svelte-kit afterwards (a per-mode SvelteKit outDir does not work: prerendering still writes to .svelte-kit).
 export default defineConfig(({ mode }) => mode === 'gallery-files' ? { build: { outDir: 'build-gallery' } } : ({
 	plugins: [
+		// SvelteKit's preview serves its own output, not build/, so it has no 200.html; the host serves build/200.html,
+		// and the service worker installs it (S2-09).
+		{
+			name: 'preview-fallback-page',
+			configurePreviewServer(server) {
+				server.middlewares.use('/200.html', (_req, res) => {
+					res.setHeader('Content-Type', 'text/html');
+					res.end(readFileSync(resolve(server.config.root, 'build/200.html')));
+				});
+			}
+		},
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
@@ -15,7 +28,9 @@ export default defineConfig(({ mode }) => mode === 'gallery-files' ? { build: { 
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			// Static files only, no server at request time (web/AGENTS.md). The gallery build has its own folder.
-			adapter: adapter({ pages: mode === 'gallery' ? 'build-gallery' : 'build' }),
+			// 200.html opens an address that carries an ID, which has no page of its own (S2-09). The gallery gets one too:
+			// its service worker installs 200.html, and without it adapter-static refuses the ID route.
+			adapter: adapter({ pages: mode === 'gallery' ? 'build-gallery' : 'build', fallback: '200.html' }),
 			prerender: {
 				// Outside the gallery build the gallery route has no pages; any other unseen route still fails.
 				handleUnseenRoutes: ({ routes, message }) => {
