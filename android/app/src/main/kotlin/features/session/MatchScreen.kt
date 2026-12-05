@@ -23,7 +23,7 @@ enum class PairMark(val state: OptionState, val words: TextKey) {
 }
 
 /** A sign (it names its small signer box, "Sign 1") or a meaning; [chosen]: the first tap of a pair, waiting for the second. */
-data class MatchItem(val label: TextKey, val mark: PairMark? = null, val chosen: Boolean = false)
+data class MatchItem(val label: String, val mark: PairMark? = null, val chosen: Boolean = false)
 
 /** @param count which question of the quiz's 5 (FR-128). */
 data class MatchState(val header: Header, val count: Count, val signs: List<MatchItem>, val meanings: List<MatchItem>)
@@ -37,7 +37,7 @@ data class MatchState(val header: Header, val count: Count, val signs: List<Matc
 fun MatchScreen(state: MatchState, text: Text, onClose: () -> Unit, onPick: (side: MatchSide, index: Int) -> Unit, onNext: () -> Unit) {
     val item = { i: MatchItem ->
         BoardItem(
-            text.t(i.label), i.mark?.state ?: OptionState.REST,
+            i.label, i.mark?.state ?: OptionState.REST,
             i.mark?.let { text.t(it.words) } ?: if (i.chosen) text.t(TextKeys.mark_chosen) else null, i.chosen,
         )
     }

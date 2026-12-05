@@ -12,11 +12,11 @@ val itemNotPassedScreenSamples = Samples(
     "FSLQ-SAMPLE",
     listOf(
         Sample(mockup = "scr-30b", leads = mapOf("onClose" to "scr-10b", "onNext" to "scr-31a")) { text: Text, on: On ->
-            ItemNotPassedScreen(ItemNotPassedState(Header(TextKeys.fq_name, run = Run.FINAL), Count(12, 20), TextKeys.letter_k), text, onClose = on("onClose"), onNext = on("onNext"))
+            ItemNotPassedScreen(ItemNotPassedState(Header(TextKeys.fq_name, run = Run.FINAL), Count(12, 20), text.signRef("sign-k", TextKeys.letter_k)), text, onClose = on("onClose"), onNext = on("onNext"))
         },
         // SCR-56: an exam camera item not passed after 3 tries; the exam moves on (FR-101).
         Sample(mockup = "scr-56c", leads = mapOf("onClose" to "scr-56h", "onNext" to "scr-56g")) { text: Text, on: On ->
-            ItemNotPassedScreen(ItemNotPassedState(examHeader(620), Count(4, 10), TextKeys.letter_a), text, onClose = on("onClose"), onNext = on("onNext"))
+            ItemNotPassedScreen(ItemNotPassedState(examHeader(620), Count(4, 10), text.signRef("sign-a", TextKeys.letter_a)), text, onClose = on("onClose"), onNext = on("onNext"))
         },
     ),
 )

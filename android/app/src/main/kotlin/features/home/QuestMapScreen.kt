@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.BaoUse
@@ -25,15 +24,16 @@ import ph.fslquest.ui.theme.Tokens
 
 /**
  * A step of the course: a lesson, a Challenge or the Final Quest (FR-24, FR-25).
+ * @param id the content ID of the lesson, the Challenge or the Final Quest; [onOpenStop][QuestMapScreen] hands it out.
  * @param next your next stop. @param opens on a locked stop: what opens it.
  * @param needsInternet not on this phone yet: "Needs internet once".
  */
 data class Stop(
     val id: String,
-    val name: TextKey,
+    val name: String,
     val status: StopStatus,
     val next: Boolean = false,
-    val opens: TextKey? = null,
+    val opens: String? = null,
     val needsInternet: Boolean = false,
 )
 
@@ -78,9 +78,9 @@ fun QuestMapScreen(
                 PathStop(
                     stop.status,
                     text.mark(stop.status).text,
-                    text.t(stop.name),
+                    stop.name,
                     { onOpenStop(stop.id) },
-                    opens = stop.opens?.let { text.t(it) },
+                    opens = stop.opens,
                     next = if (stop.next) text.t(TextKeys.mark_next) else null,
                     needsInternet = if (stop.needsInternet) text.t(TextKeys.s10_need) else null,
                     island = Island.entries[state.course.ordinal],

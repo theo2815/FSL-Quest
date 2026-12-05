@@ -1,9 +1,9 @@
 package ph.fslquest.app.features.session
 
 import androidx.compose.runtime.Composable
+import ph.fslquest.core.SignId
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
@@ -24,12 +24,23 @@ import ph.fslquest.ui.SignerKind
 import ph.fslquest.ui.SignerState
 
 /**
+ * A sign's card, its words ready to show (the website's LearnState.sign).
  * @param word the meaning in the text language, and [others] in the other two (FR-19).
  * @param box what the signer box stands for ("Signer video: Thank you").
  * @param photo a letter that holds still is a photo: no half speed (FR-53).
  * @param also "Also signed as", only where the FSL reviewer recorded a variant.
+ * @param howTo hand shape, where, movement (FR-27). @param mistake the common mistake.
  */
-data class LearnSign(val word: TextKey, val others: Pair<TextKey, TextKey>, val box: TextKey, val photo: Boolean = false, val also: Boolean = false)
+data class LearnSign(
+    val id: SignId,
+    val word: String,
+    val others: Pair<String, String>,
+    val box: String,
+    val photo: Boolean = false,
+    val also: String? = null,
+    val howTo: Triple<String, String, String>,
+    val mistake: String,
+)
 
 /** The video is loading, or is not on this device and the device is offline (FR-125). */
 enum class LearnMedia { LOADING, MISSING }
@@ -68,8 +79,6 @@ fun LearnScreen(
     onTryAgain: () -> Unit,
 ) {
     val sign = state.sign
-    // Until the FSL reviewer's words exist, every how-to line holds their placeholder.
-    val reviewer = text.t(TextKeys.reviewer_words)
     // No video tools for a photo, nor while there is no video to play.
     val tools = !sign.photo && state.media == null
     AppFrame(
@@ -93,22 +102,22 @@ fun LearnScreen(
                             retryLabel = text.t(TextKeys.btn_tryagain), onRetry = onTryAgain,
                         )
                         null -> SignerBox(
-                            text.t(sign.box),
+                            sign.box,
                             kind = if (sign.photo) SignerKind.PHOTO else SignerKind.VIDEO,
                             state = if (state.half) SignerState.HALF else SignerState.REST,
                         )
                     }
                 },
-                meaning = text.t(sign.word),
+                meaning = sign.word,
                 moreLabel = text.t(TextKeys.meaning_more),
                 others = listOf(
-                    OtherMeaning(text.t(TextKeys.meaning_other1), text.t(sign.others.first)),
-                    OtherMeaning(text.t(TextKeys.meaning_other2), text.t(sign.others.second)),
+                    OtherMeaning(text.t(TextKeys.meaning_other1), sign.others.first),
+                    OtherMeaning(text.t(TextKeys.meaning_other2), sign.others.second),
                 ),
                 howto = listOf(
-                    HeadLine(text.t(TextKeys.howto_shape), reviewer),
-                    HeadLine(text.t(TextKeys.howto_where), reviewer),
-                    HeadLine(text.t(TextKeys.howto_move), reviewer),
+                    HeadLine(text.t(TextKeys.howto_shape), sign.howTo.first),
+                    HeadLine(text.t(TextKeys.howto_where), sign.howTo.second),
+                    HeadLine(text.t(TextKeys.howto_move), sign.howTo.third),
                 ),
                 halfLabel = if (tools) text.t(TextKeys.btn_half) else null,
                 half = state.half,
@@ -116,8 +125,8 @@ fun LearnScreen(
                 pauseLabel = if (tools) text.t(TextKeys.btn_pause) else null,
                 onPause = onPause,
                 open = state.open,
-                mistake = HeadLine(text.t(TextKeys.note_mistake), reviewer),
-                also = if (sign.also) HeadLine(text.t(TextKeys.note_also), reviewer) else null,
+                mistake = HeadLine(text.t(TextKeys.note_mistake), sign.mistake),
+                also = sign.also?.let { HeadLine(text.t(TextKeys.note_also), it) },
             )
             // Bao adds a feeling; the instruction line under it says what to do (audit L555).
             if (state.resumed) Mascot(use = BaoUse.lesson_resume, line = text.t(TextKeys.bao_lesson_resume))

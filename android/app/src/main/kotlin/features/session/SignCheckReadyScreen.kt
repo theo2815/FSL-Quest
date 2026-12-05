@@ -3,7 +3,6 @@ package ph.fslquest.app.features.session
 import androidx.compose.runtime.Composable
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.BaoUse
@@ -27,7 +26,7 @@ import ph.fslquest.ui.SignerKind
  * @param tries which try of this sign (FR-44).
  * @param row a Challenge item of 2 or 3 signs in a row, in order (SCR-27, FR-34); [sign] is the one checked now.
  */
-data class SignCheckReadyState(val header: Header, val count: Count, val sign: TextKey, val tries: Count, val row: List<RowSign>? = null)
+data class SignCheckReadyState(val header: Header, val count: Count, val sign: SignRef, val tries: Count, val row: List<RowSign>? = null)
 
 /**
  * SCR-19 Sign Check, ready (F-12; FR-39, FR-50, FR-54), the twin of the website's SignCheckReadyScreen: the sign's name
@@ -42,7 +41,7 @@ fun SignCheckReadyScreen(state: SignCheckReadyState, text: Text, onClose: () -> 
     val header = state.header
     val row = state.row
     // Signs in a row show all their signs, in order, in the word line and the demo.
-    val sign = Slots.sign to (row?.joinToString(", ") { text.t(it.sign) } ?: text.t(state.sign))
+    val sign = Slots.sign to (row?.joinToString(", ") { it.sign.word } ?: state.sign.word)
     AppFrame(top = { SessionTop(header, text, onClose) }) {
         FocusScreen(
             head = if (header.run == Run.REDO) null else ({ ProgressBar(state.count.n, state.count.total, text.count(header, TextKeys.s12a_count, state.count)) }),

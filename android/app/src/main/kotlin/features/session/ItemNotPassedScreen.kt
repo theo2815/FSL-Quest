@@ -4,7 +4,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
@@ -27,7 +26,7 @@ import ph.fslquest.ui.theme.Tokens
  * @param sign the sign of the item, to practise after the run (FR-41: only the sign that was asked).
  * @param tip the FSL reviewer's tip for the sign; null until the reviewer has written it, and then no tip row shows.
  */
-data class ItemNotPassedState(val header: Header, val count: Count, val sign: TextKey, val tip: TextKey? = null)
+data class ItemNotPassedState(val header: Header, val count: Count, val sign: SignRef, val tip: String? = null)
 
 /**
  * SCR-30 "On to the next item" (F-16; FR-44, FR-52), the twin of the website's ItemNotPassedScreen: in a Final Quest all
@@ -48,8 +47,8 @@ fun ItemNotPassedScreen(state: ItemNotPassedState, text: Text, onClose: () -> Un
                 BasicText(text.t(TextKeys.s56c_msg), style = LocalType.current.body)
                 Note(text.t(TextKeys.s56c_flag))
             } else {
-                BasicText(text.t(TextKeys.s30b_msg, Slots.sign to text.t(state.sign)), style = LocalType.current.body)
-                state.tip?.let { Note(text.t(it), kind = NoteKind.MISTAKE, head = text.t(TextKeys.s22_tip)) }
+                BasicText(text.t(TextKeys.s30b_msg, Slots.sign to state.sign.word), style = LocalType.current.body)
+                state.tip?.let { Note(it, kind = NoteKind.MISTAKE, head = text.t(TextKeys.s22_tip)) }
             }
             if (withBao(header)) Mascot(line = text.t(TextKeys.s30b_bubble))
             Instruction(R.drawable.ic_arrow_right, text.t(TextKeys.s30b_ins))

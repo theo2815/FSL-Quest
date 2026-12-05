@@ -12,7 +12,7 @@ val certificateScreenSamples = Samples(
     listOf(
         Sample(mockup = "scr-32", leads = mapOf("onClose" to "scr-09a", "onContinue" to "scr-09a")) { text: Text, on: On ->
             CertificateScreen(
-                CertificateState(TextKeys.fq_name, name = "Ana Reyes", card = TextKeys.course_alphabet, covered = TextKeys.cert_covered, date = "29 November 2026"),
+                CertificateState(TextKeys.fq_name, name = "Ana Reyes", card = text.t(TextKeys.course_alphabet), covered = text.t(TextKeys.cert_covered), date = "29 November 2026"),
                 text, onClose = on("onClose"), onContinue = on("onContinue"),
             )
         },

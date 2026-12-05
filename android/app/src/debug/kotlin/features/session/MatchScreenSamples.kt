@@ -6,8 +6,8 @@ import ph.fslquest.app.gallery.Samples
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 
-private fun sample(mockup: String, state: MatchState, leads: Map<String, String?>) = Sample(mockup, leads) { text: Text, on: On ->
-    MatchScreen(state, text, onClose = on("onClose"), onPick = { _, _ -> on("onPick")() }, onNext = on("onNext"))
+private fun sample(mockup: String, state: (Text) -> MatchState, leads: Map<String, String?>) = Sample(mockup, leads) { text: Text, on: On ->
+    MatchScreen(state(text), text, onClose = on("onClose"), onPick = { _, _ -> on("onPick")() }, onNext = on("onNext"))
 }
 
 private val header = Header(TextKeys.s10_l1, part = 1)
@@ -22,16 +22,20 @@ val matchScreenSamples = Samples(
     listOf(
         sample(
             mockup = "scr-14",
-            MatchState(
-                header, Count(4, 5),
-                listOf(MatchItem(signs[0], PairMark.RIGHT), MatchItem(signs[1], chosen = true), MatchItem(signs[2], PairMark.MISS)),
-                listOf(MatchItem(meanings[0], PairMark.RIGHT), MatchItem(meanings[1]), MatchItem(meanings[2], PairMark.MISS)),
-            ),
+            { text ->
+                val s = signs.map { text.t(it) }
+                val m = meanings.map { text.t(it) }
+                MatchState(
+                    header, Count(4, 5),
+                    listOf(MatchItem(s[0], PairMark.RIGHT), MatchItem(s[1], chosen = true), MatchItem(s[2], PairMark.MISS)),
+                    listOf(MatchItem(m[0], PairMark.RIGHT), MatchItem(m[1]), MatchItem(m[2], PairMark.MISS)),
+                )
+            },
             mapOf("onClose" to "scr-10a", "onPick" to "scr-14-settled", "onNext" to null),
         ),
         sample(
             mockup = "scr-14-settled",
-            MatchState(header, Count(4, 5), signs.map { MatchItem(it, PairMark.RIGHT) }, meanings.map { MatchItem(it, PairMark.RIGHT) }),
+            { text -> MatchState(header, Count(4, 5), signs.map { MatchItem(text.t(it), PairMark.RIGHT) }, meanings.map { MatchItem(text.t(it), PairMark.RIGHT) }) },
             mapOf("onClose" to "scr-10a", "onPick" to null, "onNext" to "scr-15b"),
         ),
     ),

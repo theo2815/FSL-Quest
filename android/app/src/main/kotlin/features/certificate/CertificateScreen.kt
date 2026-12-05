@@ -40,7 +40,7 @@ import ph.fslquest.ui.theme.Tokens
  * @param covered what the card covered.
  * @param date the date it was given, already written in the text language by the app.
  */
-data class CertificateState(val title: TextKey, val name: String, val card: TextKey, val covered: TextKey, val date: String)
+data class CertificateState(val title: TextKey, val name: String, val card: String, val covered: String, val date: String)
 
 /**
  * SCR-32 Certificate of Completion (F-18; FR-06, FR-60 to FR-62), the twin of the website's CertificateScreen: its four
@@ -61,8 +61,8 @@ fun CertificateScreen(state: CertificateState, text: Text, onClose: () -> Unit, 
                 BasicText(text.t(TextKeys.cert_title), Modifier.fillMaxWidth().semantics { heading() }, style = display.copy(fontSize = Tokens.text2xl))
                 Line(text.t(TextKeys.cert_given), body)
                 Line(state.name, display.copy(fontSize = Tokens.text3xl))
-                Line(lead(text.t(TextKeys.cert_for), text.t(state.card), SpanStyle(fontWeight = Tokens.weightStrong)), body)
-                Line(text.t(state.covered), body)
+                Line(lead(text.t(TextKeys.cert_for), state.card, SpanStyle(fontWeight = Tokens.weightStrong)), body)
+                Line(state.covered, body)
                 Line(lead(text.t(TextKeys.cert_datelabel), state.date, null, SpanStyle(color = Tokens.cText2)), body)
                 // The rule's line, as big and as dark as the date (OS-13).
                 Line(text.t(TextKeys.cert_line), body)
