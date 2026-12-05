@@ -197,6 +197,14 @@
     "ceb": "Sulayi pag-⁠usab",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "build.preview": {
+    "kind": "label",
+    "icon": null,
+    "en": "Preview: stand-in content, signs not reviewed yet",
+    "fil": "Preview: pansamantalang nilalaman, hindi pa nasusuri ang mga senyas",
+    "ceb": "Preview: pansamantalang sulod, wala pa masusi ang mga senyas",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "chip.backedup": {
     "screen": "SCR-04",
     "kind": "label",

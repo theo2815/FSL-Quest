@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import common from '../../shared/text/common.json' with { type: 'json' };
 import { seed } from './app-fixture.ts';
 import { blockOtherHosts } from './gallery-checks.ts';
 
@@ -34,3 +35,19 @@ for (const lang of ['en', 'fil', 'ceb']) {
 		}
 	});
 }
+
+// S2-16: the tests run on a dev build (FSLQ_BUILD unset), which says what it is (F-036) and is not listed (F-057).
+test('FR-21 build: a dev build shows the preview line in English, Filipino and Cebuano', async ({ page }) => {
+	for (const lang of ['en', 'fil', 'ceb'] as const) {
+		await seed(page, { settings: { lang } });
+		await expect(page.getByText(common['build.preview'][lang], { exact: true })).toBeVisible();
+	}
+});
+
+test('FR-21 build: a dev build asks search engines not to list it (meta robots noindex)', async ({ page }) => {
+	await page.goto('/');
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+	// In the built page itself, before any script runs: a search engine may not run it.
+	const html = await (await page.request.get('/')).text();
+	expect(html).toContain('<meta name="robots" content="noindex"');
+});

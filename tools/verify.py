@@ -7,7 +7,7 @@ tools/selftest/run.py and tools/selftest/gallery.py --no-build (states.py and no
 checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture), and so do the Android ones
 (android/app/src/test/kotlin/gallery/GallerySelfTest.kt).
 """
-import hashlib, json, os, re, shutil, subprocess, sys
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -156,6 +156,34 @@ def e2e_titled(prefix):
     return bool(tests) and not bad, bad or ([] if tests else ['FAIL no test titled "%s..." ran' % prefix])
 
 
+def e2e_containing(text):
+    """Passes when tests whose title holds text ran, and all passed."""
+    tests = [t for t in e2e() if text in t[1]]
+    bad = ['FAIL %s' % t[1] for t in tests if not t[2]]
+    return bool(tests) and not bad, bad or ([] if tests else ['FAIL no test titled "...%s..." ran' % text])
+
+
+def build_kinds():
+    """S2-16 (FR-21): an unknown FSLQ_BUILD word, and a normal build of content holding a draft sign, both stop the
+    website build with their reason."""
+    tool = shutil.which('npm.cmd') or shutil.which('npm')
+    bad = []
+    with tempfile.TemporaryDirectory() as tmp:
+        content = Path(tmp) / 'content'
+        shutil.copytree(SHARED / 'content', content)
+        sign = content / 'signs/sign-a.json'
+        sign.write_text(json.dumps({**json.loads(sign.read_text('utf-8')), 'draft': True}), 'utf-8')
+        for env, must in [({'FSLQ_BUILD': 'oops'}, 'unknown build kind'),
+                          ({'FSLQ_BUILD': 'normal', 'FSLQ_CONTENT_DIR': str(content)}, 'draft sign in a normal build')]:
+            p = subprocess.run([tool, 'run', 'build'], cwd=ROOT / 'web', capture_output=True, text=True, encoding='utf-8',
+                               env={**os.environ, **env})
+            out = (p.stdout or '') + (p.stderr or '')
+            if p.returncode == 0 or must not in out:
+                bad.append('FAIL FSLQ_BUILD=%s: the build %s' % (
+                    env['FSLQ_BUILD'], 'passed' if p.returncode == 0 else 'failed without "%s"' % must))
+    return not bad, bad
+
+
 def gallery_entries():
     return [t for t in e2e() if t[0] == 'gallery' and re.search(r' \((en|fil|ceb)\)$', t[1])]
 
@@ -190,6 +218,7 @@ def web():
         ('deps', lambda: script('deps.py', ROOT / 'web/package.json', TOOLS / 'deps-allowed.json')),
         ('walls', lambda: npm(r'\A\s*\Z', 'npx', 'eslint', '.', '--max-warnings', '0')),  # ESLint prints nothing when clean
         ('rawtext', lambda: script('rawtext.py', ROOT / 'web/src')),
+        ('build kinds', build_kinds),  # S2-16: before the real build, so build/ is the dev build
         ('build', lambda: npm(r'Wrote site to "build"', 'npm', 'run', 'build')),
         # UB-05: the release build holds no sample and no gallery; how many drawn states have a sample.
         ('samples', lambda: script('no_samples.py', ROOT / 'web/build')),
@@ -211,6 +240,7 @@ def web():
         ('lesson 1', lambda: e2e_titled('lesson1:')),
         ('guest run', lambda: e2e_titled('guest run:')),
         ('other hosts', other_hosts),
+        ('build kind tests', lambda: e2e_containing(' build: ')),  # S2-16: the preview line and noindex
         *[(check, lambda check=check: gallery_check(check)) for check in GALLERY_CHECKS],
         ('languages', languages),
         ('gallery self-test', lambda: e2e_titled('self-test:')),
