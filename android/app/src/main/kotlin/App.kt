@@ -1,5 +1,6 @@
 package ph.fslquest.app
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -17,7 +19,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import kotlinx.serialization.Serializable
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Icon
@@ -26,15 +27,17 @@ import ph.fslquest.ui.theme.FslTheme
 import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
 
-/** The start screen's address. Each feature adds its own screens here, opened with IDs only (code-structure § 3). */
-@Serializable
-data object Start
-
-/** The navigation host. In S1 it has one start screen; the screens are seen in the gallery (UB-10). */
+/** The navigation host, handed the one container. Each feature adds its graph here (`<feature>Graph(c, nav)`, S2-15b on),
+ *  opened with IDs only (code-structure § 3, Routes.kt). */
+// shortcut: text is the container's, or another language from MainActivity's lang extra, until S2-20 stores the language.
 @Composable
-fun App(text: Text) {
+fun App(c: AppContainer, text: Text = c.text) {
+    val controller = rememberNavController()
+    val activity = LocalActivity.current
+    @Suppress("unused") // S2-15b hands it to sessionGraph.
+    val nav = remember(controller) { Nav(controller) { activity?.finish() } }
     FslTheme {
-        NavHost(rememberNavController(), startDestination = Start) {
+        NavHost(controller, startDestination = Start) {
             composable<Start> { StartScreen(text) }
         }
     }
