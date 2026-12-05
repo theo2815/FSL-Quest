@@ -43,6 +43,20 @@ export const samples = {
 				camera: { passed: 0, skipped: 0, total: 4 }
 			} satisfies ChallengeResultState,
 			leads: { onClose: 'scr-10b', onContinue: null, onTryAgain: 'scr-26', onMap: 'scr-10b' }
+		},
+		{
+			// Completed with no camera step: no camera fact, no "what makes it Mastered" line (FR-48).
+			mockup: 'scr-28-nocamera',
+			state: {
+				header: { ...header, noCamera: true },
+				result: 'completed',
+				quiz,
+				need: 4,
+				camera: { passed: 0, skipped: 0, total: 0 },
+				points: 80,
+				opened: 's29.title'
+			} satisfies ChallengeResultState,
+			leads: { onClose: 'scr-10b', onContinue: 'scr-29a', onTryAgain: 'scr-26', onMap: null }
 		}
 	]
 } as const;

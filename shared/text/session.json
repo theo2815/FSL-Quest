@@ -606,9 +606,9 @@
     "screen": "SCR-13",
     "kind": "instruction",
     "icon": "circle-question-mark",
-    "en": "Which letter is this sign? Tap one.",
-    "fil": "Aling letra ang senyas na ito? Mag-tap ng isa.",
-    "ceb": "Unsang letraha kini nga senyas? Pag-tap ug usa.",
+    "en": "Which sign is this? Tap one.",
+    "fil": "Aling senyas ito? Mag-tap ng isa.",
+    "ceb": "Unsang senyas kini? Pag-tap ug usa.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s13.ins.next": {
@@ -647,13 +647,22 @@
     "ceb": "Sakto! {answer} kini nga senyas.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s13.standin": {
+    "screen": "SCR-13",
+    "kind": "label",
+    "icon": null,
+    "en": "Stand-in: {sign}",
+    "fil": "Pamalit: {sign}",
+    "ceb": "Puli: {sign}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s14.ins": {
     "screen": "SCR-14",
     "kind": "instruction",
     "icon": "list-checks",
-    "en": "Tap a sign, then its letter.",
-    "fil": "Mag-tap ng senyas, saka ang letra nito.",
-    "ceb": "Pag-tap ug senyas, dayon ang letra niini.",
+    "en": "Tap a sign, then its meaning.",
+    "fil": "Mag-tap ng senyas, saka ang kahulugan nito.",
+    "ceb": "Pag-tap ug senyas, dayon ang kahulugan niini.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s15.need": {
@@ -771,6 +780,24 @@
     "en": "+{points} points",
     "fil": "+{points} puntos",
     "ceb": "+{points} puntos",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s15c.ins": {
+    "screen": "SCR-15",
+    "kind": "instruction",
+    "icon": "arrow-right",
+    "en": "Tap Continue to see your results.",
+    "fil": "I-tap ang Magpatuloy para makita ang resulta.",
+    "ceb": "I-tap ang Padayon aron makita ang resulta.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s15c.open": {
+    "screen": "SCR-15",
+    "kind": "label",
+    "icon": null,
+    "en": "Quiz passed. This lesson has no camera step.",
+    "fil": "Pumasa ka sa quiz. Walang camera step ang aralin na ito.",
+    "ceb": "Pasar ka sa quiz. Walay camera step kini nga leksyon.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s16.f1": {
@@ -1340,6 +1367,15 @@
     "ceb": "Nahuman pag-usab ang Leksyon\u00a0{n}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s24c.mastered": {
+    "screen": "SCR-24",
+    "kind": "label",
+    "icon": null,
+    "en": "Mastered: this lesson has no camera step",
+    "fil": "Master na: walang camera step ang aralin na ito",
+    "ceb": "Master na: walay camera step kini nga leksyon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s25.ins": {
     "screen": "SCR-25",
     "kind": "instruction",
@@ -1437,6 +1473,15 @@
     "en": "3 tries for each sign",
     "fil": "3 subok sa bawat senyas",
     "ceb": "3 ka sulay sa matag senyas",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s26b.items": {
+    "screen": "SCR-26",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} quiz questions",
+    "fil": "{n} tanong sa quiz",
+    "ceb": "{n} ka pangutana sa quiz",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s27.chain": {

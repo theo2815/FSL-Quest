@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countdown, handInLine, headerTitle, skipWords, withBao } from './main.ts';
+import { countdown, handInLine, headerTitle, lessonParts, skipWords, withBao } from './main.ts';
 
 // The exam header of the session screens (SCR-56, SCR-62): the countdown (FR-98), no character while the exam runs,
 // and what a skip records (FR-99).
@@ -39,4 +39,13 @@ describe('the exam header', () => {
 		expect(headerTitle({ title: { typed: 'Alphabet Check 1' }, run: 'exam' })).toBe('Alphabet Check 1');
 		expect(headerTitle({ title: 's10.l1' })).toBe('Lesson 1 · A to E');
 	});
+});
+
+// The lesson parts (FR-26): a lesson with no camera step (the camera list is empty, FR-48) has no Sign Check part.
+it('lessonParts: a lesson with a camera step has three parts', () => {
+	expect(lessonParts({ title: 's10.l1' })).toEqual(['learn', 'quiz', 'check']);
+});
+
+it('lessonParts: a lesson with no camera step has two parts', () => {
+	expect(lessonParts({ title: 's10.l1', noCamera: true })).toEqual(['learn', 'quiz']);
 });

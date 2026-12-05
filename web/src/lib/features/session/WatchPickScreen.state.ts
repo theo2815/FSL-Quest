@@ -5,6 +5,10 @@ export type WatchPickState = {
 	header: Header;
 	/** Which question of the quiz's 5 (FR-128). */
 	count: Count;
+	/** The box's words: the signer photo or video of this question, or a draft sign's stand-in label (FR-28). */
+	box: string;
+	/** The sign's picture is a photo (a still letter), not a video. */
+	photo?: boolean;
 	/** The options, such as letters. After the answer each may carry its mark: the pick that was right, the pick that
 	 * was not, and the right answer (FR-29). */
 	options: { id: SignId; label: string; mark?: 'right' | 'miss' | 'answer' }[];

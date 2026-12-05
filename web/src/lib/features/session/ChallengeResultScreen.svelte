@@ -2,6 +2,7 @@
 	// SCR-28 Challenge result (F-15; FR-25, FR-31, FR-35, FR-52, FR-55, FR-56): Mastered, Completed or not completed
 	// yet, each said with an icon and words. Results count items ("5 of 6 right"), never a percent or a sign score. Not
 	// completed yet says what completes it, never a scolding word; its title says it, so no status line repeats it.
+	// With no camera step (FR-48) it draws no camera fact and no "what makes it Mastered" line.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -45,17 +46,19 @@
 			big
 			items={[
 				{ icon: 'list-checks', text: t('s28a.quiz', state.quiz) },
-				...(done
-					? [
-							{
-								icon: 'camera',
-								text: cam.skipped
-									? t('s28b.cam', { passed: cam.passed, skipped: cam.skipped })
-									: t('s28a.cam', { n: cam.passed, total: cam.total })
-							}
-						]
-					: [{ icon: 'info', text: t('s28c.need', { n: state.need, total: state.quiz.total }) }]),
-				...(state.result === 'completed' ? [{ icon: 'star', text: t('s26.mastered') }] : []),
+				...(!done
+					? [{ icon: 'info', text: t('s28c.need', { n: state.need, total: state.quiz.total }) }]
+					: state.header.noCamera
+						? []
+						: [
+								{
+									icon: 'camera',
+									text: cam.skipped
+										? t('s28b.cam', { passed: cam.passed, skipped: cam.skipped })
+										: t('s28a.cam', { n: cam.passed, total: cam.total })
+								}
+							]),
+				...(state.result === 'completed' && !state.header.noCamera ? [{ icon: 'star', text: t('s26.mastered') }] : []),
 				...(state.points ? [{ icon: 'sparkles', text: t('s15b.points', { points: state.points }) }] : []),
 				...(state.opened ? [{ icon: 'lock-open', text: t('s24.opened', { lesson: t(state.opened) }) }] : [])
 			]}

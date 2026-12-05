@@ -45,7 +45,7 @@
 			{/if}
 		{/snippet}
 		{#snippet media()}
-			<SignerBox kind="photo" text={t(practice ? 's37.media' : 's13.media', { n: state.count.n })} />
+			<SignerBox kind={state.photo ? 'photo' : 'video'} text={state.box} />
 			{#if !withBao(state.header)}
 				<!-- No character while the exam's timer runs. -->
 			{:else if state.result?.right}
