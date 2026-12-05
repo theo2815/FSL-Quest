@@ -7,6 +7,7 @@
 # the one main requires. A push to main (a merge) runs only the quick checks: its pull request ran the browser tests on
 # the same code, and only one task merges at a time (owner, 2026-12-03). `-f plant_shard=<1 to 4>` breaks only that machine's copy, so web must end red from one part.
 # A failed job keeps its report (and pictures) for 7 days: Actions, the run, Artifacts, or `gh run download <run>`.
+# The self-tests (tools/selftest/) run inside verify.py of each part, so every job also proves its checks (S2-31a).
 name: checks
 
 on:
