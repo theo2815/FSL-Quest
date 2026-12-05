@@ -33,13 +33,13 @@ import ph.fslquest.ui.theme.Tokens
  * @param hint the one camera hint the sign check picked, such as "Sign a little slower." (FR-52).
  * @param tip the FSL reviewer's tip for the sign; null until the reviewer has written it, and then no tip row shows.
  */
-data class Miss(val tries: Count, val hint: TextKey, val tip: TextKey? = null)
+data class Miss(val tries: Count, val hint: TextKey, val tip: String? = null)
 
 /**
  * @param sign the sign that was asked for, and only that one (FR-41).
  * @param miss null after 3 misses: the demo plays again with the camera off, then 3 more tries (FR-44).
  */
-data class SignMissedState(val header: Header, val count: Count, val sign: TextKey, val miss: Miss?)
+data class SignMissedState(val header: Header, val count: Count, val sign: SignRef, val miss: Miss?)
 
 /**
  * SCR-22 Sign Check missed (F-12, F-13, F-14; FR-41, FR-44, FR-52), the twin of the website's SignMissedScreen: the miss
@@ -50,7 +50,7 @@ data class SignMissedState(val header: Header, val count: Count, val sign: TextK
 @Composable
 fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, onTryAgain: () -> Unit, onSkip: () -> Unit) {
     val header = state.header
-    val sign = Slots.sign to text.t(state.sign)
+    val sign = Slots.sign to state.sign.word
     val miss = state.miss
     AppFrame(top = { SessionTop(header, text, onClose) }) {
         FocusScreen(
@@ -75,7 +75,7 @@ fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, on
                     Instruction(R.drawable.ic_play, text.t(TextKeys.s22b_ins))
                 } else {
                     InlineStatus(R.drawable.ic_x, text.t(TextKeys.s22_miss, sign), tone = Tone.MISS)
-                    if (miss.tip != null) Note(text.t(miss.tip), kind = NoteKind.MISTAKE, head = text.t(TextKeys.s22_tip))
+                    if (miss.tip != null) Note(miss.tip, kind = NoteKind.MISTAKE, head = text.t(TextKeys.s22_tip))
                     Note(text.t(miss.hint), head = text.t(TextKeys.s22_hint_label))
                     Mascot(use = BaoUse.check_retry, line = text.t(TextKeys.bao_s22a))
                     Instruction(R.drawable.ic_refresh_cw, text.t(TextKeys.s22_ins))

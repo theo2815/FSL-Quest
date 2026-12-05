@@ -30,10 +30,10 @@ enum class PickMark(val state: OptionState, val words: TextKey) {
     RIGHT(OptionState.RIGHT, TextKeys.mark_right), MISS(OptionState.MISS, TextKeys.mark_notthis), ANSWER(OptionState.ANSWER, TextKeys.mark_answer),
 }
 
-data class PickOption(val label: TextKey, val mark: PickMark? = null)
+data class PickOption(val label: String, val mark: PickMark? = null)
 
 /** Set once answered: right or wrong, with the right answer, shows at once (FR-29). */
-data class PickResult(val right: Boolean, val answer: TextKey)
+data class PickResult(val right: Boolean, val answer: String)
 
 /**
  * @param count which question of the quiz's 5 (FR-128).
@@ -88,8 +88,8 @@ fun WatchPickScreen(state: WatchPickState, text: Text, onClose: () -> Unit, onPi
         ) {
             val result = state.result
             when {
-                result?.right == true -> Note(text.t(TextKeys.s13_right, Slots.answer to text.t(result.answer)), kind = NoteKind.RIGHT)
-                result != null -> Note(text.t(TextKeys.s13_miss, Slots.answer to text.t(result.answer)), kind = NoteKind.MISTAKE)
+                result?.right == true -> Note(text.t(TextKeys.s13_right, Slots.answer to result.answer), kind = NoteKind.RIGHT)
+                result != null -> Note(text.t(TextKeys.s13_miss, Slots.answer to result.answer), kind = NoteKind.MISTAKE)
                 !answered -> Instruction(R.drawable.ic_circle_question_mark, text.t(TextKeys.s13_ins))
             }
             OptionGrid(
@@ -98,7 +98,7 @@ fun WatchPickScreen(state: WatchPickState, text: Text, onClose: () -> Unit, onPi
                         val chosen = state.chosen == i
                         QuizOption(
                             onPick = { if (!answered) onPick(i) },
-                            label = text.t(option.label),
+                            label = option.label,
                             state = option.mark?.state ?: if (answered && !chosen) OptionState.OFF else OptionState.REST,
                             mark = option.mark?.let { text.t(it.words) } ?: if (chosen) text.t(TextKeys.mark_chosen) else null,
                             chosen = chosen,

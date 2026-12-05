@@ -33,7 +33,7 @@ import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
 
 /** The next step on Home and the quest map: its name, and Start or Continue; [fromClass], the class it comes from, as typed (FR-20, SCR-52). */
-data class Next(val name: TextKey, val started: Boolean, val fromClass: String? = null)
+data class Next(val name: String, val started: Boolean, val fromClass: String? = null)
 
 /** A course on Home. A locked one says what opens it (FR-23); [current] is the one the user is in. */
 data class HomeCourse(val id: CourseId, val status: StopStatus, val current: Boolean = false)
@@ -90,7 +90,7 @@ data class HomeState(
 @Composable
 internal fun NextCard(next: Next, text: Text, onNext: () -> Unit) = NextStep(
     next.fromClass?.let { text.t(TextKeys.s52_next, Slots.name to it) } ?: text.t(TextKeys.s09_next),
-    text.t(next.name),
+    next.name,
     text.t(if (next.started) TextKeys.btn_continue else TextKeys.btn_start),
     onNext,
     instruction = true,

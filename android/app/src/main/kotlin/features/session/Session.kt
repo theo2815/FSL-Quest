@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
+import ph.fslquest.core.SignId
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
@@ -49,14 +50,14 @@ enum class Backup(val chip: ChipStatus, val words: TextKey) {
 data class Timer(val left: Int, val limit: Int)
 
 /**
- * @param title the lesson's name, such as "Lesson 1 · A to E".
- * @param typed a teacher's title as typed (FR-20), such as an exam's; shown instead of [title].
+ * @param title the app's own name for the run, from the text files. Null when [typed] holds the name.
+ * @param typed a name shown as it is: a teacher's title (FR-20), or a lesson's name from content; shown instead of [title].
  * @param part the lesson part now (FR-26): 0 Learn, 1 Quick Quiz, 2 Sign Check. Null: the parts are not shown.
  * @param offline the offline chip (FR-125).
  * @param cameraOff the "Camera off" chip, when a camera step cannot use the camera or the demo plays (FR-54).
  */
 data class Header(
-    val title: TextKey,
+    val title: TextKey? = null,
     val typed: String? = null,
     val part: Int? = null,
     val offline: Boolean = false,
@@ -142,7 +143,7 @@ fun SessionTop(header: Header, text: Text, onClose: () -> Unit) {
         header.backup?.let { it.chip to text.t(it.words) },
     )
     TopBar(
-        header.typed ?: text.t(header.title),
+        header.typed ?: header.title?.let { text.t(it) }.orEmpty(),
         exit = if (run == Run.EXAM) null else Exit(close = true, text.t(close), onClose),
         chips = chips,
         time = header.timer?.let { TimeLeft(it.left, it.limit, text.t(TextKeys.s56_timebar)) },
@@ -188,8 +189,11 @@ enum class RowMark(val icon: Int, val tone: Tone, val words: TextKey) {
     UP_NEXT(R.drawable.ic_circle, Tone.PLAIN, TextKeys.mark_upnext),
 }
 
+/** A sign of the content: its ID, and its word in the text language, ready to show. */
+data class SignRef(val id: SignId, val word: String)
+
 /** One sign of a Challenge item of 2 or 3 signs in a row, in order (FR-34). */
-data class RowSign(val sign: TextKey, val mark: RowMark)
+data class RowSign(val sign: SignRef, val mark: RowMark)
 
 /** The signs in a row, the twin of the website's SignRow: the signs in order, each with its own mark (an icon and words).
  *  Drawn on one screen only (SCR-27), so it stays in this feature, made of `:ui` pieces only; a feature draws no edge,
@@ -205,7 +209,7 @@ internal fun SignRow(row: List<RowSign>, text: Text) {
                 Arrangement.spacedBy(Tokens.space1),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                SignWord(text.t(item.sign))
+                SignWord(item.sign.word)
                 InlineStatus(item.mark.icon, text.t(item.mark.words), tone = item.mark.tone)
             }
         }

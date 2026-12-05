@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.em
+import ph.fslquest.core.LessonId
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
@@ -39,7 +40,7 @@ enum class Backup(val chip: ChipStatus, val words: TextKey) {
 }
 
 /** A finished lesson to replay, with its stars, 1 to 3 (FR-66, FR-57). A locked lesson is never here. */
-data class Replay(val name: TextKey, val stars: Int)
+data class Replay(val id: LessonId, val name: String, val stars: Int)
 
 /**
  * @param mistakes how many signs the user missed lately (FR-67). 0: an empty state instead of "Review my mistakes".
@@ -57,7 +58,7 @@ data class PracticeState(
 
 /**
  * SCR-36 Practice (F-21; FR-66 to FR-69), the twin of the website's PracticeScreen: "Review my mistakes", shuffle, and
- * replay of an open lesson ([onReplay] by its place in the list). Practice gives no points and never lowers the stars.
+ * replay of an open lesson ([onReplay] with its lesson ID). Practice gives no points and never lowers the stars.
  * No mistakes yet: an empty state comes after shuffle, so shuffle stays on the first screen.
  */
 @Composable
@@ -66,7 +67,7 @@ fun PracticeScreen(
     text: Text,
     onReview: () -> Unit,
     onShuffle: () -> Unit,
-    onReplay: (index: Int) -> Unit,
+    onReplay: (id: LessonId) -> Unit,
     onHome: () -> Unit,
     onProgress: () -> Unit,
     onSettings: () -> Unit,
@@ -107,9 +108,9 @@ fun PracticeScreen(
                 EmptyState(text.t(TextKeys.s36b_title), R.drawable.ic_book_open, text.t(TextKeys.s36b_text))
             }
             Heading(text.t(TextKeys.s36_replay), type.body.copy(fontSize = Tokens.textLg, fontWeight = Tokens.weightStrong, lineHeight = Tokens.leadingTight.em))
-            state.lessons.forEachIndexed { i, lesson ->
+            for (lesson in state.lessons) {
                 // The stars inside the row's tap area (AF-32).
-                ListRow(text.t(lesson.name), onOpen = { onReplay(i) }, below = {
+                ListRow(lesson.name, onOpen = { onReplay(lesson.id) }, below = {
                     Stars(lesson.stars, text.t(STARS.getValue(lesson.stars)), small = true)
                 })
             }

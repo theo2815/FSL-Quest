@@ -38,7 +38,7 @@ data class LessonSummaryState(
     val header: Header,
     val lesson: Int,
     val stars: Int,
-    val next: TextKey,
+    val next: String,
     val again: Boolean = false,
     val mastered: Boolean = false,
     val points: Int? = null,
@@ -51,7 +51,7 @@ data class LessonSummaryState(
  * The next lesson's island on the lesson summary: its number and topic (from the lesson data). [arrived]: the crossing
  * already played for this completion, so a revisit shows Bao there without moving.
  */
-data class NextIsland(val n: Int, val topic: TextKey, val arrived: Boolean = false)
+data class NextIsland(val n: Int, val topic: String, val arrived: Boolean = false)
 
 /**
  * SCR-24 Lesson summary (F-17; FR-55 to FR-59), the twin of the website's LessonSummaryScreen: the stars, the points, a
@@ -63,12 +63,12 @@ data class NextIsland(val n: Int, val topic: TextKey, val arrived: Boolean = fal
 fun LessonSummaryScreen(state: LessonSummaryState, text: Text, onClose: () -> Unit, onContinue: () -> Unit, onSeeBadge: () -> Unit) {
     val n = Slots.n to state.lesson
     val stars = text.t(listOf(TextKeys.stars_1, TextKeys.stars_2, TextKeys.stars_3)[state.stars - 1])
-    val lesson = Slots.lesson to text.t(state.next)
+    val lesson = Slots.lesson to state.next
     AppFrame(top = { SessionTop(state.header, text, onClose) }) {
         // The welcome on the next lesson's island, in the text language.
         val crossing = state.island?.let {
             val island = text.t(TextKeys.bao_lesson_island, Slots.n to it.n)
-            Crossing(text.t(TextKeys.bao_lesson_arrival, Slots.island to island, Slots.topic to text.t(it.topic)), text.t(TextKeys.bao_lesson_skip), it.arrived)
+            Crossing(text.t(TextKeys.bao_lesson_arrival, Slots.island to island, Slots.topic to it.topic), text.t(TextKeys.bao_lesson_skip), it.arrived)
         }
         val mascot: (@Composable () -> Unit)? = when {
             state.again -> null // a replay or a run after a skip: nothing new, so no celebration

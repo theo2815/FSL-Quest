@@ -3,7 +3,6 @@ package ph.fslquest.app.features.session
 import androidx.compose.runtime.Composable
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
@@ -18,7 +17,7 @@ import ph.fslquest.ui.R
 import ph.fslquest.ui.RewardBurst
 
 /** @param sign the sign that was asked for, and only that one (FR-41). */
-data class SignPassedState(val header: Header, val count: Count, val sign: TextKey)
+data class SignPassedState(val header: Header, val count: Count, val sign: SignRef)
 
 /**
  * SCR-21 Sign Check passed (F-12; FR-41, FR-52, NFR-23), the twin of the website's SignPassedScreen: words and an icon,
@@ -32,7 +31,7 @@ fun SignPassedScreen(state: SignPassedState, text: Text, onClose: () -> Unit, on
         FocusScreen(
             head = { ProgressBar(state.count.n, state.count.total, text.count(header, TextKeys.s12a_count, state.count)) },
             media = {
-                RewardBurst(text.t(TextKeys.s21_word), line = text.t(TextKeys.s21_line, Slots.sign to text.t(state.sign)))
+                RewardBurst(text.t(TextKeys.s21_word), line = text.t(TextKeys.s21_line, Slots.sign to state.sign.word))
                 Mascot(use = BaoUse.check_passed, line = text.t(TextKeys.s21_bubble))
             },
         ) {

@@ -3,7 +3,6 @@ package ph.fslquest.app.features.session
 import androidx.compose.runtime.Composable
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.CameraFrame
@@ -28,7 +27,7 @@ data class Hold(val left: Int, val window: Int)
 data class SigningState(
     val header: Header,
     val count: Count,
-    val sign: TextKey,
+    val sign: SignRef,
     val tries: Count,
     val hold: Hold,
     val noHands: Boolean = false,
@@ -44,7 +43,7 @@ data class SigningState(
 @Composable
 fun SigningScreen(state: SigningState, text: Text, onClose: () -> Unit, onSkip: () -> Unit) {
     val header = state.header
-    val sign = Slots.sign to text.t(state.sign)
+    val sign = Slots.sign to state.sign.word
     AppFrame(top = { SessionTop(header, text, onClose) }) {
         FocusScreen(
             head = { ProgressBar(state.count.n, state.count.total, text.count(header, TextKeys.s12a_count, state.count)) },
