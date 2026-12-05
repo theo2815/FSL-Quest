@@ -40,11 +40,13 @@ class AssetsHoldContentTest {
         val packed = ours.filter { val name = it.substringAfterLast('/'); name == "index.json" || name.endsWith("-examples.json") || it.startsWith("content/schemas/") }
         assertTrue(packed.toString(), packed.isEmpty())
         assertEquals(listOf("numbers.json"), assets.list("rules").orEmpty().toList())
+        val content = walk("content").filterNot { Regex("""content/(signs|lessons|topics|cards)/[^/]+\.json|content/camera-list\.json""").matches(it) }
+        assertTrue("content outside what the loader reads: $content", content.isEmpty())
     }
 
     @Test
     fun thereIsNoRecordingInTheAssets() {
-        val recordings = walk("").filter { "/recordings/" in "/$it" }
+        val recordings = walk("").map { it.lowercase() }.filter { "/recordings/" in "/$it" || it.endsWith(".hc") }
         assertTrue(recordings.toString(), recordings.isEmpty())
     }
 }

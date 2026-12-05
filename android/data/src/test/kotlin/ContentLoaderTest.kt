@@ -1,6 +1,7 @@
 package ph.fslquest.data
 
 import java.io.File
+import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -45,7 +46,7 @@ class ContentLoaderTest {
     @Test
     fun aFileWithAKeyTheTypeLacksFails() {
         val planted = files + ("signs/sign-planted.json" to files.getValue("signs/sign-a.json").replaceFirst("{", """{ "handshape": "x", """))
-        assertThrows(Exception::class.java) { ContentLoader.load(planted, BuildKind.DEV) }
+        assertThrows(SerializationException::class.java) { ContentLoader.load(planted, BuildKind.DEV) }
     }
 
     @Test

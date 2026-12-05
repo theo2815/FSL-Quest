@@ -8,7 +8,7 @@ import ph.fslquest.core.Numbers
 object RulesLoader {
     private val json = Json { ignoreUnknownKeys = false }
 
-    fun numbers(json: String): Numbers = this.json.decodeFromString(Numbers.serializer(), json)
+    fun numbers(text: String): Numbers = json.decodeFromString(Numbers.serializer(), text)
 
     fun numbersFromAssets(assets: AssetManager): Numbers =
         numbers(assets.open("rules/numbers.json").bufferedReader().use { it.readText() })
