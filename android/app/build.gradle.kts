@@ -36,10 +36,18 @@ android {
     }
 }
 
-/** Copies shared/fonts/ (with their licences) and shared/text/ into the app's assets at build time; nothing is copied by hand (code-structure § 2). */
+/**
+ * Copies shared/fonts/ (with their licences), shared/text/, the content, the numbers file, media and models into the
+ * app's assets at build time; nothing is copied by hand (code-structure § 2). This include list is the only gate on what
+ * the APK holds: never a rule example, a schema, index.json or a recording (SR-17).
+ */
 abstract class CopySharedAssets : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val fonts: DirectoryProperty
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val text: DirectoryProperty
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val content: DirectoryProperty
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val rules: DirectoryProperty
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val media: DirectoryProperty
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val models: DirectoryProperty
     @get:OutputDirectory abstract val out: DirectoryProperty
     @get:Inject abstract val fs: FileSystemOperations
 
@@ -49,6 +57,10 @@ abstract class CopySharedAssets : DefaultTask() {
             into(out)
             from(fonts) { include("*.ttf", "*.txt"); into("fonts") }
             from(text) { include("*.json"); into("text") }
+            from(content) { include("**/*.json"); exclude("schemas/**"); into("content") }
+            from(rules) { include("numbers.json"); into("rules") }
+            from(media) { exclude("**/.gitkeep", "**/list.json", "**/recordings/**"); into("media") }
+            from(models) { exclude("**/.gitkeep", "**/list.json", "**/recordings/**"); into("models") }
         }
     }
 }
@@ -57,10 +69,15 @@ val copySharedAssets = tasks.register<CopySharedAssets>("copySharedAssets") {
     val shared = rootProject.layout.projectDirectory.dir("../shared")
     fonts.set(shared.dir("fonts"))
     text.set(shared.dir("text"))
+    content.set(shared.dir("content"))
+    rules.set(shared.dir("rules"))
+    media.set(shared.dir("media"))
+    models.set(shared.dir("models"))
 }
 
 androidComponents {
     onVariants { variant ->
+        // Every variant packs the same files for now; the per-variant filter and the draft-sign failure arrive in S2-17.
         variant.sources.assets?.addGeneratedSourceDirectory(copySharedAssets, CopySharedAssets::out)
     }
 }
