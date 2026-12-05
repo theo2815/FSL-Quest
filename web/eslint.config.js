@@ -42,6 +42,7 @@ const imports = (files, who, forbidden) => ({
 // Only remote and the service worker talk to the network (code-structure.md § 3, NFR-20, FR-42).
 const NETWORK_MESSAGE = 'Network code lives only in #lib/remote and the service worker.';
 const NETWORK = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map((name) => ({ name, message: NETWORK_MESSAGE }));
+const HANDED_IN = 'core never reads the clock or makes a random number; the clock and random numbers are handed in.';
 const SOUND_MESSAGE = 'the app never needs sound (NFR-23).';
 const SOUND = ['Audio', 'AudioContext'].map((name) => ({ name, message: `A sound: ${SOUND_MESSAGE}` }));
 // A feature or a route never draws these itself: the ui pieces do (code-structure.md § 3).
@@ -100,6 +101,24 @@ export default defineConfig(
 		rules: {
 			'no-restricted-globals': ['error', { globals: NETWORK, checkGlobalObject: true }],
 			'no-restricted-properties': ['error', { property: 'sendBeacon', message: NETWORK_MESSAGE }]
+		}
+	},
+	// core never reads the clock or makes a random number: both are handed in (code-structure.md § 3).
+	{
+		files: ['src/lib/core/**'],
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				{
+					globals: [...NETWORK, ...['Date', 'crypto', 'performance'].map((name) => ({ name, message: `${name}: ${HANDED_IN}` }))],
+					checkGlobalObject: true
+				}
+			],
+			'no-restricted-properties': [
+				'error',
+				{ property: 'sendBeacon', message: NETWORK_MESSAGE },
+				{ object: 'Math', property: 'random', message: `Math.random: ${HANDED_IN}` }
+			]
 		}
 	},
 	{

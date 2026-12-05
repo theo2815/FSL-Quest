@@ -1,0 +1,71 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { Numbers } from './numbers.ts';
+import { registry, runExamples, type RuleIndex, type RuleFile } from './testkit.ts';
+
+// The shared rule examples both apps must pass (shared/rules/index.json, NFR-52).
+const read = (file: string): unknown =>
+	JSON.parse(readFileSync(new URL(`../../../../shared/rules/${file}`, import.meta.url), 'utf-8'));
+const index = read('index.json') as RuleIndex;
+const numbers = read(index.numbers) as Numbers;
+const rows = index.rules
+	.filter((r) => r.apps.includes('web'))
+	.flatMap((r) => (read(r.file) as RuleFile).examples.map((e) => ({ id: r.id, ...e })));
+
+describe('shared rule examples', () => {
+	it.each(rows)('rule $id: $name', (x) => {
+		expect(registry[x.id](x.input, numbers)).toEqual(x.expect);
+	});
+});
+
+// The runner itself, on a planted index and planted rule files, never the real ones.
+describe('runner', () => {
+	const n = { quizGate: 60 } as Numbers;
+	const plant = (rules: RuleIndex['rules'], files: Record<string, RuleFile>) => ({
+		index: { version: 1, numbers: 'numbers.json', rules },
+		files: { 'numbers.json': n, ...files }
+	});
+	const gate: RuleFile = {
+		rule: 'quiz-gate',
+		about: '',
+		examples: [{ name: 'open', input: { correct: 3, total: 5 }, expect: { open: true } }]
+	};
+	const run = (p: ReturnType<typeof plant>) => runExamples(p.index, p.files, registry);
+
+	it('runner: a rule file whose "rule" is not its index id fails', () => {
+		const p = plant([{ id: 'quiz-gate', file: 'g.json', fr: [], apps: ['web'] }], { 'g.json': { ...gate, rule: 'stars' } });
+		expect(run(p).join('\n')).toMatch(/quiz-gate.*stars/);
+	});
+
+	it('runner: a listed rule with no examples fails', () => {
+		const p = plant([{ id: 'quiz-gate', file: 'g.json', fr: [], apps: ['web'] }], { 'g.json': { ...gate, examples: [] } });
+		expect(run(p).join('\n')).toMatch(/quiz-gate.*no examples/);
+	});
+
+	it('runner: a rule listed for web with no function fails', () => {
+		const p = plant([{ id: 'no-such-rule', file: 'g.json', fr: [], apps: ['web'] }], { 'g.json': { ...gate, rule: 'no-such-rule' } });
+		expect(run(p).join('\n')).toMatch(/no-such-rule.*no function/);
+	});
+
+	it('runner: a run in which nothing ran fails', () => {
+		expect(run(plant([], {})).join('\n')).toMatch(/nothing ran/);
+	});
+
+	it('runner: a rule whose apps leave web out is not run', () => {
+		const p = plant(
+			[
+				{ id: 'quiz-gate', file: 'g.json', fr: [], apps: ['web', 'android'] },
+				{ id: 'android-only', file: 'a.json', fr: [], apps: ['android'] }
+			],
+			{ 'g.json': gate, 'a.json': { ...gate, rule: 'android-only' } }
+		);
+		expect(run(p)).toEqual([]);
+	});
+
+	it('runner: a wrong answer is reported with its example name', () => {
+		const p = plant([{ id: 'quiz-gate', file: 'g.json', fr: [], apps: ['web'] }], {
+			'g.json': { ...gate, examples: [{ name: 'closed-by-mistake', input: { correct: 3, total: 5 }, expect: { open: false } }] }
+		});
+		expect(run(p).join('\n')).toMatch(/quiz-gate: closed-by-mistake/);
+	});
+});
