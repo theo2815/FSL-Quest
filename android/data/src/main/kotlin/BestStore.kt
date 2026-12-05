@@ -9,7 +9,7 @@ import ph.fslquest.core.rules.Best
 import ph.fslquest.core.rules.mergeBest
 
 /** The device's clock, written as the website's Clock writes it (2026-12-06T09:00:00.000Z). */
-val systemClock = Clock { DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC).format(Instant.now()) }
+internal val systemClock = Clock { DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC).format(Instant.now()) }
 
 /** The best result of each lesson, Challenge and Final Quest (FR-31, FR-56, NFR-39). Tests hand in a clock. */
 class BestStore(private val db: FslDatabase, private val clock: Clock = systemClock) {

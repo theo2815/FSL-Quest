@@ -19,9 +19,12 @@ class RunStore(private val db: FslDatabase) {
     suspend fun latest(): SavedRun? = latestRun(db.runs().all().mapNotNull(::decode))
 }
 
-/** A row that does not decode (an unknown phase or step, a missing field, a step past the plan) is ignored: the run starts over. */
+/** A row that does not decode or does not fit its plan (an unknown phase or step, a missing field, a step or count out of
+ *  range) is ignored: the run starts over, as the website's runOf. */
 private fun decode(row: RunRow): SavedRun? = try {
-    Json.decodeFromString(SavedRun.serializer(), row.json).takeIf { it.state.v == 1 && it.state.index <= it.plan.steps.size }
+    Json.decodeFromString(SavedRun.serializer(), row.json).takeIf { (plan, s) ->
+        s.v == 1 && s.index in 0..plan.steps.size && s.tries >= 0 && s.matched >= 0 && s.answers.all { it.step in plan.steps.indices }
+    }
 } catch (e: Exception) { // SerializationException, and the step decoder's own NoSuchElementException or IllegalArgumentException
     null
 }

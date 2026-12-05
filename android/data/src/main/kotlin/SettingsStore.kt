@@ -22,7 +22,7 @@ class SettingsStore(context: Context) {
     /** null until something is saved. */
     suspend fun get(): SettingsRow? {
         val p = store.data.first()
-        return if (p.asMap().isEmpty()) null else SettingsRow(p[LANG], p[PAUSED], p[FIRST_OPEN] ?: false)
+        return if (p.asMap().isEmpty()) null else SettingsRow(p[LANG]?.takeIf { it in LANGS }, p[PAUSED], p[FIRST_OPEN] ?: false)
     }
 
     /** Writes only the arguments that are not null. */

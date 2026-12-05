@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -101,7 +102,10 @@ class StoreTest {
         val store = RunStore(db)
         db.runs().put(RunRow("lesson-alphabet-1", json = "{\"plan\":{\"id\":\"x\",\"activity\":\"lesson\",\"steps\":[{\"kind\":\"dance\"}]}}", savedAt = "2026-12-06T11:00:00.000Z"))
         db.runs().put(RunRow("lesson-alphabet-2", json = "not json", savedAt = "2026-12-06T12:00:00.000Z"))
+        val outOfRange = run("lesson-alphabet-4", "2026-12-06T13:00:00.000Z").let { it.copy(state = it.state.copy(answers = listOf(AnswerMark(9, right = true)))) }
+        db.runs().put(RunRow("lesson-alphabet-4", Json.encodeToString(SavedRun.serializer(), outOfRange), outOfRange.state.savedAt))
         assertNull(store.get("lesson-alphabet-1"))
+        assertNull(store.get("lesson-alphabet-4")) // decodes, but answers a step the plan does not have
         assertNull(store.latest())
         val good = run("lesson-alphabet-3", "2026-12-06T10:00:00.000Z")
         store.save("lesson-alphabet-3", good)
