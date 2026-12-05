@@ -18,7 +18,7 @@ def check(value, shape, defs, at, bad):
     if '$ref' in shape:
         shape = defs[shape['$ref'].split('/')[-1]]
     where = at or 'the file'
-    if 'const' in shape and value != shape['const']:
+    if 'const' in shape and (value != shape['const'] or type(value) is not type(shape['const'])):  # True == 1 in Python
         return bad.append('%s is %s, the shape knows %s' % (where, json.dumps(value), json.dumps(shape['const'])))
     if 'enum' in shape and value not in shape['enum']:
         return bad.append('%s is %s, not one of %s' % (where, json.dumps(value), ', '.join(shape['enum'])))
@@ -26,7 +26,7 @@ def check(value, shape, defs, at, bad):
     is_type = {'object': lambda v: isinstance(v, dict), 'array': lambda v: isinstance(v, list),
                'string': lambda v: isinstance(v, str), 'boolean': lambda v: isinstance(v, bool), None: lambda v: True}
     if not is_type[kind](value):
-        return bad.append('%s is not a %s' % (where, kind))
+        return bad.append('%s is not of type %s' % (where, kind))
     if kind == 'string' and 'pattern' in shape and not re.search(shape['pattern'], value):
         bad.append('%s is "%s", which does not match %s' % (where, value, shape['pattern']))
     if kind == 'array':
