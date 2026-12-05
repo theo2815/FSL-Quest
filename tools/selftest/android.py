@@ -240,12 +240,15 @@ def deps_plants(tmp):
     return results
 
 
-def apk(path, dex):
+def apk(path, data, name='classes.dex'):
     def f(a):
         (a / path).parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(a / path, 'w', zipfile.ZIP_DEFLATED) as z:
-            z.writestr('classes.dex', dex)
+            z.writestr(name, data)
     return f
+
+
+DRAFT = ('{"id":"sign-a","draft":true}', 'assets/content/signs/sign-a.json')
 
 
 DEV_APK = 'app/build/outputs/apk/dev/release/app-dev-release-unsigned.apk'
@@ -259,6 +262,8 @@ def apk_plants(tmp):
         ('a release file of any kind that holds FSLQ-SAMPLE', [apk(DEV_APK, b'dex Home'), apk(NORMAL_APK, b'dex FSLQ-SAMPLE')],
          r'^FAIL .*classes\.dex holds FSLQ-SAMPLE'),
         ('no release file at all', [], r'^FAIL no release APK'),
+        ('a draft sign file in a normal release file', [apk(DEV_APK, b'dex Home'), apk(NORMAL_APK, *DRAFT)], r'^FAIL .*sign-a.*draft'),
+        ('allowed: a draft sign file in a dev release file', [apk(DEV_APK, *DRAFT)], None),
         ('allowed: clean release files of two kinds', [apk(DEV_APK, b'dex Home'), apk(NORMAL_APK, b'dex Home')], None)]):
         a = tmp / ('apk%d' % i)
         a.mkdir()
@@ -272,6 +277,7 @@ def apk_plants(tmp):
 
 def normal_refused():
     """The real case: today's content is all draft stand-ins, so the normal build's content gate must stop."""
+    # shortcut: needs a draft sign in the real shared/content; when the reviewed sign list lands, plant one in a copy instead.
     wrapper = ANDROID / ('gradlew.bat' if sys.platform == 'win32' else 'gradlew')
     p = subprocess.run([str(wrapper), '--console=plain', ':app:checkNormalContent'], cwd=ANDROID,
                        capture_output=True, text=True, encoding='utf-8', errors='replace')

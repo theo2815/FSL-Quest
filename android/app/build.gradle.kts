@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HostTestBuilder
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.attribute.BasicFileAttributes
@@ -99,7 +100,11 @@ val checkNormalContent = tasks.register<Exec>("checkNormalContent") {
 val keptVariants = setOf("devDebug", "devRelease", "studyDebug", "normalRelease")
 
 androidComponents {
-    beforeVariants { variant -> if (variant.name !in keptVariants) variant.enable = false }
+    beforeVariants { variant ->
+        if (variant.name !in keptVariants) variant.enable = false
+        // The unit tests (the gallery checks) run once, in devDebug: no other variant even compiles them.
+        else if (variant.name != "devDebug") variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
+    }
     onVariants { variant ->
         // One copy per variant, so the normal one alone waits on the content check. The camera list needs no filter:
         // cameraSigns(content, kind) keeps only passed entries in a normal build (S2-11).
@@ -116,9 +121,6 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(copy, CopySharedAssets::out)
     }
 }
-
-// The gallery checks run once, in devDebug; the other variants' unit-test tasks do nothing.
-tasks.withType<Test>().configureEach { onlyIf { name == "testDevDebugUnitTest" } }
 
 dependencies {
     implementation(project(":core"))

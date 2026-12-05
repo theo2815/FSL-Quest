@@ -314,7 +314,8 @@ def android_samples(android=ROOT / 'android'):
     apks = sorted(android.glob('app/build/outputs/apk/*/release/*-release-unsigned.apk'))
     if not apks:
         return False, ['FAIL no release APK under app/build/outputs/apk/*/release/: build one first (gradlew :app:assembleDevRelease)']
-    runs = [script('no_samples.py', apk) for apk in apks]
+    # A normal APK also must hold no draft sign file and no test-only login mark (no_samples.py --normal, S2-16).
+    runs = [script('no_samples.py', apk, *(['--normal'] if apk.parent.parent.name == 'normal' else [])) for apk in apks]
     return all(ok for ok, _ in runs), [line for _, lines in runs for line in lines]
 
 
@@ -325,8 +326,10 @@ ANDROID_GALLERY_CHECKS = ['accessibility', 'overflow', 'targets', 'status', 'ski
 def android():
     return [
         # UB-07: the six modules build (a module that uses one it may not see does not compile), and every unit test passes.
-        # S2-17: the dev build of each type; study and normal are built by their own runs (normal refuses draft content).
-        ('build', lambda: gradle(':app:assembleDevDebug', ':app:assembleDevRelease')),
+        # S2-17: the dev build of each type, and the study and normal manifests so the walls read all four (the normal
+        # APK itself refuses today's draft content: checkNormalContent).
+        ('build', lambda: gradle(':app:assembleDevDebug', ':app:assembleDevRelease', ':app:processStudyDebugManifest',
+                                 ':app:processNormalReleaseManifest')),
         # UB-09: the walls Gradle does not hold (after the build: it reads the merged manifests);
         # tools/selftest/android.py proves each one stops its planted mistake.
         ('deps', lambda: script('deps.py', ROOT / 'android/gradle/libs.versions.toml', TOOLS / 'deps-allowed.json')),

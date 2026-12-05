@@ -17,7 +17,7 @@ Run in `android/` unless said otherwise. JDK 17 or newer (the laptop has Temurin
 |---|---|
 | `./gradlew :app:assembleDevDebug` | Builds the dev debug app into `app/build/outputs/apk/dev/debug/`. The first run downloads Gradle through the wrapper. Three kinds of build (S2-17, FR-21): `dev` (`devDebug`, `devRelease`, with the preview line), `study` (`studyDebug`; the accuracy-test screens live only in `app/src/study/`) and `normal` (`normalRelease`); `BuildConfig.KIND` names the kind. |
 | `./gradlew :app:checkNormalContent` | Runs `tools/content.py shared/content --build normal`; the `normal` build's asset copy depends on it, so `assembleNormalRelease` fails while any sign is `draft` or has no SR-17 record. |
-| `./gradlew test` | Unit tests of every module (JUnit 4). The app's run once, as `:app:testDevDebugUnitTest`; its other variants' test tasks do nothing. |
+| `./gradlew test` | Unit tests of every module (JUnit 4). The app's run once, as `:app:testDevDebugUnitTest`; no other variant has unit tests. |
 | `./gradlew installDevDebug` | Installs the debug app on the running emulator or phone. |
 | `adb shell am start -n ph.fslquest.app/.MainActivity` | Opens the app. Add `--es lang fil` or `--es lang ceb` for another text language (until Settings stores it, S2). |
 | `adb shell am start -n ph.fslquest.app/.MainActivity --es lesson lesson-alphabet-1` | Opens Lesson 1 (temporary, until S2-22). |
