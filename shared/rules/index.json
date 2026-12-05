@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "numbers": "numbers.json",
+  "rules": [
+    { "id": "stars", "file": "stars.json", "fr": ["FR-57"], "apps": [] },
+    { "id": "quiz-gate", "file": "quiz-gate.json", "fr": ["FR-30"], "apps": [] },
+    { "id": "lesson-status", "file": "lesson-status.json", "fr": ["FR-32", "FR-48"], "apps": [] },
+    { "id": "points", "file": "points.json", "fr": ["FR-55", "FR-56"], "apps": [] },
+    { "id": "best-merge", "file": "best-merge.json", "fr": ["FR-31", "FR-56", "FR-57"], "apps": [] }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "rule": "lesson-status",
+  "about": "FR-32, FR-48: the status a lesson shows. cameraSigns is how many of its signs are on the build's camera list. locked wins; else mastered when completed and quizPassed and (cameraSigns is 0 or signCheckPassed); else completed when completed; else in-progress when started; else not-started. Mastered is never stored.",
+  "examples": [
+    {"name": "locked-wins-over-a-stored-result", "input": {"locked": true, "started": true, "quizPassed": true, "signCheckPassed": true, "completed": true, "cameraSigns": 0}, "expect": {"status": "locked"}, "why": "a lesson locked again keeps its stored result but shows locked"},
+    {"name": "not-started-open-lesson", "input": {"locked": false, "started": false, "quizPassed": false, "signCheckPassed": false, "completed": false, "cameraSigns": 0}, "expect": {"status": "not-started"}},
+    {"name": "in-progress-after-the-first-step", "input": {"locked": false, "started": true, "quizPassed": false, "signCheckPassed": false, "completed": false, "cameraSigns": 0}, "expect": {"status": "in-progress"}},
+    {"name": "in-progress-quiz-not-passed", "input": {"locked": false, "started": true, "quizPassed": false, "signCheckPassed": false, "completed": false, "cameraSigns": 2}, "expect": {"status": "in-progress"}},
+    {"name": "in-progress-quiz-passed-sign-check-not-done", "input": {"locked": false, "started": true, "quizPassed": true, "signCheckPassed": false, "completed": false, "cameraSigns": 3}, "expect": {"status": "in-progress"}},
+    {"name": "completed-quiz-passed-sign-check-skipped", "input": {"locked": false, "started": true, "quizPassed": true, "signCheckPassed": false, "completed": true, "cameraSigns": 3}, "expect": {"status": "completed"}, "why": "FR-32: Sign Check skipped gives Completed, not Mastered"},
+    {"name": "mastered-quiz-and-sign-check-passed", "input": {"locked": false, "started": true, "quizPassed": true, "signCheckPassed": true, "completed": true, "cameraSigns": 3}, "expect": {"status": "mastered"}, "why": "FR-32"},
+    {"name": "mastered-by-quiz-alone-when-no-camera-signs", "input": {"locked": false, "started": true, "quizPassed": true, "signCheckPassed": false, "completed": true, "cameraSigns": 0}, "expect": {"status": "mastered"}, "why": "FR-48"},
+    {"name": "loses-mastered-when-a-sign-joins-the-camera-list", "input": {"locked": false, "started": true, "quizPassed": true, "signCheckPassed": false, "completed": true, "cameraSigns": 1}, "expect": {"status": "completed"}, "why": "Mastered is worked out, never stored, so a new camera-list sign takes it away"},
+    {"name": "mastered-again-when-sign-check-is-passed", "input": {"locked": false, "started": true, "quizPassed": true, "signCheckPassed": true, "completed": true, "cameraSigns": 1}, "expect": {"status": "mastered"}}
+  ]
+}

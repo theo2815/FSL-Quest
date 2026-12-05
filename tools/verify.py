@@ -66,6 +66,8 @@ def shared():
         ('text-examples', text_examples),
         # S2-02: the content files and their shapes (shared/content); tools/selftest/run.py plants its mistakes.
         ('content', lambda: script('content.py', SHARED / 'content')),
+        # S2-03: the rule files, their index and the numbers file (shared/rules); tools/selftest/run.py plants its mistakes.
+        ('rules', lambda: script('rules.py', SHARED / 'rules')),
         # UB-08: the Android theme, icons and text keys are what tools/gen_android.py writes from shared/.
         ('generated', lambda: script('gen_android.py', '--check')),
         # CH-11: Bao's approved art and use catalog (shared/animations/bao/); --selftest proves it.

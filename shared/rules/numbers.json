@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "stars": { "one": 60, "two": 80, "three": 100 },
+  "quizGate": 60,
+  "finalQuestPass": 80,
+  "points": { "quizAnswer": 10, "cameraItem": 20 },
+  "quizSize": { "quick": 5, "challenge": { "min": 8, "max": 10 }, "finalQuest": { "min": 15, "max": 20 } },
+  "quizBuild": { "watchPickOptions": 4, "matchPairs": 3, "matchOneIn": 5 },
+  "challenge": { "closeCallPercent": 50 },
+  "limits": { "nameChars": 60, "noteChars": 500, "lastMinuteSeconds": 60 },
+  "tries": { "base": 3, "demoReplay": true, "more": 3 },
+  "practice": { "setSize": 5, "mistakesKept": 10 },
+  "unlock": { "starsToOpenOtherCards": 1 },
+  "badges": { "cameraProSigns": 10 }
+}
