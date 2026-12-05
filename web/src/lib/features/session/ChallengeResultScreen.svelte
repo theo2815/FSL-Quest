@@ -2,7 +2,7 @@
 	// SCR-28 Challenge result (F-15; FR-25, FR-31, FR-35, FR-52, FR-55, FR-56): Mastered, Completed or not completed
 	// yet, each said with an icon and words. Results count items ("5 of 6 right"), never a percent or a sign score. Not
 	// completed yet says what completes it, never a scolding word; its title says it, so no status line repeats it.
-	// With no camera step (FR-48) it draws no camera fact and no "what makes it Mastered" line.
+	// With no camera step (FR-48) it draws no camera fact and no "what makes it Mastered" line, and Bao names no camera.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -26,7 +26,13 @@
 	} as const;
 	const look = $derived(LOOK[state.result]);
 	// "So close!" only above half; at half or less Bao says a softer line.
-	const bubble = $derived(state.result === 'not-completed' && state.quiz.n * 2 <= state.quiz.total ? 'bao.s28c' : look.bubble);
+	const bubble = $derived(
+		state.result === 'not-completed' && state.quiz.n * 2 <= state.quiz.total
+			? 'bao.s28c'
+			: state.result === 'completed' && state.header.noCamera
+				? 's28a.bubble'
+				: look.bubble
+	);
 	const done = $derived(state.result !== 'not-completed');
 	const cam = $derived(state.camera);
 </script>
