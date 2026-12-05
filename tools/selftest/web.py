@@ -48,6 +48,12 @@ LINT = [
     ('EventSource in ui (.svelte)', 'src/lib/ui', 'svelte',
      "<script lang=\"ts\">\n\tconst e = new EventSource('/x');\n\te.close();\n</script>\n", [GLB + '.*EventSource']),
     ('sendBeacon in a feature (.ts)', 'src/lib/features/home', 'ts', "navigator.sendBeacon('/x');\n", [PRP + '.*sendBeacon']),
+    # core never reads the clock or makes a random number: both are handed in.
+    ('Date.now in core (.ts)', 'src/lib/core', 'ts', "export const x = Date.now();\n", [GLB + '.*Date']),
+    ('new Date in core (.ts)', 'src/lib/core', 'ts', "export const x = new Date();\n", [GLB + '.*Date']),
+    ('Math.random in core (.ts)', 'src/lib/core', 'ts', "export const x = Math.random();\n", [PRP + '.*Math.random']),
+    ('crypto.randomUUID in core (.ts)', 'src/lib/core', 'ts', "export const x = crypto.randomUUID();\n", [GLB + '.*crypto']),
+    ('performance.now in core (.ts)', 'src/lib/core', 'ts', "export const x = performance.now();\n", [GLB + '.*performance']),
     # In features/ and routes/: no raw element that ui owns, and no sound.
     ('raw elements in a feature (.svelte)', 'src/lib/features/home', 'svelte',
      ''.join('<%s></%s>\n' % (e, e) if e != 'input' else '<input />\n' for e in ELEMENTS),
@@ -59,6 +65,7 @@ LINT = [
     ('the gallery may link with a plain <a> (.svelte)', 'src/routes/gallery', 'svelte',
      '<a href="https://svelte.dev/docs/kit">{1}</a>\n', []),
     ('remote may fetch (.ts)', 'src/lib/remote', 'ts', "export const get = (u: string) => fetch(u);\n", []),
+    ('core may use a clock handed in (.ts)', 'src/lib/core', 'ts', "export const f = (now: () => string) => now();\n", []),
     ('data may import its own folder (.ts)', 'src/lib/data', 'ts',
      "import { LANGS } from './text.svelte.ts';\nexport const n = LANGS.length;\n", []),
     ('ui may use ui and shared (.svelte)', 'src/lib/ui', 'svelte',
