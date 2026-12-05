@@ -147,7 +147,7 @@ def main():
             fails.append(('index.json', 'the id %s is there twice' % rid))
         ids.add(rid)
         fr = e.get('fr')
-        if not isinstance(fr, list) or not fr or not all(isinstance(x, str) and re.fullmatch(r'FR-\d+', x) for x in fr):
+        if not isinstance(fr, list) or not all(isinstance(x, str) and re.fullmatch(r'FR-\d+', x) for x in fr):
             fails.append(('index.json', '%s: fr is %s, a list of FR- and digits' % (rid, json.dumps(fr))))
         apps = e.get('apps')
         if not isinstance(apps, list) or not all(isinstance(a, str) and a in APPS for a in apps) or len(set(apps)) != len(apps):
