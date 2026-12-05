@@ -18,7 +18,8 @@ export function mergeBest(a: Best, b: Best): Best {
 		completed: a.completed || b.completed,
 		quizPassed: a.quizPassed || b.quizPassed,
 		signCheckPassed: a.signCheckPassed || b.signCheckPassed,
-		// The Clock gives UTC ISO instants of one length, so the smaller string is the earlier time.
+		// shortcut: string order is time order only for UTC instants written alike (this device's Clock); compare
+		// as times when rows from another device merge in (FR-123, S5).
 		passedAt: a.passedAt === null ? b.passedAt : b.passedAt === null || a.passedAt < b.passedAt ? a.passedAt : b.passedAt
 	};
 }

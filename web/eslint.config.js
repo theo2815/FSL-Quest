@@ -43,7 +43,7 @@ const imports = (files, who, forbidden) => ({
 const NETWORK_MESSAGE = 'Network code lives only in #lib/remote and the service worker.';
 const NETWORK = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map((name) => ({ name, message: NETWORK_MESSAGE }));
 const HANDED_IN = 'core never reads the clock or makes a random number; the clock and random numbers are handed in.';
-const SOUND_MESSAGE ='the app never needs sound (NFR-23).';
+const SOUND_MESSAGE = 'the app never needs sound (NFR-23).';
 const SOUND = ['Audio', 'AudioContext'].map((name) => ({ name, message: `A sound: ${SOUND_MESSAGE}` }));
 // A feature or a route never draws these itself: the ui pieces do (code-structure.md § 3).
 const UI_ELEMENTS = ['button', 'a', 'dialog', 'select', 'input', 'textarea', 'table', 'progress', 'details'];
