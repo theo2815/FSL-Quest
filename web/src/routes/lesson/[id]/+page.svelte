@@ -1,8 +1,42 @@
 <script lang="ts">
-	// Placeholder until S2-10 shows the lesson.
+	// A lesson at its own address (S2-10, F-010): the lesson holder plays its saved run, and this page draws the screen.
+	// The steps are not history entries: the browser's Back leaves the page as a close does, and the run is already
+	// saved, so nothing is asked (F-186).
 	import { page } from '$app/state';
 	import { t } from '#lib/data/text.svelte.ts';
+	import { createLessonHolder } from '#lib/features/session/lesson.holder.svelte.ts';
+	import LearnScreen from '#lib/features/session/LearnScreen.svelte';
+	import LessonIntroScreen from '#lib/features/session/LessonIntroScreen.svelte';
+	import LessonSummaryScreen from '#lib/features/session/LessonSummaryScreen.svelte';
+	import MatchScreen from '#lib/features/session/MatchScreen.svelte';
+	import QuizResultScreen from '#lib/features/session/QuizResultScreen.svelte';
+	import WatchPickScreen from '#lib/features/session/WatchPickScreen.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import ErrorState from '#lib/ui/ErrorState.svelte';
+	import { getDeps } from '../../wiring.ts';
+
+	const d = getDeps();
+	const holder = $derived(createLessonHolder(d, page.params.id ?? ''));
+	$effect(() => void holder.start());
+	const view = $derived(holder.view);
 </script>
 
-<h1>{t('brand')}</h1>
-<p>{page.params.id}</p>
+{#if view.screen === 'intro'}
+	<LessonIntroScreen state={view.state} {...view.events} />
+{:else if view.screen === 'learn'}
+	<LearnScreen state={view.state} {...view.events} />
+{:else if view.screen === 'watch-pick'}
+	<WatchPickScreen state={view.state} {...view.events} />
+{:else if view.screen === 'match'}
+	<MatchScreen state={view.state} {...view.events} />
+{:else if view.screen === 'quiz-result'}
+	<QuizResultScreen state={view.state} {...view.events} />
+{:else if view.screen === 'summary'}
+	<LessonSummaryScreen state={view.state} {...view.events} />
+{:else if view.screen === 'missing'}
+	<ErrorState title={t('lesson.missing.title')} text={t('lesson.missing.text')}>
+		<Button kind="second" label={t('btn.tohome')} onclick={() => d.nav.home()} />
+	</ErrorState>
+{:else}
+	<p>{t('lesson.loading')}</p>
+{/if}

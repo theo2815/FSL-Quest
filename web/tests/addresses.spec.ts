@@ -14,9 +14,10 @@ test.afterEach(() => {
 	expect(otherHosts, 'other hosts: requests that left the app').toEqual([]);
 });
 
-async function expectPlaceholder(page: Page) {
-	await expect(page.getByRole('heading', { name: 'FSL QUEST' })).toBeVisible();
-	await expect(page.getByText(ID, { exact: true })).toBeVisible();
+// The lesson of that ID opens on its intro (S2-10 replaced the placeholder page).
+async function expectLesson(page: Page) {
+	await expect(page.getByText('Filipino Sign Language (FSL) is the national sign language of Filipino Deaf people (RA 11106).')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
 }
 
 test('address: the built site holds a 200.html fallback page', () => {
@@ -25,9 +26,9 @@ test('address: the built site holds a 200.html fallback page', () => {
 
 test('address: an ID address opens after a reload', async ({ page }) => {
 	await page.goto(`/lesson/${ID}`);
-	await expectPlaceholder(page);
+	await expectLesson(page);
 	await page.reload();
-	await expectPlaceholder(page);
+	await expectLesson(page);
 });
 
 test('address: a cold ID address opens with the network off', async ({ page, context }) => {
@@ -35,12 +36,12 @@ test('address: a cold ID address opens with the network off', async ({ page, con
 	await page.evaluate(() => navigator.serviceWorker.ready);
 	await context.setOffline(true);
 	await page.goto(`/lesson/${ID}`);
-	await expectPlaceholder(page);
+	await expectLesson(page);
 });
 
 test('address: a visit to an ID address makes no request to another host', async ({ page }) => {
 	await page.goto(`/lesson/${ID}`);
-	await expectPlaceholder(page);
+	await expectLesson(page);
 	await page.waitForLoadState('networkidle');
 	// afterEach fails the test on any request to another host.
 });

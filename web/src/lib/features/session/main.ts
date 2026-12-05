@@ -26,6 +26,16 @@ export type Header = {
 	timer?: { left: number; limit: number };
 };
 
+/** A lesson's header from the lesson holder: its name from the content, the part now (0 Learn, 1 the quiz and after),
+ * and a guest's results stay on this phone (FR-126). */
+export const lessonHeader = (a: { name: string; part: 0 | 1; noCamera: boolean; offline: boolean }): Header => ({
+	title: { typed: a.name },
+	part: a.part,
+	noCamera: a.noCamera ? true : undefined,
+	offline: a.offline,
+	backup: 'on-phone'
+});
+
 /** The lesson's parts (FR-26): Learn, Quick Quiz, and Sign Check unless the lesson has no camera step. */
 export const lessonParts = (header: Header): readonly ('learn' | 'quiz' | 'check')[] =>
 	header.noCamera ? ['learn', 'quiz'] : ['learn', 'quiz', 'check'];

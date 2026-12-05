@@ -204,7 +204,7 @@
     "en": "F to J",
     "fil": "F hanggang J",
     "ceb": "F hangtod J",
-    "draft": "Sample lesson data until S2 (the words of s10.l2). en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+    "draft": "Gallery sample only: the app takes the island's topic from the lesson's content. en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
   },
   "bao.lesson.skip": {
     "screen": "SCR-24",

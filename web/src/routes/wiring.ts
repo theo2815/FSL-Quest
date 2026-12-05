@@ -1,0 +1,34 @@
+// What the pages' state holders are handed (S2-10, F-010). Built once, so every page shares one store. The clock and
+// random numbers live here, outside core.
+import { goto } from '$app/navigation';
+import { resolve } from '$app/paths';
+import type { Clock, Rng } from '#lib/core/clock.ts';
+import type { Content } from '#lib/core/content.ts';
+import type { LessonId } from '#lib/core/ids.ts';
+import type { Numbers } from '#lib/core/numbers.ts';
+import { loadContent } from '#lib/data/content.ts';
+import { online } from '#lib/data/online.svelte.ts';
+import { numbers } from '#lib/data/rules.ts';
+import { store, type Store } from '#lib/data/store.ts';
+
+export type Nav = { home(replace?: boolean): void; lesson(id: LessonId): void };
+export type Deps = { content: Content; numbers: Numbers; store: Store; clock: Clock; rng: Rng; online: () => boolean; nav: Nav };
+
+let deps: Deps | undefined;
+
+export function getDeps(): Deps {
+	return (deps ??= {
+		// shortcut: the build kind is fixed to dev, until S2-16 reads it from the build (F-014)
+		content: loadContent('dev'),
+		numbers,
+		store,
+		clock: () => new Date().toISOString(),
+		rng: { int: (max) => Math.floor(Math.random() * max) },
+		online,
+		nav: {
+			// Home is the start page until S2-21 gives /home. replace: Back from Home never returns to a finished lesson.
+			home: (replace = false) => void goto(resolve('/'), { replaceState: replace }),
+			lesson: (id) => void goto(resolve('/lesson/[id]', { id }))
+		}
+	});
+}
