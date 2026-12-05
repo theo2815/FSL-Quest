@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No permission of any kind (plan § Rules every task keeps). -->
+<!-- The app asks for one permission, ACCESS_NETWORK_STATE, to read whether the phone is online (FR-125, D5e), and no other. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="false"
