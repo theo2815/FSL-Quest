@@ -2,7 +2,7 @@
 
 Each wall must stop its planted mistake and let the allowed code through. Every plant is made in a temporary copy
 of android/ (sources, build files, the version list, and a merged manifest written here); the repo is never changed.
-- tools/android_walls.py: the parts' imports, network code, Material 3, raw interaction pieces, sound, build files,
+- tools/android_walls.py: the parts' imports, network code, the clock and random numbers in :core, Material 3, raw interaction pieces, sound, build files,
   the merged manifest's permissions.
 - tools/rawtext.py on .kt files: typed words and colour values in features/.
 - tools/deps.py on gradle/libs.versions.toml: only allowed libraries and plugins.
@@ -58,6 +58,12 @@ WALLS = [
      r'^FAIL core/src/main/kotlin/Rules\.kt:3 .*Android'),
     ('core imports androidx', put('core/src/main/kotlin/Rules.kt', 'package ph.fslquest.core\n\nimport androidx.annotation.Keep\n'),
      r'^FAIL core/src/main/kotlin/Rules\.kt:3 .*Android'),
+    *[('core %s' % what, put('core/src/main/kotlin/Rules.kt', 'package ph.fslquest.core\n\n%s\n' % line),
+       r'^FAIL core/src/main/kotlin/Rules\.kt:3 .*never reads the clock or makes a random number')
+      for what, line in (('reads the clock', 'val t = System.currentTimeMillis()'),
+                         ('reads the time by its full name', 'val t = java.time.Instant.now()'),
+                         ('imports a random maker', 'import kotlin.random.Random'),
+                         ('makes a random UUID', 'val u = java.util.UUID.randomUUID()'))],
     ('signcheck imports java.net', put('signcheck/src/main/kotlin/Judge.kt', 'package ph.fslquest.signcheck\n\nimport java.net.URL\n'),
      r'^FAIL signcheck/src/main/kotlin/Judge\.kt:3 .*network'),
     ('data uses OkHttp', put('data/src/main/kotlin/Sync.kt', 'package ph.fslquest.data\n\nimport okhttp3.OkHttpClient\n'),
@@ -103,6 +109,11 @@ WALLS = [
         gradle_edit('ui/build.gradle.kts', 'dependencies {\n', '    implementation(libs.compose.material3)\n')(a),
         put('ui/src/main/kotlin/Sheet.kt', 'package ph.fslquest.ui\n\nimport androidx.compose.material3.ModalBottomSheet\n'
                                            'import androidx.compose.ui.window.Dialog\n')(a)), None),
+    ('allowed: core takes a Clock; the clock in a comment is not code',
+     put('core/src/main/kotlin/Rules.kt', 'package ph.fslquest.core\n\n// never System.currentTimeMillis: the clock is handed in\n'
+                                          'fun stamp(clock: Clock) = clock.now()\n'), None),
+    ('allowed: the app reads the clock', put('app/src/main/kotlin/Now.kt',
+                                             'package ph.fslquest.app\n\nfun now() = java.time.Instant.now().toString()\n'), None),
 ]
 
 KT = 'kotlin/features/home/Home.kt'

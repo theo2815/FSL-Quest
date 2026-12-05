@@ -3,6 +3,8 @@
 Holds the lines of code-structure.md § 3 that Gradle's module list does not hold by itself:
 - Kotlin, every module and source set: a network library only in :remote (so never in :signcheck); :core has no
   Android or androidx import.
+- Kotlin in core/src/main/kotlin/: never reads the clock or makes a random number (the clock, java.time's now, an
+  import or full name of kotlin.random, java.util.Random, SecureRandom or UUID, Math.random); both are handed in.
 - Kotlin in app/src/*/kotlin/features/<feature>/: never names another feature (it opens one through the app's
   navigation); no Material 3 (it lives in :ui); no clickable, toggleable, selectable, BasicTextField, Dialog or Popup
   (the ui pieces own them); no sound class.
@@ -26,6 +28,9 @@ NETWORK = re.compile(r'(?<![\w.])(java\.net|javax\.net|okhttp3|okio|retrofit2|io
                      r'|android\.net\.http|org\.apache\.http|com\.android\.volley|org\.chromium\.net|com\.google\.firebase'
                      r'|java\.nio\.channels\.SocketChannel)\b')
 ANDROID = re.compile(r'(?<![\w.])(android|androidx)\.[\w.]*\w')
+CLOCK = re.compile(r'\b(System\.currentTimeMillis|System\.nanoTime|(Instant|LocalDate|LocalDateTime|LocalTime|ZonedDateTime'
+                   r'|OffsetDateTime)\.now|Clock\.System|Math\.random)\b'
+                   r'|(?<![\w.])(kotlin\.random|java\.util\.Random|java\.security\.SecureRandom|java\.util\.UUID)\b')
 FEATURE = re.compile(r'\bfeatures\.(\w+)')
 MATERIAL = re.compile(r'\bandroidx\.compose\.material3?\b')
 RAW_UI = re.compile(r'\b(clickable|combinedClickable|toggleable|triStateToggleable|selectable|BasicTextField'
@@ -53,6 +58,9 @@ def kotlin(android, f):
         finds += [(m.start(), 'network code (%s) is only for :remote' % m.group(1)) for m in NETWORK.finditer(code)]
     if module == 'core':
         finds += [(m.start(), ':core is plain Kotlin: no Android import (%s)' % m.group(0)) for m in ANDROID.finditer(code)]
+        if rel.startswith('core/src/main/'):
+            finds += [(m.start(), ':core never reads the clock or makes a random number (%s): both are handed in' % m.group(0))
+                      for m in CLOCK.finditer(code)]
     feature = re.match(r'app/src/[^/]+/kotlin/features/(\w+)/', rel)
     if feature:
         own = feature.group(1)
