@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A course card",
+  "description": "One file per course card: shared/content/cards/<id>.json.",
+  "type": "object",
+  "required": [
+    "version",
+    "id",
+    "name",
+    "covers",
+    "topics",
+    "finalQuest"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "enum": [
+        "alphabet",
+        "everyday",
+        "school",
+        "health"
+      ]
+    },
+    "name": {
+      "$ref": "#/$defs/lang"
+    },
+    "covers": {
+      "$ref": "#/$defs/lang"
+    },
+    "topics": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^topic-[a-z0-9-]+$"
+      }
+    },
+    "finalQuest": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^final-[a-z0-9-]+$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "lang": {
+      "type": "object",
+      "required": [
+        "en",
+        "fil",
+        "ceb"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fil": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "ceb": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "topic-alphabet-1",
+  "card": "alphabet",
+  "name": {
+    "en": "FSL Alphabet · Topic 1",
+    "fil": "FSL Alphabet · Paksa 1",
+    "ceb": "FSL Alphabet · Hilisgutan 1"
+  },
+  "lessons": [
+    "lesson-alphabet-1"
+  ],
+  "challenge": {
+    "id": "challenge-alphabet-1"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A lesson",
+  "description": "One file per public lesson: shared/content/lessons/<id>.json.",
+  "type": "object",
+  "required": [
+    "version",
+    "id",
+    "topic",
+    "name",
+    "signs"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^lesson-[a-z0-9-]+$"
+    },
+    "topic": {
+      "type": "string",
+      "pattern": "^topic-[a-z0-9-]+$"
+    },
+    "name": {
+      "$ref": "#/$defs/lang"
+    },
+    "signs": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "pattern": "^sign-[a-z0-9-]+$"
+      }
+    },
+    "intro": {
+      "type": "object",
+      "required": [
+        "note"
+      ],
+      "properties": {
+        "note": {
+          "$ref": "#/$defs/lang"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "lang": {
+      "type": "object",
+      "required": [
+        "en",
+        "fil",
+        "ceb"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fil": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "ceb": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}

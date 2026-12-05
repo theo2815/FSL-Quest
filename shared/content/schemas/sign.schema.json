@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A sign",
+  "description": "One file per sign: shared/content/signs/<id>.json. Only tools/content.py reads this shape. draft here is the content mark, not the draft note of shared/text.",
+  "type": "object",
+  "required": [
+    "version",
+    "id",
+    "kind",
+    "meaning",
+    "howTo",
+    "mistake",
+    "draft"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^sign-[a-z0-9-]+$"
+    },
+    "kind": {
+      "enum": [
+        "still-letter",
+        "moving-letter",
+        "word"
+      ]
+    },
+    "meaning": {
+      "$ref": "#/$defs/lang"
+    },
+    "howTo": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "$ref": "#/$defs/lang"
+      }
+    },
+    "mistake": {
+      "$ref": "#/$defs/lang"
+    },
+    "also": {
+      "$ref": "#/$defs/lang"
+    },
+    "tip": {
+      "$ref": "#/$defs/lang"
+    },
+    "media": {
+      "type": "object",
+      "properties": {
+        "video": {
+          "type": "string",
+          "pattern": "^media/\\S+$"
+        },
+        "photo": {
+          "type": "string",
+          "pattern": "^media/\\S+$"
+        }
+      }
+    },
+    "sr17": {
+      "type": "object",
+      "required": [
+        "source",
+        "licence",
+        "reviewer",
+        "approved"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "licence": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "reviewer": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "approved": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    },
+    "draft": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "lang": {
+      "type": "object",
+      "required": [
+        "en",
+        "fil",
+        "ceb"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fil": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "ceb": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}
