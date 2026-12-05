@@ -1,6 +1,7 @@
 <script lang="ts">
 	// SCR-24 Lesson summary (F-17; FR-55 to FR-59): the stars, the points, a new badge and what opened, on one screen.
 	// A replay, or a run after a skip, says plainly that nothing new came: the best stars stay and no points are added.
+	// A lesson with no camera step says so on its Mastered line, since no Sign Check was passed (FR-48).
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -43,7 +44,7 @@
 		{/snippet}
 		<h2>{t(state.again ? 's24b.title' : 's24.title', n)}</h2>
 		{#if state.mastered}
-			<InlineStatus icon="star" tone="right" status="mastered" text={t('s24.mastered')} />
+			<InlineStatus icon="star" tone="right" status="mastered" text={t(state.header.noCamera ? 's24c.mastered' : 's24.mastered')} />
 		{/if}
 		<Stars count={state.stars} text={state.again ? t('s24b.best', { stars }) : stars} />
 		<Facts

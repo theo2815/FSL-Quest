@@ -11,6 +11,8 @@ const options = (letters: Letter[], marks: Partial<Record<Letter, Mark>> = {}) =
 const abcd: Letter[] = ['a', 'b', 'c', 'd'];
 const header = { title: 's10.l1', part: 1 } as const;
 const count = { n: 1, total: 5 };
+/** The signer photo box of question `n`, as drawn before the box came from the state. */
+const photo = (n: number, key: 's13.media' | 's37.media' = 's13.media') => ({ box: t(key, { n }), photo: true });
 // An exam of 20 minutes with the teacher's title; the seconds left are a fixed sample value.
 const exam = (left: number) => ({ title: { typed: 'Alphabet Check 1' }, run: 'exam', timer: { left, limit: 1200 } }) as const;
 
@@ -20,7 +22,7 @@ export const samples = {
 		{
 			mockup: 'scr-13a',
 			get state() {
-				return { header, count, options: options(abcd) } satisfies WatchPickState;
+				return { header, count, ...photo(1), options: options(abcd) } satisfies WatchPickState;
 			},
 			leads: { onClose: 'scr-10a', onPick: 'scr-13b', onNext: null }
 		},
@@ -30,6 +32,7 @@ export const samples = {
 				return {
 					header,
 					count,
+					...photo(1),
 					options: options(abcd, { b: 'right' }),
 					result: { right: true, answer: t('letter.b') }
 				} satisfies WatchPickState;
@@ -42,11 +45,26 @@ export const samples = {
 				return {
 					header,
 					count,
+					...photo(1),
 					options: options(abcd, { b: 'answer', d: 'miss' }),
 					result: { right: false, answer: t('letter.b') }
 				} satisfies WatchPickState;
 			},
 			leads: { onClose: 'scr-10a', onPick: null, onNext: 'scr-14' }
+		},
+		{
+			// A draft sign with no picture yet: the box names it as a stand-in (F-179).
+			mockup: 'scr-13-standin',
+			get state() {
+				return {
+					header,
+					count,
+					box: t('s13.standin', { sign: 'letter A' }),
+					photo: true,
+					options: options(abcd)
+				} satisfies WatchPickState;
+			},
+			leads: { onClose: 'scr-10a', onPick: 'scr-13b', onNext: null }
 		},
 		{
 			// SCR-27: the same screen as a Challenge item (FR-34, FR-128).
@@ -55,6 +73,7 @@ export const samples = {
 				return {
 					header: { title: 's10.challenge', run: 'challenge' },
 					count: { n: 3, total: 10 },
+					...photo(3),
 					options: options(abcd)
 				} satisfies WatchPickState;
 			},
@@ -67,6 +86,7 @@ export const samples = {
 				return {
 					header: { title: 's31b.review', run: 'practice' },
 					count: { n: 2, total: 5 },
+					...photo(2, 's37.media'),
 					options: options(['b', 'c', 'd', 'e'])
 				} satisfies WatchPickState;
 			},
@@ -76,7 +96,7 @@ export const samples = {
 			// SCR-56: the same screen as an exam item, with the countdown and no character (FR-98, NFR-41).
 			mockup: 'scr-56a',
 			get state() {
-				return { header: exam(760), count: { n: 3, total: 10 }, options: options(abcd) } satisfies WatchPickState;
+				return { header: exam(760), count: { n: 3, total: 10 }, ...photo(3), options: options(abcd) } satisfies WatchPickState;
 			},
 			leads: { onClose: 'scr-56h', onPick: 'scr-56i', onNext: null }
 		},
@@ -84,7 +104,7 @@ export const samples = {
 			// SCR-56: the answer tapped shows as chosen, with no right or wrong; Next goes on (NFR-41).
 			mockup: 'scr-56i',
 			get state() {
-				return { header: exam(742), count: { n: 3, total: 10 }, options: options(abcd), chosen: 1 } satisfies WatchPickState;
+				return { header: exam(742), count: { n: 3, total: 10 }, ...photo(3), options: options(abcd), chosen: 1 } satisfies WatchPickState;
 			},
 			leads: { onClose: 'scr-56h', onPick: null, onNext: 'scr-56b' }
 		},
@@ -95,6 +115,7 @@ export const samples = {
 				return {
 					header: { ...exam(58), offline: true },
 					count: { n: 7, total: 10 },
+					...photo(7),
 					options: options(abcd),
 					resumed: true
 				} satisfies WatchPickState;

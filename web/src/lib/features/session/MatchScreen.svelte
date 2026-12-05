@@ -20,6 +20,7 @@
 		text: i.label,
 		state: i.mark,
 		chosen: i.chosen,
+		kind: i.photo ? ('photo' as const) : ('video' as const),
 		mark: i.mark ? t(MARKS[i.mark]) : i.chosen ? t('mark.chosen') : undefined
 	});
 	// Every pair settled: the question is answered, so Next shows (audit L578).

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// SCR-11 First-lesson intro (F-10; FR-33): about 30 seconds on FSL and RA 11106, the camera tips, the line that a
 	// sign done another region's way may be missed, and that "Skip for now" is always there. Tap 5 of 5 to the first
-	// sign card (NFR-30).
+	// sign card (NFR-30). The lesson's own note replaces the FSL line; with no camera step, no camera tips (FR-48).
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -27,16 +27,18 @@
 			<Mascot use="lesson-start" line={t('bao.lesson.start')} />
 		{/snippet}
 		<h2>{t('s11.title')}</h2>
-		<p>{t('s11.fsl')}</p>
-		<h3>{t('s11.tips')}</h3>
-		<Facts
-			items={[
-				{ icon: 'sparkles', text: t('s11.tip.light') },
-				{ icon: 'eye', text: t('s11.tip.frame') },
-				{ icon: 'map', text: t('s11.tip.region') },
-				{ icon: 'skip-forward', text: t('s11.tip.skip') }
-			]}
-		/>
+		<p>{state.note ?? t('s11.fsl')}</p>
+		{#if !state.header.noCamera}
+			<h3>{t('s11.tips')}</h3>
+			<Facts
+				items={[
+					{ icon: 'sparkles', text: t('s11.tip.light') },
+					{ icon: 'eye', text: t('s11.tip.frame') },
+					{ icon: 'map', text: t('s11.tip.region') },
+					{ icon: 'skip-forward', text: t('s11.tip.skip') }
+				]}
+			/>
+		{/if}
 		<Instruction icon="play" text={t('s11.ins')} />
 		<ActionRow sticky><Button kind="go" icon="play" label={t('btn.start')} onclick={onStart} /></ActionRow>
 	</FocusScreen>

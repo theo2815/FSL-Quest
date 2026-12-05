@@ -35,7 +35,8 @@
     "scr-10-paused"
   ],
   "SCR-11": [
-    "scr-11"
+    "scr-11",
+    "scr-11-nocamera"
   ],
   "SCR-12": [
     "scr-12a",
@@ -46,15 +47,19 @@
   "SCR-13": [
     "scr-13a",
     "scr-13b",
-    "scr-13c"
+    "scr-13c",
+    "scr-13-standin"
   ],
   "SCR-14": [
     "scr-14",
-    "scr-14-settled"
+    "scr-14-settled",
+    "scr-14-standin"
   ],
   "SCR-15": [
     "scr-15a",
-    "scr-15b"
+    "scr-15b",
+    "scr-15-nocamera",
+    "scr-15-replay"
   ],
   "SCR-16": [
     "scr-16"
@@ -86,13 +91,15 @@
   ],
   "SCR-24": [
     "scr-24a",
-    "scr-24b"
+    "scr-24b",
+    "scr-24-nocamera"
   ],
   "SCR-25": [
     "scr-25"
   ],
   "SCR-26": [
-    "scr-26"
+    "scr-26",
+    "scr-26-nocamera"
   ],
   "SCR-27": [
     "scr-27a",
@@ -102,11 +109,13 @@
   "SCR-28": [
     "scr-28a",
     "scr-28b",
-    "scr-28c"
+    "scr-28c",
+    "scr-28-nocamera"
   ],
   "SCR-29": [
     "scr-29a",
-    "scr-29b"
+    "scr-29b",
+    "scr-29-nocamera"
   ],
   "SCR-30": [
     "scr-30a",

@@ -22,6 +22,15 @@ export const samples = {
 				guest: true
 			} satisfies FinalQuestStartState,
 			leads: { onClose: 'scr-10b', onStart: 'scr-30a', onSignUp: 'scr-03' }
+		},
+		{
+			// A Final Quest with no camera step: no skip or tries fact (FR-48).
+			mockup: 'scr-29-nocamera',
+			state: {
+				...base,
+				header: { title: 'fq.name', run: 'final', backup: 'backed-up', noCamera: true }
+			} satisfies FinalQuestStartState,
+			leads: { onClose: 'scr-10b', onStart: 'scr-30a', onSignUp: null }
 		}
 	]
 } as const;

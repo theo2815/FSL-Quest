@@ -1,7 +1,7 @@
 <script lang="ts">
 	// SCR-15 Quiz result (F-11; FR-30, FR-31, FR-55, FR-57): under 60% Sign Check stays locked and the quiz can be tried
-	// again; 60% or more shows the stars and points and opens Sign Check. The count of right answers is the quiz, not a
-	// sign score.
+	// again; 60% or more shows the stars and points and opens Sign Check, or goes on with "Continue" in a lesson with no
+	// camera step. A replay shows no points line (FR-56). The count of right answers is the quiz, not a sign score.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -31,10 +31,18 @@
 		{#if state.passed}
 			<h2>{t('s15a.title', { right: state.right, total: state.total })}</h2>
 			<Stars big count={state.passed.stars} text={t(`stars.${state.passed.stars}`)} />
-			<Facts big items={[{ icon: 'sparkles', text: t('s15b.points', { points: state.passed.points }) }]} />
-			<InlineStatus icon="lock-open" tone="right" status="open" text={t('s15b.open')} />
-			<Instruction icon="camera" text={t('s15b.ins')} />
-			<ActionRow><Button kind="go" icon="camera" label={t('s15b.go')} onclick={onGo} /></ActionRow>
+			{#if state.passed.points !== undefined}
+				<Facts big items={[{ icon: 'sparkles', text: t('s15b.points', { points: state.passed.points }) }]} />
+			{/if}
+			{#if state.header.noCamera}
+				<InlineStatus icon="check" tone="right" text={t('s15c.open')} />
+				<Instruction icon="arrow-right" text={t('s15c.ins')} />
+				<ActionRow><Button kind="go" icon="arrow-right" label={t('btn.continue')} onclick={onGo} /></ActionRow>
+			{:else}
+				<InlineStatus icon="lock-open" tone="right" status="open" text={t('s15b.open')} />
+				<Instruction icon="camera" text={t('s15b.ins')} />
+				<ActionRow><Button kind="go" icon="camera" label={t('s15b.go')} onclick={onGo} /></ActionRow>
+			{/if}
 		{:else}
 			<!-- Under 60%: a kind heading first, the score under it, smaller (OS-7; the gate FR-30 is unchanged). -->
 			<h2>{t('s15a.head')}</h2>

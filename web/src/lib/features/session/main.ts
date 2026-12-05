@@ -9,6 +9,8 @@ export type Header = {
 	title: TextKey | { typed: string };
 	/** The lesson part now (FR-26): 0 Learn, 1 Quick Quiz, 2 Sign Check. Left out, the parts are not shown. */
 	part?: 0 | 1 | 2;
+	/** This lesson, Challenge or Final Quest has no camera step; the camera list is empty (FR-48). */
+	noCamera?: true;
 	/** The offline chip (FR-125). */
 	offline?: boolean;
 	/** The "Camera off" chip, when a camera step cannot use the camera or the demo plays (FR-54). */
@@ -23,6 +25,10 @@ export type Header = {
 	 * a screen never reads the clock. */
 	timer?: { left: number; limit: number };
 };
+
+/** The lesson's parts (FR-26): Learn, Quick Quiz, and Sign Check unless the lesson has no camera step. */
+export const lessonParts = (header: Header): readonly ('learn' | 'quiz' | 'check')[] =>
+	header.noCamera ? ['learn', 'quiz'] : ['learn', 'quiz', 'check'];
 
 /** "Sign 2 of 5", "Question 4 of 5". */
 export type Count = { n: number; total: number };

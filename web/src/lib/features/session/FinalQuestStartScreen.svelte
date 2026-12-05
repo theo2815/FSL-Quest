@@ -1,7 +1,8 @@
 <script lang="ts">
 	// SCR-29 Final Quest start (F-16; FR-31, FR-36 to FR-38, FR-44, FR-63, FR-128): the items, the pass mark as a count
 	// ("16 of 20"), and before the quest starts that a skipped camera item counts as not passed. A guest is told now that
-	// the certificate needs an account; "Start" stays the main button, so a guest is never pushed to sign up.
+	// the certificate needs an account; "Start" stays the main button, so a guest is never pushed to sign up. With no
+	// camera step (FR-48) it draws no skip or tries fact.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -28,8 +29,12 @@
 			items={[
 				{ icon: 'list-checks', text: t('s29.items', { n: state.items }) },
 				{ icon: 'flag', text: t('s29.pass', { n: state.pass, total: state.items }) },
-				{ icon: 'skip-forward', text: t('s29.skip') },
-				{ icon: 'refresh-cw', text: t('s29.tries') },
+				...(state.header.noCamera
+					? []
+					: [
+							{ icon: 'skip-forward', text: t('s29.skip') },
+							{ icon: 'refresh-cw', text: t('s29.tries') }
+						]),
 				...(state.guest
 					? []
 					: [

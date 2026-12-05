@@ -7,9 +7,10 @@ export type QuizResultState = {
 	total: number;
 	/** How many right answers open Sign Check (60%, FR-30). */
 	need: number;
-	/** Passed: Sign Check opens, with the stars and the points (FR-55, FR-57). Not passed: Sign Check stays locked and
-	 * the quiz can be tried again as often as wanted (FR-31). */
-	passed?: { stars: 1 | 2 | 3; points: number };
+	/** Passed: Sign Check opens, with the stars and the points (FR-55, FR-57); a replay adds no points (FR-56), and a
+	 * lesson with no camera step goes on to its results. Not passed: Sign Check stays locked and the quiz can be tried
+	 * again as often as wanted (FR-31). */
+	passed?: { stars: 1 | 2 | 3; points?: number };
 };
 
 export type QuizResultEvents = {
@@ -18,6 +19,6 @@ export type QuizResultEvents = {
 	onRetry: () => void;
 	/** Not passed: "Watch the signs again". */
 	onReview: () => void;
-	/** Passed: "Go to Sign Check". */
+	/** Passed: "Go to Sign Check", or "Continue" when the lesson has no camera step. */
 	onGo: () => void;
 };
