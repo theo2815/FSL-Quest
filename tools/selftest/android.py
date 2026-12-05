@@ -17,20 +17,27 @@ ANDROID = ROOT / 'android'
 MAIN = 'app/src/main/kotlin/features/home/Home.kt'
 PKG = 'package ph.fslquest.app.features.home\n\n'
 
-# The merged manifest as AGP writes it today: androidx.core adds a signature permission the app declares for itself,
-# and a receiver that callers need DUMP to reach. Neither asks the user or the system for anything.
+# The merged manifest as AGP writes it today: the app's one permission (ACCESS_NETWORK_STATE, D5e), no backup, and what
+# androidx.core adds: a signature permission the app declares for itself and a receiver that callers need DUMP to reach.
 MANIFEST = '''<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ph.fslquest.app">
     <permission android:name="ph.fslquest.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" android:protectionLevel="signature" />
     <uses-permission android:name="ph.fslquest.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
-    <application>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <application android:allowBackup="false">
         <receiver android:name="androidx.profileinstaller.ProfileInstallReceiver" android:permission="android.permission.DUMP" />
     </application>
 </manifest>
 '''
 MANIFESTS = ['app/build/intermediates/merged_manifests/%s/process%sManifest/AndroidManifest.xml' % (v, v.title())
              for v in ('debug', 'release')]
-CAMERA = MANIFEST.replace('<application>', '<uses-permission android:name="android.permission.CAMERA" />\n    <application>')
+NETWORK = '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'
+CAMERA = MANIFEST.replace(NETWORK, NETWORK + '\n    <uses-permission android:name="android.permission.CAMERA" />')
+INTERNET = MANIFEST.replace(NETWORK, NETWORK + '\n    <uses-permission android:name="android.permission.INTERNET" />')
+LOOKALIKE = MANIFEST.replace('ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE')
+BACKUP_ON = MANIFEST.replace('android:allowBackup="false"', 'android:allowBackup="true"')
+BACKUP_UNSET = MANIFEST.replace(' android:allowBackup="false"', '')
+ONLY_NETWORK = re.sub(r'    <(uses-)?permission android:name="ph\.fslquest[^\n]*\n', '', MANIFEST)
 OWN_NOT_SIGNATURE = MANIFEST.replace(' android:protectionLevel="signature"', '')
 
 
@@ -94,6 +101,12 @@ WALLS = [
      r'^FAIL app/build/.*/release/.*AndroidManifest\.xml .*android\.permission\.CAMERA'),
     ('an own permission that is not signature-level', put(MANIFESTS[0], OWN_NOT_SIGNATURE),
      r'^FAIL app/build/.*/debug/.*AndroidManifest\.xml .*DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'),
+    ('a second permission beside the allowed one', put(MANIFESTS[0], INTERNET),
+     r'^FAIL app/build/.*/debug/.*AndroidManifest\.xml .*android\.permission\.INTERNET'),
+    ('a lookalike of the allowed permission', put(MANIFESTS[1], LOOKALIKE),
+     r'^FAIL app/build/.*/release/.*AndroidManifest\.xml .*android\.permission\.ACCESS_WIFI_STATE'),
+    ('backup turned on', put(MANIFESTS[1], BACKUP_ON), r'^FAIL app/build/.*/release/.*AndroidManifest\.xml .*allowBackup'),
+    ('backup not set', put(MANIFESTS[0], BACKUP_UNSET), r'^FAIL app/build/.*/debug/.*AndroidManifest\.xml .*allowBackup'),
     ('no merged manifest (not built)', lambda a: (a / MANIFESTS[0]).unlink(),
      r'^FAIL no merged manifest for debug'),
     # Allowed, so these must pass: the walls must not block the parts' normal work.
@@ -112,6 +125,7 @@ WALLS = [
     ('allowed: core takes a Clock; the clock in a comment is not code',
      put('core/src/main/kotlin/Rules.kt', 'package ph.fslquest.core\n\n// never System.currentTimeMillis: the clock is handed in\n'
                                           'fun stamp(clock: Clock) = clock.now()\n'), None),
+    ('allowed: a manifest that asks only for ACCESS_NETWORK_STATE', lambda a: [put(m, ONLY_NETWORK)(a) for m in MANIFESTS], None),
     ('allowed: the app reads the clock', put('app/src/main/kotlin/Now.kt',
                                              'package ph.fslquest.app\n\nfun now() = java.time.Instant.now().toString()\n'), None),
 ]
@@ -196,8 +210,8 @@ def deps_plants(tmp):
     for what, add, name in [
         ('a library nobody allowed', ('[libraries]\n', 'okhttp = { module = "com.squareup.okhttp3:okhttp", version = "5.0.0" }\n'),
          'com.squareup.okhttp3:okhttp'),
-        ('a library by group and name', ('[libraries]\n', 'room = { group = "androidx.room", name = "room-runtime", version = "2.8.0" }\n'),
-         'androidx.room:room-runtime'),
+        ('a library by group and name', ('[libraries]\n', 'work = { group = "androidx.work", name = "work-runtime", version = "2.10.0" }\n'),
+         'androidx.work:work-runtime'),
         ('a plugin nobody allowed', ('[plugins]\n', 'gms = { id = "com.google.gms.google-services", version = "4.4.0" }\n'),
          'com.google.gms.google-services'),
     ]:

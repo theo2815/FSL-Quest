@@ -10,9 +10,11 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
   (the ui pieces own them); no sound class.
 - Build files: no module declares a library `api`; Material 3 only in :ui; every library and plugin comes from the
   version list (libs.*), which tools/deps.py checks.
-- The merged manifest of the debug and the release build asks for no permission. The one kind let through is a
-  signature permission the app declares for itself (androidx.core adds DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION):
-  only an app signed with our key can hold it, so it asks the user and the system for nothing. Run after a build.
+- The merged manifest of the debug and the release build asks for one permission, ACCESS_NETWORK_STATE, to read
+  whether the phone is online (FR-125, D5e); the camera and internet permissions wait for S3 and S4. Also let through:
+  a signature permission the app declares for itself (androidx.core adds DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION):
+  only an app signed with our key can hold it, so it asks the user and the system for nothing. Its <application> has
+  android:allowBackup="false", so no copy of the saved rows leaves the phone (F-082). Run after a build.
 Typed words and colour values in features are tools/rawtext.py; the libraries themselves are tools/deps.py.
 Prints a FAIL line per find, then RESULT PASS or RESULT FAIL.
 """
@@ -85,6 +87,9 @@ def build_file(android, f):
     return ['FAIL %s:%d %s' % (rel, at(src, i), what) for i, what in sorted(finds)]
 
 
+ALLOWED_PERMISSION = 'android.permission.ACCESS_NETWORK_STATE'
+
+
 def manifests(android):
     fails, found = [], 0
     for variant in ('debug', 'release'):
@@ -101,8 +106,12 @@ def manifests(android):
                and (p.get(NS + 'name') or '').startswith(root.get('package', '?') + '.')}
         for tag in ('uses-permission', 'uses-permission-sdk-23', 'uses-permission-sdk-m'):
             for p in root.iter(tag):
-                if p.get(NS + 'name') not in own:
-                    fails.append('FAIL %s asks for the permission %s: the app asks for none' % (rel, p.get(NS + 'name')))
+                if p.get(NS + 'name') not in own | {ALLOWED_PERMISSION}:
+                    fails.append('FAIL %s asks for the permission %s: the app asks only for %s'
+                                 % (rel, p.get(NS + 'name'), ALLOWED_PERMISSION))
+        app = root.find('application')
+        if app is None or app.get(NS + 'allowBackup') != 'false':
+            fails.append('FAIL %s <application> must set android:allowBackup="false" (F-082)' % rel)
     return fails, found
 
 
