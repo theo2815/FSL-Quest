@@ -55,7 +55,7 @@
 {#snippet nextStep()}
 	<NextStep
 		label={state.next.fromClass ? t('s52.next', { name: state.next.fromClass }) : t('s09.next')}
-		name={t(state.next.name)}
+		name={state.next.name}
 		action={t(state.next.started ? 'btn.continue' : 'btn.start')}
 		onstart={onNext}
 		instruction
@@ -91,11 +91,11 @@
 									? { icon: 'lock-open', status: 'code-on', text: t('mark.codeon') }
 									: { icon: 'lock', tone: 'locked', status: 'code-off', text: t('mark.codeoff') }
 							]}
-							onopen={() => onOpenTeachClass?.(i)}
+							onopen={() => onOpenTeachClass?.(c.id)}
 						/>
 						<!-- The second kind, so Home keeps one main button: the next step's. -->
 						{#if c.codeOn}<BigCode code={c.code}
-								><Button kind="second" icon="copy" label={t('btn.copy')} onclick={() => onCopyCode?.(i)} /></BigCode
+								><Button kind="second" icon="copy" label={t('btn.copy')} onclick={() => onCopyCode?.(c.id)} /></BigCode
 							>{/if}
 					</li>
 				{/each}
@@ -128,7 +128,7 @@
 							})),
 							...(c.ready ? [{ icon: 'download', status: 'downloaded', quiet: true, text: t('s52.ready') }] : [])
 						]}
-						onopen={() => onOpenClass?.(i)}
+						onopen={() => onOpenClass?.(c.id)}
 					/>
 				</li>
 			{/each}

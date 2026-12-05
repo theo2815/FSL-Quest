@@ -1,4 +1,4 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { SignId } from '#lib/core/ids.ts';
 import type { Count, Header } from './main.ts';
 
 export type LearnState = {
@@ -6,15 +6,24 @@ export type LearnState = {
 	/** Which card of the lesson's 3 to 5 (FR-27). The first card has no Back. */
 	count: Count;
 	sign: {
+		id: SignId;
 		/** The meaning in the text language, and in the other two (FR-19). */
-		word: TextKey;
-		others: readonly [TextKey, TextKey];
+		word: string;
+		others: readonly [string, string];
 		/** What the signer box stands for ("Signer video: Thank you"). */
-		box: TextKey;
+		box: string;
 		/** A letter that holds still is a photo: no half speed (FR-53). */
 		photo?: boolean;
 		/** "Also signed as", only where the FSL reviewer recorded a variant. */
-		also?: boolean;
+		also?: string;
+		/** The how-to lines: the handshape, where, and the movement. */
+		howTo: readonly [string, string, string];
+		/** The common mistake. */
+		mistake: string;
+		/** The FSL reviewer's tip, where written. */
+		tip?: string;
+		/** The video's address, where there is one. */
+		video?: string;
 	};
 	/** The video is loading, or is not on this device and the device is offline (FR-125). */
 	media?: 'loading' | 'missing';

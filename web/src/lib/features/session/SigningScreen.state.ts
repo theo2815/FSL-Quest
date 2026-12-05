@@ -1,11 +1,11 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { SignId } from '#lib/core/ids.ts';
 import type { Count, Header, RowSign } from './main.ts';
 
 export type SigningState = {
 	header: Header;
 	count: Count;
 	/** The one sign asked for (FR-41). */
-	sign: TextKey;
+	sign: { id: SignId; word: string };
 	/** Which try of this sign (FR-44). */
 	tries: Count;
 	/** The signing window in whole seconds: what is left of it, and its length. The hold ring shows time, never a

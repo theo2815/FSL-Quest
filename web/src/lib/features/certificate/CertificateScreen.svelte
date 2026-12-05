@@ -20,7 +20,7 @@
 
 <AppFrame>
 	{#snippet top()}
-		<TopBar title={t(state.title)} exit={{ kind: 'close', label: t('fq.close'), onclick: onClose }} />
+		<TopBar title={state.title} exit={{ kind: 'close', label: t('fq.close'), onclick: onClose }} />
 	{/snippet}
 	<CardScreen>
 		{#snippet mascot()}<Mascot use="quest-passed" line={t('s32.bubble')} />{/snippet}
@@ -30,8 +30,8 @@
 			<h2 id="cert-title">{t('cert.title')}</h2>
 			<p>{t('cert.given')}</p>
 			<p class="name">{state.name}</p>
-			<p>{t('cert.for')} <b>{t(state.card)}</b></p>
-			<p>{t(state.covered)}</p>
+			<p>{t('cert.for')} <b>{state.card}</b></p>
+			<p>{state.covered}</p>
 			<p><span class="label">{t('cert.datelabel')}</span> {state.date}</p>
 			<!-- The rule's line, as big and as dark as the date (OS-13). -->
 			<p>{t('cert.line')}</p>

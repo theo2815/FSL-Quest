@@ -17,7 +17,7 @@
 
 	const MARKS = { right: 'mark.right', miss: 'mark.notpair' } as const;
 	const item = (i: MatchItem) => ({
-		text: t(i.label),
+		text: i.label,
 		state: i.mark,
 		chosen: i.chosen,
 		mark: i.mark ? t(MARKS[i.mark]) : i.chosen ? t('mark.chosen') : undefined

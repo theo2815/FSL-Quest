@@ -1,4 +1,4 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { LessonId } from '#lib/core/ids.ts';
 
 export type PracticeState = {
 	/** Shows the offline chip (SCR-40, FR-125). */
@@ -8,7 +8,7 @@ export type PracticeState = {
 	/** How many signs the user missed lately (FR-67). 0: an empty state instead of "Review my mistakes". */
 	mistakes: number;
 	/** The finished lessons, to replay, in order, with their stars (FR-66, FR-57). A locked lesson is never here. */
-	lessons: { name: TextKey; stars: 1 | 2 | 3 }[];
+	lessons: { id: LessonId; name: string; stars: 1 | 2 | 3 }[];
 	/** Some lessons are still locked: a line says they show here once they open. */
 	someLocked: boolean;
 };
@@ -18,8 +18,8 @@ export type PracticeEvents = {
 	onReview: () => void;
 	/** Mixed signs from the open lessons (FR-68). */
 	onShuffle: () => void;
-	/** Replay one lesson, by its place in `lessons`. */
-	onReplay: (index: number) => void;
+	/** Replay one lesson, by its ID. */
+	onReplay: (id: LessonId) => void;
 	onHome: () => void;
 	onProgress: () => void;
 	onSettings: () => void;

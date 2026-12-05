@@ -1,4 +1,4 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { SignId } from '#lib/core/ids.ts';
 import type { Count, Header } from './main.ts';
 
 export type WatchPickState = {
@@ -7,9 +7,9 @@ export type WatchPickState = {
 	count: Count;
 	/** The options, such as letters. After the answer each may carry its mark: the pick that was right, the pick that
 	 * was not, and the right answer (FR-29). */
-	options: { label: TextKey; mark?: 'right' | 'miss' | 'answer' }[];
+	options: { id: SignId; label: string; mark?: 'right' | 'miss' | 'answer' }[];
 	/** Set once answered: right or wrong, with the right answer, shows at once (FR-29). */
-	result?: { right: boolean; answer: TextKey };
+	result?: { right: boolean; answer: string };
 	/** An exam reopened after the app closed: the timer kept running, and it goes on at `count`, the next unanswered
 	 * item (NFR-41). */
 	resumed?: boolean;

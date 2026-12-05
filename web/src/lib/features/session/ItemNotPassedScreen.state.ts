@@ -1,4 +1,4 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { SignId } from '#lib/core/ids.ts';
 import type { Count, Header } from './main.ts';
 
 export type ItemNotPassedState = {
@@ -6,9 +6,9 @@ export type ItemNotPassedState = {
 	/** Which item of the run. */
 	count: Count;
 	/** The sign of the item, to practise after the run (FR-41: only the sign that was asked). */
-	sign: TextKey;
+	sign: { id: SignId; word: string };
 	/** The FSL reviewer's tip for the sign; left out until the reviewer has written it, and then no tip row shows. */
-	tip?: TextKey;
+	tip?: string;
 };
 
 export type ItemNotPassedEvents = {

@@ -1,24 +1,25 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import type { CardId } from '#lib/core/ids.ts';
 import type { Status } from './main.ts';
-import type { Backup, CourseId, HomeEvents } from './HomeScreen.state.ts';
+import type { Backup, HomeEvents } from './HomeScreen.state.ts';
 
 export type QuestMapState = {
-	course: CourseId;
+	course: CardId;
 	/** The first visit shows the character beside the next step and says where to start. */
 	firstVisit: boolean;
 	offline: boolean;
 	backup: Backup;
 	/** The next step: its name, and Start or Continue. */
-	next: { name: TextKey; started: boolean };
+	next: { name: string; started: boolean };
 	/** Lessons, Challenges and the Final Quest, in order (FR-24, FR-25). */
 	stops: {
 		id: string;
-		name: TextKey;
+		name: string;
+		kind: 'lesson' | 'challenge' | 'final';
 		status: Status;
 		/** Your next stop. */
 		next?: boolean;
 		/** On a locked stop: what opens it. */
-		opens?: TextKey;
+		opens?: string;
 		/** Not on this phone yet: "Needs internet once". */
 		needsInternet?: boolean;
 	}[];

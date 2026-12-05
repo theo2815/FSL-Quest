@@ -1,9 +1,11 @@
 // What the lesson's screens share: the header. It is part of each screen's state, because a Challenge, a Final Quest,
 // a practice set and an exam reuse these screens with another header (SCR-27, SCR-30, SCR-37, SCR-56, SCR-62).
 import { t, type TextKey } from '#lib/data/text.svelte.ts';
+import type { SignId } from '#lib/core/ids.ts';
 
 export type Header = {
-	/** The lesson's name, such as "Lesson 1 · A to E", or a teacher's title as typed (FR-20), such as an exam's. */
+	/** The lesson's name, such as "Lesson 1 · A to E", or a teacher's title as typed (FR-20), such as an exam's.
+	 * `typed` is also a lesson's name from the content, in the text language. */
 	title: TextKey | { typed: string };
 	/** The lesson part now (FR-26): 0 Learn, 1 Quick Quiz, 2 Sign Check. Left out, the parts are not shown. */
 	part?: 0 | 1 | 2;
@@ -26,7 +28,7 @@ export type Header = {
 export type Count = { n: number; total: number };
 
 /** One sign of signs in a row (FR-34): each is checked on its own, so each has its own mark. */
-export type RowSign = { sign: TextKey; mark: 'passed' | 'now' | 'up-next' };
+export type RowSign = { id: SignId; sign: string; mark: 'passed' | 'now' | 'up-next' };
 
 /** The top bar's title: the app's own words in the text language, a teacher's as typed (FR-20). */
 export const headerTitle = (header: Header): string =>

@@ -20,7 +20,7 @@
 
 	let { state, onClose, onTryAgain, onSkip }: { state: SignMissedState } & SignMissedEvents = $props();
 
-	const sign = $derived({ sign: t(state.sign) });
+	const sign = $derived({ sign: state.sign.word });
 </script>
 
 <AppFrame>
@@ -51,7 +51,7 @@
 				<Instruction icon="play" text={t('s22b.ins')} />
 			{:else}
 				<InlineStatus icon="x" tone="miss" text={t('s22.miss', sign)} />
-				{#if state.tip}<Note kind="mistake" head={t('s22.tip')} text={t(state.tip)} />{/if}
+				{#if state.tip}<Note kind="mistake" head={t('s22.tip')} text={state.tip} />{/if}
 				<Note head={t('s22.hint.label')} text={t(state.hint)} />
 				<Mascot use="check-retry" line={t('bao.s22a')} />
 				<Instruction icon="refresh-cw" text={t('s22.ins')} />

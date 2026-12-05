@@ -37,8 +37,8 @@
 			<p>{t('s56c.msg')}</p>
 			<Note text={t('s56c.flag')} />
 		{:else}
-			<p>{t('s30b.msg', { sign: t(state.sign) })}</p>
-			{#if state.tip}<Note kind="mistake" head={t('s22.tip')} text={t(state.tip)} />{/if}
+			<p>{t('s30b.msg', { sign: state.sign.word })}</p>
+			{#if state.tip}<Note kind="mistake" head={t('s22.tip')} text={state.tip} />{/if}
 		{/if}
 		{#if withBao(state.header)}<Mascot pose="almost" line={t('s30b.bubble')} />{/if}
 		<Instruction icon="arrow-right" text={t('s30b.ins')} />

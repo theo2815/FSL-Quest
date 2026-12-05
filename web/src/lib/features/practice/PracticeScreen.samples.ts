@@ -1,4 +1,6 @@
-// The gallery's sample states of SCR-36 (never imported by the app). The lessons and their stars are samples.
+// The gallery's sample states of SCR-36 (never imported by the app). The lessons and their stars are samples. Each
+// `state` is a getter, so the gallery's language switch reaches the lesson names.
+import { t } from '#lib/data/text.svelte.ts';
 import type { PracticeState } from './PracticeScreen.state.ts';
 
 export const samples = {
@@ -6,28 +8,32 @@ export const samples = {
 	list: [
 		{
 			mockup: 'scr-36',
-			state: {
-				offline: false,
-				backup: 'backed-up',
-				mistakes: 5,
-				lessons: [
-					{ name: 's36.r1', stars: 3 },
-					{ name: 's36.r2', stars: 2 },
-					{ name: 's36.r3', stars: 1 }
-				],
-				someLocked: true
-			} satisfies PracticeState,
+			get state() {
+				return {
+					offline: false,
+					backup: 'backed-up',
+					mistakes: 5,
+					lessons: [
+						{ id: 'lesson-1', name: t('s36.r1'), stars: 3 },
+						{ id: 'lesson-2', name: t('s36.r2'), stars: 2 },
+						{ id: 'lesson-3', name: t('s36.r3'), stars: 1 }
+					],
+					someLocked: true
+				} satisfies PracticeState;
+			},
 			leads: { onReview: 'scr-37', onShuffle: 'scr-37', onReplay: 'scr-12a', onHome: 'scr-09b', onProgress: 'scr-35a', onSettings: 'scr-38a' }
 		},
 		{
 			mockup: 'scr-36b',
-			state: {
-				offline: false,
-				backup: 'on-phone',
-				mistakes: 0,
-				lessons: [{ name: 's36.r1', stars: 2 }],
-				someLocked: false
-			} satisfies PracticeState,
+			get state() {
+				return {
+					offline: false,
+					backup: 'on-phone',
+					mistakes: 0,
+					lessons: [{ id: 'lesson-1', name: t('s36.r1'), stars: 2 }],
+					someLocked: false
+				} satisfies PracticeState;
+			},
 			leads: { onReview: null, onShuffle: 'scr-37', onReplay: 'scr-12a', onHome: 'scr-09a', onProgress: 'scr-35b', onSettings: 'scr-38b' }
 		}
 	]

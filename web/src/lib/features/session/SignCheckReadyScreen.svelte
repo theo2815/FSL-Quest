@@ -24,7 +24,7 @@
 	let { state, onClose, onStart, onSkip }: { state: SignCheckReadyState } & SignCheckReadyEvents = $props();
 
 	// Signs in a row show all their signs, in order, in the word line and the demo.
-	const sign = $derived({ sign: state.row ? state.row.map((r) => t(r.sign)).join(', ') : t(state.sign) });
+	const sign = $derived({ sign: state.row ? state.row.map((r) => r.sign).join(', ') : state.sign.word });
 </script>
 
 <AppFrame>
