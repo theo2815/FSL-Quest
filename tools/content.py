@@ -1,15 +1,19 @@
-"""The content check (S2-02). Usage: python -X utf8 tools/content.py shared/content
+"""The content check (S2-02). Usage: python -X utf8 tools/content.py shared/content [--build dev|study|normal]
 
 Reads only the folder it is given: signs/, lessons/, topics/, cards/, camera-list.json, checked against the shapes in
 schemas/ by the small checker below (the shared CI job installs no pip package). Then: an id is its file name, no id is
 used twice, every id a file names has a file, a sign that is not draft has its SR-17 record, a stand-in stays a stand-in.
 The draft mark of a content file is not the draft note inside shared/text, which this check never reads (F-070).
+--build (S2-16, default dev): a normal build also fails on a draft sign, a sign with no full SR-17 record and a camera
+list entry that has not passed (FR-21, SR-17, FR-47); dev and study allow all three. Those lines name the sign ID only.
 Prints one FAIL <file>: <problem> line per problem, one INFO line of counts, then RESULT PASS or RESULT FAIL.
 """
 import json, re, sys
 from pathlib import Path
 
 KINDS = {'signs': 'sign', 'lessons': 'lesson', 'topics': 'topic', 'cards': 'card'}  # folder: shape
+BUILDS = ['dev', 'study', 'normal']
+SR17 = ['source', 'licence', 'reviewer', 'approved']
 
 
 def check(value, shape, defs, at, bad):
@@ -54,9 +58,14 @@ def listed(camera):
 
 
 def main():
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    build = 'dev'
+    if len(args) == 3 and args[1] == '--build' and args[2] in BUILDS:
+        build = args.pop()
+        args.pop()
+    if len(args) != 1:
         sys.exit(__doc__)
-    root = Path(sys.argv[1])
+    root = Path(args[0])
     shapes = {p.name[:-len('.schema.json')]: json.loads(p.read_text('utf-8')) for p in (root / 'schemas').glob('*.schema.json')}
     files = []  # (name shown, shape name, data)
     for folder, shape in KINDS.items():
@@ -102,6 +111,11 @@ def main():
                 fails.append((shown, 'not draft, so it needs its sr17 record (source, licence, reviewer, approved)'))
             if str(d.get('id')).startswith('sign-standin-') and (d.get('draft') is not True or 'media' in d or 'sr17' in d):
                 fails.append((shown, 'a stand-in sign stays draft, with no media and no sr17'))
+            sr17 = d.get('sr17') if isinstance(d.get('sr17'), dict) else {}
+            if build == 'normal' and d.get('draft') is not False:
+                fails.append((d.get('id'), 'draft sign in a normal build (FR-21)'))
+            if build == 'normal' and not all(isinstance(sr17.get(k), str) and sr17[k].strip() for k in SR17):
+                fails.append((d.get('id'), 'no SR-17 record in a normal build (SR-17)'))
         elif shape == 'lesson':
             names(shown, 'signs', 'sign', d.get('signs'))
             names(shown, 'topic', 'topic', d.get('topic'))
@@ -112,6 +126,9 @@ def main():
             names(shown, 'topics', 'topic', d.get('topics'))
         else:
             names(shown, 'signs', 'sign', [e.get('sign') for e in listed(d) if isinstance(e, dict)])
+            if build == 'normal':
+                fails += [(e.get('sign'), 'camera list entry is draft in a normal build (FR-47)')
+                          for e in listed(d) if isinstance(e, dict) and e.get('state') != 'passed']
     for shown, problem in fails:
         print('FAIL %s: %s' % (shown, problem))
     count = lambda shape: sum(1 for s, _ in data.values() if s == shape)
