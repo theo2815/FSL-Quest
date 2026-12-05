@@ -36,7 +36,7 @@ private object RandomRng : Rng {
 
 /**
  * What every state holder is handed (F-012), the website's Deps in web/src/routes/wiring.ts. Built once by
- * [FslApplication], so every screen shares one database; a test hands in its own clock, rng, database and online.
+ * [FslApplication], so every screen shares one database; a test hands in its own clock, rng, database, online and content.
  */
 class AppContainer(
     context: Context,
@@ -45,9 +45,9 @@ class AppContainer(
     val rng: Rng = RandomRng,
     opened: Opened = FslDatabase.open(context),
     val online: Flow<Boolean> = Connectivity(context).online,
-) {
     // shortcut: the database opens and content loads on the main thread at start, fine while it is one lesson and the letters; move both off when the real sign list arrives.
-    val content: Content = ContentLoader.fromAssets(context.assets, kind)
+    val content: Content = ContentLoader.fromAssets(context.assets, kind),
+) {
     val numbers: Numbers = RulesLoader.numbersFromAssets(context.assets)
     val storeMode: StoreMode = opened.mode
     val best = BestStore(opened.db, clock)

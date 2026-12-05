@@ -19,6 +19,7 @@ Run in `android/` unless said otherwise. JDK 17 or newer (the laptop has Temurin
 | `./gradlew test` | Unit tests of every module (JUnit 4). |
 | `./gradlew installDebug` | Installs the debug app on the running emulator or phone. |
 | `adb shell am start -n ph.fslquest.app/.MainActivity` | Opens the app. Add `--es lang fil` or `--es lang ceb` for another text language (until Settings stores it, S2). |
+| `adb shell am start -n ph.fslquest.app/.MainActivity --es lesson lesson-alphabet-1` | Opens Lesson 1 (temporary, until S2-22). |
 | `python -X utf8 tools/gen_android.py` (in the code folder) | Rewrites `ui/.../theme/Tokens.kt`, `ui/src/main/res/drawable/ic_*.xml` and `data/.../TextKeys.kt` from `shared/`. Run it after any change in `shared/` and commit what it rewrites; never edit those files by hand. `--check` fails when one is stale. |
 | `python -X utf8 tools/verify.py android` (in the code folder) | Every Android check; ends `RESULT PASS` or `RESULT FAIL`. |
 | `python -X utf8 tools/selftest/android.py` (in the code folder) | Proves each wall below stops a planted mistake, on a temporary copy; the repo is never changed. |
