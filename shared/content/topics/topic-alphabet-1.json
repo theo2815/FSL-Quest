@@ -3,12 +3,14 @@
   "id": "topic-alphabet-1",
   "card": "alphabet",
   "name": {
-    "en": "FSL Alphabet · Topic 1",
-    "fil": "FSL Alphabet · Paksa 1",
-    "ceb": "FSL Alphabet · Hilisgutan 1"
+    "en": "A to O",
+    "fil": "A hanggang O",
+    "ceb": "A hangtod O"
   },
   "lessons": [
-    "lesson-alphabet-1"
+    "lesson-alphabet-1",
+    "lesson-alphabet-2",
+    "lesson-alphabet-3"
   ],
   "challenge": {
     "id": "challenge-alphabet-1"

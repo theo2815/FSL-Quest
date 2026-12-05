@@ -2,7 +2,8 @@
 
 Reads only the folder it is given: signs/, lessons/, topics/, cards/, camera-list.json, checked against the shapes in
 schemas/ by the small checker below (the shared CI job installs no pip package). Then: an id is its file name, no id is
-used twice, every id a file names has a file, a sign that is not draft has its SR-17 record, a stand-in stays a stand-in.
+used twice, every id a file names has a file, a sign that is not draft has its SR-17 record, a stand-in stays a stand-in,
+the Alphabet card holds sign-a to sign-z once each in A to Z order (S2-18).
 The draft mark of a content file is not the draft note inside shared/text, which this check never reads (F-070).
 --build (S2-16, default dev): a normal build also fails on a draft sign, a sign with no full SR-17 record and a camera
 list entry that has not passed (FR-21, SR-17, FR-47); dev and study allow all three. Those lines name the sign ID only.
@@ -133,9 +134,21 @@ def main():
             if build == 'normal':
                 fails += [(e.get('sign'), 'camera list entry is draft in a normal build (FR-47)')
                           for e in listed(d) if isinstance(e, dict) and e.get('state') != 'passed']
+    # S2-18 (F-183, FR-22): the Alphabet card holds sign-a to sign-z, each once, in A to Z order across its lessons.
+    by = {(s, d.get('id')): d for s, d in data.values()}
+    strs = lambda v: [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
+    letters = [s for t in strs(by.get(('card', 'alphabet'), {}).get('topics'))
+               for l in strs(by.get(('topic', t), {}).get('lessons')) for s in strs(by.get(('lesson', l), {}).get('signs'))]
+    az = ['sign-' + c for c in 'abcdefghijklmnopqrstuvwxyz']
+    alpha = ['the Alphabet lessons leave out %s' % s for s in az if s not in letters]
+    alpha += ['the Alphabet lessons hold %s twice' % s for s in dict.fromkeys(letters) if letters.count(s) > 1]
+    alpha += ['the Alphabet lessons hold %s, which is not a letter A to Z' % s for s in dict.fromkeys(letters) if s not in az]
+    if not alpha and letters != az:
+        alpha.append('the Alphabet lessons are not in A to Z order')
+    fails += [('cards/alphabet.json', a) for a in alpha]
     for shown, problem in fails:
         print('FAIL %s: %s' % (shown, problem))
-    count = lambda shape: sum(1 for s, _ in data.values() if s == shape)
+    count =lambda shape: sum(1 for s, _ in data.values() if s == shape)
     camera = len(listed(data.get('camera-list.json', ('', {}))[1]))
     print('INFO content: %d signs, %d lessons, %d topics, %d cards, %d camera-list signs'
           % (signs, count('lesson'), count('topic'), count('card'), camera))

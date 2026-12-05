@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "lesson-standin-everyday-1",
+  "topic": "topic-standin-everyday-1",
+  "name": {
+    "en": "Stand-in lesson 1",
+    "fil": "Stand-in na aralin 1",
+    "ceb": "Stand-in nga leksyon 1"
+  },
+  "signs": [
+    "sign-standin-1",
+    "sign-standin-2",
+    "sign-standin-3"
+  ]
+}

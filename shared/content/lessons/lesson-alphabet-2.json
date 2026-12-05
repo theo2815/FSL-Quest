@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "lesson-alphabet-2",
+  "topic": "topic-alphabet-1",
+  "name": {
+    "en": "Lesson 2 · F to J",
+    "fil": "Aralin 2 · F hanggang J",
+    "ceb": "Leksyon 2 · F hangtod J"
+  },
+  "signs": [
+    "sign-f",
+    "sign-g",
+    "sign-h",
+    "sign-i",
+    "sign-j"
+  ]
+}

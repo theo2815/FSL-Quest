@@ -108,7 +108,7 @@ class LessonBackTest {
 
     @Test
     fun `system back on the summary leaves the lesson`() {
-        open(atSummary(), shows = "FSL Alphabet · Topic 1")
+        open(atSummary(), shows = "Lesson 2 · F to J")
         systemBack()
         assertTrue(left)
     }

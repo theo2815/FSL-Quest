@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "sign-r",
+  "kind": "still-letter",
+  "meaning": {
+    "en": "Letter R",
+    "fil": "Letrang R",
+    "ceb": "Letra R"
+  },
+  "howTo": [
+    {
+      "en": "Draft line 1, not reviewed yet",
+      "fil": "Draft na linya 1, hindi pa nasusuri",
+      "ceb": "Draft nga linya 1, wala pa masusi"
+    },
+    {
+      "en": "Draft line 2, not reviewed yet",
+      "fil": "Draft na linya 2, hindi pa nasusuri",
+      "ceb": "Draft nga linya 2, wala pa masusi"
+    },
+    {
+      "en": "Draft line 3, not reviewed yet",
+      "fil": "Draft na linya 3, hindi pa nasusuri",
+      "ceb": "Draft nga linya 3, wala pa masusi"
+    }
+  ],
+  "mistake": {
+    "en": "Draft mistake line, not reviewed yet",
+    "fil": "Draft na linya ng pagkakamali, hindi pa nasusuri",
+    "ceb": "Draft nga linya sa sayop, wala pa masusi"
+  },
+  "draft": true
+}

@@ -93,6 +93,15 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL .*sign-a\.json.*id'),
     ('a sign with no version', lambda r: edit_json(r, C + 'signs/sign-a.json', lambda d: d.pop('version')),
      r'^FAIL .*sign-a.*version'),
+    # S2-18: the Alphabet card holds A to Z once each; the stand-in topics keep the shapes (F-183).
+    ('the Alphabet lessons leave out sign-z', lambda r: edit_json(r, C + 'lessons/lesson-alphabet-6.json',
+     lambda d: d['signs'].remove('sign-z')), r'^FAIL .*alphabet.*sign-z'),
+    ('a letter in two lessons', lambda r: edit_json(r, C + 'lessons/lesson-alphabet-2.json',
+     lambda d: d['signs'].__setitem__(0, 'sign-b')), r'^FAIL .*alphabet.*sign-b.*twice'),
+    ('a stand-in lesson with 2 signs', lambda r: edit_json(r, C + 'lessons/lesson-standin-everyday-1.json',
+     lambda d: d.update(signs=d['signs'][:2])), r'^FAIL .*lesson-standin-everyday-1.*3 to 5'),
+    ('a card with no topic', lambda r: edit_json(r, C + 'cards/everyday.json', lambda d: d.update(topics=[])),
+     r'^FAIL .*everyday.*topic'),
     # S2-16: the website bundles every JSON file under shared/content, so the check reads every one too.
     ('a sign in a sub-folder', lambda r: (r / C / 'signs/old').mkdir() or shutil.copy2(r / C / 'signs/sign-a.json',
      r / C / 'signs/old/sign-z.json'), r'^FAIL signs/old/sign-z\.json: .*not a content file'),
@@ -118,7 +127,10 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
 
 
 def reviewed(root):
-    """Every sign not draft, with a full SR-17 record: what a normal build may hold."""
+    """Every sign not draft, with a full SR-17 record, and no stand-in (it stays draft, S2-18): what a normal build may hold."""
+    for f in (root / C).rglob('*.json'):
+        if 'standin' in f.name or f.name in ('everyday.json', 'school.json', 'health.json'):
+            f.unlink()
     for f in (root / C / 'signs').glob('*.json'):
         edit_json(root, f.relative_to(root), lambda d: d.update(draft=False, sr17={
             'source': 'Self-test source', 'licence': 'Self-test licence', 'reviewer': 'Self-test reviewer', 'approved': '2026-12-06'}))

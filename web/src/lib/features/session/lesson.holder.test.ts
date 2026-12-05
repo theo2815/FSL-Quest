@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Clock } from '#lib/core/clock.ts';
-import type { Content, Lesson, Topic } from '#lib/core/content.ts';
+import type { Content, Topic } from '#lib/core/content.ts';
 import { buildPlan } from '#lib/core/engine/plan.ts';
 import type { RunState, SavedRun } from '#lib/core/engine/state.ts';
 import type { SignNote } from '#lib/core/notes.ts';
@@ -345,15 +345,10 @@ it('lesson: Continue on the summary clears the run and calls nav.home with repla
 });
 
 it('lesson: next names the topic Challenge for the last lesson of a topic and the next lesson otherwise', async () => {
-	expect(viewOf(await toSummary(deps()), 'summary').state.next).toBe('Next: Challenge, FSL Alphabet · Topic 1');
+	expect(viewOf(await toSummary(deps()), 'summary').state.next).toBe('Lesson 2 · F to J');
 	const topic = content.topics.get('topic-alphabet-1')!;
-	const l2: Lesson = { ...content.lessons.get(L1)!, id: 'lesson-two', name: { en: 'Lesson 2 · F to J', fil: 'Aralin 2', ceb: 'Leksyon 2' } };
-	const two: Content = {
-		...content,
-		lessons: new Map([...content.lessons, [l2.id, l2]]),
-		topics: new Map([[topic.id, { ...topic, lessons: [L1, l2.id] } satisfies Topic]])
-	};
-	expect(viewOf(await toSummary(deps({ content: two })), 'summary').state.next).toBe('Lesson 2 · F to J');
+	const one: Content = { ...content, topics: new Map([[topic.id, { ...topic, lessons: [L1] } satisfies Topic]]) };
+	expect(viewOf(await toSummary(deps({ content: one })), 'summary').state.next).toBe('Next: Challenge, A to O');
 });
 
 it('lesson: a missed sign joins the notes and leaves when answered right', async () => {

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "lesson-alphabet-5",
+  "topic": "topic-alphabet-2",
+  "name": {
+    "en": "Lesson 5 · U to W",
+    "fil": "Aralin 5 · U hanggang W",
+    "ceb": "Leksyon 5 · U hangtod W"
+  },
+  "signs": [
+    "sign-u",
+    "sign-v",
+    "sign-w"
+  ]
+}
