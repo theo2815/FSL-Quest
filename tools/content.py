@@ -135,7 +135,7 @@ def main():
                 fails += [(e.get('sign'), 'camera list entry is draft in a normal build (FR-47)')
                           for e in listed(d) if isinstance(e, dict) and e.get('state') != 'passed']
     # S2-18 (F-183, FR-22): the Alphabet card holds sign-a to sign-z, each once, in A to Z order across its lessons.
-    by = {(s, d.get('id')): d for s, d in data.values()}
+    by = {(s, d['id']): d for s, d in data.values() if isinstance(d.get('id'), str)}
     strs = lambda v: [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
     letters = [s for t in strs(by.get(('card', 'alphabet'), {}).get('topics'))
                for l in strs(by.get(('topic', t), {}).get('lessons')) for s in strs(by.get(('lesson', l), {}).get('signs'))]
@@ -148,7 +148,7 @@ def main():
     fails += [('cards/alphabet.json', a) for a in alpha]
     for shown, problem in fails:
         print('FAIL %s: %s' % (shown, problem))
-    count =lambda shape: sum(1 for s, _ in data.values() if s == shape)
+    count = lambda shape: sum(1 for s, _ in data.values() if s == shape)
     camera = len(listed(data.get('camera-list.json', ('', {}))[1]))
     print('INFO content: %d signs, %d lessons, %d topics, %d cards, %d camera-list signs'
           % (signs, count('lesson'), count('topic'), count('card'), camera))
