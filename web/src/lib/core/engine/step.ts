@@ -29,16 +29,25 @@ function score(p: Plan, s: RunState, n: Numbers) {
 	const total = p.steps.filter((_, i) => isQuiz(p, i)).length;
 	const correct = quizAnswers(p, s).filter((a) => a.right).length;
 	const pass = policyFor(p.activity, n).passPercent;
-	return { correct, total, passes: pass === null || correct * 100 >= pass * total };
+	return { correct, total, passes: pass !== null && correct * 100 >= pass * total }; // no pass mark (practice): never passed
 }
 
 export function startRun(p: Plan, now: string): RunState {
 	return { v: 1, index: 0, phase: phaseAt(p, 0), answers: [], tries: 0, matched: 0, savedAt: now };
 }
 
-/** A saved run picks up where it was, with the plan it was saved with. A saved state of another version starts over. */
+/**
+ * A saved run picks up where it was, with the plan it was saved with. A saved state of another version, or one whose
+ * step or phase does not fit the plan, starts over: the stored row is outside input.
+ */
 export function resumeRun(p: Plan, s: RunState, now: string): RunState {
-	return (s as { v: unknown }).v === 1 ? { ...s, savedAt: now } : startRun(p, now);
+	const fits =
+		(s as RunState | null)?.v === 1 &&
+		Number.isInteger(s.index) &&
+		s.index >= 0 &&
+		s.index <= p.steps.length &&
+		(s.phase === phaseAt(p, s.index) || (s.phase === 'result' && s.index === p.gateAfter));
+	return fits ? { ...s, savedAt: now } : startRun(p, now);
 }
 
 /**
@@ -82,17 +91,18 @@ export function advance(p: Plan, s: RunState, ev: RunEvent, now: string): RunSta
 /**
  * The quiz result, once per pass through the gate: on the answered gate step it stores what the run added (F-188) and
  * goes to the result; in any other state it gives s back unchanged, so a second call changes nothing. A retry keeps the
- * earlier result and the next settle adds to its points. The holder saves this state first, then merges bestOf.
+ * earlier result and the next settle adds to its points, so `before` must be the best as merged after the earlier
+ * settle, never the best from before the run. The holder saves this state first, then merges bestOf.
  */
-export function settleQuiz(p: Plan, s: RunState, before: Best, n: Numbers, now: string): RunState {
+export function settleQuiz(p: Plan, s: RunState, before: Best | undefined, n: Numbers, now: string): RunState {
 	if (s.phase !== 'quiz' || s.index !== p.gateAfter || !answered(s, s.index)) return s;
 	const settled: RunState = { ...s, phase: 'result', savedAt: now };
 	const row = bestOf(p, settled, n);
-	const added = Math.max(0, row.points - before.points);
+	const added = Math.max(0, row.points - (before?.points ?? 0));
 	const result = {
 		stars: row.stars as RunOutcome['stars'],
 		pointsAdded: (s.result?.pointsAdded ?? 0) + added,
-		again: s.result ? s.result.again : before.completed,
+		again: s.result ? s.result.again : (before?.completed ?? false),
 		passed: row.quizPassed
 	};
 	return { ...settled, result };

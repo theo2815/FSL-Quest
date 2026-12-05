@@ -4,7 +4,7 @@ import type { Content, Lesson, Topic, Card } from './content.ts';
 import type { Numbers } from './numbers.ts';
 import type { Best } from './rules/merge.ts';
 import { buildPlan, type Plan } from './engine/plan.ts';
-import { isSaved, resumeRun, runResult, settleQuiz, startRun } from './engine/step.ts';
+import { bestOf, isSaved, resumeRun, runResult, settleQuiz, startRun } from './engine/step.ts';
 import { applyNote, mistakeSet } from './notes.ts';
 import { buildQuiz } from './quizBuild.ts';
 import { playRun, replayRng } from './testkit.ts';
@@ -62,6 +62,9 @@ describe('engine', () => {
 		const saved = { ...toResult(p, 5).state, index: 9, phase: 'quiz' as const };
 		const back = resumeRun(p, saved, '2026-12-06T18:30:00Z');
 		expect(back).toEqual({ ...saved, savedAt: '2026-12-06T18:30:00Z' });
+		// A saved row is outside input: a step past the plan or a phase that is not its step's starts over.
+		expect(resumeRun(p, { ...saved, index: 99 }, at(9))).toEqual(startRun(p, at(9)));
+		expect(resumeRun(p, { ...saved, index: 1 }, at(9))).toEqual(startRun(p, at(9)));
 	});
 
 	it('engine: settleQuiz twice gives the same state', () => {
@@ -83,6 +86,8 @@ describe('engine', () => {
 
 	it('engine: isSaved is true for lesson, challenge and final and false for practice', () => {
 		expect([isSaved('lesson'), isSaved('challenge'), isSaved('final'), isSaved('practice')]).toEqual([true, true, true, false]);
+		const practice = { ...plan(), activity: 'practice' as const };
+		expect(bestOf(practice, toResult(practice, 0).state, n)).toMatchObject({ quizPassed: false, completed: false });
 	});
 });
 
