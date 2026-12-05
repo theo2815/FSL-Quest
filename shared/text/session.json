@@ -152,6 +152,33 @@
     "ceb": "Sirad-i ang leksyon",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "lesson.loading": {
+    "screen": "SCR-11",
+    "kind": "message",
+    "icon": null,
+    "en": "Loading your lesson",
+    "fil": "Niloload ang aralin mo",
+    "ceb": "Gikarga ang leksyon nimo",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lesson.missing.text": {
+    "screen": "SCR-11",
+    "kind": "message",
+    "icon": null,
+    "en": "Check the address, or go back to Home.",
+    "fil": "Tingnan ang address, o bumalik sa Home.",
+    "ceb": "Susiha ang address, o balik sa Home.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "lesson.missing.title": {
+    "screen": "SCR-11",
+    "kind": "message",
+    "icon": null,
+    "en": "This lesson was not found",
+    "fil": "Hindi nahanap ang araling ito",
+    "ceb": "Wala makit-i kini nga leksyon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "lesson.parts": {
     "screen": "SCR-11",
     "kind": "label",
@@ -1365,6 +1392,15 @@
     "en": "Lesson\u00a0{n} done again",
     "fil": "Tapos muli ang Aralin\u00a0{n}",
     "ceb": "Nahuman pag-usab ang Leksyon\u00a0{n}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s24c.challenge": {
+    "screen": "SCR-24",
+    "kind": "label",
+    "icon": null,
+    "en": "Next: Challenge, {topic}",
+    "fil": "Susunod: Challenge, {topic}",
+    "ceb": "Sunod: Challenge, {topic}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s24c.mastered": {

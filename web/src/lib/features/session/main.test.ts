@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countdown, handInLine, headerTitle, lessonParts, skipWords, withBao } from './main.ts';
+import { countdown, handInLine, headerTitle, lessonHeader, lessonParts, skipWords, withBao } from './main.ts';
 
 // The exam header of the session screens (SCR-56, SCR-62): the countdown (FR-98), no character while the exam runs,
 // and what a skip records (FR-99).
@@ -48,4 +48,23 @@ it('lessonParts: a lesson with a camera step has three parts', () => {
 
 it('lessonParts: a lesson with no camera step has two parts', () => {
 	expect(lessonParts({ title: 's10.l1', noCamera: true })).toEqual(['learn', 'quiz']);
+});
+
+// The lesson's header from the holder (S2-10): the part, and a guest's results stay on this phone (FR-126).
+it('lessonHeader: part 0 for learn and 1 for quiz, and backup is on-phone', () => {
+	expect(lessonHeader({ name: 'Lesson 1 · A to E', part: 0, noCamera: false, offline: false })).toEqual({
+		title: { typed: 'Lesson 1 · A to E' },
+		part: 0,
+		noCamera: undefined,
+		offline: false,
+		backup: 'on-phone'
+	});
+	expect(lessonHeader({ name: 'L', part: 1, noCamera: false, offline: false }).part).toBe(1);
+});
+
+it('lessonHeader: noCamera and offline pass through', () => {
+	const h = lessonHeader({ name: 'L', part: 1, noCamera: true, offline: true });
+	expect(h.noCamera).toBe(true);
+	expect(h.offline).toBe(true);
+	expect(lessonParts(h)).toEqual(['learn', 'quiz']);
 });

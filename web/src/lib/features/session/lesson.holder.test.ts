@@ -1,0 +1,415 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import type { Clock } from '#lib/core/clock.ts';
+import type { Content, Lesson, Topic } from '#lib/core/content.ts';
+import { buildPlan } from '#lib/core/engine/plan.ts';
+import type { SignNote } from '#lib/core/notes.ts';
+import type { QuizItem } from '#lib/core/quizBuild.ts';
+import { replayRng } from '#lib/core/testkit.ts';
+import { loadContent } from '#lib/data/content.ts';
+import { numbers } from '#lib/data/rules.ts';
+import { createStore, type Store } from '#lib/data/store.ts';
+import { setLang } from '#lib/data/text.svelte.ts';
+import { createLessonHolder, type LessonDeps, type LessonHolder, type LessonView } from './lesson.holder.svelte.ts';
+
+// The lesson state holder (S2-10; F-010, F-187, F-188; FR-29 to FR-31, FR-56, FR-67, NFR-40) over the real Lesson 1
+// content, the real numbers and a store in memory.
+const L1 = 'lesson-alphabet-1';
+const NOW = '2026-12-05T09:00:00.000Z';
+const clock: Clock = () => NOW;
+const content = loadContent('dev');
+
+// The memory store only chains promises, so one macrotask lets an event's saves finish.
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const tap = async (f: () => void) => {
+	f();
+	await tick();
+};
+
+function deps(over: Partial<LessonDeps> = {}): LessonDeps {
+	return { content, numbers, store: createStore(), clock, rng: replayRng([0]), online: () => true, nav: { home: vi.fn() }, ...over };
+}
+
+async function started(d: LessonDeps = deps(), id = L1) {
+	const h = createLessonHolder(d, id);
+	await h.start();
+	return h;
+}
+
+function viewOf<S extends LessonView['screen']>(h: LessonHolder, screen: S): Extract<LessonView, { screen: S }> {
+	expect(h.view.screen).toBe(screen);
+	return h.view as Extract<LessonView, { screen: S }>;
+}
+
+/** The note, then the five sign cards: the first question shows. */
+async function toQuiz(h: LessonHolder) {
+	await tap(viewOf(h, 'intro').events.onStart);
+	for (let i = 0; i < 5; i++) await tap(viewOf(h, 'learn').events.onNext);
+}
+
+async function item(d: LessonDeps) {
+	const r = (await d.store.run.get(L1))!;
+	return r.plan.steps[r.state.index] as QuizItem;
+}
+
+/** Answers the question on screen. A wrong Match board pairs each sign with the next sign's meaning. */
+async function answer(h: LessonHolder, d: LessonDeps, right: boolean) {
+	const it = await item(d);
+	if (h.view.screen === 'watch-pick') {
+		const i = h.view.state.options.findIndex((o) => (o.id === it.sign) === right);
+		await tap(() => viewOf(h, 'watch-pick').events.onPick(i));
+		return;
+	}
+	const { signs, meanings } = viewOf(h, 'match').state;
+	for (let s = 0; s < signs.length; s++) {
+		await tap(() => viewOf(h, 'match').events.onPick('sign', s));
+		const id = right ? signs[s].id : signs[(s + 1) % signs.length].id;
+		await tap(() => viewOf(h, 'match').events.onPick('meaning', meanings.findIndex((m) => m.id === id)));
+	}
+}
+
+/** Answers the five questions, each followed by Next; the quiz result shows after the last. */
+async function quiz(h: LessonHolder, d: LessonDeps, rights: readonly boolean[]) {
+	for (const right of rights) {
+		await answer(h, d, right);
+		const v = h.view;
+		if (v.screen !== 'watch-pick' && v.screen !== 'match') throw new Error(`no question on screen: ${v.screen}`);
+		await tap(v.events.onNext);
+	}
+}
+
+const ALL = [true, true, true, true, true];
+const THREE = [true, true, true, false, false];
+
+async function toSummary(d: LessonDeps, rights: readonly boolean[] = ALL) {
+	const h = await started(d);
+	await toQuiz(h);
+	await quiz(h, d, rights);
+	await tap(viewOf(h, 'quiz-result').events.onGo);
+	return h;
+}
+
+afterEach(() => setLang('en'));
+
+it('lesson: the view is loading until start finishes', async () => {
+	const h = createLessonHolder(deps(), L1);
+	expect(h.view).toEqual({ screen: 'loading' });
+	const p = h.start();
+	expect(h.view.screen).toBe('loading');
+	await p;
+	expect(h.view.screen).toBe('intro');
+});
+
+it('lesson: the first view of Lesson 1 is its intro note', async () => {
+	const { state } = viewOf(await started(), 'intro');
+	expect(state.note).toBe(content.lessons.get(L1)!.intro!.note.en);
+	expect(state.header).toEqual({ title: { typed: 'Lesson 1 · A to E' }, part: 0, noCamera: true, offline: false, backup: 'on-phone' });
+});
+
+it('lesson: every step saves the run before the next screen shows', async () => {
+	const d = deps();
+	const real = d.store;
+	const seen: string[] = [];
+	const on: { h?: LessonHolder } = {};
+	d.store = { ...real, run: { ...real.run, save: (id, r) => (seen.push(`${on.h?.view.screen} at save of step ${r.state.index}`), real.run.save(id, r)) } };
+	const h = (on.h = await started(d));
+	await tap(viewOf(h, 'intro').events.onStart);
+	expect(seen).toEqual(['intro at save of step 1']);
+	expect(viewOf(h, 'learn').state.sign.id).toBe('sign-a');
+	await tap(viewOf(h, 'learn').events.onNext);
+	expect(seen).toEqual(['intro at save of step 1', 'learn at save of step 2']);
+	expect((await real.run.get(L1))!.state.index).toBe(2);
+	expect(viewOf(h, 'learn').state.sign.id).toBe('sign-b');
+});
+
+it('lesson: a closed tab resumes on the same card with resumed true', async () => {
+	const d = deps();
+	const h1 = await started(d);
+	await tap(viewOf(h1, 'intro').events.onStart);
+	await tap(viewOf(h1, 'learn').events.onNext);
+	await tap(viewOf(h1, 'learn').events.onNext);
+	expect(viewOf(h1, 'learn').state.resumed).toBeFalsy();
+	const h2 = await started(d);
+	expect(viewOf(h2, 'learn').state.sign.id).toBe('sign-c');
+	expect(viewOf(h2, 'learn').state.resumed).toBe(true);
+	await tap(viewOf(h2, 'learn').events.onNext);
+	expect(viewOf(h2, 'learn').state.resumed).toBeFalsy();
+});
+
+it('lesson: a run saved with its plan resumes with the same questions after the tab is killed, even when the random numbers would build other ones', async () => {
+	const d = deps({ rng: replayRng([0]) });
+	const h1 = await started(d);
+	await toQuiz(h1);
+	const first = (await d.store.run.get(L1))!.plan;
+	const other = replayRng([3, 1, 2]);
+	expect(buildPlan({ activity: 'lesson', id: L1, c: content, n: numbers, camera: new Set(), rng: replayRng([3, 1, 2]) }).steps).not.toEqual(first.steps);
+	const h2 = await started({ ...d, rng: other });
+	expect(viewOf(h2, 'watch-pick').state.options).toEqual(viewOf(h1, 'watch-pick').state.options);
+	expect((await d.store.run.get(L1))!.plan).toEqual(first);
+});
+
+it('lesson: a right pick marks the option right and a wrong pick marks it miss with the answer', async () => {
+	const d = deps();
+	const h = await started(d);
+	await toQuiz(h);
+	const q1 = await item(d);
+	await answer(h, d, true);
+	const right = viewOf(h, 'watch-pick').state;
+	const label = (id: string) => content.signs.get(id)!.meaning.en;
+	expect(right.options.find((o) => o.id === q1.sign)!.mark).toBe('right');
+	expect(right.options.filter((o) => o.mark).length).toBe(1);
+	expect(right.result).toEqual({ right: true, answer: label(q1.sign) });
+	await tap(viewOf(h, 'watch-pick').events.onNext);
+	const q2 = await item(d);
+	await answer(h, d, false);
+	const miss = viewOf(h, 'watch-pick').state;
+	const picked = miss.options.find((o) => o.mark === 'miss')!;
+	expect(picked.id).not.toBe(q2.sign);
+	expect(miss.options.find((o) => o.id === q2.sign)!.mark).toBe('answer');
+	expect(miss.result).toEqual({ right: false, answer: label(q2.sign) });
+	expect((await d.store.run.get(L1))!.state.answers).toEqual([
+		{ step: 6, right: true },
+		{ step: 7, right: false }
+	]);
+});
+
+it('lesson: a match board is one question and is right only when every pair is right the first time', async () => {
+	for (const pairsRight of [true, false]) {
+		const d = deps();
+		const h = await started(d);
+		await toQuiz(h);
+		await quiz(h, d, [true, true, true, true]);
+		const { signs, meanings } = viewOf(h, 'match').state;
+		const pair = async (s: number, id: string) => {
+			await tap(() => viewOf(h, 'match').events.onPick('sign', s));
+			await tap(() => viewOf(h, 'match').events.onPick('meaning', meanings.findIndex((m) => m.id === id)));
+		};
+		if (pairsRight) for (let s = 0; s < 3; s++) await pair(s, signs[s].id);
+		else {
+			await pair(0, signs[1].id); // not a pair: both stay marked miss, and the pair is final
+			await tap(() => viewOf(h, 'match').events.onPick('sign', 0)); // a marked item ignores taps
+			expect(viewOf(h, 'match').state.signs[0]).toMatchObject({ mark: 'miss', chosen: undefined });
+			expect((await d.store.run.get(L1))!.state.answers.some((a) => a.step === 10)).toBe(false); // settles once, at the end
+			await pair(1, signs[0].id);
+			await pair(2, signs[2].id);
+		}
+		const board = viewOf(h, 'match').state;
+		expect(board.signs.every((x) => x.mark)).toBe(true);
+		expect(board.meanings.every((x) => x.mark)).toBe(true);
+		expect(board.signs[2].mark).toBe('right');
+		const answers = (await d.store.run.get(L1))!.state.answers;
+		expect(answers.filter((a) => a.step === 10)).toEqual([{ step: 10, right: pairsRight }]);
+		expect(answers.length).toBe(5);
+	}
+});
+
+it('lesson: the quiz box names a draft sign without a picture', async () => {
+	const d = deps();
+	const h = await started(d);
+	await toQuiz(h);
+	const q1 = await item(d);
+	expect(viewOf(h, 'watch-pick').state.box).toBe(`Stand-in: ${content.signs.get(q1.sign)!.meaning.en}`);
+});
+
+it('lesson: a draft still-letter with no photo gets the stand-in box and photo true', async () => {
+	const d = deps();
+	const h = await started(d);
+	await tap(viewOf(h, 'intro').events.onStart);
+	const { sign } = viewOf(h, 'learn').state;
+	expect(content.signs.get('sign-a')).toMatchObject({ kind: 'still-letter', draft: true });
+	expect(content.signs.get('sign-a')!.media?.photo).toBeUndefined();
+	expect(sign).toMatchObject({ id: 'sign-a', word: 'Letter A', others: ['Letrang A', 'Letra A'], box: 'Stand-in: Letter A', photo: true });
+	expect(sign.howTo).toEqual(['Draft line 1, not reviewed yet', 'Draft line 2, not reviewed yet', 'Draft line 3, not reviewed yet']);
+	await tap(viewOf(h, 'learn').events.onNext);
+	for (let i = 0; i < 4; i++) await tap(viewOf(h, 'learn').events.onNext);
+	expect(viewOf(h, 'watch-pick').state.photo).toBe(true);
+});
+
+it('lesson: a sign that is not draft gets no stand-in label', async () => {
+	const reviewed: Content = { ...content, signs: new Map([...content.signs].map(([id, s]) => [id, { ...s, draft: false }])) };
+	const d = deps({ content: reviewed });
+	const h = await started(d);
+	await toQuiz(h);
+	expect(viewOf(h, 'watch-pick').state.box).toBe('Signer photo for question 1');
+	await quiz(h, d, [true, true, true, true]);
+	expect(viewOf(h, 'match').state.signs.some((s) => s.label.startsWith('Stand-in'))).toBe(false);
+});
+
+it('lesson: under 60 percent shows the not passed result and retry restarts the quiz only', async () => {
+	const d = deps();
+	const h = await started(d);
+	await toQuiz(h);
+	await quiz(h, d, [false, false, false, true, true]);
+	const { state } = viewOf(h, 'quiz-result');
+	expect(state).toMatchObject({ right: 2, total: 5, need: 3 });
+	expect(state.passed).toBeUndefined();
+	expect(await d.store.best.get(L1)).toMatchObject({ quizPassed: false, completed: false });
+	await tap(viewOf(h, 'quiz-result').events.onRetry);
+	expect(viewOf(h, 'watch-pick').state.count).toEqual({ n: 1, total: 5 });
+	const saved = (await d.store.run.get(L1))!.state;
+	expect(saved).toMatchObject({ index: 6, phase: 'quiz', answers: [] });
+});
+
+it('lesson: a passed quiz in a lesson with no camera step completes the lesson and the header has noCamera', async () => {
+	const d = deps();
+	const h = await started(d);
+	await toQuiz(h);
+	await quiz(h, d, ALL);
+	const result = viewOf(h, 'quiz-result').state;
+	expect(result).toMatchObject({ right: 5, total: 5, need: 3, passed: { stars: 3, points: 50 } });
+	expect(result.header).toMatchObject({ part: 1, noCamera: true });
+	await tap(viewOf(h, 'quiz-result').events.onGo);
+	const summary = viewOf(h, 'summary').state;
+	expect(summary).toMatchObject({ lesson: 1, stars: 3, points: 50, mastered: true, opened: true, again: false });
+	expect(summary.header).toMatchObject({ part: 1, noCamera: true });
+	expect(await d.store.best.get(L1)).toMatchObject({ quiz: 5, stars: 3, points: 50, completed: true, quizPassed: true });
+});
+
+it('lesson: a replay with fewer right answers keeps the higher stars', async () => {
+	const d = deps();
+	await tap(viewOf(await toSummary(d), 'summary').events.onContinue);
+	const h = await started(d);
+	await toQuiz(h);
+	await quiz(h, d, THREE);
+	expect(viewOf(h, 'quiz-result').state.passed).toEqual({ stars: 1 }); // this run's stars
+	await tap(viewOf(h, 'quiz-result').events.onGo);
+	expect(viewOf(h, 'summary').state.stars).toBe(3); // the best's
+	expect((await d.store.best.get(L1))!.stars).toBe(3);
+});
+
+it('lesson: a replay shows again and no points', async () => {
+	const d = deps();
+	await tap(viewOf(await toSummary(d), 'summary').events.onContinue);
+	const h = await toSummary(d, ALL);
+	const summary = viewOf(h, 'summary').state;
+	expect(summary.again).toBe(true);
+	expect(summary.opened).toBe(false);
+	expect(summary.points).toBeUndefined();
+	expect((await d.store.run.get(L1))!.state.result).toMatchObject({ pointsAdded: 0, again: true });
+	expect((await d.store.best.get(L1))!.points).toBe(50);
+});
+
+it('lesson: killed between the run save and the best save, reopening rebuilds the summary and merges once', async () => {
+	const store: Store = createStore();
+	const killed: Store = { ...store, best: { ...store.best, save: (_id, b) => Promise.resolve(b) } }; // the tab dies before the best is written
+	const d1 = deps({ store: killed });
+	const h1 = await started(d1);
+	await toQuiz(h1);
+	await quiz(h1, d1, ALL);
+	expect(viewOf(h1, 'quiz-result').state.passed).toEqual({ stars: 3, points: 50 });
+	expect(await store.best.get(L1)).toBeUndefined();
+	const h2 = await started(deps({ store }));
+	expect(viewOf(h2, 'quiz-result').state.passed).toEqual({ stars: 3, points: 50 });
+	expect(await store.best.get(L1)).toMatchObject({ points: 50, stars: 3, completed: true });
+	await tap(viewOf(h2, 'quiz-result').events.onGo);
+	expect(viewOf(h2, 'summary').state).toMatchObject({ stars: 3, points: 50, opened: true });
+	expect((await store.best.get(L1))!.points).toBe(50);
+});
+
+it('lesson: killed after both saves, reopening shows the same summary and the points are not counted twice', async () => {
+	const shown = viewOf(await toSummary(deps()), 'summary').state; // the same run, never killed
+	const d = deps();
+	const h1 = await started(d);
+	await toQuiz(h1);
+	await quiz(h1, d, ALL); // the run and the best are saved; the tab dies on the quiz result
+	const best = await d.store.best.get(L1);
+	const h2 = await started(d);
+	await tap(viewOf(h2, 'quiz-result').events.onGo);
+	expect(viewOf(h2, 'summary').state).toEqual(shown);
+	expect(await d.store.best.get(L1)).toEqual(best);
+	expect((await d.store.run.get(L1))!.state.result!.pointsAdded).toBe(50);
+});
+
+it('lesson: a run left at the summary shows the summary again after a reload', async () => {
+	const d = deps();
+	const shown = viewOf(await toSummary(d, THREE), 'summary').state;
+	expect((await d.store.run.get(L1))!.state.phase).toBe('done');
+	const h2 = await started(d);
+	expect(viewOf(h2, 'summary').state).toEqual(shown);
+	expect(shown).toMatchObject({ stars: 1, points: 30 });
+});
+
+it('lesson: Continue on the summary clears the run and calls nav.home with replace true', async () => {
+	const home = vi.fn();
+	const d = deps({ nav: { home } });
+	const h = await toSummary(d);
+	await tap(viewOf(h, 'summary').events.onContinue);
+	expect(await d.store.run.get(L1)).toBeUndefined();
+	expect(home).toHaveBeenCalledWith(true);
+});
+
+it('lesson: next names the topic Challenge for the last lesson of a topic and the next lesson otherwise', async () => {
+	expect(viewOf(await toSummary(deps()), 'summary').state.next).toBe('Next: Challenge, FSL Alphabet · Topic 1');
+	const topic = content.topics.get('topic-alphabet-1')!;
+	const l2: Lesson = { ...content.lessons.get(L1)!, id: 'lesson-two', name: { en: 'Lesson 2 · F to J', fil: 'Aralin 2', ceb: 'Leksyon 2' } };
+	const two: Content = {
+		...content,
+		lessons: new Map([...content.lessons, [l2.id, l2]]),
+		topics: new Map([[topic.id, { ...topic, lessons: [L1, l2.id] } satisfies Topic]])
+	};
+	expect(viewOf(await toSummary(deps({ content: two })), 'summary').state.next).toBe('Lesson 2 · F to J');
+});
+
+it('lesson: a missed sign joins the notes and leaves when answered right', async () => {
+	const d = deps();
+	const h = await started(d);
+	await toQuiz(h);
+	const q1 = await item(d);
+	await quiz(h, d, [false, false, false, false, false]);
+	expect((await d.store.notes.all()).find((x) => x.sign === q1.sign)).toEqual({ sign: q1.sign, missed: true, missedAt: NOW, firstTryPass: false });
+	expect((await d.store.notes.all()).length).toBe(5);
+	await tap(viewOf(h, 'quiz-result').events.onRetry);
+	expect((await item(d)).sign).toBe(q1.sign);
+	await answer(h, d, true);
+	expect((await d.store.notes.all()).find((x) => x.sign === q1.sign)).toMatchObject({ missed: false, missedAt: null });
+});
+
+it('lesson: a saved note whose sign ID is no longer in the content is ignored, not an error', async () => {
+	const d = deps();
+	const gone: SignNote = { sign: 'sign-gone', missed: true, missedAt: NOW, firstTryPass: false };
+	await d.store.notes.save(gone);
+	const h = await started(d);
+	await toQuiz(h);
+	await quiz(h, d, ALL);
+	expect(viewOf(h, 'quiz-result').state.passed).toEqual({ stars: 3, points: 50 });
+	expect((await d.store.notes.all()).find((x) => x.sign === 'sign-gone')).toEqual(gone);
+});
+
+it('lesson: the header offline chip follows online()', async () => {
+	let on = true;
+	const h = await started(deps({ online: () => on }));
+	expect(viewOf(h, 'intro').state.header.offline).toBe(false);
+	on = false;
+	expect(viewOf(h, 'intro').state.header.offline).toBe(true);
+});
+
+it('lesson: the words follow the text language', async () => {
+	const h = await started();
+	await tap(viewOf(h, 'intro').events.onStart);
+	setLang('fil');
+	const { state } = viewOf(h, 'learn');
+	expect(state.header.title).toEqual({ typed: 'Aralin 1 · A hanggang E' });
+	expect(state.sign).toMatchObject({ word: 'Letrang A', others: ['Letter A', 'Letra A'], box: 'Pamalit: Letrang A' });
+	expect(state.sign.howTo[0]).toBe('Draft na linya 1, hindi pa nasusuri');
+});
+
+it('lesson: an unknown lesson id gives the missing view and writes no row', async () => {
+	for (const id of ['lesson-nope', '__proto__', 'constructor', '']) {
+		const d = deps();
+		const saves = [vi.spyOn(d.store.run, 'save'), vi.spyOn(d.store.best, 'save'), vi.spyOn(d.store.notes, 'save')];
+		const h = await started(d, id);
+		expect(h.view).toEqual({ screen: 'missing' });
+		for (const s of saves) expect(s).not.toHaveBeenCalled();
+		expect(await d.store.run.latest()).toBeUndefined();
+		expect((await d.store.best.all()).size).toBe(0);
+	}
+});
+
+it('lesson: with refused storage the run still works in memory', async () => {
+	const home = vi.fn();
+	const d = deps({ store: createStore(), nav: { home } }); // no database: what openDb gives when the browser refuses storage
+	const h = await toSummary(d);
+	expect(d.store.mode()).toBe('memory');
+	expect(viewOf(h, 'summary').state).toMatchObject({ stars: 3, points: 50 });
+	await tap(viewOf(h, 'summary').events.onContinue);
+	expect(home).toHaveBeenCalledWith(true);
+});
