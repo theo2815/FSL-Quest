@@ -7,7 +7,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.BaoPose
@@ -33,7 +32,7 @@ import ph.fslquest.ui.theme.Tokens
  * or picture (FR-110).
  * @param status flagged "camera was wrong", with [date], the day the student sent it, as shown; or not passed or skipped.
  */
-data class CameraItem(val student: String, val work: WorkName, val sign: TextKey, val status: ItemStatus, val n: Int? = null, val date: String = "")
+data class CameraItem(val student: String, val work: WorkName, val sign: SignRef, val status: ItemStatus, val n: Int? = null, val date: String = "")
 
 /**
  * @param flags "Camera was wrong" flags the students sent (FR-110), shown first.
@@ -88,7 +87,7 @@ fun FlagsScreen(
             }
             fun pass(list: FlagList, i: Int) =
                 RowAction(text.t(TextKeys.s61_tpass), R.drawable.ic_circle_check, note = text.t(TextKeys.s89_pass_why), kind = ButtonKind.SECOND) { onPass(list, i) }
-            fun line(item: CameraItem) = text.itemLine(item.work.title, item.work.lesson, item.n, item.sign)
+            fun line(item: CameraItem) = text.itemLine(item.work.title, item.work.lesson, item.n, item.sign.word)
             Title(title)
             Instruction(R.drawable.ic_flag, text.t(TextKeys.s89_ins))
             InlineStatus(R.drawable.ic_shield_check, text.t(TextKeys.s89_only))

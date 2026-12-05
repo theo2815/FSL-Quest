@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.em
+import ph.fslquest.core.SignId
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
@@ -90,14 +91,17 @@ enum class ItemResult(@DrawableRes val icon: Int, val tone: Tone, val words: Tex
     val mark get() = name.lowercase().replace('_', '-')
 }
 
+/** A sign: its ID (NFR-49) and its meaning, already in the text language. Named here too: a feature never names another feature. */
+data class SignRef(val id: SignId, val word: String)
+
 /** One item of an exam, as the review shows it (FR-102). With [to], a run of items with the same result.
  *  @param sign a Sign Check item's sign. @param answer a missed quiz item's right answer. */
 data class ExamItem(
     val n: Int,
     val kind: ItemKind = ItemKind.WATCH_PICK,
     val result: ItemResult,
-    val sign: TextKey? = null,
-    val answer: TextKey? = null,
+    val sign: SignRef? = null,
+    val answer: SignRef? = null,
     val to: Int? = null,
 )
 
@@ -109,8 +113,8 @@ fun Text.examRow(item: ExamItem): ExamRow {
     val r = item.result
     return ExamRow(
         if (item.to != null) t(TextKeys.s58_more, Slots.from to item.n, Slots.to to item.to)
-        else t(item.kind.words, Slots.n to item.n, Slots.sign to (item.sign?.let { t(it) } ?: "")),
-        Mark(r.icon, t(r.words, Slots.answer to (item.answer?.let { t(it) } ?: "")), r.tone, r.mark),
+        else t(item.kind.words, Slots.n to item.n, Slots.sign to (item.sign?.word ?: "")),
+        Mark(r.icon, t(r.words, Slots.answer to (item.answer?.word ?: "")), r.tone, r.mark),
         item.kind == ItemKind.SIGN_CHECK && (r == ItemResult.NOT_PASSED || r == ItemResult.SKIPPED),
     )
 }
@@ -136,7 +140,7 @@ enum class Note(@DrawableRes val icon: Int, val tone: Tone, val words: TextKey, 
 
 /** An item of class work the teacher or the student noted, as My results shows it. A class lesson's camera item has no
  *  number [n]. */
-data class NotedItem(val sign: TextKey, val note: Note, val n: Int? = null) {
+data class NotedItem(val sign: SignRef, val note: Note, val n: Int? = null) {
     /** The teacher allowed it again, so it has a "Redo item" button (FR-100). */
     val redoable get() = note == Note.REDO && n != null
 }
@@ -145,7 +149,7 @@ data class NotedItem(val sign: TextKey, val note: Note, val n: Int? = null) {
 data class NotedRow(val title: String, val mark: Mark, val why: String?)
 
 fun Text.notedRow(item: NotedItem): NotedRow {
-    val sign = t(item.sign)
+    val sign = item.sign.word
     return NotedRow(
         if (item.n != null) t(TextKeys.s58_i4, Slots.n to item.n, Slots.sign to sign) else t(TextKeys.s61_l2_sc, Slots.sign to sign),
         Mark(item.note.icon, t(item.note.words), item.note.tone, item.note.mark),

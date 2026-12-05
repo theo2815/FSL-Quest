@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
@@ -67,7 +66,7 @@ data class ExamRulesState(
     val attempts: String,
     val shuffle: Boolean,
     val title: String,
-    val signs: List<TextKey>,
+    val signs: List<SignRef>,
     val recap: Boolean = false,
     val closesAt: String = "",
     val types: List<ExamType> = emptyList(),
@@ -157,7 +156,7 @@ fun ExamRulesScreen(
                 Group(text.t(TextKeys.mark_locked), R.drawable.ic_lock) {
                     InlineStatus(R.drawable.ic_lock, text.t(TextKeys.s83c_lockwhy), tone = Tone.LOCKED, status = Tone.LOCKED.mark)
                     Facts(listOf(
-                        Fact(R.drawable.ic_type, text.t(TextKeys.s83c_signs, Slots.signs to state.signs.joinToString(", ") { text.t(it) })),
+                        Fact(R.drawable.ic_type, text.t(TextKeys.s83c_signs, Slots.signs to state.signs.joinToString(", ") { it.word })),
                         Fact(R.drawable.ic_list_checks, text.t(TextKeys.s83c_types, Slots.types to state.types.joinToString(", ") { text.t(it.words) })),
                         Fact(R.drawable.ic_timer, text.t(TextKeys.s83c_limit, Slots.n to state.limit)),
                     ))

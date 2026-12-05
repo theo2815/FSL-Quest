@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
@@ -35,7 +34,7 @@ import ph.fslquest.ui.theme.Tokens
  */
 data class TeacherPassState(
     val student: String,
-    val sign: TextKey,
+    val sign: SignRef,
     val status: ItemStatus,
     val title: String = "",
     val lesson: PublicLesson? = null,
@@ -63,7 +62,7 @@ fun TeacherPassSheet(state: TeacherPassState, text: Text, onPass: () -> Unit, on
     }) {
         val body = LocalType.current.body
         BasicText(state.student, style = body.copy(fontWeight = Tokens.weightStrong))
-        BasicText(text.t(TextKeys.s90_item, Slots.work to text.workTitle(state.title, state.lesson), Slots.sign to text.t(state.sign)), style = body)
+        BasicText(text.t(TextKeys.s90_item, Slots.work to text.workTitle(state.title, state.lesson), Slots.sign to state.sign.word), style = body)
         // Its result now, before what a pass does: the same mark as on the flags list (SCR-89).
         InlineStatus(text.itemMark(state.status))
         if (state.offline) {

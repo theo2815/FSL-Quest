@@ -20,7 +20,7 @@ import ph.fslquest.ui.RowAction
 import ph.fslquest.ui.Sheet
 
 /** A camera item of an attempt to decide on: its number, its sign, not passed or "Skipped (camera)" (FR-100, FR-111). */
-data class AttemptItem(val n: Int, val sign: TextKey, val status: ItemStatus)
+data class AttemptItem(val n: Int, val sign: SignRef, val status: ItemStatus)
 
 /** Whether an attempt counts: counted, the best of those counted, or extra and not counted (NFR-43), with its mark. */
 enum class Counted(@DrawableRes val icon: Int, val words: TextKey) {
@@ -92,7 +92,7 @@ fun AttemptSheet(state: AttemptState, text: Text, onPass: (Int) -> Unit, onExcus
                     Instruction(R.drawable.ic_camera_off, text.t(TextKeys.s88b_ins))
                     state.items.forEachIndexed { i, item ->
                         ListRow(
-                            text.t(TextKeys.s58_i4, Slots.n to item.n, Slots.sign to text.t(item.sign)),
+                            text.t(TextKeys.s58_i4, Slots.n to item.n, Slots.sign to item.sign.word),
                             status = text.itemMark(item.status),
                             actions = if (item.status == ItemStatus.SKIPPED) listOf(
                                 RowAction(text.t(TextKeys.s88b_excuse), R.drawable.ic_eye_off, note = text.t(TextKeys.s88b_excuse_why)) { onExcuse(i) },

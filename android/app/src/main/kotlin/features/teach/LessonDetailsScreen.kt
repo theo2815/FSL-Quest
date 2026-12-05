@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
@@ -49,7 +48,7 @@ enum class LessonStatus { NEW, PUBLISHED, OFFLINE }
 data class LessonDetailsState(
     val status: LessonStatus,
     val name: String = "",
-    val signs: List<TextKey> = emptyList(),
+    val signs: List<SignRef> = emptyList(),
     val results: Int = 0,
     val note: String = "",
     val due: String = "",
@@ -108,7 +107,7 @@ fun LessonDetailsScreen(
                 val up = text.t(TextKeys.s79_up)
                 val down = text.t(TextKeys.s79_down)
                 state.signs.forEachIndexed { i, sign ->
-                    val word = text.t(sign)
+                    val word = sign.word
                     // The name, then the two square buttons on its line, as the website; a long name wraps beside them.
                     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space2), verticalAlignment = Alignment.CenterVertically) {
                         BasicText(word, Modifier.weight(1f), style = LocalType.current.body.copy(fontWeight = Tokens.weightStrong))
