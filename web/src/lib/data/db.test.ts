@@ -107,7 +107,7 @@ describe('store', () => {
 		await s.notes.save({ sign: 'a', missed: false, missedAt: null, firstTryPass: true, ...stray });
 		expect(await db.table('settings').toArray()).toEqual([{ key: 'app', lang: 'ceb' }]);
 		expect(await db.best.get('l1')).toEqual({ id: 'l1', ...best(), changedAt: '2026-12-05T02:00:00.000Z' });
-		expect(Object.keys(await db.run.get('l1')).sort()).toEqual(['plan', 'planId', 'savedAt', 'state']);
+		expect(Object.keys((await db.run.get('l1')) ?? {}).sort()).toEqual(['plan', 'planId', 'savedAt', 'state']);
 		expect((await db.run.get('l1'))?.state).toEqual(r.state);
 		expect(await db.table('notes').get('a')).toEqual({ sign: 'a', missed: false, missedAt: null, firstTryPass: true });
 	});
@@ -117,14 +117,32 @@ describe('store', () => {
 		await db.table('best').bulkPut([
 			{ id: 'bad1', ...best(), stars: 'three' },
 			{ id: 'bad2', quiz: 1 },
+			{ id: 'bad3', ...best(), stars: 1e9 },
+			{ id: 'bad4', ...best(), points: -5 },
+			{ id: 'bad5', ...best(), passedAt: 'zzzz' },
 			{ id: 'ok', ...best() }
 		]);
-		await db.table('run').put({ planId: 'r1', plan: { id: 'r1' }, state: { v: 9 }, savedAt: 'x' });
+		const good = run('r0', '2026-12-05T01:00:00.000Z');
+		const crafted = (planId: string, steps: unknown[], savedAt = '2026-12-05T09:00:00.000Z') => ({
+			planId,
+			plan: { ...good.plan, id: planId, steps },
+			state: { ...good.state, savedAt },
+			savedAt
+		});
+		await db.table('run').bulkPut([
+			{ planId: 'r1', plan: { id: 'r1' }, state: { v: 9 }, savedAt: 'x' },
+			crafted('r2', [{ kind: 'camera', signs: 5 }, { kind: 'sign', sign: 'a' }]),
+			crafted('r3', [{ kind: 'sign' }, { kind: 'sign', sign: 'a' }]),
+			crafted('r4', [{ kind: 'match', id: 'q', sign: 'a', options: 'x' }, { kind: 'note' }]),
+			crafted('r5', [{ kind: 'note' }, { kind: 'sign', sign: 'a' }], 'zzzz'),
+			crafted('r6', []), // index 1 is past its last step
+			{ planId: 'r0', ...good, savedAt: good.state.savedAt }
+		]);
 		const s = createStore(db);
 		expect(await s.best.get('bad1')).toBeUndefined();
 		expect([...(await s.best.all()).keys()]).toEqual(['ok']);
-		expect(await s.run.get('r1')).toBeUndefined();
-		expect(await s.run.latest()).toBeUndefined();
+		for (const id of ['r1', 'r2', 'r3', 'r4', 'r5', 'r6']) expect(await s.run.get(id)).toBeUndefined();
+		expect(await s.run.latest()).toEqual(good);
 	});
 
 	it('store: refused storage keeps the run in memory and says so', async () => {
@@ -145,6 +163,12 @@ describe('store', () => {
 	it('store: a database that fails to open falls back to memory', async () => {
 		vi.spyOn(FslDb.prototype, 'open').mockRejectedValue(new Error('refused'));
 		expect(await openDb()).toBeUndefined();
+		vi.useFakeTimers();
+		vi.spyOn(FslDb.prototype, 'open').mockReturnValue(new Promise(() => {}) as never); // an open that never settles
+		const hung = openDb();
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(await hung).toBeUndefined();
+		vi.useRealTimers();
 		const s = createStore(undefined);
 		expect(s.mode()).toBe('memory');
 		await s.badges.add('first-steps', '2026-12-05T01:00:00.000Z');

@@ -31,9 +31,10 @@ export type Store = {
 };
 
 const str = (v: unknown): v is string => typeof v === 'string';
-const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const count = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 const bool = (v: unknown): v is boolean => typeof v === 'boolean';
-const time = (v: unknown): v is string | null => v === null || str(v);
+const iso = (v: unknown): v is string => str(v) && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(v); // the Clock's form
+const time = (v: unknown): v is string | null => v === null || iso(v);
 const obj = (v: unknown): v is Row => typeof v === 'object' && v !== null;
 const oneOf = <T,>(list: readonly T[], v: unknown): v is T => list.includes(v as T);
 const ACTIVITIES = ['lesson', 'challenge', 'final', 'practice', 'exam', 'redo'] as const;
@@ -49,32 +50,44 @@ function settingsOf(r: Row): SettingsRow {
 }
 
 function bestOf(r: Row | undefined): Best | undefined {
-	if (!r || !num(r.quiz) || !num(r.stars) || !num(r.points) || !bool(r.completed) || !bool(r.quizPassed)) return undefined;
+	if (!r || !count(r.quiz) || !oneOf([0, 1, 2, 3], r.stars) || !count(r.points) || !bool(r.completed) || !bool(r.quizPassed)) return undefined;
 	if (!bool(r.signCheckPassed) || !time(r.passedAt)) return undefined;
 	const { quiz, stars, points, completed, quizPassed, signCheckPassed, passedAt } = r;
 	return { quiz, stars, points, completed, quizPassed, signCheckPassed, passedAt };
 }
 
+const signs = (v: unknown): v is string[] => Array.isArray(v) && v.every(str);
+
+function stepOf(x: unknown): Step | undefined {
+	if (!obj(x)) return undefined;
+	if (x.kind === 'note') return { kind: 'note' };
+	if (x.kind === 'sign') return str(x.sign) ? { kind: 'sign', sign: x.sign } : undefined;
+	if (x.kind === 'camera') return signs(x.signs) ? { kind: 'camera', signs: [...x.signs] } : undefined;
+	if (x.kind !== 'watch-pick' && x.kind !== 'match') return undefined;
+	return str(x.id) && str(x.sign) && signs(x.options) ? { id: x.id, kind: x.kind, sign: x.sign, options: [...x.options] } : undefined;
+}
+
 function planOf(p: unknown): Plan | undefined {
 	if (!obj(p) || !str(p.id) || !oneOf(ACTIVITIES, p.activity) || !Array.isArray(p.steps)) return undefined;
-	if (!p.steps.every((s) => obj(s) && str(s.kind)) || !(p.gateAfter === undefined || num(p.gateAfter))) return undefined;
-	const plan: Plan = { id: p.id, activity: p.activity, steps: p.steps as Step[] }; // the steps as built
+	const steps = p.steps.map(stepOf);
+	if (steps.some((x) => !x) || !(p.gateAfter === undefined || count(p.gateAfter))) return undefined;
+	const plan: Plan = { id: p.id, activity: p.activity, steps: steps as Step[] }; // the steps as built
 	return p.gateAfter === undefined ? plan : { ...plan, gateAfter: p.gateAfter };
 }
 
 function answerOf(a: unknown): Answer | undefined {
-	if (!obj(a) || !num(a.step) || !bool(a.right) || !(a.skipped === undefined || a.skipped === true)) return undefined;
+	if (!obj(a) || !count(a.step) || !bool(a.right) || !(a.skipped === undefined || a.skipped === true)) return undefined;
 	return a.skipped ? { step: a.step, right: a.right, skipped: true } : { step: a.step, right: a.right };
 }
 
 function outcomeOf(o: unknown): RunOutcome | undefined {
-	if (!obj(o) || !oneOf([0, 1, 2, 3] as const, o.stars) || !num(o.pointsAdded) || !bool(o.again) || !bool(o.passed)) return undefined;
+	if (!obj(o) || !oneOf([0, 1, 2, 3] as const, o.stars) || !count(o.pointsAdded) || !bool(o.again) || !bool(o.passed)) return undefined;
 	return { stars: o.stars, pointsAdded: o.pointsAdded, again: o.again, passed: o.passed };
 }
 
 function stateOf(s: unknown): RunState | undefined {
-	if (!obj(s) || s.v !== 1 || !num(s.index) || !oneOf(PHASES, s.phase) || !Array.isArray(s.answers)) return undefined;
-	if (!num(s.tries) || !num(s.matched) || !str(s.savedAt)) return undefined;
+	if (!obj(s) || s.v !== 1 || !count(s.index) || !oneOf(PHASES, s.phase) || !Array.isArray(s.answers)) return undefined;
+	if (!count(s.tries) || !count(s.matched) || !iso(s.savedAt)) return undefined;
 	const answers = s.answers.map(answerOf);
 	const result = s.result === undefined ? undefined : outcomeOf(s.result);
 	if (answers.some((a) => !a) || (s.result !== undefined && !result)) return undefined;
@@ -85,7 +98,7 @@ function stateOf(s: unknown): RunState | undefined {
 function runOf(r: Row | undefined): { planId: string; plan: Plan; state: RunState; savedAt: string } | undefined {
 	const plan = planOf(r?.plan);
 	const state = stateOf(r?.state);
-	return r && str(r.planId) && str(r.savedAt) && plan && state ? { planId: r.planId, plan, state, savedAt: r.savedAt } : undefined;
+	return r && str(r.planId) && iso(r.savedAt) && plan && state && state.index <= plan.steps.length ? { planId: r.planId, plan, state, savedAt: r.savedAt } : undefined;
 }
 
 function noteOf(r: Row | undefined): SignNote | undefined {
@@ -93,7 +106,7 @@ function noteOf(r: Row | undefined): SignNote | undefined {
 	return { sign: r.sign, missed: r.missed, missedAt: r.missedAt, firstTryPass: r.firstTryPass };
 }
 
-const badgeOf = (r: Row | undefined) => (r && str(r.id) && str(r.earnedAt) ? { id: r.id, at: r.earnedAt } : undefined);
+const badgeOf = (r: Row | undefined) => (r && str(r.id) && iso(r.earnedAt) ? { id: r.id, at: r.earnedAt } : undefined);
 
 type Part = 'settings' | 'best' | 'run' | 'notes' | 'badges';
 const KEY: Record<Part, string> = { settings: 'key', best: 'id', run: 'planId', notes: 'sign', badges: 'id' };
@@ -134,16 +147,23 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 		const kept = rows.filter((r) => !mem[part].has(String(r[KEY[part]])));
 		return [...kept, ...[...mem[part].values()].filter((r) => r !== null)];
 	}
-	async function write(part: Part, key: string, row: Row | null): Promise<void> {
+	// One read, then one write, in one database transaction, so a save from another tab in between is never lost
+	// (NFR-39). next gives the new row, null to remove it, or undefined to leave it.
+	async function update(part: Part, key: string, next: (old: Row | undefined) => Row | null | undefined): Promise<void> {
 		await ready();
-		if (db && !refused)
+		const t = db?.[part];
+		if (db && t && !refused)
 			try {
-				await (row ? db[part].put(row) : db[part].delete(key));
+				await db.transaction('rw', t, async () => {
+					const row = next(await t.get(key));
+					if (row !== undefined) await (row ? t.put(row) : t.delete(key));
+				});
 				return;
 			} catch {
 				refused = true; // storage refused (full, or closed): the page goes on in memory, and browserMayClear says so
 			}
-		mem[part].set(key, row);
+		const row = next(await read(part, key));
+		if (row !== undefined) mem[part].set(key, row);
 	}
 
 	return {
@@ -154,20 +174,20 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 				return r && settingsOf(r);
 			},
 			save: (patch) =>
-				queue(async () => {
-					const now = (await read('settings', SETTINGS)) ?? {};
-					await write('settings', SETTINGS, { key: SETTINGS, ...settingsOf({ ...now, ...patch }) });
-				})
+				queue(() => update('settings', SETTINGS, (now) => ({ key: SETTINGS, ...settingsOf({ ...now, ...patch }) })))
 		},
 		best: {
 			get: async (id) => bestOf(await read('best', id)),
 			all: async () => new Map((await readAll('best')).flatMap((r) => ((b) => (b && str(r.id) ? [[r.id, b] as const] : []))(bestOf(r)))),
 			save: (id, b) =>
 				queue(async () => {
-					const stored = bestOf(await read('best', id));
-					const merged = mergeBest(stored ?? b, b);
-					// changedAt is the last change, so an equal result writes nothing.
-					if (!stored || JSON.stringify(merged) !== JSON.stringify(stored)) await write('best', id, { id, ...merged, changedAt: clock() });
+					let merged = b;
+					await update('best', id, (old) => {
+						const stored = bestOf(old);
+						merged = mergeBest(stored ?? b, b);
+						// changedAt is the last change, so an equal result writes nothing.
+						return stored && JSON.stringify(merged) === JSON.stringify(stored) ? undefined : { id, ...merged, changedAt: clock() };
+					});
 					return merged;
 				})
 		},
@@ -180,9 +200,9 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 				queue(async () => {
 					if (!isSaved(r.plan.activity)) return; // a practice set is never saved (F-187)
 					const row = runOf({ planId, plan: r.plan, state: r.state, savedAt: r.state.savedAt });
-					if (row) await write('run', planId, row);
+					if (row) await update('run', planId, () => row);
 				}),
-			clear: (planId) => queue(() => write('run', planId, null)),
+			clear: (planId) => queue(() => update('run', planId, () => null)),
 			latest: async () => {
 				const r = latestRun((await readAll('run')).flatMap((x) => runOf(x) ?? []));
 				return r && { plan: r.plan, state: r.state };
@@ -193,29 +213,32 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 			save: (n) =>
 				queue(async () => {
 					const row = noteOf(n);
-					if (row) await write('notes', row.sign, row);
+					if (row) await update('notes', row.sign, () => row);
 				})
 		},
 		badges: {
 			all: async () => (await readAll('badges')).flatMap((r) => badgeOf(r) ?? []),
 			add: (id, at) =>
-				queue(async () => {
-					if (!badgeOf(await read('badges', id))) await write('badges', id, { id, earnedAt: at });
-				})
+				queue(() =>
+					update('badges', id, (old) => (badgeOf(old) ? undefined : { id, earnedAt: at }))
+				)
 		}
 	};
 }
 
-/** The device database, or undefined when the browser has none or refuses to open it (a private window, a blocked site). */
+// An open that never settles (an upgrade blocked by an old tab, a known Safari hang) must not keep the page blank.
+const OPEN_WAIT_MS = 3000;
+
+/** The device database, or undefined when the browser has none, refuses to open it (a private window, a blocked site)
+ *  or does not answer within OPEN_WAIT_MS. */
 export async function openDb(): Promise<FslDb | undefined> {
 	if (typeof indexedDB === 'undefined') return undefined;
-	try {
-		const db = new FslDb();
-		await db.open();
-		return db;
-	} catch {
-		return undefined;
-	}
+	const db = new FslDb();
+	const late = new Promise<false>((r) => setTimeout(() => r(false), OPEN_WAIT_MS));
+	const opened = await Promise.race([db.open().then(() => true, () => false), late]);
+	if (opened) return db;
+	db.close();
+	return undefined;
 }
 
 const systemClock: Clock = () => new Date().toISOString();
