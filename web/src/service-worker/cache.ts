@@ -16,7 +16,8 @@ export function splitFiles(files: readonly string[]): { first: string[]; rest: s
 
 /**
  * Saves each file not yet in the cache, one at a time, and reports after each one. A file that fails is
- * listed and the loop goes on; a fetch that throws means the network is gone, so the loop stops.
+ * listed and the loop goes on; a fetch that throws means the network is gone, so the loop stops. A redirect or
+ * an HTML page (the host's answer for a missing file) is never saved under a media file's name.
  */
 export async function installAll(
 	cache: Cache,
@@ -36,12 +37,15 @@ export async function installAll(
 				report(true);
 				return;
 			}
-			if (response.status !== 200) {
+			const html = response.headers.get('Content-Type')?.startsWith('text/html') ?? false;
+			const whole = response.status === 200 && !response.redirected && response.type !== 'opaque' && !html;
+			// A full device refuses the put: that file counts as failed, so the page can tell and offer a retry.
+			const kept = whole && (await cache.put(file, response).then(() => true, () => false));
+			if (!kept) {
 				failed.push(file);
 				report(false);
 				continue;
 			}
-			await cache.put(file, response);
 		}
 		done++;
 		report(false);
@@ -50,13 +54,14 @@ export async function installAll(
 
 /** Only a whole (200), readable response from our own address is saved: never a 206, an opaque or another host's. */
 export function cacheable(response: Response, origin: string): boolean {
-	return response.status === 200 && response.type !== 'opaque' && URL.parse(response.url)?.origin === origin;
+	return response.status === 200 && response.type !== 'opaque' && response.url.startsWith(origin + '/');
 }
 
 /** The part of a saved file that a Range header asks for: 206, or 416 when it starts past the end. */
 export async function rangeResponse(full: Response, header: string): Promise<Response> {
 	const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
-	if (!match || (match[1] === '' && match[2] === '')) return full;
+	// A header we cannot read, or a reversed range, is ignored: the whole file (RFC 9110 § 14.2).
+	if (!match || (match[1] === '' && match[2] === '') || (match[1] !== '' && match[2] !== '' && Number(match[1]) > Number(match[2]))) return full;
 	const body = await full.blob();
 	const size = body.size;
 	let start: number;

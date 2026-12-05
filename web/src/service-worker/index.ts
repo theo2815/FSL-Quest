@@ -65,7 +65,11 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
 	if (!fromOwnClient(event)) return;
 	const type: unknown = (event.data as { type?: unknown } | null)?.type;
-	if (type === 'offline-status') event.source?.postMessage({ type: 'offline-progress', ...progress });
+	if (type === 'offline-status') {
+		event.source?.postMessage({ type: 'offline-progress', ...progress });
+		// After the worker slept, progress starts again at 0: a run brings it up to date.
+		if (!saved) event.waitUntil(saveRest());
+	}
 	if (type === 'offline-retry') {
 		saved = false;
 		event.waitUntil(saveRest());
@@ -82,20 +86,20 @@ self.addEventListener('fetch', (event) => {
 		const cache = await caches.open(NAMES.shell);
 		const copy = (await cache.match(url.pathname)) ?? (await (await caches.open(NAMES.media)).match(url.pathname));
 
-		// A part of a saved file comes from the saved copy, also offline (F-051).
+		// Our own built files, media and models always come from the cache; a part of one comes from the saved
+		// copy, also offline (F-051).
+		const listed = first.includes(url.pathname) || rest.includes(url.pathname);
 		const range = event.request.headers.get('Range');
-		if (range && copy) return rangeResponse(copy, range);
-
-		// Our own built files, media and models always come from the cache.
-		if (copy && (first.includes(url.pathname) || rest.includes(url.pathname))) return copy;
+		if (listed && copy) return range ? rangeResponse(copy, range) : copy;
 
 		// Anything else: the network first, the cache when offline. An address with no page gets 200.html.
 		const fallback = async () => (event.request.mode === 'navigate' ? cache.match(FALLBACK) : undefined);
 		try {
 			const response = await fetch(event.request);
 			if (response.status === 404) return (await fallback()) ?? response;
-			// Never a 206 or another host's response (F-051).
-			if (cacheable(response, self.location.origin)) void cache.put(event.request, response.clone());
+			// Never a 206 or another host's response (F-051). Media goes only into its own cache, by installAll. The key is
+			// the address alone, so no header of the request is stored.
+			if (!rest.includes(url.pathname) && cacheable(response, self.location.origin)) void cache.put(event.request.url, response.clone());
 			return response;
 		} catch (error) {
 			const cached = (await cache.match(event.request)) ?? (await fallback());

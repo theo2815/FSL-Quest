@@ -78,11 +78,17 @@ describe('installAll', () => {
 	test('installAll goes on after one file fails and lists it as failed', async () => {
 		const cache = fake();
 		const seen: Progress[] = [];
-		const files = ['/media/a.mp4', '/media/gone.mp4', '/media/c.mp4'];
-		const fetchFile = network((f) => (f === '/media/gone.mp4' ? response('', { status: 404 }, ORIGIN + f) : response('x', {}, ORIGIN + f)));
+		const files = ['/media/a.mp4', '/media/gone.mp4', '/media/moved.mp4', '/media/page.mp4', '/media/c.mp4'];
+		const fetchFile = network((f) => {
+			if (f === '/media/gone.mp4') return response('', { status: 404 }, ORIGIN + f);
+			if (f === '/media/page.mp4') return response('<html>', { headers: { 'Content-Type': 'text/html' } }, ORIGIN + f);
+			const res = response('x', {}, ORIGIN + f);
+			if (f === '/media/moved.mp4') Object.defineProperty(res, 'redirected', { value: true });
+			return res;
+		});
 		await installAll(asCache(cache), files, fetchFile, (p) => seen.push(p));
 		expect([...cache.map.keys()]).toEqual(['/media/a.mp4', '/media/c.mp4']);
-		expect(seen.at(-1)).toEqual({ done: 2, total: 3, failed: ['/media/gone.mp4'], stopped: false });
+		expect(seen.at(-1)).toEqual({ done: 2, total: 5, failed: ['/media/gone.mp4', '/media/moved.mp4', '/media/page.mp4'], stopped: false });
 	});
 
 	test('installAll is stopped when the network is gone and reports stopped', async () => {
@@ -108,6 +114,7 @@ describe('cacheable', () => {
 
 	test('cacheable refuses a cross-origin response', () => {
 		expect(cacheable(response('x', {}, 'https://other.test/a.js', 'cors'), ORIGIN)).toBe(false);
+		expect(cacheable(response('x', {}, ORIGIN + '.other.test/a.js', 'cors'), ORIGIN)).toBe(false);
 	});
 
 	test('cacheable refuses an opaque response', () => {
@@ -148,6 +155,7 @@ describe('rangeResponse', () => {
 		const res = await rangeResponse(full(), 'bytes=500-');
 		expect(res.status).toBe(416);
 		expect(res.headers.get('Content-Range')).toBe('bytes */200');
+		expect((await rangeResponse(full(), 'bytes=50-10')).status).toBe(200);
 	});
 });
 
