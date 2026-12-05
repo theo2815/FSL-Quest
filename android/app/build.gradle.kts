@@ -1,3 +1,6 @@
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.attribute.BasicFileAttributes
 import javax.inject.Inject
 
 plugins {
@@ -36,19 +39,42 @@ android {
     }
 }
 
-/** Copies shared/fonts/ (with their licences) and shared/text/ into the app's assets at build time; nothing is copied by hand (code-structure § 2). */
+/**
+ * Copies shared/fonts/ (with their licences), shared/text/, the content, the numbers file, media and models into the
+ * app's assets at build time; nothing is copied by hand (code-structure § 2). This task is the only gate on what the APK
+ * holds: never a rule example, a schema, index.json or a recording (SR-17). Media and models follow the website's
+ * web/vite-plugins/shared-files.ts: a link, a `.hc` file or a `recordings` folder stops the build.
+ */
 abstract class CopySharedAssets : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val fonts: DirectoryProperty
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val text: DirectoryProperty
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val content: DirectoryProperty
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val rules: DirectoryProperty
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val media: DirectoryProperty
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val models: DirectoryProperty
     @get:OutputDirectory abstract val out: DirectoryProperty
     @get:Inject abstract val fs: FileSystemOperations
 
     @TaskAction
     fun copy() {
+        for (dir in listOf(media, models).map { it.get().asFile }) dir.walkTopDown().forEach { f ->
+            val rel = "shared/${dir.name}/${f.relativeTo(dir).invariantSeparatorsPath}"
+            // A link (a junction too) could carry any file from outside, recordings included.
+            val a = Files.readAttributes(f.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+            if (a.isSymbolicLink || a.isOther) throw GradleException("copySharedAssets: a link may never enter a build: $rel")
+            val lower = rel.lowercase()
+            if (f.isFile && (lower.endsWith(".hc") || "recordings" in lower.split('/')))
+                throw GradleException("copySharedAssets: a recording may never enter a build: $rel")
+        }
         fs.sync {
             into(out)
             from(fonts) { include("*.ttf", "*.txt"); into("fonts") }
             from(text) { include("*.json"); into("text") }
+            from(content) { include("signs/*.json", "lessons/*.json", "topics/*.json", "cards/*.json", "camera-list.json"); into("content") }
+            from(rules) { include("numbers.json"); into("rules") }
+            // .gitkeep and READMEs are repo notes; list.json is the size list (S2-31b), not app content.
+            from(media) { exclude("**/.gitkeep", "**/README*", "**/list.json"); into("media") }
+            from(models) { exclude("**/.gitkeep", "**/README*", "**/list.json"); into("models") }
         }
     }
 }
@@ -57,10 +83,15 @@ val copySharedAssets = tasks.register<CopySharedAssets>("copySharedAssets") {
     val shared = rootProject.layout.projectDirectory.dir("../shared")
     fonts.set(shared.dir("fonts"))
     text.set(shared.dir("text"))
+    content.set(shared.dir("content"))
+    rules.set(shared.dir("rules"))
+    media.set(shared.dir("media"))
+    models.set(shared.dir("models"))
 }
 
 androidComponents {
     onVariants { variant ->
+        // Every variant packs the same files for now; the per-variant filter and the draft-sign failure arrive in S2-17.
         variant.sources.assets?.addGeneratedSourceDirectory(copySharedAssets, CopySharedAssets::out)
     }
 }
