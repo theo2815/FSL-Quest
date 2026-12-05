@@ -51,7 +51,7 @@ fun runRules(index: JsonObject, examplesOf: (String) -> JsonObject?, functions: 
             examples.isEmpty() -> problems += "$id: no examples"
             fn == null -> problems += "$id: listed for android but has no function"
             else -> for (e in examples) {
-                val got = fn(e.getValue("input").jsonObject)
+                val got = compared(id, fn(e.getValue("input").jsonObject), e["expect"])
                 ran++
                 if (got != e["expect"]) problems += "$id: ${e.str("name")}: gave $got, expected ${e["expect"]}"
             }
@@ -62,6 +62,10 @@ fun runRules(index: JsonObject, examplesOf: (String) -> JsonObject?, functions: 
 }
 
 private fun JsonObject.str(key: String) = getValue(key).jsonPrimitive.content
+
+/** engine.json compares only the keys its expect lists (its about line); every other rule compares the whole answer. */
+fun compared(id: String, got: JsonElement, expect: JsonElement?): JsonElement =
+    if (id == "engine" && got is JsonObject && expect is JsonObject) JsonObject(got.filterKeys { it in expect }) else got
 
 /** The shared rule examples both apps pass (shared/rules/index.json). */
 class RulesExamplesTest {
@@ -74,7 +78,7 @@ class RulesExamplesTest {
     @Serializable
     private data class Quiz(val correct: Int, val total: Int)
 
-    private val functions: Map<String, RuleFn> = mapOf(
+    private val functions: Map<String, RuleFn> = mapOf<String, RuleFn>(
         "stars" to { i -> Json.decodeFromJsonElement<Quiz>(i).let { q -> buildJsonObject { put("stars", starsFor(q.correct, q.total, n)) } } },
         "quiz-gate" to { i -> Json.decodeFromJsonElement<Quiz>(i).let { q -> buildJsonObject { put("open", gateOpen(q.correct, q.total, n)) } } },
         "lesson-status" to { i -> buildJsonObject { put("status", out.encodeToJsonElement(lessonStatus(Json.decodeFromJsonElement<LessonFacts>(i)))) } },
@@ -84,7 +88,7 @@ class RulesExamplesTest {
             val b = Json.decodeFromJsonElement<Best>(i.getValue("b"))
             buildJsonObject { put("best", out.encodeToJsonElement(mergeBest(a, b))) }
         },
-    )
+    ) + engineRules(n)
 
     // The runner on planted indexes and rule files, never the real ones.
     private fun plant(vararg rules: Pair<String, String>) = buildJsonObject {
