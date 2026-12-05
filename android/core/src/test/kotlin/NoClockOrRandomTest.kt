@@ -11,7 +11,8 @@ private val CLOCK = Regex(
         """|OffsetDateTime)\.now|Clock\.System|Math\.random)\b""" +
         """|(?<![\w.])(kotlin\.random|java\.util\.Random|java\.security\.SecureRandom|java\.util\.UUID)\b"""
 )
-private val COMMENT = Regex("""//[^\n]*|/\*[\s\S]*?\*/""")
+// A // only at a line start or after a space, so "http://x" in a string does not hide the code after it.
+private val COMMENT = Regex("""(?m)(^|\s)//.*$|/\*[\s\S]*?\*/""")
 
 class NoClockOrRandomTest {
     @Test
@@ -19,7 +20,7 @@ class NoClockOrRandomTest {
         val files = File("src/main/kotlin").walk().filter { it.extension == "kt" }.toList()
         assertTrue(files.isNotEmpty())
         val finds = files.flatMap { f ->
-            CLOCK.findAll(f.readText().replace(COMMENT, "")).map { "${f.invariantSeparatorsPath}: ${it.value}" }.toList()
+            CLOCK.findAll(f.readText().replace(COMMENT, " ")).map { "${f.invariantSeparatorsPath}: ${it.value}" }.toList()
         }
         assertEquals("clock or random in core (both are handed in)", emptyList<String>(), finds)
     }
