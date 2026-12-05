@@ -28,6 +28,11 @@ def read(f, fails):
         fails.append((f.name, 'cannot be read as JSON: %s' % e))
 
 
+def plain(name):
+    """A .json file name in this folder, never a path."""
+    return isinstance(name, str) and name.endswith('.json') and not set('/\\') & set(name)
+
+
 def numbers(d, shape, at, bad):
     for key, kind in shape.items():
         path = at + key
@@ -37,12 +42,20 @@ def numbers(d, shape, at, bad):
             numbers(d[key], kind, path + '.', bad)
         elif type(d[key]) is not kind:  # type(), as True is an int in Python
             bad.append('%s is %s, not %s' % (path, json.dumps(d[key]), kind.__name__))
+        elif kind is int and d[key] < 0:
+            bad.append('%s is %d, under 0' % (path, d[key]))
 
 
 def order(d, bad):
     s = d['stars']
     if not s['one'] < s['two'] < s['three'] <= 100:
         bad.append('stars must rise: one < two < three <= 100, it has %d, %d, %d' % (s['one'], s['two'], s['three']))
+    for name, value in (('quizGate', d['quizGate']), ('finalQuestPass', d['finalQuestPass']),
+                        ('challenge.closeCallPercent', d['challenge']['closeCallPercent'])):
+        if value > 100:
+            bad.append('%s is %d, over 100 percent' % (name, value))
+    if d['quizBuild']['matchOneIn'] < 1:  # both apps divide by it
+        bad.append('quizBuild.matchOneIn is %d, under 1' % d['quizBuild']['matchOneIn'])
     for name in ('challenge', 'finalQuest'):
         size = d['quizSize'][name]
         if size['min'] > size['max']:
@@ -71,10 +84,13 @@ def rule_file(f, rid, fails):
         if not isinstance(x, dict):
             fails.append((f.name, 'examples[%d] is not an object' % i))
             continue
-        shown = x.get('name') if isinstance(x.get('name'), str) else 'examples[%d]' % i
-        for field in ('name', 'input', 'expect'):
-            if field not in x:
-                fails.append((f.name, '%s has no %s' % (shown, field)))
+        named = isinstance(x.get('name'), str) and x['name'].strip()
+        shown = x['name'] if named else 'examples[%d]' % i
+        if not named:
+            fails.append((f.name, '%s has no name' % shown))
+        for field in ('input', 'expect'):
+            if not isinstance(x.get(field), dict):
+                fails.append((f.name, '%s has no %s object' % (shown, field)))
         for field in set(x) - {'name', 'input', 'expect', 'why'}:
             fails.append((f.name, '%s has %s, a field the shape does not name' % (shown, field)))
         if 'why' in x and (not isinstance(x['why'], str) or '\n' in x['why']):
@@ -98,9 +114,9 @@ def main():
         fails.append(('index.json', '%s is a field the shape does not name' % field))
     if type(index.get('version')) is not int:
         fails.append(('index.json', 'version is not a whole number'))
-    listed = {'numbers.json'}
-    if not isinstance(index.get('numbers'), str):
-        fails.append(('index.json', 'numbers does not name the numbers file'))
+    listed = set()
+    if not plain(index.get('numbers')):
+        fails.append(('index.json', 'numbers is %s, a .json file name in this folder' % json.dumps(index.get('numbers'))))
     else:
         listed.add(index['numbers'])
         f = root / index['numbers']
@@ -134,10 +150,10 @@ def main():
         if not isinstance(fr, list) or not fr or not all(isinstance(x, str) and re.fullmatch(r'FR-\d+', x) for x in fr):
             fails.append(('index.json', '%s: fr is %s, a list of FR- and digits' % (rid, json.dumps(fr))))
         apps = e.get('apps')
-        if not isinstance(apps, list) or not all(a in APPS for a in apps) or len(set(apps)) != len(apps):
+        if not isinstance(apps, list) or not all(isinstance(a, str) and a in APPS for a in apps) or len(set(apps)) != len(apps):
             fails.append(('index.json', '%s: apps is %s, each once of web or android' % (rid, json.dumps(apps))))
         name = e.get('file')
-        if not isinstance(name, str) or '/' in name or '\\' in name or not name.endswith('.json'):
+        if not plain(name):
             fails.append(('index.json', '%s: file is %s, a .json file name in this folder' % (rid, json.dumps(name))))
             continue
         listed.add(name)
