@@ -1,4 +1,4 @@
-import type { Page, Request } from '@playwright/test';
+import type { Locator, Page, Request } from '@playwright/test';
 // Relative paths: Node refuses a package.json import target outside web/ (#shared works in Vite only).
 import common from '../../shared/text/common.json' with { type: 'json' };
 import practice from '../../shared/text/practice.json' with { type: 'json' };
@@ -65,13 +65,22 @@ async function quiz(page: Page, lang: Lang, right: (i: number) => boolean) {
 	}
 }
 
+/** The quiz result draws before its best result is saved, and a tap while the holder saves is dropped: tap again
+ *  while the screen still shows. */
+async function tapThrough(screen: Locator, tap: Locator) {
+	await expect(async () => {
+		if (await screen.isVisible()) await tap.click({ timeout: 1000 });
+		await expect(screen).toBeHidden({ timeout: 1000 });
+	}).toPass();
+}
+
 /** Opens Lesson 1 and plays it to its summary. */
 async function playLesson(page: Page, lang: Lang = 'en', right: (i: number) => boolean = () => true) {
 	await openLesson(page, ID);
 	await button(page, 'btn.start', lang).click();
 	await learnCards(page, lang);
 	await quiz(page, lang, right);
-	await button(page, 'btn.continue', lang).click();
+	await tapThrough(page.getByText(say('s15c.ins', lang)), button(page, 'btn.continue', lang));
 	await expect(page.getByText(say('s24.ins', lang))).toBeVisible();
 }
 
@@ -131,10 +140,9 @@ test('lesson1: a quiz under 60 percent can be retried and a replay keeps the sta
 	await learnCards(page, 'en');
 	await quiz(page, 'en', () => false);
 	await expect(page.getByText(say('s15a.head'))).toBeVisible();
-	await button(page, 's15a.retry').click();
-	await expect(button(page, 's15a.retry')).toHaveCount(0);
+	await tapThrough(page.getByText(say('s15a.head')), button(page, 's15a.retry'));
 	await quiz(page, 'en', () => true);
-	await button(page, 'btn.continue').click();
+	await tapThrough(page.getByText(say('s15c.ins')), button(page, 'btn.continue'));
 	await expect(page.getByText(say('stars.3'))).toBeVisible();
 	await leaveSummary(page);
 	// The replay passes with 3 of 5 (one star): the summary keeps the best, and adds no points.
@@ -183,11 +191,15 @@ test('lesson1: a lesson address that does not exist shows the missing page', asy
 // S2's security line (design § 9; NFR-20): a guest sends nothing. Only the addresses are kept, in the failing message.
 test('guest run: every request of a whole Lesson 1 run is a GET to the page\'s own address', async ({ page, context, baseURL }) => {
 	const seen: Request[] = [];
+	const sockets: string[] = []; // a WebSocket is not a request event
 	context.on('request', (r) => seen.push(r));
+	page.on('websocket', (ws) => sockets.push(ws.url()));
 	await playLesson(page);
 	await leaveSummary(page);
-	await playLesson(page); // and a replay
+	await playLesson(page); // and a replay, under the service worker by now
 	await leaveSummary(page);
+	await page.waitForLoadState('networkidle'); // a request sent just after the last step is seen too
+	expect(sockets, 'guest run: WebSockets opened').toEqual([]);
 	const own = new URL(baseURL!).origin;
 	const bad = seen.filter((r) => new URL(r.url()).origin !== own || r.method() !== 'GET' || r.resourceType() === 'ping');
 	expect(seen.length).toBeGreaterThan(0);
@@ -195,7 +207,11 @@ test('guest run: every request of a whole Lesson 1 run is a GET to the page\'s o
 });
 
 test('guest run: a planted request to another host is caught', async ({ page }) => {
+	// Under the service worker, which answers the page's requests itself: its own fetch must be stopped too.
 	await page.goto('/');
+	await page.evaluate(() => navigator.serviceWorker.ready);
+	await page.reload();
+	expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 	await page.evaluate(() => fetch('https://example.invalid/').catch(() => undefined));
 	expect(otherHosts).toContain('https://example.invalid/');
 	otherHosts = []; // caught: the check can fail, so afterEach is not asked to fail this test
