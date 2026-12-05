@@ -41,13 +41,14 @@ export function galleryEntries(): Entry[] {
 
 export const FIXTURES = { good: { path: 'fixture/Good', kind: 'fixture' }, bad: { path: 'fixture/Bad', kind: 'fixture' } } as const;
 
-/** other hosts: every request must go to the app's own host (NFR-20). Stopped before it leaves; the list is checked after. */
-export async function blockOtherHosts(context: BrowserContext, baseURL: string): Promise<string[]> {
+/** other hosts: every request must go to the app's own host or a host in `allow` (NFR-20; S4 allows Supabase's).
+ *  Stopped before it leaves; the list is checked after. */
+export async function blockOtherHosts(context: BrowserContext, baseURL: string, allow: string[] = []): Promise<string[]> {
 	const otherHosts: string[] = [];
 	const own = new URL(baseURL).host;
 	await context.route('**/*', (route) => {
 		const url = new URL(route.request().url());
-		if (url.host === own) return route.continue();
+		if (url.host === own || allow.includes(url.host)) return route.continue();
 		otherHosts.push(url.href);
 		return route.abort('blockedbyclient');
 	});
