@@ -27,11 +27,12 @@ import ph.fslquest.app.features.classes.Section
 import ph.fslquest.app.features.classes.WorkKind
 import ph.fslquest.app.features.classes.WorkStatus
 import ph.fslquest.app.features.classes.publicLesson
+import ph.fslquest.app.features.classes.SignRef
+import ph.fslquest.core.SignId
 import ph.fslquest.app.features.classes.sections
 import ph.fslquest.app.features.classes.workLine
 import ph.fslquest.app.features.classes.workMark
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Mark
 import ph.fslquest.ui.R
 import ph.fslquest.ui.Tone
@@ -40,6 +41,7 @@ import ph.fslquest.ui.Tone
  *  FR-105, FR-107, FR-110 to FR-113). */
 class ClassesTest {
     private val text = Text.load(File("../../shared/text").listFiles()!!.filter { it.extension == "json" }.map { it.readText() })
+    private fun sign(word: String) = SignRef(SignId("sign-${word.lowercase()}"), word)
 
     @Test
     fun `the line under a piece of class work says its kind and date`() {
@@ -78,10 +80,10 @@ class ClassesTest {
         for ((item, want) in listOf(
             ExamItem(1, ItemKind.WATCH_PICK, ItemResult.RIGHT) to listOf("Item 1 · Watch & Pick", "Right", "right", false),
             ExamItem(2, ItemKind.MATCH, ItemResult.RIGHT) to listOf("Item 2 · Match", "Right", "right", false),
-            ExamItem(3, ItemKind.WATCH_PICK, ItemResult.MISS, answer = TextKeys.letter_b) to
+            ExamItem(3, ItemKind.WATCH_PICK, ItemResult.MISS, answer = sign("B")) to
                 listOf("Item 3 · Watch & Pick", "Not this one. The answer is B.", "miss", false),
-            ExamItem(4, ItemKind.SIGN_CHECK, ItemResult.NOT_PASSED, TextKeys.letter_a) to listOf("Item 4 · Sign Check: A", "Not passed", "not-passed", true),
-            ExamItem(5, ItemKind.SIGN_CHECK, ItemResult.SKIPPED, TextKeys.letter_c) to listOf("Item 5 · Sign Check: C", "Skipped (camera)", "skipped", true),
+            ExamItem(4, ItemKind.SIGN_CHECK, ItemResult.NOT_PASSED, sign("A")) to listOf("Item 4 · Sign Check: A", "Not passed", "not-passed", true),
+            ExamItem(5, ItemKind.SIGN_CHECK, ItemResult.SKIPPED, sign("C")) to listOf("Item 5 · Sign Check: C", "Skipped (camera)", "skipped", true),
             ExamItem(6, result = ItemResult.RIGHT, to = 10) to listOf("Items 6 to 10", "Right", "right", false),
         )) {
             val row = text.examRow(item)
@@ -90,8 +92,21 @@ class ClassesTest {
     }
 
     @Test
+    fun `an item row names the sign by its ready word and keeps its ID for the redo`() {
+        assertEquals("Item 4 · Sign Check: Ey", text.examRow(ExamItem(4, ItemKind.SIGN_CHECK, ItemResult.RIGHT, SignRef(SignId("sign-a"), "Ey"))).title)
+        assertEquals("Not this one. The answer is Bi.", text.examRow(ExamItem(3, ItemKind.WATCH_PICK, ItemResult.MISS, answer = SignRef(SignId("sign-b"), "Bi"))).mark.text)
+        val en = NotedItem(sign("C"), Note.REDO, 5)
+        val fil = NotedItem(SignRef(SignId("sign-c"), "Si"), Note.REDO, 5)
+        assertEquals("Item 5 · Sign Check: C", text.notedRow(en).title)
+        assertEquals("Item 5 · Sign Check: Si", text.notedRow(fil).title)
+        fun work(item: NotedItem) = listOf(ExamResult("A", attempts = 1, result = Count(8, 10), items = listOf(item)))
+        assertEquals(SignId("sign-c"), needsYou(work(fil)).single().item.sign.id)
+        assertEquals(needsYou(work(en)).single().item.sign.id, needsYou(work(fil)).single().item.sign.id)
+    }
+
+    @Test
     fun `a missed exam item is warm, never a score`() {
-        assertEquals(Tone.MISS, text.examRow(ExamItem(4, ItemKind.SIGN_CHECK, ItemResult.NOT_PASSED, TextKeys.letter_a)).mark.tone)
+        assertEquals(Tone.MISS, text.examRow(ExamItem(4, ItemKind.SIGN_CHECK, ItemResult.NOT_PASSED, sign("A"))).mark.tone)
     }
 
     @Test
@@ -115,21 +130,21 @@ class ClassesTest {
 
     @Test
     fun `a count says so only when a teacher's pass is in it, and an excused item stays left out`() {
-        val pass = NotedItem(TextKeys.letter_a, Note.TEACHER_PASS, 4)
+        val pass = NotedItem(sign("A"), Note.TEACHER_PASS, 4)
         val exam = ExamResult("Sample", attempts = 1, result = Count(8, 10), items = listOf(pass))
         assertEquals("8 of 10 right, with your teacher's pass", text.resultLines(exam).count)
-        assertEquals("8 of 10 right", text.resultLines(exam.copy(items = listOf(NotedItem(TextKeys.letter_c, Note.REDO, 5)))).count)
+        assertEquals("8 of 10 right", text.resultLines(exam.copy(items = listOf(NotedItem(sign("C"), Note.REDO, 5)))).count)
         assertEquals("8 of 10 right, with your teacher's pass. Left out: 1", text.resultLines(exam.copy(out = 1)).count)
     }
 
     @Test
     fun `a noted item reads its name, the teacher's decision in words, and why`() {
         for ((item, want) in listOf(
-            NotedItem(TextKeys.letter_a, Note.TEACHER_PASS, 4) to
+            NotedItem(sign("A"), Note.TEACHER_PASS, 4) to
                 listOf("Item 4 · Sign Check: A", "Passed by teacher", "teacher-pass", "You flagged it. Your teacher checked the sign in person."),
-            NotedItem(TextKeys.letter_c, Note.REDO, 5) to listOf("Item 5 · Sign Check: C", "Redo allowed", "redo", null),
-            NotedItem(TextKeys.letter_e, Note.EXCUSED, 6) to listOf("Item 6 · Sign Check: E", "Excused by teacher", "excused", "It is left out of your result."),
-            NotedItem(TextKeys.letter_k, Note.FLAGGED) to listOf("Sign Check: K", "Flag sent. Waiting for your teacher.", "flagged", null),
+            NotedItem(sign("C"), Note.REDO, 5) to listOf("Item 5 · Sign Check: C", "Redo allowed", "redo", null),
+            NotedItem(sign("E"), Note.EXCUSED, 6) to listOf("Item 6 · Sign Check: E", "Excused by teacher", "excused", "It is left out of your result."),
+            NotedItem(sign("K"), Note.FLAGGED) to listOf("Sign Check: K", "Flag sent. Waiting for your teacher.", "flagged", null),
         )) {
             val row = text.notedRow(item)
             assertEquals("$item", want, listOf(row.title, row.mark.text, row.mark.status, row.why))
@@ -138,13 +153,13 @@ class ClassesTest {
 
     @Test
     fun `Needs you lists only the numbered items with a redo allowed, with their work's place`() {
-        val redo = NotedItem(TextKeys.letter_c, Note.REDO, 5)
+        val redo = NotedItem(sign("C"), Note.REDO, 5)
         val results = listOf(
-            ExamResult("A", attempts = 1, result = Count(8, 10), items = listOf(NotedItem(TextKeys.letter_a, Note.TEACHER_PASS, 4), redo)),
-            LessonResult("B", items = listOf(NotedItem(TextKeys.letter_k, Note.FLAGGED), NotedItem(TextKeys.letter_b, Note.REDO))),
-            ExamResult("C", attempts = 1, result = Count(9, 9), items = listOf(NotedItem(TextKeys.letter_b, Note.REDO, 2))),
+            ExamResult("A", attempts = 1, result = Count(8, 10), items = listOf(NotedItem(sign("A"), Note.TEACHER_PASS, 4), redo)),
+            LessonResult("B", items = listOf(NotedItem(sign("K"), Note.FLAGGED), NotedItem(sign("B"), Note.REDO))),
+            ExamResult("C", attempts = 1, result = Count(9, 9), items = listOf(NotedItem(sign("B"), Note.REDO, 2))),
         )
-        assertEquals(listOf(NeedsYou(0, "A", redo), NeedsYou(2, "C", NotedItem(TextKeys.letter_b, Note.REDO, 2))), needsYou(results))
+        assertEquals(listOf(NeedsYou(0, "A", redo), NeedsYou(2, "C", NotedItem(sign("B"), Note.REDO, 2))), needsYou(results))
         assertEquals(emptyList<NeedsYou>(), needsYou(listOf(results[1])))
     }
 
