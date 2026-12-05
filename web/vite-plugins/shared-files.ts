@@ -1,6 +1,6 @@
 // Carries shared/media and shared/models into the built site as media/<path> and models/<path> (F-045):
 // a video or a model file is not an import, so without this it would be missing from the build.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
@@ -16,9 +16,13 @@ export function listShared(root: string): { from: string; to: string }[] {
 		if (!existsSync(dir)) return [];
 		return readdirSync(dir, { recursive: true, encoding: 'utf8' }).flatMap((entry) => {
 			const from = join(dir, entry);
-			if (!statSync(from).isFile()) return [];
 			const rel = `${folder}/${entry.replaceAll('\\', '/')}`;
-			if (rel.endsWith('.hc') || rel.split('/').includes('recordings'))
+			const stat = lstatSync(from);
+			// A link could carry any file from outside, recordings included.
+			if (stat.isSymbolicLink()) throw new Error(`shared-files: a link may never enter a build: shared/${rel}`);
+			if (!stat.isFile()) return [];
+			const lower = rel.toLowerCase();
+			if (lower.endsWith('.hc') || lower.split('/').includes('recordings'))
 				throw new Error(`shared-files: a recording may never enter a build: shared/${rel}`);
 			return skipped(basename(rel)) ? [] : [{ from, to: rel }];
 		});
