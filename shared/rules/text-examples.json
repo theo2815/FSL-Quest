@@ -1,5 +1,5 @@
 {
-  "about": "What both text loaders must give (web/src/lib/data/text.ts, android/data/src/main/kotlin/Text.kt). lookup: the line of a key in a language, from shared/text. fill: each {slot} in a line is replaced by its value once, left to right; a value is never filled again, and a number is written as its digits. tools/verify.py shared checks these against the text files.",
+  "about": "What both text loaders must give (web/src/lib/data/text.svelte.ts, android/data/src/main/kotlin/Text.kt). lookup: the line of a key in a language, from shared/text. fill: each {slot} in a line is replaced by its value once, left to right; a value is never filled again, and a number is written as its digits. tools/verify.py shared checks these against the text files.",
   "lookup": [
     { "key": "brand", "lang": "en", "expect": "FSL QUEST" },
     { "key": "s01.title", "lang": "en", "expect": "Choose your text language" },

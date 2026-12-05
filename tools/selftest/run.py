@@ -47,7 +47,7 @@ def standin(root):
     (root / 'shared/content/signs/sign-standin-1.json').write_text(json.dumps(data, indent=2), 'utf-8')
 
 
-C = 'shared/content/'
+C, R = 'shared/content/', 'shared/rules/'
 
 PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('a missing Cebuano line', lambda r: edit(r, 's01.title', lambda e, d: e.pop('ceb')), r'^FAIL .*s01\.title.*ceb'),
@@ -93,6 +93,24 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL .*sign-a\.json.*id'),
     ('a sign with no version', lambda r: edit_json(r, C + 'signs/sign-a.json', lambda d: d.pop('version')),
      r'^FAIL .*sign-a.*version'),
+    # S2-03: the rules check (tools/rules.py) on shared/rules.
+    ('a rule file that index.json does not list', lambda r: edit_json(r, R + 'index.json', lambda d: d.update(
+        rules=[x for x in d['rules'] if x['id'] != 'points'])), r'^FAIL .*points\.json.*not listed'),
+    ('an index.json entry whose file is missing', lambda r: (r / R / 'stars.json').unlink(), r'^FAIL .*stars.*no file'),
+    ('a rule file with no example', lambda r: edit_json(r, R + 'stars.json', lambda d: d.update(examples=[])),
+     r'^FAIL .*stars\.json.*no example'),
+    ('two examples with one name', lambda r: edit_json(r, R + 'stars.json', lambda d: d['examples'][1].update(
+        name=d['examples'][0]['name'])), r'^FAIL .*stars\.json.*twice'),
+    ('an example with no expect', lambda r: edit_json(r, R + 'stars.json', lambda d: d['examples'][0].pop('expect')),
+     r'^FAIL .*stars\.json.*expect'),
+    ('an index.json with no rules', lambda r: edit_json(r, R + 'index.json', lambda d: d.update(rules=[])),
+     r'^FAIL .*nothing to run'),
+    ('an apps value that is not web or android', lambda r: edit_json(r, R + 'index.json', lambda d: d['rules'][0].update(
+        apps=['ios'])), r'^FAIL .*apps'),
+    ('a number missing from numbers.json', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['stars'].pop('two')),
+     r'^FAIL .*numbers.*stars\.two'),
+    ('stars not in rising order', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['stars'].update(one=80, two=60)),
+     r'^FAIL .*numbers.*stars'),
 ]
 
 

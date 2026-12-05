@@ -1,0 +1,22 @@
+{
+  "rule": "stars",
+  "about": "FR-57: the stars of a Quick Quiz. A threshold of numbers.json stars (one, two, three) is reached when correct * 100 >= threshold * total, in whole numbers, never rounded up. A total of 0 gives 0 stars.",
+  "examples": [
+    {"name": "stars-0-of-5", "input": {"correct": 0, "total": 5}, "expect": {"stars": 0}},
+    {"name": "stars-2-of-5-is-40-percent", "input": {"correct": 2, "total": 5}, "expect": {"stars": 0}},
+    {"name": "stars-3-of-5-is-60-percent", "input": {"correct": 3, "total": 5}, "expect": {"stars": 1}},
+    {"name": "stars-4-of-5-is-80-percent", "input": {"correct": 4, "total": 5}, "expect": {"stars": 2}},
+    {"name": "stars-5-of-5-is-100-percent", "input": {"correct": 5, "total": 5}, "expect": {"stars": 3}},
+    {"name": "stars-59-of-100", "input": {"correct": 59, "total": 100}, "expect": {"stars": 0}},
+    {"name": "stars-60-of-100", "input": {"correct": 60, "total": 100}, "expect": {"stars": 1}},
+    {"name": "stars-79-of-100", "input": {"correct": 79, "total": 100}, "expect": {"stars": 1}},
+    {"name": "stars-80-of-100", "input": {"correct": 80, "total": 100}, "expect": {"stars": 2}},
+    {"name": "stars-99-of-100", "input": {"correct": 99, "total": 100}, "expect": {"stars": 2}},
+    {"name": "stars-100-of-100", "input": {"correct": 100, "total": 100}, "expect": {"stars": 3}},
+    {"name": "stars-0-of-0", "input": {"correct": 0, "total": 0}, "expect": {"stars": 0}, "why": "a quiz with no questions gives no star"},
+    {"name": "stars-4-of-7-is-57-percent", "input": {"correct": 4, "total": 7}, "expect": {"stars": 0}},
+    {"name": "stars-5-of-7-is-71-percent", "input": {"correct": 5, "total": 7}, "expect": {"stars": 1}},
+    {"name": "stars-6-of-7-is-85-percent", "input": {"correct": 6, "total": 7}, "expect": {"stars": 2}},
+    {"name": "stars-599-of-1000-not-rounded-up", "input": {"correct": 599, "total": 1000}, "expect": {"stars": 0}, "why": "FR-57: 59.9% is under 60%, so whole-number maths never rounds it up to a star"}
+  ]
+}

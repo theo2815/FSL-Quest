@@ -1,0 +1,14 @@
+{
+  "rule": "quiz-gate",
+  "about": "FR-30: Sign Check opens after a Quick Quiz when correct * 100 >= numbers.json quizGate * total, in whole numbers. A total of 0 keeps it closed.",
+  "examples": [
+    {"name": "gate-0-of-5-closed", "input": {"correct": 0, "total": 5}, "expect": {"open": false}},
+    {"name": "gate-2-of-5-closed", "input": {"correct": 2, "total": 5}, "expect": {"open": false}},
+    {"name": "gate-3-of-5-open", "input": {"correct": 3, "total": 5}, "expect": {"open": true}},
+    {"name": "gate-5-of-5-open", "input": {"correct": 5, "total": 5}, "expect": {"open": true}},
+    {"name": "gate-59-of-100-closed", "input": {"correct": 59, "total": 100}, "expect": {"open": false}},
+    {"name": "gate-60-of-100-open", "input": {"correct": 60, "total": 100}, "expect": {"open": true}},
+    {"name": "gate-599-of-1000-closed", "input": {"correct": 599, "total": 1000}, "expect": {"open": false}},
+    {"name": "gate-0-of-0-closed", "input": {"correct": 0, "total": 0}, "expect": {"open": false}, "why": "a quiz with no questions never opens Sign Check"}
+  ]
+}

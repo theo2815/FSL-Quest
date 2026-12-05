@@ -1,0 +1,12 @@
+{
+  "rule": "points",
+  "about": "FR-55: the points of one run: numbers.json points.quizAnswer per right quiz answer and points.cameraItem per passed camera item. The points a run added are the merged best's points minus the best's points before the run (FR-56), so no replay flag is needed.",
+  "examples": [
+    {"name": "points-none", "input": {"quizCorrect": 0, "cameraItems": 0}, "expect": {"points": 0}},
+    {"name": "points-quiz-3-of-5-is-30", "input": {"quizCorrect": 3, "cameraItems": 0}, "expect": {"points": 30}},
+    {"name": "points-quiz-5-of-5-is-50", "input": {"quizCorrect": 5, "cameraItems": 0}, "expect": {"points": 50}},
+    {"name": "points-camera-2-passed-is-40", "input": {"quizCorrect": 0, "cameraItems": 2}, "expect": {"points": 40}},
+    {"name": "points-4-quiz-and-1-camera-is-60", "input": {"quizCorrect": 4, "cameraItems": 1}, "expect": {"points": 60}},
+    {"name": "points-wrong-answers-give-none", "input": {"quizCorrect": 0, "cameraItems": 0}, "expect": {"points": 0}, "why": "FR-55: a quiz of 5 with every answer wrong and no camera item passed"}
+  ]
+}
