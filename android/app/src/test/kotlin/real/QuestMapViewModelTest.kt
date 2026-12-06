@@ -75,8 +75,10 @@ class QuestMapViewModelTest {
     fun `tapping a lesson stop opens LessonRoute with that ID, a Challenge stop ChallengeRoute, the Final Quest FinalQuestRoute`() {
         val c = testContainer()
         val lessons = alphabetLessons(c)
-        runBlocking { for (id in lessons) c.best.save(id, STAR) }
+        // Every stop but the Final Quest completed, so the Challenges and the Final Quest are open and a tap reaches Nav.
+        runBlocking { for (s in cardStops(c.content, alphabet).dropLast(1)) c.best.save(s.id, STAR) }
         val vm = map(c)
+        assertEquals(StopStatus.NOT_STARTED, vm.state.value!!.stops.last().status)
         val controller = host()
         val nav = Nav(controller) {}
         vm.onOpenStop(nav, lessons[1])
