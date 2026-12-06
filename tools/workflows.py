@@ -3,10 +3,12 @@
 R1 every `uses:` is owner/repo@<40 hex characters> or a local ./ action.
 R2 deploy.yml is started only by workflow_run of checks, completed, on main: no other trigger.
 R3 CLOUDFLARE_API_TOKEN appears only in deploy.yml, and only in a job that has `environment:`.
-R4 every workflow has a top-level `permissions:`, and none says write-all or contents: write.
-R5 the deploy job's `if:` asks for a successful checks run of a push to main and the switch vars.PAGES_DEPLOY.
-R6 no `run:` line reads a branch name or a commit message (text anyone can type must not reach a shell).
-tools/selftest/run.py plants a mistake for each. Prints FAIL lines, then RESULT PASS or RESULT FAIL.
+R4 every workflow has a top-level `permissions:`, and none says write-all or gives any scope write.
+R5 the deploy job's `if:` is exactly a successful checks run of a push to main and the switch vars.PAGES_DEPLOY.
+R6 no `run:` line reads a branch name or a commit message (text anyone can type must not reach a shell), and no
+   plain `run:` value holds ": " (that is not valid YAML, and GitHub would not load the file).
+R2 and R5 leave comments out before they match. tools/selftest/run.py plants a mistake for each rule.
+Prints FAIL lines, then RESULT PASS or RESULT FAIL.
 """
 import re, sys
 from pathlib import Path
@@ -17,7 +19,13 @@ PINNED = re.compile(r'[\w.-]+/[\w./-]+@[0-9a-f]{40}')
 TRIGGER = ['workflow_run:', 'workflows: [checks]', 'types: [completed]', 'branches: [main]']
 DEPLOY_IF = ["github.event.workflow_run.conclusion == 'success'", "github.event.workflow_run.head_branch == 'main'",
              "github.event.workflow_run.event == 'push'", "vars.PAGES_DEPLOY == 'on'"]
-NOT_IN_RUN = ['github.event.workflow_run.head_branch', 'head_commit', 'github.head_ref']
+NOT_IN_RUN = ['github.event.workflow_run.head_branch', 'head_commit', 'display_title', 'github.head_ref']
+WIDE = re.compile(r'''write-all|[\w-]+:\s*['"]?write(?![\w-])['"]?''')
+
+
+def code(line):
+    """The line without its comment."""
+    return re.sub(r'(^|\s)#.*', '', line).rstrip()
 
 
 def column(line):
@@ -57,7 +65,7 @@ def check(f, lines):
         m = re.match(r'\s*(?:-\s+)?uses:\s*([^\s#]+)', line)
         if m and not (PINNED.fullmatch(m[1]) or m[1].startswith('./')):
             fail(i, 'action not pinned to a commit: ' + m[1])
-        for wide in re.findall(r'write-all|contents:\s*write', line):
+        for wide in WIDE.findall(line):
             fail(i, 'permissions too wide: ' + wide)
         if TOKEN in line:
             if name != 'deploy.yml':
@@ -65,6 +73,8 @@ def check(f, lines):
             elif not any(i in rows and any(re.match(r'    environment:', lines[j]) for j in rows) for rows in job_lines.values()):
                 fail(i, TOKEN + ' in a job with no environment:')
         if re.match(r'\s*(?:-\s+)?run:', line):
+            if not re.match(r'''\s*(?:-\s+)?run:\s*[|>'"]''', line) and ': ' in code(line).split('run:', 1)[1]:
+                fail(i, 'a plain run: value holds ": ", not valid YAML')
             for j in value(lines, i):
                 for word in NOT_IN_RUN:
                     if word in lines[j]:
@@ -77,24 +87,24 @@ def check(f, lines):
             inline = lines[on][3:].split('#')[0].strip()
             if inline:
                 fail(on, 'trigger not allowed: ' + inline)
-            rows = value(lines, on)
-            for i in rows[1:]:
-                m = re.match(r'  ([\w-]+):', lines[i])
-                if m and m[1] != 'workflow_run':
+            rows = [i for i in value(lines, on)[1:] if code(lines[i])]
+            top = min((column(lines[i]) for i in rows), default=0)  # a trigger is a key at the first depth under on:
+            for i in rows:
+                m = re.match(r'\s*([\w-]+):', lines[i])
+                if column(lines[i]) == top and m and m[1] != 'workflow_run':
                     fail(i, 'trigger not allowed: ' + m[1])
-            text = '\n'.join(lines[i] for i in rows)
+            text = [code(lines[i]).strip() for i in rows]
             for want in TRIGGER:
                 if want not in text:
-                    fail(on, 'the trigger lacks ' + want)
+                    fail(on, 'the trigger lacks the line ' + want)
         deploy = job_lines.get('deploy')
         cond = next((i for i in deploy or [] if re.match(r'    if:', lines[i])), None)
         if cond is None:
             out.append('FAIL deploy.yml: no deploy job with an if:')
         else:
-            text = ' '.join(lines[i].strip() for i in value(lines, cond))
-            for want in DEPLOY_IF:
-                if want not in text:
-                    fail(cond, "the deploy job's if: lacks " + want)
+            text = ' '.join(code(lines[i]).strip() for i in value(lines, cond))
+            if re.sub(r'^if:\s*(>-?\s*)?', '', text) != ' && '.join(DEPLOY_IF):  # exact, so no || or ! slips in
+                fail(cond, "the deploy job's if: is not exactly the four conditions joined by &&")
     return out
 
 

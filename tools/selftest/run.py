@@ -190,6 +190,19 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('a branch name in a run: line', lambda r: workflow(r, 'deploy.yml', '      - run: npm ci\n',
      '      - run: echo ${{ github.event.workflow_run.head_branch }}\n      - run: npm ci\n'),
      r'^FAIL deploy\.yml:\d+: a run: line reads github\.event\.workflow_run\.head_branch$'),
+    # S2-33 review: what text matching alone let through.
+    ('a deploy if: widened with ||', lambda r: workflow(r, 'deploy.yml', "== 'on'\n", "== 'on' || true\n"),
+     r"^FAIL deploy\.yml:\d+: the deploy job's if: is not exactly the four conditions joined by &&$"),
+    ('a trigger filter met only by a comment', lambda r: workflow(r, 'deploy.yml', '    branches: [main]\n',
+     '    branches: [main, other] # branches: [main]\n'), r'^FAIL deploy\.yml:\d+: the trigger lacks the line branches: \[main\]$'),
+    ('a trigger indented four spaces', lambda r: workflow(r, 'deploy.yml', '\non:\n  workflow_run:\n    workflows: [checks]\n'
+     '    types: [completed]\n    branches: [main]\n', '\non:\n    push:\n    workflow_run:\n      workflows: [checks]\n'
+     '      types: [completed]\n      branches: [main]\n'),
+     r'^FAIL deploy\.yml:\d+: trigger not allowed: push$'),
+    ('a quoted write permission', lambda r: workflow(r, 'checks.yml', '  contents: read\n', "  contents: read\n  id-token: 'write'\n"),
+     r"^FAIL checks\.yml:\d+: permissions too wide: id-token: 'write'$"),
+    ('a plain run: value holding ": "', lambda r: workflow(r, 'deploy.yml', '      - run: npm ci\n',
+     '      - run: echo a: b\n      - run: npm ci\n'), r'^FAIL deploy\.yml:\d+: a plain run: value holds ": ", not valid YAML$'),
 ]
 
 
