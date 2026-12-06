@@ -25,15 +25,16 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch { c.online.collect { online -> _state.update { it.copy(offline = !online) } } }
     }
 
+    /** Saved first, so the words on screen never differ from what the next start reads. */
     suspend fun setLang(lang: Lang) {
+        c.settings.save(lang = lang.code)
         c.text = c.text.inLang(lang)
         _state.update { it.copy(lang = lang) }
-        c.settings.save(lang = lang.code)
     }
 
     /** Pause motion (FR-10): the theme reduces motion while it is on. */
     suspend fun setPaused(paused: Boolean) {
-        c.paused = paused
         c.settings.save(paused = paused)
+        c.paused = paused
     }
 }

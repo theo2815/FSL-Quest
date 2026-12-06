@@ -32,9 +32,9 @@ data class LessonRoute(val id: String)
 class Nav(private val controller: NavController, private val finish: () -> Unit) {
     fun lesson(id: LessonId) = controller.navigate(LessonRoute(id.v))
     fun language() = controller.navigate(LanguageRoute)
-    fun welcome() = controller.navigate(WelcomeRoute)
+    fun welcome() = controller.navigate(WelcomeRoute) { launchSingleTop = true }
     fun settings() = controller.navigate(SettingsRoute) { launchSingleTop = true }
-    fun privacy() = controller.navigate(PrivacyRoute)
+    fun privacy() = controller.navigate(PrivacyRoute) { launchSingleTop = true }
 
     /** Home with nothing under it: Back from Home leaves the app, never back to the first open's screens or a tab. */
     fun home() = controller.navigate(HomeRoute) {
