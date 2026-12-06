@@ -27,7 +27,7 @@
 	const look = $derived(LOOK[state.result]);
 	// "So close!" only above half; at half or less Bao says a softer line.
 	const bubble = $derived(
-		state.result === 'not-completed' && state.quiz.n * 2 <= state.quiz.total
+		state.result === 'not-completed' && state.close
 			? 'bao.s28c'
 			: state.result === 'completed' && state.header.noCamera
 				? 's28a.bubble'
@@ -66,7 +66,7 @@
 							]),
 				...(state.result === 'completed' && !state.header.noCamera ? [{ icon: 'star', text: t('s26.mastered') }] : []),
 				...(state.points ? [{ icon: 'sparkles', text: t('s15b.points', { points: state.points }) }] : []),
-				...(state.opened ? [{ icon: 'lock-open', text: t('s24.opened', { lesson: t(state.opened) }) }] : [])
+				...(state.opened ? [{ icon: 'lock-open', text: t('s24.opened', { lesson: state.opened }) }] : [])
 			]}
 		/>
 		{#if done}

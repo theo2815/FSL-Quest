@@ -2,7 +2,7 @@
 // out by core from the stored best rows and saved runs. The rules stay in core; this file only gathers the facts and
 // turns IDs into words.
 import { cameraSigns, type Content } from '#lib/core/content.ts';
-import type { CardId, LessonId, SignId } from '#lib/core/ids.ts';
+import type { CardId, ChallengeId, FinalQuestId, LessonId, SignId } from '#lib/core/ids.ts';
 import { nextStep, type NextStep } from '#lib/core/nextStep.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import { courseStatus } from '#lib/core/progress.ts';
@@ -19,7 +19,7 @@ export type HomeDeps = {
 	numbers: Numbers;
 	store: Store;
 	online: () => boolean;
-	nav: { lesson(id: LessonId): void; course(card: CardId): void; tab(to: 'settings'): void };
+	nav: StopNav & { course(card: CardId): void; tab(to: 'settings'): void };
 };
 
 /** The stored facts Home and a quest map read: the best rows, the stops with a saved run, the build's camera list. */
@@ -43,9 +43,14 @@ export function stopName(c: Content, s: Stop): string {
 export const nextWords = (c: Content, n: NextStep | null): Next | undefined =>
 	n ? { id: n.id, name: stopName(c, n), started: n.started } : undefined;
 
-/** Opens a stop by its kind. shortcut: a Challenge and the Final Quest have no address yet; S2-23 adds them to Nav. */
-export function openStop(nav: { lesson(id: LessonId): void }, s: Stop | NextStep | null | undefined): void {
+/** The addresses of the three kinds of stop. */
+export type StopNav = { lesson(id: LessonId): void; challenge(id: ChallengeId): void; finalQuest(id: FinalQuestId): void };
+
+/** Opens a stop by its kind. */
+export function openStop(nav: StopNav, s: Stop | NextStep | null | undefined): void {
 	if (s?.kind === 'lesson') nav.lesson(s.id);
+	else if (s?.kind === 'challenge') nav.challenge(s.id);
+	else if (s?.kind === 'final') nav.finalQuest(s.id);
 }
 
 export function createHomeHolder(d: HomeDeps): { readonly state: HomeState | null; readonly events: HomeEvents; load(): Promise<void> } {

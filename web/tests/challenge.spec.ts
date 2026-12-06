@@ -1,0 +1,128 @@
+import type { Page } from '@playwright/test';
+// Relative paths: Node refuses a package.json import target outside web/ (#shared works in Vite only).
+import lesson4 from '../../shared/content/lessons/lesson-alphabet-4.json' with { type: 'json' };
+import certificate from '../../shared/text/certificate.json' with { type: 'json' };
+import common from '../../shared/text/common.json' with { type: 'json' };
+import progress from '../../shared/text/progress.json' with { type: 'json' };
+import session from '../../shared/text/session.json' with { type: 'json' };
+import { expect, seed, test } from './app-fixture.ts';
+import { blockOtherHosts } from './gallery-checks.ts';
+
+// A Challenge and a Final Quest played in the built app, as a guest, with no camera step (S2-23; F-022, F-061; FR-31,
+// FR-35, FR-37, FR-48, FR-56, FR-58, FR-63). Every request stays on our own address (NFR-20).
+const TEXT = { ...certificate, ...common, ...progress, ...session } as Record<string, { en: string }>;
+const say = (key: string, slots: Record<string, string | number> = {}) => TEXT[key].en.replace(/\{(\w+)\}/g, (_, k: string) => String(slots[k]));
+const button = (page: Page, key: string) => page.getByRole('button', { name: say(key), exact: true });
+const NOW = '2026-12-06T09:00:00.000Z';
+const passed = (id: string) => ({ id, quiz: 16, stars: 2, points: 160, completed: true, quizPassed: true, signCheckPassed: false, passedAt: NOW });
+
+let otherHosts: string[] = [];
+
+test.beforeEach(async ({ context, baseURL, page }) => {
+	otherHosts = await blockOtherHosts(context, baseURL!);
+	await seed(page, { settings: { lang: 'en', firstOpenDone: true } });
+});
+
+test.afterEach(() => {
+	expect(otherHosts, 'other hosts: requests that left the app').toEqual([]);
+});
+
+/** The sign a stand-in box names: "Stand-in: Letter A" is Letter A. The items are played by reading it. */
+const signOf = (box: string) => box.slice(say('s13.standin', { sign: '' }).length);
+
+async function pick(page: Page, right: boolean) {
+	const sign = signOf((await page.getByRole('img', { name: say('s13.standin', { sign: '' }) }).getAttribute('aria-label'))!);
+	await (right ? page.getByRole('button', { name: sign, exact: true }) : page.locator('li > button').filter({ hasNotText: sign }).first()).click();
+}
+
+/** A wrong board pairs each sign with the next sign's meaning, so every pair misses. */
+async function match(page: Page, right: boolean) {
+	const boxes = await page.locator('li > button [role=img]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!));
+	for (const [k, box] of boxes.entries()) {
+		await page.locator('li > button').filter({ has: page.locator(`[role=img][aria-label="${box}"]`) }).click();
+		await page.getByRole('button', { name: signOf(boxes[right ? k : (k + 1) % boxes.length]), exact: true }).click();
+	}
+}
+
+/** Opens the address, taps Start and answers `right` items right and the rest wrong, until the result shows. */
+async function play(page: Page, path: string, right: number) {
+	await page.goto(path);
+	await button(page, 'btn.start').click();
+	const next = button(page, 'btn.next');
+	const isPick = page.getByText(say('s13.ins'));
+	const isMatch = page.getByText(say('s14.ins'));
+	const result = page.getByText(say('s24.ins')).or(page.getByText(say('s28c.ins'))).or(page.getByText(say('s31a.ins'))).or(page.getByText(say('s31b.ins')));
+	for (let i = 0; ; i++) {
+		await expect(isPick.or(isMatch).or(result).first()).toBeVisible();
+		if (await result.isVisible()) return;
+		await ((await isMatch.isVisible()) ? match : pick)(page, i < right);
+		await next.click();
+		await expect(next).toHaveCount(0); // the next item or the result has no Next until it is answered
+	}
+}
+
+/** A stored best row, read from the app's IndexedDB. */
+const bestRow = (page: Page, id: string) =>
+	page.evaluate(
+		(id) =>
+			new Promise<Record<string, unknown> | undefined>((done) => {
+				const open = indexedDB.open('fsl-quest');
+				open.onsuccess = () => {
+					const get = open.result.transaction('best').objectStore('best').get(id);
+					get.onsuccess = () => (open.result.close(), done(get.result as Record<string, unknown> | undefined));
+				};
+			}),
+		id
+	);
+
+test('challenge: a guest finishes the Alphabet Challenge with no camera and the next stop opens', async ({ page }) => {
+	await play(page, '/challenge/challenge-alphabet-1', 10);
+	await expect(page.getByText(say('s28a.title'))).toBeVisible(); // Mastered: no camera item, so the quiz decides (FR-48)
+	await expect(page.getByText(say('s24.opened', { lesson: lesson4.name.en }))).toBeVisible();
+	await button(page, 'btn.continue').click();
+	await expect(page).toHaveURL(/\/lesson\/lesson-alphabet-4$/);
+});
+
+test('challenge: a replay with a worse score keeps the best stars and points', async ({ page }) => {
+	await play(page, '/challenge/challenge-alphabet-1', 10);
+	await expect(page.getByText(say('s15b.points', { points: 100 }))).toBeVisible();
+	await button(page, 'btn.continue').click();
+	await play(page, '/challenge/challenge-alphabet-1', 6);
+	await expect(page.getByText(say('s28a.title'))).toBeVisible();
+	await expect(page.getByText(say('s15b.points', { points: 100 }))).toHaveCount(0); // a worse replay adds no points (FR-56)
+	expect(await bestRow(page, 'challenge-alphabet-1')).toMatchObject({ quiz: 10, stars: 3, points: 100, completed: true });
+});
+
+test('final-quest: a guest passes at 80% and sees a badge and the line that the certificate needs an account', async ({ page }) => {
+	await play(page, '/final-quest/final-alphabet', 16);
+	await expect(page.getByText(say('s21.word'))).toBeVisible();
+	await expect(page.getByText(say('badge.alpha'), { exact: true })).toBeVisible();
+	await expect(page.getByText(say('s33.need'))).toBeVisible();
+	await expect(page.getByText(say('s31a.cert'))).toHaveCount(0);
+});
+
+test('final-quest: the last Final Quest shows two badges', async ({ page }) => {
+	// The other three are passed, and Alphabet Master was earned with its own.
+	await seed(page, {
+		best: ['final-alphabet', 'final-everyday', 'final-school'].map(passed),
+		badges: { id: 'alpha', earnedAt: NOW }
+	});
+	await play(page, '/final-quest/final-health', 15);
+	await expect(page.getByText(say('badge.health'), { exact: true })).toBeVisible();
+	await expect(page.getByText(say('badge.quest'), { exact: true })).toBeVisible();
+	await expect(page.getByText(say('badge.alpha'), { exact: true })).toHaveCount(0);
+});
+
+test('final-quest: the certificate address shows no sign-up button', async ({ page }) => {
+	await seed(page, { best: passed('final-alphabet') });
+	await page.goto('/certificate?card=alphabet');
+	await expect(page.getByText(say('s33.need'))).toBeVisible();
+	await expect(button(page, 'btn.notnow')).toBeVisible();
+	await expect(page.getByRole('button', { name: say('btn.signup') })).toHaveCount(0);
+});
+
+test('final-quest: the start screen shows no Sign up button', async ({ page }) => {
+	await page.goto('/final-quest/final-alphabet');
+	await expect(button(page, 'btn.start')).toBeVisible();
+	await expect(page.getByRole('button', { name: say('btn.signup') })).toHaveCount(0);
+});

@@ -1304,6 +1304,15 @@
     "ceb": "Layo na kaayo imong naabot!",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s24.cards": {
+    "screen": "SCR-24",
+    "kind": "label",
+    "icon": null,
+    "en": "New courses open: {cards}",
+    "fil": "Bukas na ang mga bagong kurso: {cards}",
+    "ceb": "Abli na ang bag-ong mga kurso: {cards}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s24.ins": {
     "screen": "SCR-24",
     "kind": "instruction",

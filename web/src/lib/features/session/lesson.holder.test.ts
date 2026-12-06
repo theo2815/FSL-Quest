@@ -47,14 +47,14 @@ async function toQuiz(h: LessonHolder) {
 	for (let i = 0; i < 5; i++) await tap(viewOf(h, 'learn').events.onNext);
 }
 
-async function item(d: LessonDeps) {
-	const r = (await d.store.run.get(L1))!;
+async function item(d: LessonDeps, id = L1) {
+	const r = (await d.store.run.get(id))!;
 	return r.plan.steps[r.state.index] as QuizItem;
 }
 
 /** Answers the question on screen. A wrong Match board pairs each sign with the next sign's meaning. */
-async function answer(h: LessonHolder, d: LessonDeps, right: boolean) {
-	const it = await item(d);
+async function answer(h: LessonHolder, d: LessonDeps, right: boolean, id = L1) {
+	const it = await item(d, id);
 	if (h.view.screen === 'watch-pick') {
 		const i = h.view.state.options.findIndex((o) => (o.id === it.sign) === right);
 		await tap(() => viewOf(h, 'watch-pick').events.onPick(i));
@@ -69,9 +69,9 @@ async function answer(h: LessonHolder, d: LessonDeps, right: boolean) {
 }
 
 /** Answers the five questions, each followed by Next; the quiz result shows after the last. */
-async function quiz(h: LessonHolder, d: LessonDeps, rights: readonly boolean[]) {
+async function quiz(h: LessonHolder, d: LessonDeps, rights: readonly boolean[], id = L1) {
 	for (const right of rights) {
-		await answer(h, d, right);
+		await answer(h, d, right, id);
 		const v = h.view;
 		if (v.screen !== 'watch-pick' && v.screen !== 'match') throw new Error(`no question on screen: ${v.screen}`);
 		await tap(v.events.onNext);
@@ -335,6 +335,32 @@ it('lesson: a run left at the summary shows the summary again after a reload', a
 	expect(shown).toMatchObject({ stars: 1, points: 30 });
 });
 
+it('lesson: finishing the last Alphabet lesson with 1 star says the three other courses opened (FR-23, F-061)', async () => {
+	const d = deps();
+	const one = { quiz: 3, stars: 1, points: 30, completed: true, quizPassed: true, signCheckPassed: false, passedAt: NOW };
+	for (let i = 1; i <= 5; i++) await d.store.best.save(`lesson-alphabet-${i}`, one);
+	const h = await started(d, 'lesson-alphabet-6');
+	for (let i = 0; i < 3; i++) await tap(viewOf(h, 'learn').events.onNext);
+	await quiz(h, d, THREE, 'lesson-alphabet-6');
+	await tap(viewOf(h, 'quiz-result').events.onGo);
+	const { state } = viewOf(h, 'summary');
+	expect(state.stars).toBe(1);
+	expect(state.cardsOpened).toEqual(['Everyday FSL', 'FSL for School', 'FSL for Healthcare']);
+});
+
+it('lesson: Perfect Lesson is earned at 3 stars when the lesson has no camera sign', async () => {
+	const d = deps();
+	const h = await toSummary(d, ALL);
+	const v = viewOf(h, 'summary');
+	expect(v.state.badges).toEqual([{ name: 'Perfect Lesson', rule: 'Get 3 stars and Mastered in one lesson' }]);
+	expect(v.state.cardsOpened).toBeUndefined();
+	expect((await d.store.badges.all()).map((b) => b.id)).toEqual(['perfect']);
+	await tap(v.events.onSeeBadge);
+	expect(viewOf(h, 'summary').sheet?.state.badges).toEqual(v.state.badges);
+	await tap(viewOf(h, 'summary').sheet!.events.onOk);
+	expect(viewOf(h, 'summary').sheet).toBeUndefined();
+});
+
 it('lesson: Continue on the summary clears the run and calls nav.home with replace true', async () => {
 	const home = vi.fn();
 	const d = deps({ nav: { home } });
@@ -425,6 +451,7 @@ it('lesson: an edited run row that does not fit the lesson is ignored and the le
 		{ plan: { ...plan, id: 'lesson-other' }, state }, // another plan saved under this lesson's key
 		{ plan: { ...plan, steps: plan.steps.map((s, i) => (i === match ? { ...(s as QuizItem), options: ['sign-a', 'sign-b', 'sign-c', 'sign-d'] } : s)) }, state }, // a 4-pair board
 		{ plan: { ...plan, steps: [], gateAfter: undefined }, state: { ...state, index: 0 } }, // nothing to show
+		{ plan: { ...plan, steps: plan.steps.map((s) => (s.kind === 'watch-pick' ? { ...s, sign: 'sign-gone' } : s)) }, state }, // a question of a sign the content lacks
 		{ plan, state: { ...state, phase: 'done', result: { stars: 0, pointsAdded: 0, again: false, passed: false } } } // a summary of no pass
 	];
 	for (const row of edited) {

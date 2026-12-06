@@ -9,6 +9,7 @@
 	import LessonIntroScreen from '#lib/features/session/LessonIntroScreen.svelte';
 	import LessonSummaryScreen from '#lib/features/session/LessonSummaryScreen.svelte';
 	import MatchScreen from '#lib/features/session/MatchScreen.svelte';
+	import NewBadgeSheet from '#lib/features/session/NewBadgeSheet.svelte';
 	import QuizResultScreen from '#lib/features/session/QuizResultScreen.svelte';
 	import WatchPickScreen from '#lib/features/session/WatchPickScreen.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -33,6 +34,7 @@
 	<QuizResultScreen state={view.state} {...view.events} />
 {:else if view.screen === 'summary'}
 	<LessonSummaryScreen state={view.state} {...view.events} />
+	{#if view.sheet}<NewBadgeSheet state={view.sheet.state} {...view.sheet.events} />{/if}
 {:else if view.screen === 'missing'}
 	<ErrorState title={t('lesson.missing.title')} text={t('lesson.missing.text')}>
 		<Button kind="second" label={t('btn.tohome')} onclick={() => d.nav.home()} />

@@ -14,7 +14,7 @@ import { createQuestMapHolder, type QuestMapDeps } from './questmap.holder.svelt
 const content = loadContent('dev');
 const done: Best = { quiz: 4, stars: 2, points: 40, completed: true, quizPassed: true, signCheckPassed: false, passedAt: '2026-12-06T09:00:00.000Z' };
 const alphabetLessons = cardStops(content, 'alphabet').filter((s) => s.kind === 'lesson').map((s) => s.id);
-const deps = () => ({ content, numbers, store: createStore(), online: () => true, nav: { home: vi.fn(), lesson: vi.fn(), tab: vi.fn() } }) satisfies QuestMapDeps;
+const deps = () => ({ content, numbers, store: createStore(), online: () => true, nav: { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), tab: vi.fn() } }) satisfies QuestMapDeps;
 
 async function loaded(d = deps(), card: Parameters<typeof createQuestMapHolder>[1] = 'alphabet') {
 	const h = createQuestMapHolder(d, card);
@@ -51,6 +51,17 @@ it('a stop is locked until the stop before it is completed (FR-25)', async () =>
 	expect(after.next?.id).toBe(alphabetLessons[1]);
 	(await loaded(d)).events.onOpenStop(after.stops[2].id);
 	expect(d.nav.lesson).not.toHaveBeenCalled();
+});
+
+it('an open Challenge and an open Final Quest open at their own addresses (S2-23)', async () => {
+	const nav = { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), tab: vi.fn() };
+	const d = { ...deps(), nav };
+	for (const s of cardStops(content, 'alphabet').filter((x) => x.kind !== 'final')) await d.store.best.save(s.id, done);
+	const h = await loaded(d);
+	h.events.onOpenStop('challenge-alphabet-1');
+	h.events.onOpenStop('final-alphabet');
+	expect(nav.challenge).toHaveBeenCalledExactlyOnceWith('challenge-alphabet-1');
+	expect(nav.finalQuest).toHaveBeenCalledExactlyOnceWith('final-alphabet');
 });
 
 it('Pause motion stores the choice', async () => {

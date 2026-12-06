@@ -1,7 +1,7 @@
 // The quest map holder (S2-21; F-010, F-021, F-067; FR-24, FR-25): one course's stops in order with their marks, what
 // opens a locked one, and the next step in this course. The rules stay in core.
 import type { Content } from '#lib/core/content.ts';
-import type { CardId, LessonId } from '#lib/core/ids.ts';
+import type { CardId } from '#lib/core/ids.ts';
 import { nextStep } from '#lib/core/nextStep.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import { stopStatus } from '#lib/core/progress.ts';
@@ -9,7 +9,7 @@ import { cardStops, cardUnlocked } from '#lib/core/unlock.ts';
 import { paused, setPaused } from '#lib/data/motion.svelte.ts';
 import type { Store } from '#lib/data/store.ts';
 import { t } from '#lib/data/text.svelte.ts';
-import { loadFacts, nextWords, openStop, stopName, type Facts } from './home.holder.svelte.ts';
+import { loadFacts, nextWords, openStop, stopName, type Facts, type StopNav } from './home.holder.svelte.ts';
 import type { QuestMapEvents, QuestMapState } from './QuestMapScreen.state.ts';
 
 /** What the holder needs of the app's wiring (routes/wiring.ts gives it; a feature cannot import a route). */
@@ -18,7 +18,7 @@ export type QuestMapDeps = {
 	numbers: Numbers;
 	store: Store;
 	online: () => boolean;
-	nav: { home(replace?: boolean): void; lesson(id: LessonId): void; tab(to: 'settings'): void };
+	nav: StopNav & { home(replace?: boolean): void; tab(to: 'settings'): void };
 };
 
 export function createQuestMapHolder(

@@ -60,7 +60,7 @@ const FLOWS: Flow[] = [
 			['Start', 'scr-30a'],
 			[/^Skip for now/, 'scr-30b'],
 			['Next', 'scr-31a'],
-			['See my certificate', 'scr-32']
+			['See my certificate', 'scr-33a'] // a guest: the certificate needs an account (FR-63)
 		]
 	},
 	{

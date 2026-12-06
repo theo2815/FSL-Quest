@@ -4,8 +4,9 @@ import type { Page } from '@playwright/test';
 
 export { expect, test } from '@playwright/test';
 
-/** One row per store; the settings row gets its key, a `best` row needs its `id`, a `run` row its `planId`. */
-export type Rows = { settings?: object; best?: object; run?: object };
+/** Rows per store, one or a list; the settings row gets its key, a `best` row needs its `id`, a `run` row its `planId`, a
+ *  `badges` row its `id` and `earnedAt`. */
+export type Rows = { settings?: object; best?: object | object[]; run?: object; badges?: object | object[] };
 
 /** Writes the rows straight into the app's IndexedDB, after the app made it, then reloads so the app reads them. */
 export async function seed(page: Page, rows: Rows): Promise<void> {
@@ -22,10 +23,9 @@ export async function seed(page: Page, rows: Rows): Promise<void> {
 					const db = open.result;
 					const stores = Object.keys(rows);
 					const tx = db.transaction(stores, 'readwrite');
-					for (const name of stores) {
-						const row = rows[name as keyof typeof rows] as object;
-						tx.objectStore(name).put(name === 'settings' ? { key: 'app', ...row } : row);
-					}
+					for (const name of stores)
+						for (const row of [rows[name as keyof typeof rows] as object | object[]].flat())
+							tx.objectStore(name).put(name === 'settings' ? { key: 'app', ...row } : row);
 					tx.oncomplete = () => (db.close(), done());
 					tx.onerror = () => fail(new Error(`seed: ${tx.error}`));
 				};

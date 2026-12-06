@@ -1,8 +1,6 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
-
 export type NewBadgeState = {
-	/** The badge just earned: its name and the rule that earns it (FR-58). */
-	badge: { name: TextKey; rule: TextKey };
+	/** The badges just earned, one row each: name and the rule that earns it, in ready words (FR-58, F-022). */
+	badges: readonly { name: string; rule: string }[];
 };
 
 export type NewBadgeEvents = {
