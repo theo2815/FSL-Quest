@@ -91,6 +91,9 @@ def build_file(android, f):
     return ['FAIL %s:%d %s' % (rel, at(src, i), what) for i, what in sorted(finds)]
 
 
+# NFR-20 (S2-35): a guest run opens no socket because this one permission and the NETWORK wall above leave the app no
+# way to the network; a JVM test that catches sockets would itself need java.net, which the wall refuses outside :remote.
+# shortcut: the Android proof is the manifest and the walls, no run on a device; add a capture when a phone or emulator test exists
 ALLOWED_PERMISSION = 'android.permission.ACCESS_NETWORK_STATE'
 
 
