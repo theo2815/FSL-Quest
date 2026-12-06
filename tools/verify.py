@@ -353,6 +353,8 @@ def android():
         ('gallery lists every file', lambda: junit_named('the gallery lists')),
         # UB-65: each flow of the flows notes, tapped through in the gallery (FlowsTest), with its tap count.
         ('flows', lambda: junit_named('flows[')),
+        # S2-30: FR-125's offline label and the public rows of the SR-16 table with the network off (Sr16Test).
+        ('offline (SR-16)', lambda: junit_named('sr16 ')),
         ('generated', lambda: script('gen_android.py', '--check')),
         ('generator self-test', lambda: script('selftest/gen.py')),
         ('self-test android walls', lambda: script('selftest/android.py')),  # S2-31a
