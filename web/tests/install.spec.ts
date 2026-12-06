@@ -97,6 +97,7 @@ test('install: the sheet shows downloading, then ready, as the worker reports', 
 
 test('install: Needs internet shows for a stop not yet saved, offline', async ({ page, context }) => {
 	await firstRun(page);
+	await offlineReady(page); // before seed's page loads (offlineReady says why)
 	await seed(page, { best: best('lesson-alphabet-1') });
 	await listenForAnswer(page);
 	await page.goto('/course/alphabet');

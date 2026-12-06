@@ -71,8 +71,8 @@ const DO: Record<string, { seed?: object; run(page: Page): Promise<void> }> = {
 /** Opens the site, picks a language, waits for the offline download, then cuts the network and reloads. */
 async function goOffline(page: Page, context: BrowserContext, rows?: object) {
 	await firstRun(page);
+	await offlineReady(page); // before seed's page loads (offlineReady says why)
 	if (rows) await seed(page, rows);
-	await offlineReady(page);
 	await context.setOffline(true);
 	await page.reload();
 }

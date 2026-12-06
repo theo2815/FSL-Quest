@@ -28,7 +28,9 @@ export async function firstRun(page: Page) {
 	await expect(page).toHaveURL(/\/home$/);
 }
 
-/** Waits until our service worker controls the page and reports every file saved (done equals total). */
+/** Waits until our service worker controls the page and reports every file saved (done equals total). Call it on the
+ *  first-run page, before any other page load: a page that starts loading while the worker installs and is still
+ *  loading when the worker claims its pages is never controlled, so this would never ask. */
 export const offlineReady = (page: Page) =>
 	page.evaluate(
 		() =>
