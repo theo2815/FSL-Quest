@@ -1,0 +1,18 @@
+<script lang="ts">
+	// SCR-35 at its own address (S2-25, F-010): the Progress holder reads the stored results, and this page draws the
+	// screen.
+	import { t } from '#lib/data/text.svelte.ts';
+	import { createProgressHolder } from '#lib/features/progress/progress.holder.svelte.ts';
+	import ProgressScreen from '#lib/features/progress/ProgressScreen.svelte';
+	import Loading from '#lib/ui/Loading.svelte';
+	import { getDeps } from '../wiring.ts';
+
+	const holder = createProgressHolder(getDeps());
+	$effect(() => void holder.load());
+</script>
+
+{#if holder.state}
+	<ProgressScreen state={holder.state} {...holder.events} />
+{:else}
+	<Loading text={t('brand')} />
+{/if}

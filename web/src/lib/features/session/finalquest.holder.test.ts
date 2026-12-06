@@ -24,7 +24,7 @@ const tap = async (f: () => void) => {
 };
 
 function deps(over: Partial<FinalQuestDeps> = {}): FinalQuestDeps {
-	const nav = { course: vi.fn(), certificate: vi.fn() };
+	const nav = { course: vi.fn(), certificate: vi.fn(), practiceRun: vi.fn() };
 	return { content, numbers, store: createStore(), clock, rng: replayRng([0, 1, 2, 3]), online: () => true, nav, ...over };
 }
 
@@ -103,7 +103,7 @@ it('final quest: the last Final Quest earns two badges and both are in the resul
 });
 
 it('final quest: a guest result says the certificate needs an account', async () => {
-	const nav = { course: vi.fn(), certificate: vi.fn() };
+	const nav = { course: vi.fn(), certificate: vi.fn(), practiceRun: vi.fn() };
 	const d = deps({ nav });
 	const { state, events } = await play(await started(d), d, 20);
 	expect(state.guest).toBe(true);

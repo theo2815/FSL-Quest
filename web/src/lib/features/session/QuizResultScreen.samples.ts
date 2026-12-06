@@ -33,6 +33,12 @@ export const samples = {
 			mockup: 'scr-15-replay',
 			state: { header, right: 5, total: 5, need: 3, passed: { stars: 3 } } satisfies QuizResultState,
 			leads: { onClose: 'scr-10a', onRetry: null, onReview: null, onGo: 'scr-16' }
+		},
+		{
+			// SCR-37: the end of a practice set, no stars and no points (FR-69, F-037, F-048).
+			mockup: 'scr-37-end',
+			state: { header: { title: 's31b.review', run: 'practice' }, right: 4, total: 5, need: 3, practice: { cleared: 3, left: 2 } } satisfies QuizResultState,
+			leads: { onClose: 'scr-36', onRetry: null, onReview: null, onGo: null, onPracticeList: 'scr-36' }
 		}
 	]
 } as const;

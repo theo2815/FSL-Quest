@@ -74,7 +74,6 @@ it('the other three cards open after every Alphabet lesson has 1 star (FR-23)', 
 });
 
 it('all four Final Quests passed: next is absent on Home, the map and Progress', async () => {
-	// Progress has no holder until S2-25; it reads the same nextStep, which Home and the map prove here.
 	const d = deps();
 	for (const card of CARDS) for (const s of cardStops(content, card)) await d.store.best.save(s.id, done);
 	const s = (await loaded(d)).state!;

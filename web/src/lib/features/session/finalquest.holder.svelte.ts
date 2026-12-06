@@ -26,7 +26,7 @@ export type FinalQuestDeps = {
 	clock: Clock;
 	rng: Rng;
 	online: () => boolean;
-	nav: { course(card: CardId): void; certificate(card?: CardId): void };
+	nav: { course(card: CardId): void; certificate(card?: CardId): void; practiceRun(kind: 'mistakes'): void };
 };
 export type FinalQuestView =
 	| { screen: 'start'; state: FinalQuestStartState; events: FinalQuestStartEvents }
@@ -186,8 +186,7 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 					onClose: () => leave(course),
 					onCertificate: () => leave(() => d.nav.certificate(card.id)),
 					onTryAgain: again,
-					// shortcut: "Review my mistakes" does nothing until S2-25 adds Nav.practice
-					onReview: () => {},
+					onReview: () => leave(() => d.nav.practiceRun('mistakes')),
 					onMap: () => leave(course)
 				}
 			};

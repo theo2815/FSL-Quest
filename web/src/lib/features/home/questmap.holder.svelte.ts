@@ -18,7 +18,7 @@ export type QuestMapDeps = {
 	numbers: Numbers;
 	store: Store;
 	online: () => boolean;
-	nav: StopNav & { home(replace?: boolean): void; tab(to: 'settings'): void };
+	nav: StopNav & { home(replace?: boolean): void; tab(to: 'practice' | 'progress' | 'settings'): void };
 };
 
 export function createQuestMapHolder(
@@ -64,9 +64,8 @@ export function createQuestMapHolder(
 				if (facts && status(id, facts) !== 'locked') openStop(d.nav, stops.find((s) => s.id === id));
 			},
 			onTogglePause: () => setPaused(!paused()),
-			// shortcut: Practice and Progress have no address yet; S2-25 points these two tabs at them
-			onPractice: () => {},
-			onProgress: () => {},
+			onPractice: () => d.nav.tab('practice'),
+			onProgress: () => d.nav.tab('progress'),
 			onSettings: () => d.nav.tab('settings')
 		},
 		async load() {

@@ -1970,6 +1970,24 @@
     "ceb": "Wala nakapasar karon",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s37.back": {
+    "screen": "SCR-37",
+    "kind": "label",
+    "icon": null,
+    "en": "Back to Practice",
+    "fil": "Bumalik sa Pagsasanay",
+    "ceb": "Balik sa Pagbansay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s37.cleared": {
+    "screen": "SCR-37",
+    "kind": "label",
+    "icon": null,
+    "en": "{n} signs left your mistakes",
+    "fil": "{n} sign ang naalis sa iyong mga mali",
+    "ceb": "{n} ka sign ang nawala sa imong mga sayop",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s37.close": {
     "screen": "SCR-37",
     "kind": "label",
@@ -1986,6 +2004,24 @@
     "en": "Sign {n} of {total}",
     "fil": "Sign {n} sa {total}",
     "ceb": "Sign {n} sa {total}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s37.done": {
+    "screen": "SCR-37",
+    "kind": "label",
+    "icon": null,
+    "en": "Practice done",
+    "fil": "Tapos na ang pagsasanay",
+    "ceb": "Human na ang pagbansay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s37.ins": {
+    "screen": "SCR-37",
+    "kind": "instruction",
+    "icon": "rotate-ccw",
+    "en": "Tap Back to Practice to practice more.",
+    "fil": "I-tap ang Bumalik sa Pagsasanay para magsanay pa.",
+    "ceb": "I-\u2060tap ang Balik sa Pagbansay aron mobansay pa.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s37.mark": {
