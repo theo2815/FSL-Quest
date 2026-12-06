@@ -1,0 +1,139 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import type { Clock } from '#lib/core/clock.ts';
+import type { QuizItem } from '#lib/core/quizBuild.ts';
+import { replayRng } from '#lib/core/testkit.ts';
+import { loadContent } from '#lib/data/content.ts';
+import { numbers } from '#lib/data/rules.ts';
+import { createStore } from '#lib/data/store.ts';
+import { setLang } from '#lib/data/text.svelte.ts';
+import { createChallengeHolder, type ChallengeDeps, type ChallengeHolder, type ChallengeView } from './challenge.holder.svelte.ts';
+
+// The Challenge state holder (S2-23; F-022, F-059, F-010, F-181; FR-31, FR-34, FR-35, FR-48, FR-128, NFR-40) over the
+// stand-in content, the real numbers, a store in memory, a fixed clock and a seeded Rng.
+const C1 = 'challenge-alphabet-1'; // 15 signs: 10 items
+const SHORT = 'challenge-standin-everyday-1'; // 3 signs
+const NOW = '2026-12-06T09:00:00.000Z';
+const clock: Clock = () => NOW;
+const content = loadContent('dev');
+
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const tap = async (f: () => void) => {
+	f();
+	await tick();
+};
+
+function deps(over: Partial<ChallengeDeps> = {}): ChallengeDeps {
+	const nav = { course: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn() };
+	return { content, numbers, store: createStore(), clock, rng: replayRng([0, 1, 2, 3]), online: () => true, nav, ...over };
+}
+
+async function started(d: ChallengeDeps = deps(), id = C1) {
+	const h = createChallengeHolder(d, id);
+	await h.start();
+	return h;
+}
+
+function viewOf<S extends ChallengeView['screen']>(h: ChallengeHolder, screen: S): Extract<ChallengeView, { screen: S }> {
+	expect(h.view.screen).toBe(screen);
+	return h.view as Extract<ChallengeView, { screen: S }>;
+}
+
+/** Answers the item on screen, then Next. A wrong Match board pairs each sign with the next sign's meaning. */
+async function answer(h: ChallengeHolder, d: ChallengeDeps, right: boolean, id = C1) {
+	const r = (await d.store.run.get(id))!;
+	const it = r.plan.steps[r.state.index] as QuizItem;
+	if (h.view.screen === 'watch-pick') {
+		const i = h.view.state.options.findIndex((o) => (o.id === it.sign) === right);
+		await tap(() => viewOf(h, 'watch-pick').events.onPick(i));
+		return tap(viewOf(h, 'watch-pick').events.onNext);
+	}
+	const { signs, meanings } = viewOf(h, 'match').state;
+	for (let s = 0; s < signs.length; s++) {
+		await tap(() => viewOf(h, 'match').events.onPick('sign', s));
+		const m = right ? signs[s].id : signs[(s + 1) % signs.length].id;
+		await tap(() => viewOf(h, 'match').events.onPick('meaning', meanings.findIndex((x) => x.id === m)));
+	}
+	await tap(viewOf(h, 'match').events.onNext);
+}
+
+/** Start, then `right` items answered right and the rest wrong: the result shows. */
+async function play(h: ChallengeHolder, d: ChallengeDeps, right: number, id = C1) {
+	const total = viewOf(h, 'start').state.items;
+	await tap(viewOf(h, 'start').events.onStart);
+	for (let i = 0; i < total; i++) await answer(h, d, i < right, id);
+	return viewOf(h, 'result');
+}
+
+afterEach(() => setLang('en'));
+
+it('challenge: runs on quiz items alone when the camera list is empty, with Header.noCamera set', async () => {
+	const d = deps();
+	const { state } = viewOf(await started(d), 'start');
+	expect(state.items).toBe(10);
+	expect(state.header).toMatchObject({ run: 'challenge', noCamera: true, title: { typed: 'Challenge · A to O' } });
+	const h = await started(d);
+	await tap(viewOf(h, 'start').events.onStart);
+	const r = (await d.store.run.get(C1))!;
+	expect(r.plan.steps.every((s) => s.kind === 'watch-pick' || s.kind === 'match')).toBe(true);
+});
+
+it('challenge: a sign may repeat when the topic is short (a 3-sign topic still builds 8 items)', async () => {
+	expect(viewOf(await started(deps(), SHORT), 'start').state.items).toBe(8);
+});
+
+it('challenge: the result is completed at 60% and mastered with no camera item', async () => {
+	const d = deps();
+	const { state } = await play(await started(d), d, 6);
+	expect(state).toMatchObject({ result: 'mastered', quiz: { n: 6, total: 10 }, close: false, points: 60 });
+	expect(await d.store.best.get(C1)).toMatchObject({ completed: true, quizPassed: true, quiz: 6 });
+});
+
+it('challenge: not completed under 60% says how many it needs', async () => {
+	const d = deps();
+	const { state } = await play(await started(d), d, 5);
+	expect(state).toMatchObject({ result: 'not-completed', quiz: { n: 5, total: 10 }, need: 6, close: true });
+	expect((await d.store.best.get(C1))?.completed).toBe(false);
+});
+
+it('challenge: a worse replay keeps the best result (FR-31)', async () => {
+	const d = deps();
+	const h = await started(d);
+	await play(h, d, 10);
+	await tap(viewOf(h, 'result').events.onTryAgain);
+	const { state } = await play(h, d, 6);
+	expect(state.points).toBeUndefined();
+	expect(await d.store.best.get(C1)).toMatchObject({ quiz: 10, stars: 3, points: 100, completed: true });
+});
+
+it('challenge: the run is saved after every answer and resumes at the same item (NFR-40)', async () => {
+	const d = deps();
+	const h1 = await started(d);
+	await tap(viewOf(h1, 'start').events.onStart);
+	for (let i = 0; i < 3; i++) await answer(h1, d, true);
+	expect((await d.store.run.get(C1))!.state.answers).toHaveLength(3);
+	const h2 = await started(d);
+	const v = h2.view;
+	if (v.screen !== 'watch-pick' && v.screen !== 'match') throw new Error(`no item on screen: ${v.screen}`);
+	expect(v.state.count).toEqual({ n: 4, total: 10 });
+});
+
+it('challenge: an unknown id gives the missing screen and writes nothing', async () => {
+	const d = deps();
+	const h = await started(d, 'challenge-nope');
+	expect(h.view).toEqual({ screen: 'missing' });
+	expect(await d.store.run.latest()).toBeUndefined();
+	expect((await d.store.best.all()).size).toBe(0);
+});
+
+it('challenge: finishing opens the next stop and says its name', async () => {
+	const nav = { course: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn() };
+	const d = deps({ nav });
+	const h = await started(d);
+	const { state, events } = await play(h, d, 8);
+	expect(state.opened).toBe(content.lessons.get('lesson-alphabet-4')!.name.en);
+	await tap(events.onContinue);
+	expect(nav.lesson).toHaveBeenCalledWith('lesson-alphabet-4');
+	expect(await d.store.run.get(C1)).toBeUndefined();
+	await tap(viewOf(await started(d), 'start').events.onClose);
+	expect(nav.course).toHaveBeenCalledWith('alphabet');
+});

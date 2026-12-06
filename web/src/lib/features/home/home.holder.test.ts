@@ -18,7 +18,7 @@ const NOW = '2026-12-06T09:00:00.000Z';
 const done: Best = { quiz: 4, stars: 2, points: 40, completed: true, quizPassed: true, signCheckPassed: false, passedAt: NOW };
 
 function deps(store: Store = createStore(), online = () => true) {
-	return { content, numbers, store, online, nav: { home: vi.fn(), lesson: vi.fn(), course: vi.fn(), tab: vi.fn() } } satisfies HomeDeps & QuestMapDeps;
+	return { content, numbers, store, online, nav: { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), course: vi.fn(), tab: vi.fn() } } satisfies HomeDeps & QuestMapDeps;
 }
 
 /** A lesson run saved at its first step, as the lesson holder leaves it. */

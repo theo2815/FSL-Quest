@@ -4,7 +4,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { Clock, Rng } from '#lib/core/clock.ts';
 import type { Content } from '#lib/core/content.ts';
-import type { CardId, LessonId } from '#lib/core/ids.ts';
+import type { CardId, ChallengeId, FinalQuestId, LessonId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import { buildKind } from '#lib/data/buildKind.ts';
 import { loadContent } from '#lib/data/content.ts';
@@ -18,6 +18,10 @@ export type Nav = {
 	tab(to: 'home' | 'settings'): void;
 	course(card: CardId): void;
 	lesson(id: LessonId): void;
+	challenge(id: ChallengeId): void;
+	finalQuest(id: FinalQuestId): void;
+	/** The certificate of a course whose Final Quest is passed; left out, the one passed most recently. */
+	certificate(card?: CardId): void;
 	language(): void;
 	welcome(): void;
 	privacy(): void;
@@ -42,6 +46,10 @@ export function getDeps(): Deps {
 			tab: (to) => void goto(resolve(to === 'home' ? '/home' : '/settings'), { replaceState: true }),
 			course: (card) => void goto(resolve('/course/[card]', { card })),
 			lesson: (id) => void goto(resolve('/lesson/[id]', { id })),
+			challenge: (id) => void goto(resolve('/challenge/[id]', { id })),
+			finalQuest: (id) => void goto(resolve('/final-quest/[id]', { id })),
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- a resolved path with its query added
+			certificate: (card) => void goto(`${resolve('/certificate')}${card ? `?card=${card}` : ''}`),
 			// Only the start page sends here, on a first open: Back then leaves the site instead of returning to it (F-010).
 			language: () => void goto(resolve('/language'), { replaceState: true }),
 			welcome: () => void goto(resolve('/welcome')),
