@@ -12,7 +12,14 @@ import { online } from '#lib/data/online.svelte.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { store, type Store } from '#lib/data/store.ts';
 
-export type Nav = { home(replace?: boolean): void; lesson(id: LessonId): void };
+export type Nav = {
+	home(replace?: boolean): void;
+	lesson(id: LessonId): void;
+	language(): void;
+	welcome(): void;
+	privacy(): void;
+	settings(): void;
+};
 export type Deps = { content: Content; numbers: Numbers; store: Store; clock: Clock; rng: Rng; online: () => boolean; nav: Nav };
 
 let deps: Deps | undefined;
@@ -28,7 +35,12 @@ export function getDeps(): Deps {
 		nav: {
 			// Home is the start page until S2-21 gives /home. replace: Back from Home never returns to a finished lesson.
 			home: (replace = false) => void goto(resolve('/'), { replaceState: replace }),
-			lesson: (id) => void goto(resolve('/lesson/[id]', { id }))
+			lesson: (id) => void goto(resolve('/lesson/[id]', { id })),
+			// Only the start page sends here, on a first open: Back then leaves the site instead of returning to it (F-010).
+			language: () => void goto(resolve('/language'), { replaceState: true }),
+			welcome: () => void goto(resolve('/welcome')),
+			privacy: () => void goto(resolve('/privacy')),
+			settings: () => void goto(resolve('/settings'))
 		}
 	});
 }

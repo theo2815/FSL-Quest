@@ -84,11 +84,12 @@ async function playLesson(page: Page, lang: Lang = 'en', right: (i: number) => b
 	await expect(page.getByText(say('s24.ins', lang))).toBeVisible();
 }
 
-/** Leaves the summary for Home (the start page until S2-21 gives /home). */
+/** Leaves the summary for Home (the start page until S2-21 gives /home). These tests open the lesson on a profile that
+ *  never did the first open, so the start page sends on to the language choice (S2-19). */
 async function leaveSummary(page: Page, lang: Lang = 'en') {
 	await button(page, 'btn.continue', lang).click();
 	await expect(page.getByRole('heading', { name: 'FSL QUEST' })).toBeVisible();
-	expect(new URL(page.url()).pathname).toBe('/');
+	await expect(page).toHaveURL(/\/language$/);
 }
 
 async function toCard3(page: Page) {
@@ -128,7 +129,7 @@ test('lesson1: after the summary Back does not return to the finished lesson', a
 	await leaveSummary(page);
 	await page.goBack();
 	await expect(page.getByRole('heading', { name: 'FSL QUEST' })).toBeVisible();
-	expect(new URL(page.url()).pathname).toBe('/');
+	await expect(page).not.toHaveURL(/\/lesson\//);
 	// The finished run's row is gone: the lesson starts again at its intro.
 	await openLesson(page, ID);
 	await expect(button(page, 'btn.start')).toBeVisible();

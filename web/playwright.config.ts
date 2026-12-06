@@ -21,7 +21,7 @@ export default defineConfig({
 	projects: [
 		{ name: 'shell', testMatch: ['shell.spec.ts', 'addresses.spec.ts'], use: { baseURL: 'http://localhost:4173' } },
 		// The real app, played as a guest (S2-10b).
-		{ name: 'app', testMatch: ['lesson1.spec.ts'], use: { baseURL: 'http://localhost:4173' } },
+		{ name: 'app', testMatch: ['lesson1.spec.ts', 'first-open.spec.ts'], use: { baseURL: 'http://localhost:4173' } },
 		{ name: 'gallery', testMatch: ['gallery.spec.ts', 'bao-lesson.spec.ts', 'bao-screens.spec.ts', 'island-map.spec.ts', 'flows.spec.ts'], use: { baseURL: 'http://localhost:4174' } }
 	]
 });
