@@ -19,6 +19,11 @@ import { mergeBest, type Best } from './rules/merge.ts';
 import { pointsFor } from './rules/points.ts';
 import { gateOpen } from './rules/quizGate.ts';
 import { starsFor } from './rules/stars.ts';
+import type { Status } from './rules/lessonStatus.ts';
+import { unlockedCard, unlockedStep, type Stop } from './unlock.ts';
+import { courseStatusOf, percentOf } from './progress.ts';
+import { nextStepOf } from './nextStep.ts';
+import type { CardId } from './ids.ts';
 
 export type RuleIndex = {
 	version: number;
@@ -91,7 +96,17 @@ export const registry: Registry = {
 		const rest = i.notes.map((x) => (x.sign === sign ? note : x)).filter((x) => x !== undefined);
 		return { notes: note && !i.notes.some((x) => x.sign === sign) ? [...rest, note] : rest };
 	},
-	engine
+	engine,
+	unlock: (i: { steps?: Stop[]; alphabetLessons?: string[]; best: Record<string, Best>; ask: string }, n) => {
+		const best = new Map(Object.entries(i.best));
+		return { open: i.steps ? unlockedStep(i.steps, best, i.ask) : unlockedCard(i.alphabetLessons ?? [], best, i.ask as CardId, n) };
+	},
+	percent: (i: { steps: Status[] }) => ({ percent: percentOf(i.steps) }),
+	'course-status': (i: Parameters<typeof courseStatusOf>[0]) => ({ status: courseStatusOf(i) }),
+	'next-step': (i: { steps: Parameters<typeof nextStepOf>[0] }) => {
+		const next = nextStepOf(i.steps);
+		return next ?? { id: null };
+	}
 };
 
 /** engine.json compares only the keys its expect lists (its about line); every other rule compares the whole answer. */
