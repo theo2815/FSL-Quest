@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page, type Response } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { blockOtherHosts } from './gallery-checks.ts';
 
@@ -100,12 +100,13 @@ function directives(): Record<string, string[]> {
 	return Object.fromEntries(policy.split(';').map((d) => d.trim().split(/\s+/)).filter(([name]) => name).map(([name, ...sources]) => [name, sources]));
 }
 
-// Every own-address document gets the header, then the page collects the violations it raises.
+// Every own-address response gets the header, as the host's `/*` block sends it: the service worker's own fetches too, so
+// the pages it saves carry the header offline. Then the page collects the violations it raises.
 async function sendPolicy(context: BrowserContext, baseURL: string) {
 	const added = headers();
 	const own = new URL(baseURL).host;
 	await context.route('**/*', async (route) => {
-		if (route.request().resourceType() !== 'document' || new URL(route.request().url()).host !== own) return route.fallback();
+		if (new URL(route.request().url()).host !== own) return route.fallback();
 		const response = await route.fetch();
 		await route.fulfill({ response, headers: { ...response.headers(), ...added } });
 	});
@@ -115,11 +116,19 @@ async function sendPolicy(context: BrowserContext, baseURL: string) {
 	});
 }
 
+// A page checked against the header must have been sent it, whether by the network or by the service worker.
+const sent = (response: Response | null, what: string) =>
+	expect(response?.headers()['content-security-policy'], `the header reached ${what}`).toBe(headers()['Content-Security-Policy']);
+
 const violations = (page: Page) => page.evaluate(() => (window as unknown as { cspSeen: { directive: string; blocked: string }[] }).cspSeen);
 
 test('NFR-20 csp: the headers file holds the policy', () => {
 	const policy = directives();
+	const named = ['connect-src', 'img-src', 'media-src', 'font-src', 'style-src', 'style-src-attr', 'worker-src', 'manifest-src', 'object-src', 'base-uri', 'form-action', 'frame-src', 'frame-ancestors'];
+	expect(Object.keys(policy)).toEqual(expect.arrayContaining(named));
 	expect(policy['connect-src']).toEqual(["'self'"]);
+	expect(policy['frame-src']).toEqual(["'none'"]);
+	expect(policy['style-src'], 'inline style attributes only, never a <style> element').toEqual(["'self'"]);
 	expect(policy['frame-ancestors']).toEqual(["'none'"]);
 	expect(policy['object-src']).toEqual(["'none'"]);
 	expect(policy['base-uri']).toEqual(["'self'"]);
@@ -141,16 +150,16 @@ test('NFR-20 csp: the page cannot be framed', () => {
 
 test('NFR-20 csp: a guest page load raises no violation', async ({ page, context, baseURL }) => {
 	await sendPolicy(context, baseURL!);
-	await page.goto('/');
+	sent(await page.goto('/'), '/');
 	await controlled(page);
 	await page.waitForLoadState('networkidle');
 	expect(await violations(page), '/').toEqual([]);
-	await page.goto(`/lesson/${ID}`);
+	sent(await page.goto(`/lesson/${ID}`), 'the fallback page');
 	await expectLesson(page);
 	await page.waitForLoadState('networkidle');
 	expect(await violations(page), 'the fallback page').toEqual([]);
 	await context.setOffline(true);
-	await page.reload();
+	sent(await page.reload(), 'the offline reload');
 	await expectLesson(page);
 	expect(await violations(page), 'offline reload').toEqual([]);
 });
@@ -172,5 +181,5 @@ test('FR-42 csp: a script from another address is refused', async ({ page, conte
 		.toEqual(['connect-src example.com', 'img-src example.com', 'script-src-elem example.com']);
 	expect(reached, 'requests that got past the policy').toBe(0);
 	// Chrome announces the script and the image before it refuses them; the route above proves none went out.
-	otherHosts = otherHosts.filter((url) => new URL(url).host !== 'example.com');
+	otherHosts.splice(0, Infinity, ...otherHosts.filter((url) => new URL(url).host !== 'example.com'));
 });
