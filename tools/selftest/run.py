@@ -187,8 +187,8 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL deploy\.yml:\d+: CLOUDFLARE_API_TOKEN in a job with no environment:$'),
     ('permissions: write-all', lambda r: workflow(r, 'checks.yml', '\npermissions:\n  contents: read\n', '\npermissions: write-all\n'),
      r'^FAIL checks\.yml:\d+: permissions too wide: write-all$'),
-    ('a branch name in a run: line', lambda r: workflow(r, 'deploy.yml', '      - run: npm ci\n',
-     '      - run: echo ${{ github.event.workflow_run.head_branch }}\n      - run: npm ci\n'),
+    ('a branch name in a run: line', lambda r: workflow(r, 'deploy.yml', '      - run: npm run build\n',
+     '      - run: echo ${{ github.event.workflow_run.head_branch }}\n      - run: npm run build\n'),
      r'^FAIL deploy\.yml:\d+: a run: line reads github\.event\.workflow_run\.head_branch$'),
     # S2-33 review: what text matching alone let through.
     ('a deploy if: widened with ||', lambda r: workflow(r, 'deploy.yml', "== 'on'\n", "== 'on' || true\n"),
@@ -201,8 +201,8 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL deploy\.yml:\d+: trigger not allowed: push$'),
     ('a quoted write permission', lambda r: workflow(r, 'checks.yml', '  contents: read\n', "  contents: read\n  id-token: 'write'\n"),
      r"^FAIL checks\.yml:\d+: permissions too wide: id-token: 'write'$"),
-    ('a plain run: value holding ": "', lambda r: workflow(r, 'deploy.yml', '      - run: npm ci\n',
-     '      - run: echo a: b\n      - run: npm ci\n'), r'^FAIL deploy\.yml:\d+: a plain run: value holds ": ", not valid YAML$'),
+    ('a plain run: value holding ": "', lambda r: workflow(r, 'deploy.yml', '      - run: npm run build\n',
+     '      - run: echo a: b\n      - run: npm run build\n'), r'^FAIL deploy\.yml:\d+: a plain run: value holds ": ", not valid YAML$'),
 ]
 
 

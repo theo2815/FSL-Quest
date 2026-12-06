@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# Two quick merges deploy one after the other, in order, never side by side (suggested by a worker, S2-34).
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     if: >-
@@ -43,12 +48,47 @@ jobs:
         env:
           FSLQ_BUILD: dev
       # The preview asks search engines not to list it (F-057); a normal build's deploy will not have this step.
+      # The line joins the file's last block, /* (web/static/_headers): a second /* block would replace the first on the
+      # host, policy and all (S2-34).
       - name: Ask search engines not to list the preview
         run: |
-          printf '\n/*\n  X-Robots-Tag: noindex\n' >> web/build/_headers
+          printf '  X-Robots-Tag: noindex\n' >> web/build/_headers
       - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: '4.171.0'
           command: pages deploy web/build --project-name=${{ vars.PAGES_PROJECT }} --branch=main
+
+  # The live site after each deploy (S2-34, F-047): it opens over https, works offline and sends the policy headers.
+  # No environment and no secret: it only reads the public address.
+  verify-deployed:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      # Playwright uses the Chrome the runner already has (channel: 'chrome'); no browser is downloaded.
+      - run: npx playwright test --project=deployed
+        working-directory: web
+        env:
+          DEPLOY_URL: ${{ needs.deploy.outputs.url }}
+      # A picture of each failed test (playwright.config.ts).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: deployed-test-results
+          path: web/test-results/
+          retention-days: 7
