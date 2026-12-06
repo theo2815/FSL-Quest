@@ -23,7 +23,7 @@ const isQuiz = (s: Step) => s.kind === 'watch-pick' || s.kind === 'match';
 /** Two steps alike but for a question's signs: the same kind, the same sign card, as many options. */
 const sameShape = (a: Step, b: Step) =>
 	a.kind === b.kind && (a.kind !== 'sign' || (b.kind === 'sign' && a.sign === b.sign)) && (!('options' in a) || ('options' in b && a.options.length === b.options.length));
-const signsOf = (p: Plan) => p.steps.flatMap((s) => (s.kind === 'note' ? [] : s.kind === 'sign' ? [s.sign] : s.kind === 'camera' ? s.signs : s.options));
+const signsOf = (p: Plan) => p.steps.flatMap((s) => (s.kind === 'note' ? [] : s.kind === 'sign' ? [s.sign] : s.kind === 'camera' ? s.signs : [s.sign, ...s.options]));
 
 /** A stored row is outside input: it is used only when its plan has the shape of the plan built now (only the questions
  * may differ) and names signs the content has. */

@@ -451,6 +451,7 @@ it('lesson: an edited run row that does not fit the lesson is ignored and the le
 		{ plan: { ...plan, id: 'lesson-other' }, state }, // another plan saved under this lesson's key
 		{ plan: { ...plan, steps: plan.steps.map((s, i) => (i === match ? { ...(s as QuizItem), options: ['sign-a', 'sign-b', 'sign-c', 'sign-d'] } : s)) }, state }, // a 4-pair board
 		{ plan: { ...plan, steps: [], gateAfter: undefined }, state: { ...state, index: 0 } }, // nothing to show
+		{ plan: { ...plan, steps: plan.steps.map((s) => (s.kind === 'watch-pick' ? { ...s, sign: 'sign-gone' } : s)) }, state }, // a question of a sign the content lacks
 		{ plan, state: { ...state, phase: 'done', result: { stars: 0, pointsAdded: 0, again: false, passed: false } } } // a summary of no pass
 	];
 	for (const row of edited) {
