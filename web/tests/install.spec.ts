@@ -25,6 +25,18 @@ const fromWorker = (page: Page, done: number, total: number) =>
 		{ done, total }
 	);
 const sheet = (page: Page, title: string) => page.getByRole('dialog', { name: title });
+/** browserWarned of the settings row, read straight from the app's IndexedDB. */
+const storedWarned = (page: Page) =>
+	page.evaluate(
+		() =>
+			new Promise<unknown>((done) => {
+				const open = indexedDB.open('fsl-quest');
+				open.onsuccess = () => {
+					const get = open.result.transaction('settings').objectStore('settings').get('app');
+					get.onsuccess = () => (open.result.close(), done((get.result as { browserWarned?: unknown } | undefined)?.browserWarned));
+				};
+			})
+	);
 
 test('install: the manifest is linked and its icons load', async ({ page, request }) => {
 	await page.goto('/');
@@ -48,6 +60,8 @@ test('install: a plain tab shows the browser warning once, and no sign-up button
 	await expect(warning.getByRole('button', { name: say('btn.signup') })).toHaveCount(0);
 	await warning.getByRole('button', { name: say('btn.ok'), exact: true }).click();
 	await expect(warning).toHaveCount(0);
+	// The fact is written after the tap: wait until it is stored, then open the site again.
+	await expect.poll(() => storedWarned(page)).toBe(true);
 	await page.reload();
 	await expect(page.getByRole('navigation')).toBeVisible();
 	await expect(warning).toHaveCount(0);
