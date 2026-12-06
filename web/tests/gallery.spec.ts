@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { globSync, readFileSync } from 'node:fs';
 import classes from '../../shared/text/classes.json' with { type: 'json' };
+import home from '../../shared/text/home.json' with { type: 'json' };
 import { blockOtherHosts, CHECKS, FIXTURES, galleryEntries, LANGS, phoneScreens, runChecks } from './gallery-checks.ts';
 
 // Runs against the gallery build (playwright.config.ts, project gallery). Every test fails if a request left the app.
@@ -1039,4 +1040,24 @@ test('no-signup screens: no line asks to sign up', async ({ page }) => {
 			expect.soft(await entry.innerText(), `${path} (${lang})`).not.toMatch(/sign[ -]?up/i);
 		}
 	}
+});
+
+// Each sheet says what to do in its own case (s2-19-fix-2, OS-4 item 6): with no Add button the install sheet points
+// to the browser menu; a lesson or the app to save asks to connect once. The Add and log-in cases keep their lines.
+test('sheets: each case has its own line', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	const cases: [string, string, string?][] = [
+		['scr-42-no-add', 's42.ins.noadd'],
+		['scr-42a', 's42.ins'],
+		['scr-40', 's40.more', 's40.bubble'],
+		['scr-40-lesson', 's40.more.lesson', 's40.bubble.lesson'],
+		['scr-40-install', 's40.more.install', 's40.bubble.install']
+	];
+	for (const [id, ins, bubble] of cases) {
+		await page.goto(`/gallery/screen/${id}`);
+		await expect.soft(entry.locator('[data-instruction]'), `${id}: ${ins}`).toHaveText(home[ins as keyof typeof home].en);
+		if (bubble) await expect.soft(entry.locator('[data-mascot] .bubble'), `${id}: ${bubble}`).toHaveText(home[bubble as keyof typeof home].en);
+	}
+	await page.goto('/gallery/screen/scr-42-no-add');
+	await expect(entry.getByRole('button', { name: home['s42.add'].en })).toHaveCount(0);
 });

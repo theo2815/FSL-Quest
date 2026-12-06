@@ -350,6 +350,24 @@
     "ceb": "Walay signal diri. Mogana gihapon ang mga leksyon!",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s40.bubble.lesson": {
+    "screen": "SCR-40",
+    "kind": "message",
+    "icon": null,
+    "en": "Once it's saved, it works offline!",
+    "fil": "Kapag na-save na, gagana ito offline!",
+    "ceb": "Kung ma-save na, mogana kini offline!",
+    "draft": "suggested by the builder (s2-19-fix-2, OS-4), for the owner to check; en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s40.bubble.install": {
+    "screen": "SCR-40",
+    "kind": "message",
+    "icon": null,
+    "en": "Once it's saved, it opens offline!",
+    "fil": "Kapag na-save na, bubukas ito offline!",
+    "ceb": "Kung ma-save na, maabli kini offline!",
+    "draft": "suggested by the builder (s2-19-fix-2, OS-4), for the owner to check; en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "s40.more": {
     "screen": "SCR-40",
     "kind": "instruction",
@@ -358,6 +376,24 @@
     "fil": "Offline ka. Gumagana pa rin ang mga aralin, quiz at Sign Check.",
     "ceb": "Offline ka. Mogana gihapon ang mga leksyon, quiz ug Sign Check.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s40.more.lesson": {
+    "screen": "SCR-40",
+    "kind": "instruction",
+    "icon": "wifi-off",
+    "en": "Connect to the internet once to get this lesson.",
+    "fil": "Kumonekta sa internet nang isang beses para makuha ang araling ito.",
+    "ceb": "Mokonekta sa internet kausa aron makuha kini nga leksyon.",
+    "draft": "suggested by the builder (s2-19-fix-2, OS-4), for the owner to check; en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s40.more.install": {
+    "screen": "SCR-40",
+    "kind": "instruction",
+    "icon": "wifi-off",
+    "en": "Connect to the internet to save the app.",
+    "fil": "Kumonekta sa internet para i-⁠save ang app.",
+    "ceb": "Mokonekta sa internet aron ma-save ang app.",
+    "draft": "suggested by the builder (s2-19-fix-2, OS-4), for the owner to check; en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
   },
   "s40.title": {
     "screen": "SCR-40",
@@ -412,6 +448,15 @@
     "fil": "I-tap ang Idagdag sa home screen. Bubukas ito na parang app.",
     "ceb": "I-tap ang Idugang sa home screen. Maabli kini sama sa app.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s42.ins.noadd": {
+    "screen": "SCR-42",
+    "kind": "instruction",
+    "icon": "menu",
+    "en": "Open your browser menu, then choose Add to Home screen.",
+    "fil": "Buksan ang menu ng browser, saka piliin ang Add to Home screen.",
+    "ceb": "Ablihi ang menu sa browser, dayon pilia ang Add to Home screen.",
+    "draft": "suggested by the builder (s2-19-fix-2, OS-4), for the owner to check; en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
   },
   "s42.loading": {
     "screen": "SCR-42",
