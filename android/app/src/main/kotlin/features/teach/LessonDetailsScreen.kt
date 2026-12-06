@@ -44,7 +44,7 @@ enum class LessonStatus { NEW, PUBLISHED, OFFLINE }
  * @param signs the picked signs in the order students learn them (FR-83).
  * @param results how many students have a result. Above 0 the signs are locked; the note and the due date can still
  *   change (FR-86, Q-14).
- * @param note the note to students, as typed, up to 500 characters (FR-84, FR-20).
+ * @param note the note to students, as typed, up to the note limit of numbers.json (FR-84, FR-20).
  * @param due the due date as the date field holds it (YYYY-MM-DD), or "" for none (FR-85).
  */
 data class LessonDetailsState(
