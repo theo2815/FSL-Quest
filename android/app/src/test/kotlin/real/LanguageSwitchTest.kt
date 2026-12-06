@@ -72,7 +72,7 @@ class LanguageSwitchTest {
     }
 
     @Test
-    fun `switching the language in the middle of a card keeps the position and the stars`() {
+    fun `FR-17 FR-18 switching the language in the middle of a card keeps the position and the stars`() {
         val c = testContainer()
         val best = Best(quiz = 5, stars = 3, points = 50, completed = true, quizPassed = true, signCheckPassed = false)
         val saved = runBlocking { c.best.save(L1, best) }
@@ -85,7 +85,7 @@ class LanguageSwitchTest {
     }
 
     @Test
-    fun `a sign card gives the meaning in the other two languages after a switch`() {
+    fun `FR-19 a sign card gives the meaning in the other two languages after a switch`() {
         val c = testContainer()
         val id = atThirdCard(c).sign.id
         val meaning = c.content.signs.getValue(id).meaning

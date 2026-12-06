@@ -77,11 +77,11 @@ it('challenge: runs on quiz items alone when the camera list is empty, with Head
 	expect(r.plan.steps.every((s) => s.kind === 'watch-pick' || s.kind === 'match')).toBe(true);
 });
 
-it('challenge: a sign may repeat when the topic is short (a 3-sign topic still builds 8 items)', async () => {
+it('challenge: FR-128 a sign may repeat when the topic is short (a 3-sign topic still builds 8 items)', async () => {
 	expect(viewOf(await started(deps(), SHORT), 'start').state.items).toBe(8);
 });
 
-it('challenge: the result is completed at 60% and mastered with no camera item', async () => {
+it('challenge: FR-35 the result is completed at 60% and mastered with no camera item', async () => {
 	const d = deps();
 	const { state } = await play(await started(d), d, 6);
 	expect(state).toMatchObject({ result: 'mastered', quiz: { n: 6, total: 10 }, close: false, points: 60 });

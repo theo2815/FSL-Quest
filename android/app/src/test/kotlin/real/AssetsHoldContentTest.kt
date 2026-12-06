@@ -29,7 +29,7 @@ class AssetsHoldContentTest {
     }
 
     @Test
-    fun theBuildCopiesContentAndNumbers() {
+    fun `NFR-48 theBuildCopiesContentAndNumbers`() {
         assertNotNull(findLesson(ContentLoader.fromAssets(assets, BuildKind.DEV), LessonId("lesson-alphabet-1")))
         assertEquals(60, RulesLoader.numbersFromAssets(assets).quizGate)
     }

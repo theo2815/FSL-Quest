@@ -45,7 +45,7 @@ class OnboardingViewModelTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun `a fresh install starts at the language page`() {
+    fun `FR-15 a fresh install starts at the language page`() {
         assertEquals(LanguageRoute, runBlocking { startDestination(testContainer()) })
     }
 
@@ -60,7 +60,7 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `Start as a guest marks first open done`() {
+    fun `FR-01 Start as a guest marks first open done`() {
         val c = testContainer()
         val controller = compose.host(c, LanguageRoute) { onboardingGraph(c, it); composable<HomeRoute> {} }
         compose.runOnIdle { controller.navigate(WelcomeRoute) }

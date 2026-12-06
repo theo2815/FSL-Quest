@@ -58,7 +58,7 @@ class StoreTest {
     private val passed = Best(quiz = 4, stars = 2, points = 40, completed = true, quizPassed = true, signCheckPassed = false, passedAt = "2026-12-06T09:00:00.000Z")
 
     @Test
-    fun `a saved best result comes back after the database is reopened`() = runBlocking {
+    fun `FR-02 a saved best result comes back after the database is reopened`() = runBlocking {
         val first = open("best.db")
         BestStore(first.db, clock).save("lesson-alphabet-1", passed)
         first.db.close()
@@ -88,7 +88,7 @@ class StoreTest {
     }
 
     @Test
-    fun `a run comes back after the database is reopened`() = runBlocking {
+    fun `SR-13 a run comes back after the database is reopened`() = runBlocking {
         val first = open("run.db")
         val saved = run("lesson-alphabet-1", "2026-12-06T10:00:00.000Z")
         RunStore(first.db).save("lesson-alphabet-1", saved)

@@ -181,7 +181,7 @@ class RulesExamplesTest {
     }
 
     @Test
-    fun `every android rule example passes`() {
+    fun `FR-57 NFR-52 every android rule example passes`() {
         assertEquals(emptyList<String>(), runRules(index, ::file, functions))
     }
 

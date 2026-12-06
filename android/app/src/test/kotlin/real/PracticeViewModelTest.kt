@@ -117,7 +117,7 @@ class PracticeViewModelTest {
     }
 
     @Test
-    fun `a locked lesson is not listed`() {
+    fun `FR-66 a locked lesson is not listed`() {
         val c = testContainer()
         runBlocking { c.best.save(L1.v, done) }
         val s = list(c)
@@ -138,7 +138,7 @@ class PracticeViewModelTest {
     }
 
     @Test
-    fun `Review my mistakes lists the signs missed lately and a sign answered right leaves it`() {
+    fun `FR-67 Review my mistakes lists the signs missed lately and a sign answered right leaves it`() {
         val c = testContainer()
         val (a, b) = signs(c, L1)
         miss(c, a)
@@ -167,7 +167,7 @@ class PracticeViewModelTest {
     }
 
     @Test
-    fun `Shuffle mixes signs from more than one unlocked lesson and none from a locked one`() {
+    fun `FR-68 Shuffle mixes signs from more than one unlocked lesson and none from a locked one`() {
         val c = testContainer(rng = firstThen(0, 7))
         runBlocking { c.best.save(L1.v, done) }
         val vm = run(c, PracticeKind.SHUFFLE)
@@ -179,7 +179,7 @@ class PracticeViewModelTest {
     }
 
     @Test
-    fun `practice never writes a best result and never lowers stars, mastery or points`() {
+    fun `FR-69 practice never writes a best result and never lowers stars, mastery or points`() {
         val c = testContainer()
         runBlocking { c.best.save(L1.v, done) }
         val before = runBlocking { c.best.all() }

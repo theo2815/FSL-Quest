@@ -67,7 +67,7 @@ async function play(h: FinalQuestHolder, d: FinalQuestDeps, right: number, id = 
 
 afterEach(() => setLang('en'));
 
-it('final quest: passes at 80% and not at 79%', async () => {
+it('final quest: FR-37 passes at 80% and not at 79%', async () => {
 	const d = deps();
 	const start = viewOf(await started(d), 'start').state;
 	expect(start).toMatchObject({ card: 'course.alphabet', items: 20, pass: 16, guest: true, header: { run: 'final', noCamera: true } });
@@ -79,7 +79,7 @@ it('final quest: passes at 80% and not at 79%', async () => {
 	expect((await d2.store.best.get(FQ))?.completed).toBe(false);
 });
 
-it('final quest: a Match board counts as one item', async () => {
+it('final quest: FR-128 a Match board counts as one item', async () => {
 	const d = deps();
 	const h = await started(d);
 	await tap(viewOf(h, 'start').events.onStart);
@@ -92,7 +92,7 @@ it('final quest: a Match board counts as one item', async () => {
 	expect(v.state.count.total).toBe(20);
 });
 
-it('final quest: the last Final Quest earns two badges and both are in the result', async () => {
+it('final quest: FR-58 the last Final Quest earns two badges and both are in the result', async () => {
 	const d = deps();
 	for (const id of ['final-alphabet', 'final-everyday', 'final-school']) await d.store.best.save(id, PASSED);
 	await d.store.badges.add('alpha', '2026-12-01T09:00:00.000Z');

@@ -154,7 +154,7 @@ class LessonViewModelTest {
     }
 
     @Test
-    fun `the first view of lesson one is its intro note`() {
+    fun `FR-33 the first view of lesson one is its intro note`() {
         val c = testContainer()
         val state = started(c).at<LessonView.Intro>().state
         assertEquals(c.content.lessons.getValue(LessonId(L1)).intro!!.note.en, state.note)
@@ -185,7 +185,7 @@ class LessonViewModelTest {
     }
 
     @Test
-    fun `every finished step is saved before the next screen`() {
+    fun `NFR-40 every finished step is saved before the next screen`() {
         val c = testContainer()
         val vm = started(c)
         val seen = mutableListOf<String>()
@@ -224,7 +224,7 @@ class LessonViewModelTest {
     }
 
     @Test
-    fun `a right pick marks the option right and a wrong pick marks it miss with the answer`() {
+    fun `FR-29 a right pick marks the option right and a wrong pick marks it miss with the answer`() {
         val c = testContainer()
         val vm = started(c).apply { toQuiz() }
         val q1 = item(c)
@@ -244,7 +244,7 @@ class LessonViewModelTest {
     }
 
     @Test
-    fun `a match board is one question and is right only when every pair is right first time`() {
+    fun `FR-28 a match board is one question and is right only when every pair is right first time`() {
         for (pairsRight in listOf(true, false)) {
             val c = testContainer()
             val vm = started(c).apply { toQuiz() }
@@ -314,7 +314,7 @@ class LessonViewModelTest {
     }
 
     @Test
-    fun `under sixty percent shows the not passed result and retry restarts the quiz only`() {
+    fun `FR-30 under sixty percent shows the not passed result and retry restarts the quiz only`() {
         val c = testContainer()
         val vm = started(c).apply { toQuiz() }
         vm.quiz(c, listOf(false, false, false, true, true))
@@ -373,7 +373,7 @@ class LessonViewModelTest {
     }
 
     @Test
-    fun `the words follow the text language`() {
+    fun `FR-16 the words follow the text language`() {
         val vm = started(testContainer(), lang = Lang.FIL).apply { tap { next() } }
         val state = vm.at<LessonView.Learn>().state
         assertEquals("Aralin 1 · A hanggang E", state.header.typed)
@@ -443,7 +443,7 @@ class LessonViewModelTest {
     }
 
     @Test
-    fun `passing the quiz saves stars and points once`() {
+    fun `FR-55 FR-57 FR-59 passing the quiz saves stars and points once`() {
         val c = testContainer()
         val vm = started(c).apply { toQuiz() }
         vm.quiz(c, ALL)
@@ -456,7 +456,7 @@ class LessonViewModelTest {
     }
 
     @Test
-    fun `a replay keeps the best result and adds no points`() {
+    fun `FR-31 FR-56 a replay keeps the best result and adds no points`() {
         val c = testContainer()
         toSummary(c).leave()
         val vm = started(c).apply { toQuiz() }
@@ -543,7 +543,7 @@ class LessonViewModelTest {
     // S2-24 item 5a: the rewards of a lesson (FR-58, FR-59; F-022, F-061)
 
     @Test
-    fun `finishing the last Alphabet lesson with 1 star says the three other courses opened`() {
+    fun `FR-59 finishing the last Alphabet lesson with 1 star says the three other courses opened`() {
         val c = testContainer()
         val one = Best(quiz = 3, stars = 1, points = 30, completed = true, quizPassed = true, signCheckPassed = false, passedAt = NOW)
         runBlocking { for (i in 1..5) c.best.save("lesson-alphabet-$i", one) }
@@ -569,7 +569,7 @@ class LessonViewModelTest {
     }
 
     @Test
-    fun `Perfect Lesson is earned at 3 stars when the lesson has no camera sign`() {
+    fun `FR-58 Perfect Lesson is earned at 3 stars when the lesson has no camera sign`() {
         val c = testContainer()
         val first = toSummary(c)
         val summary = first.at<LessonView.Summary>().state

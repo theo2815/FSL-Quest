@@ -96,7 +96,7 @@ class Sr16Test {
         LessonViewModel(c, LessonId(L1), c.text.inLang(Lang.EN)).also { vm -> settle { vm.view.value !is LessonView.Loading } }
 
     @Test
-    fun `sr16 the offline label shows on Home, the quest map, Practice, Progress and Settings when Connectivity says offline`() {
+    fun `sr16 FR-125 the offline label shows on Home, the quest map, Practice, Progress and Settings when Connectivity says offline`() {
         val c = offline()
         val home = HomeViewModel(c).also { runBlocking { it.load() } }
         val map = QuestMapViewModel(c, CardId("alphabet")).also { runBlocking { assertTrue(it.load()) } }
@@ -118,7 +118,7 @@ class Sr16Test {
     }
 
     @Test
-    fun `sr16 a lesson, a Challenge, a Final Quest, practice and Progress run with the network off`() {
+    fun `sr16 FR-120 SR-16 NFR-46 a lesson, a Challenge, a Final Quest, practice and Progress run with the network off`() {
         val c = offline()
 
         val l = lesson(c)
@@ -167,7 +167,7 @@ class Sr16Test {
     }
 
     @Test
-    fun `sr16 changing the text language works with the network off`() {
+    fun `sr16 SR-16 changing the text language works with the network off`() {
         val c = offline()
         runBlocking { SettingsViewModel(c).setLang(Lang.FIL) }
         assertEquals(Lang.FIL, c.text.lang)
@@ -178,7 +178,7 @@ class Sr16Test {
     }
 
     @Test
-    fun `sr16 the app asks for the network-state permission and for no other permission, so it cannot open a connection`() {
+    fun `sr16 NFR-20 SR-16 the app asks for the network-state permission and for no other permission, so it cannot open a connection`() {
         val app = RuntimeEnvironment.getApplication()
         val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
         assertEquals(listOf("android.permission.ACCESS_NETWORK_STATE"), asked.filter { it.startsWith("android.permission.") })

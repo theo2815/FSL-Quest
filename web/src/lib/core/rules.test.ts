@@ -12,7 +12,7 @@ const rows = index.rules
 	.filter((r) => r.apps.includes('web'))
 	.flatMap((r) => (read(r.file) as RuleFile).examples.map((e) => ({ id: r.id, ...e })));
 
-describe('shared rule examples', () => {
+describe('FR-55 FR-57 NFR-52 shared rule examples', () => {
 	it.each(rows)('rule $id: $name', (x) => {
 		expect(compared(x.id, registry[x.id](x.input, numbers), x.expect)).toEqual(x.expect);
 	});

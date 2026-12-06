@@ -39,7 +39,7 @@ it('a locked stop says what opens it, with the name of the stop before it', asyn
 	expect(stops[challenge].name).toMatch(/^Challenge · /);
 });
 
-it('a stop is locked until the stop before it is completed (FR-25)', async () => {
+it('FR-36 a stop is locked until the stop before it is completed (FR-25)', async () => {
 	const d = deps();
 	await d.store.best.save(alphabetLessons[0], { ...done, completed: false, quizPassed: false });
 	const before = (await loaded(d)).state!;

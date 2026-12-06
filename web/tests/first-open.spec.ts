@@ -51,7 +51,7 @@ const storedBest = (page: Page) =>
 			})
 	);
 
-test('first-open: a fresh visit to / shows the language choice, then welcome, then home', async ({ page }) => {
+test('first-open: FR-15 a fresh visit to / shows the language choice, then welcome, then home', async ({ page }) => {
 	await firstRun(page, 'fil');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
 });
@@ -87,7 +87,7 @@ test('first-open: Filipino is kept after a reload and no English text is painted
 	}
 });
 
-test('first-open: Settings changes every text and the stars stay', async ({ page }) => {
+test('first-open: FR-16 FR-17 Settings changes every text and the stars stay', async ({ page }) => {
 	await seed(page, { settings: { firstOpenDone: true }, best });
 	await page.goto('/settings');
 	await expect(page.getByRole('heading', { name: say('nav.settings') })).toBeVisible();

@@ -28,7 +28,7 @@ test.afterEach(() => {
 	expect(otherHosts, 'other hosts: requests that left the app').toEqual([]);
 });
 
-test('home: a fresh guest sees four cards, three locked, and Lesson 1 as the next step', async ({ page }) => {
+test('home: FR-22 a fresh guest sees four cards, three locked, and Lesson 1 as the next step', async ({ page }) => {
 	for (const name of COURSES) await expect(island(page, name)).toBeVisible();
 	for (const name of COURSES.slice(1)) await expect(island(page, name)).toHaveAttribute('aria-disabled', 'true');
 	await expect(island(page, COURSES[0])).not.toHaveAttribute('aria-disabled', 'true');

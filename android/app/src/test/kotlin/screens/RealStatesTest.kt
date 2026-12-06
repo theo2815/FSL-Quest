@@ -62,7 +62,7 @@ class RealStatesTest {
     private fun exists(words: String) = rule.onAllNodesWithText(words, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun `the learn card shows the signs own lines`() {
+    fun `FR-27 the learn card shows the signs own lines`() {
         learn(card)
         for (line in listOf("Shape line", "Place line", "Move line", "Mistake line")) assertEquals(line, true, exists(line))
         assertEquals(false, exists(text.t(TextKeys.reviewer_words)))

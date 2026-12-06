@@ -12,7 +12,7 @@ describe('content loader', () => {
 		for (const id of lesson?.signs ?? []) expect(findSign(c, id)?.id).toBe(id);
 	});
 
-	it('content: every sign has its meaning, three how-to lines and a mistake line in en, fil and ceb', () => {
+	it('content: NFR-48 NFR-50 every sign has its meaning, three how-to lines and a mistake line in en, fil and ceb', () => {
 		expect(c.signs.size).toBeGreaterThan(0);
 		for (const s of c.signs.values())
 			for (const lang of LANGS) {
@@ -43,7 +43,7 @@ describe('content loader', () => {
 		expect(a && howTo(a, 'ceb')).toEqual(signA.howTo.map((line) => line.ceb));
 	});
 
-	it('content: a lesson names only signs that exist', () => {
+	it('content: NFR-49 a lesson names only signs that exist', () => {
 		expect(c.lessons.size).toBeGreaterThan(0);
 		for (const lesson of c.lessons.values()) for (const id of lesson.signs) expect(c.signs.has(id), id).toBe(true);
 	});

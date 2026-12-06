@@ -22,7 +22,7 @@ test('island keeps its locked reason and honours reduced motion', async ({ page 
 	await expect(open.locator('img').first()).toBeVisible();
 });
 
-test('the island name is 14 px or more, and Mastered stays apart from In progress in grey', async ({ page }) => {
+test('NFR-26 the island name is 14 px or more, and Mastered stays apart from In progress in grey', async ({ page }) => {
 	await page.goto('/gallery/ui/Island');
 	const entry = page.locator('[data-entry]');
 	const size = await entry.locator('.name').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
@@ -82,7 +82,7 @@ test('SCR-10: the Pause choice is still there after a reload', async ({ page }) 
 	expect(await animations(sea)).toBe(0);
 });
 
-test('SCR-10: one island button per step in lesson order, each mark an icon and a word, Bao on your next island', async ({ page }) => {
+test('SCR-10: FR-24 one island button per step in lesson order, each mark an icon and a word, Bao on your next island', async ({ page }) => {
 	const islands = (p = page) => p.locator('[data-entry] button.island');
 	await page.goto('/gallery/screen/scr-10b');
 	await expect(islands()).toHaveText([/Lesson 1/, /Lesson 2/, /Lesson 3/, /Challenge/, /Final Quest/]);

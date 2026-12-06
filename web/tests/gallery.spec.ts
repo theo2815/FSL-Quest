@@ -42,7 +42,7 @@ test('self-test: every check passes on the good fixture', async ({ page }) => {
 	for (const check of CHECKS) expect.soft(found[check], `${check} on the good fixture`).toEqual([]);
 });
 
-test('self-test: every check fails on the bad fixture', async ({ page }) => {
+test('self-test: NFR-23 NFR-24 NFR-25 NFR-26 NFR-27 NFR-37 every check fails on the bad fixture', async ({ page }) => {
 	const found = await runChecks(page, FIXTURES.bad, 'en');
 	for (const check of CHECKS) {
 		for (const p of found[check]) test.info().annotations.push({ type: `found ${check}`, description: p });

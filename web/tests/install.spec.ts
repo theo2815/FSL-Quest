@@ -62,7 +62,7 @@ test('install: the manifest is linked and its icons load', async ({ page, reques
 	}
 });
 
-test('install: a plain tab shows the browser warning once, and no sign-up button', async ({ page }) => {
+test('install: FR-127 a plain tab shows the browser warning once, and no sign-up button', async ({ page }) => {
 	await firstRun(page);
 	await seed(page, { best: best('lesson-alphabet-1'), settings: { browserWarned: false } });
 	await page.goto('/home');
@@ -78,7 +78,7 @@ test('install: a plain tab shows the browser warning once, and no sign-up button
 	await expect(warning).toHaveCount(0);
 });
 
-test('install: the sheet shows downloading, then ready, as the worker reports', async ({ page }) => {
+test('install: FR-121 the sheet shows downloading, then ready, as the worker reports', async ({ page }) => {
 	await listenForAnswer(page);
 	await firstRun(page);
 	await waitAnswer(page);
@@ -95,7 +95,7 @@ test('install: the sheet shows downloading, then ready, as the worker reports', 
 	await expect(ready).toHaveCount(0);
 });
 
-test('install: Needs internet shows for a stop not yet saved, offline', async ({ page, context }) => {
+test('install: FR-125 Needs internet shows for a stop not yet saved, offline', async ({ page, context }) => {
 	await firstRun(page);
 	await offlineReady(page); // before seed's page loads (offlineReady says why)
 	await seed(page, { best: best('lesson-alphabet-1') });
@@ -114,7 +114,7 @@ test('install: Needs internet shows for a stop not yet saved, offline', async ({
 	await expect(needs).toHaveCount(0);
 });
 
-test('install: the offline chip shows on Home, Practice, Progress and Settings with the network off', async ({ page, context }) => {
+test('install: FR-125 the offline chip shows on Home, Practice, Progress and Settings with the network off', async ({ page, context }) => {
 	await firstRun(page);
 	await offlineReady(page);
 	await context.setOffline(true);

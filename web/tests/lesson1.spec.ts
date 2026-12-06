@@ -99,13 +99,13 @@ async function toCard3(page: Page) {
 	await expect(page.getByText(say('s12a.count', 'en', { n: 3, total: CARDS }))).toBeVisible();
 }
 
-test('lesson1: a guest plays Lesson 1 from the intro to the summary', async ({ page }) => {
+test('lesson1: FR-01 FR-59 a guest plays Lesson 1 from the intro to the summary', async ({ page }) => {
 	await playLesson(page);
 	await expect(page.getByText(say('s15b.points', 'en', { points: 50 }))).toBeVisible();
 	await leaveSummary(page);
 });
 
-test('lesson1: closing the tab at card 3 resumes at card 3', async ({ page, context }) => {
+test('lesson1: FR-02 closing the tab at card 3 resumes at card 3', async ({ page, context }) => {
 	await toCard3(page);
 	await page.close();
 	const again = await context.newPage();
@@ -134,7 +134,7 @@ test('lesson1: after the summary Back does not return to the finished lesson', a
 	await expect(button(page, 'btn.start')).toBeVisible();
 });
 
-test('lesson1: a quiz under 60 percent can be retried and a replay keeps the stars', async ({ page }) => {
+test('lesson1: FR-30 a quiz under 60 percent can be retried and a replay keeps the stars', async ({ page }) => {
 	await openLesson(page, ID);
 	await button(page, 'btn.start').click();
 	await learnCards(page, 'en');
@@ -151,7 +151,7 @@ test('lesson1: a quiz under 60 percent can be retried and a replay keeps the sta
 	await expect(page.getByText(say('s24b.points'))).toBeVisible();
 });
 
-test('lesson1: the whole run works with the network off', async ({ page, context }) => {
+test('lesson1: FR-120 the whole run works with the network off', async ({ page, context }) => {
 	await page.goto('/');
 	await page.evaluate(() => navigator.serviceWorker.ready);
 	await context.setOffline(true);

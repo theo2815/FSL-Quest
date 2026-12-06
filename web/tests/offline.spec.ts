@@ -78,7 +78,7 @@ async function goOffline(page: Page, context: BrowserContext, rows?: object) {
 }
 
 for (const action of actions.actions) {
-	test(`sr16: ${action} works with no network`, async ({ page, context }) => {
+	test(`sr16: SR-16 ${action} works with no network`, async ({ page, context }) => {
 		// A whole quiz, Challenge or Final Quest is many taps; a busy laptop can pass the default 30 s.
 		test.slow();
 		const a = DO[action];
@@ -88,7 +88,7 @@ for (const action of actions.actions) {
 	});
 }
 
-test('nfr46: a whole guest run, lesson to Final Quest, works while our server cannot be reached', async ({ page, context, baseURL }) => {
+test('nfr46: FR-120 NFR-46 a whole guest run, lesson to Final Quest, works while our server cannot be reached', async ({ page, context, baseURL }) => {
 	test.slow();
 	await firstRun(page);
 	await offlineReady(page);
