@@ -28,7 +28,7 @@ export type PracticeRunDeps = {
 	clock: Clock;
 	rng: Rng;
 	online: () => boolean;
-	nav: { practice(): void };
+	nav: { practice(replace?: boolean): void };
 };
 export type PracticeRunView =
 	| (Extract<QuizView, { screen: 'watch-pick' }> & { events: WatchPickEvents })
@@ -49,13 +49,17 @@ export function createPracticeRunHolder(d: PracticeRunDeps, kind: PracticeKind, 
 	let board = $state.raw<Board>({ step: -1, pairs: [] });
 	let end = $state.raw<{ cleared: number; left: number }>();
 	let before: readonly SignId[] = []; // "Review my mistakes" when the set began
+	let inLessons: readonly SignId[] = [];
+	// A stored note is outside input: one whose sign is in no lesson takes no place in the mistakes.
+	const knownNotes = async () => (await d.store.notes.all()).filter((x) => inLessons.includes(x.sign));
 	let busy = false; // one event at a time: a second tap while a note saves is dropped
 
 	async function start() {
 		const best = await d.store.best.all();
 		const { lessons, unlocked } = practiceInput(d.content, best, n);
-		if (!KINDS.includes(kind) || (kind === 'lesson' && !practiceLessons({ lessons, unlocked, best }).some((l) => l.id === lessonId))) return d.nav.practice();
-		const notes = await d.store.notes.all();
+		if (!KINDS.includes(kind) || (kind === 'lesson' && !practiceLessons({ lessons, unlocked, best }).some((l) => l.id === lessonId))) return d.nav.practice(true);
+		inLessons = [...lessons.values()].flat();
+		const notes = await knownNotes();
 		before = mistakeSet(notes, n);
 		const signs = practiceSigns({ kind, lesson: lessonId, lessons, unlocked, notes, n, rng: d.rng });
 		const plan = buildPlan({ activity: 'practice', id: kind, c: d.content, n, camera: cameraSigns(d.content, buildKind()), rng: d.rng, signs });
@@ -81,7 +85,7 @@ export function createPracticeRunHolder(d: PracticeRunDeps, kind: PracticeKind, 
 			const now = d.clock();
 			const settled = settleQuiz(plan, state, undefined, n, now);
 			if (settled === state) return void (run = { plan, state: advance(plan, state, { t: 'next' }, now) });
-			const after = mistakeSet(await d.store.notes.all(), n);
+			const after = mistakeSet(await knownNotes(), n);
 			end = { cleared: before.filter((s) => !after.includes(s)).length, left: after.length };
 			run = { plan, state: settled };
 		});
@@ -102,7 +106,7 @@ export function createPracticeRunHolder(d: PracticeRunDeps, kind: PracticeKind, 
 		if (!run) return { screen: 'loading' };
 		const { plan, state } = run;
 		const l = lang();
-		const back = () => d.nav.practice();
+		const back = () => d.nav.practice(true); // a set is never resumed, so it leaves no history entry
 		const header: Header = {
 			title: kind === 'mistakes' ? 's31b.review' : kind === 'shuffle' ? 's36.shuffle' : { typed: d.content.lessons.get(lessonId ?? '')?.name[l] ?? '' },
 			run: 'practice',

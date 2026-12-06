@@ -34,7 +34,9 @@ it('the practice list holds every unlocked lesson, played or not, and no locked 
 });
 
 it('a lesson never played shows no stars', async () => {
-	const s = (await loaded()).state!;
+	const d = deps();
+	await d.store.notes.save({ sign: 'no-such-sign', missed: true, missedAt: NOW, firstTryPass: false }); // a stored row the content lacks
+	const s = (await loaded(d)).state!;
 	expect(s.lessons).toEqual([{ id: 'lesson-alphabet-1', name: content.lessons.get('lesson-alphabet-1')!.name.en }]);
 	expect(s.mistakes).toBe(0);
 });

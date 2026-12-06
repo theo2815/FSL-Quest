@@ -68,7 +68,7 @@ it('practice never writes a best result: stars, points and mastery stay (FR-69)'
 	const notes = vi.spyOn(store.notes, 'save');
 	const locked = deps(guarded);
 	expect((await started(locked, 'lesson', 'lesson-alphabet-3')).view.screen).toBe('loading');
-	expect(locked.nav.practice).toHaveBeenCalled();
+	expect(locked.nav.practice).toHaveBeenCalledWith(true);
 	expect(notes).not.toHaveBeenCalled();
 });
 
@@ -92,10 +92,11 @@ it('a wrong answer in practice adds the sign to the mistakes (FR-67)', async () 
 it('a right answer anywhere takes the sign out of the mistakes, practice included (FR-67)', async () => {
 	const d = deps();
 	await d.store.notes.save({ sign: L1[2], missed: true, missedAt: NOW, firstTryPass: false });
+	await d.store.notes.save({ sign: 'no-such-sign', missed: true, missedAt: NOW, firstTryPass: false }); // counts nowhere
 	const h = await started(d, 'mistakes');
 	expect(viewOf(h, 'watch-pick').state.count).toEqual({ n: 1, total: 1 });
 	await play(h, () => true);
-	expect(await missed(d.store)).toEqual([]);
+	expect(await missed(d.store)).toEqual(['no-such-sign']); // the unknown row stays stored and is counted nowhere
 	expect(viewOf(h, 'end').state.practice).toEqual({ cleared: 1, left: 0 });
 });
 
@@ -108,7 +109,9 @@ it('shuffle uses signs of unlocked lessons only (FR-68)', async () => {
 });
 
 it('Review my mistakes with no mistakes shows the empty state', async () => {
-	const h = await started(deps(), 'mistakes');
+	const d = deps();
+	await d.store.notes.save({ sign: 'no-such-sign', missed: true, missedAt: NOW, firstTryPass: false }); // a stored row the content lacks
+	const h = await started(d, 'mistakes');
 	expect(h.view.screen).toBe('empty');
 });
 
@@ -119,5 +122,5 @@ it('the last item ends on the practice end state and Back to Practice returns to
 	const end = viewOf(h, 'end');
 	expect(end.state).toMatchObject({ right: 3, total: 5, practice: { cleared: 0, left: 2 } });
 	end.events.onPracticeList?.();
-	expect(d.nav.practice).toHaveBeenCalledTimes(1);
+	expect(d.nav.practice).toHaveBeenCalledExactlyOnceWith(true);
 });

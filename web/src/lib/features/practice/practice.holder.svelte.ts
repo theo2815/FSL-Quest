@@ -30,7 +30,8 @@ export function createPracticeHolder(d: PracticeDeps): { readonly state: Practic
 			return {
 				offline: !d.online(),
 				backup: 'on-phone',
-				mistakes: mistakeSet(facts.notes, d.numbers).filter((s) => c.signs.has(s)).length,
+				// A stored note is outside input: one whose sign is in no lesson takes no place in the mistakes.
+				mistakes: mistakeSet(facts.notes.filter((x) => [...lessons.values()].some((signs) => signs.includes(x.sign))), d.numbers).length,
 				lessons: practiceLessons({ lessons, unlocked, best: facts.best }).map((l) => ({
 					id: l.id,
 					name: c.lessons.get(l.id)?.name[lang()] ?? '',

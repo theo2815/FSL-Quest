@@ -27,7 +27,8 @@ export type Nav = {
 	welcome(): void;
 	privacy(): void;
 	settings(): void;
-	practice(): void;
+	/** Practice; replace: a refused or finished set leaves no history entry to come Back to. */
+	practice(replace?: boolean): void;
 	progress(): void;
 	/** A practice set: Review my mistakes, a shuffle, or the replay of one lesson. */
 	practiceRun(kind: PracticeKind, lessonId?: LessonId): void;
@@ -59,7 +60,7 @@ export function getDeps(): Deps {
 			welcome: () => void goto(resolve('/welcome')),
 			privacy: () => void goto(resolve('/privacy')),
 			settings: () => void goto(resolve('/settings')),
-			practice: () => void goto(resolve('/practice')),
+			practice: (replace = false) => void goto(resolve('/practice'), { replaceState: replace }),
 			progress: () => void goto(resolve('/progress')),
 			practiceRun: (kind, lessonId) =>
 				void goto(kind === 'lesson' ? resolve('/practice/lesson/[id]', { id: lessonId ?? '' }) : resolve('/practice/[kind]', { kind }))
