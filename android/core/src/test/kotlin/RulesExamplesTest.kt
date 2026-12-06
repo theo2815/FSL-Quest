@@ -21,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ph.fslquest.core.engine.Activity
 import ph.fslquest.core.rules.Best
 import ph.fslquest.core.rules.LessonFacts
 import ph.fslquest.core.rules.PointsFacts
@@ -81,6 +82,11 @@ class RulesExamplesTest {
     @Serializable
     private data class Quiz(val correct: Int, val total: Int)
 
+    @Serializable
+    private data class TriesInput(val activity: Activity, val misses: Int, val canSee: Boolean)
+
+    private val lenient = Json { ignoreUnknownKeys = true } // a badges.json best entry holds both a Best and its info
+
     private val functions: Map<String, RuleFn> = mapOf<String, RuleFn>(
         "stars" to { i -> Json.decodeFromJsonElement<Quiz>(i).let { q -> buildJsonObject { put("stars", starsFor(q.correct, q.total, n)) } } },
         "quiz-gate" to { i -> Json.decodeFromJsonElement<Quiz>(i).let { q -> buildJsonObject { put("open", gateOpen(q.correct, q.total, n)) } } },
@@ -106,6 +112,27 @@ class RulesExamplesTest {
         },
         "next-step" to { i ->
             nextStepOf(Json.decodeFromJsonElement<List<StepFacts>>(i.getValue("steps")))?.let { out.encodeToJsonElement(it) } ?: buildJsonObject { put("id", JsonNull) }
+        },
+        "challenge-status" to { i -> buildJsonObject { put("status", out.encodeToJsonElement(challengeStatus(Json.decodeFromJsonElement<LessonFacts>(i)))) } },
+        "close-call" to { i -> Json.decodeFromJsonElement<Quiz>(i).let { q -> buildJsonObject { put("close", closeCall(q.correct, q.total, n)) } } },
+        "final-quest" to { i -> Json.decodeFromJsonElement<Quiz>(i).let { q -> buildJsonObject { put("passed", finalQuestPassed(q.correct, q.total, n)) } } },
+        // Each best entry carries the kind and cameraSigns the stored row never holds: split into the Best and its info.
+        "badges" to { i ->
+            val rows = i.getValue("best").jsonObject
+            val earned = earnedBadges(
+                BadgeFacts(
+                    best = rows.mapValues { (_, r) -> lenient.decodeFromJsonElement<Best>(r) },
+                    info = rows.mapValues { (_, r) -> lenient.decodeFromJsonElement<BadgeInfo>(r) },
+                    notes = Json.decodeFromJsonElement<List<SignNote>>(i.getValue("notes")),
+                    finalsPassed = Json.decodeFromJsonElement<List<CardId>>(i.getValue("finalsPassed")),
+                ),
+                n,
+            )
+            buildJsonObject { put("earned", out.encodeToJsonElement(earned)) }
+        },
+        "tries" to { i ->
+            val t = Json.decodeFromJsonElement<TriesInput>(i)
+            buildJsonObject { put("action", out.encodeToJsonElement(triesAction(t.activity, t.misses, t.canSee, n))) }
         },
     ) + engineRules(n)
 

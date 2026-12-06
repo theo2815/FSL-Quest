@@ -540,7 +540,51 @@ class LessonViewModelTest {
         assertEquals("Next: Challenge, A to O", toSummary(testContainer(content = one)).at<LessonView.Summary>().state.next)
     }
 
+    // S2-24 item 5a: the rewards of a lesson (FR-58, FR-59; F-022, F-061)
+
+    @Test
+    fun `finishing the last Alphabet lesson with 1 star says the three other courses opened`() {
+        val c = testContainer()
+        val one = Best(quiz = 3, stars = 1, points = 30, completed = true, quizPassed = true, signCheckPassed = false, passedAt = NOW)
+        runBlocking { for (i in 1..5) c.best.save("lesson-alphabet-$i", one) }
+        val vm = LessonViewModel(c, LessonId(L6), c.text.inLang(Lang.EN)).also { vm -> settle { vm.view.value !is LessonView.Loading } }
+        while (vm.view.value is LessonView.Intro || vm.view.value is LessonView.Learn) vm.tap { next() }
+        for (right in THREE) {
+            val q = runBlocking { c.run.get(L6) }!!.let { (it.plan.steps[it.state.index] as Step.Quiz).item }
+            if (vm.view.value is LessonView.WatchPick) {
+                vm.tap { pick(vm.at<LessonView.WatchPick>().state.options.indexOfFirst { (it.label == label(c, q.sign)) == right }) }
+            } else {
+                val meanings = q.options.sortedBy { it.v }
+                for (s in q.options.indices) {
+                    vm.tap { pick(MatchSide.SIGN, s) }
+                    vm.tap { pick(MatchSide.MEANING, meanings.indexOf(if (right) q.options[s] else q.options[(s + 1) % q.options.size])) }
+                }
+            }
+            vm.tap { next() }
+        }
+        vm.tap { next() }
+        val summary = vm.at<LessonView.Summary>().state
+        assertEquals(1, summary.stars)
+        assertEquals(listOf("Everyday FSL", "FSL for School", "FSL for Healthcare"), summary.cardsOpened)
+    }
+
+    @Test
+    fun `Perfect Lesson is earned at 3 stars when the lesson has no camera sign`() {
+        val c = testContainer()
+        val first = toSummary(c)
+        val summary = first.at<LessonView.Summary>().state
+        assertEquals(listOf("Perfect Lesson"), summary.badges.map { it.name })
+        assertEquals(emptyList<String>(), summary.cardsOpened) // other Alphabet lessons have no stars yet
+        assertEquals(listOf("perfect"), runBlocking { c.badges.all() }.map { it.id })
+        first.leave()
+        val again = started(c).apply { toQuiz() } // a replay earns nothing new
+        again.quiz(c, ALL)
+        again.tap { next() }
+        assertEquals(emptyList<String>(), again.at<LessonView.Summary>().state.badges.map { it.name })
+    }
+
     private companion object {
+        const val L6 = "lesson-alphabet-6"
         const val L1 = "lesson-alphabet-1"
         val ALL = List(5) { true }
         val THREE = listOf(true, true, true, false, false)

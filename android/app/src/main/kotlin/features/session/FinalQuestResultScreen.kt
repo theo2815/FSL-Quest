@@ -28,7 +28,8 @@ import ph.fslquest.ui.theme.Tokens
  * @param need how many must pass, said when it was not passed.
  * @param skipped the skipped camera items, said when it was not passed; null, none.
  * @param points the points this run added (FR-55, FR-56); null, none.
- * @param badge a badge this run earned (FR-58); null, none.
+ * @param badges the badges this run earned, in ready words (FR-58, F-022): two may come at once.
+ * @param guest a guest: the certificate needs an account, said in place of the certificate line (FR-63).
  */
 data class FinalQuestResultState(
     val header: Header,
@@ -37,7 +38,8 @@ data class FinalQuestResultState(
     val need: Int,
     val skipped: Int? = null,
     val points: Int? = null,
-    val badge: BadgeRule? = null,
+    val badges: List<BadgeLine> = emptyList(),
+    val guest: Boolean = false,
 )
 
 /**
@@ -64,11 +66,11 @@ fun FinalQuestResultScreen(
         }) {
             if (state.passed) {
                 RewardBurst(text.t(TextKeys.s21_word), line = text.t(TextKeys.s31a_line, *items), icon = R.drawable.ic_trophy)
-                state.badge?.let { Badge(earned = true, name = text.t(it.name), rule = text.t(it.rule), state = text.t(TextKeys.badge_earned)) }
+                for (b in state.badges) Badge(earned = true, name = b.name, rule = b.rule, state = text.t(TextKeys.badge_earned))
                 Facts(
                     listOfNotNull(
                         state.points?.let { Fact(R.drawable.ic_sparkles, text.t(TextKeys.s15b_points, Slots.points to it)) },
-                        Fact(R.drawable.ic_graduation_cap, text.t(TextKeys.s31a_cert)),
+                        Fact(R.drawable.ic_graduation_cap, text.t(if (state.guest) TextKeys.s33_need else TextKeys.s31a_cert)),
                     ),
                     big = true,
                 )

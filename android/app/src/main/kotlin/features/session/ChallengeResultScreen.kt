@@ -31,7 +31,8 @@ data class CameraItems(val passed: Int, val skipped: Int, val total: Int)
  * @param quiz the quiz questions answered right, of all of them.
  * @param need how many right answers complete it (60%), shown when it is not completed yet.
  * @param points the points this run added (FR-55, FR-56); null, none.
- * @param opened the name of what this run opened (FR-25), such as the Final Quest; null, nothing.
+ * @param opened the name of what this run opened (FR-25), such as the Final Quest, in ready words; null, nothing.
+ * @param close a close call (core's closeCall, F-059): not completed, Bao says a softer line.
  */
 data class ChallengeResultState(
     val header: Header,
@@ -40,15 +41,16 @@ data class ChallengeResultState(
     val need: Int,
     val camera: CameraItems,
     val points: Int? = null,
-    val opened: TextKey? = null,
+    val opened: String? = null,
+    val close: Boolean = false,
 )
 
-/** Bao's line: "So close!" when not completed only above half of the quiz right; at half or less a softer line. A
- *  completed Challenge with no camera step names no camera item (OS-2). */
-fun challengeBubble(result: ChallengeOutcome, quiz: Count, noCamera: Boolean = false): TextKey = when {
+/** Bao's line: "So close!" when not completed and not a close call; on a close call a softer line. A completed Challenge
+ *  with no camera step names no camera item (OS-2). */
+fun challengeBubble(result: ChallengeOutcome, close: Boolean, noCamera: Boolean = false): TextKey = when {
     result == ChallengeOutcome.MASTERED -> TextKeys.s28a_bubble
     result == ChallengeOutcome.COMPLETED -> if (noCamera) TextKeys.s28a_bubble else TextKeys.s28b_bubble
-    quiz.n * 2 <= quiz.total -> TextKeys.bao_s28c
+    close -> TextKeys.bao_s28c
     else -> TextKeys.s15a_bubble
 }
 
@@ -71,7 +73,7 @@ fun ChallengeResultScreen(
     val done = state.result != ChallengeOutcome.NOT_COMPLETED
     val cam = state.camera
     AppFrame(top = { SessionTop(state.header, text, onClose) }) {
-        CardScreen(mascot = { Mascot(line = text.t(challengeBubble(state.result, state.quiz, state.header.noCamera))) }) {
+        CardScreen(mascot = { Mascot(line = text.t(challengeBubble(state.result, state.close, state.header.noCamera))) }) {
             // Mastered is the bigger win (OS-27): its title is the burst with a star; Completed stays calm.
             when (state.result) {
                 ChallengeOutcome.MASTERED -> {
@@ -93,7 +95,7 @@ fun ChallengeResultScreen(
                     else Fact(R.drawable.ic_camera, text.t(TextKeys.s28a_cam, Slots.n to cam.passed, Slots.total to cam.total)),
                     if (state.result == ChallengeOutcome.COMPLETED && !state.header.noCamera) Fact(R.drawable.ic_star, text.t(TextKeys.s26_mastered)) else null,
                     state.points?.let { Fact(R.drawable.ic_sparkles, text.t(TextKeys.s15b_points, Slots.points to it)) },
-                    state.opened?.let { Fact(R.drawable.ic_lock_open, text.t(TextKeys.s24_opened, Slots.lesson to text.t(it))) },
+                    state.opened?.let { Fact(R.drawable.ic_lock_open, text.t(TextKeys.s24_opened, Slots.lesson to it)) },
                 ),
                 big = true,
             )
