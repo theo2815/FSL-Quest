@@ -1,4 +1,4 @@
-"""Self-test of the Android walls (UB-09). Usage: python -X utf8 tools/selftest/android.py
+"""Self-test of the Android walls (UB-09). Usage: python -X utf8 tools/selftest/android.py [--no-gradle]
 
 Each wall must stop its planted mistake and let the allowed code through. Every plant is made in a temporary copy
 of android/ (sources, build files, the version list, and a merged manifest written here); the repo is never changed.
@@ -6,13 +6,19 @@ of android/ (sources, build files, the version list, and a merged manifest writt
   the merged manifest's permissions.
 - tools/rawtext.py on .kt files: typed words and colour values in features/.
 - tools/deps.py on gradle/libs.versions.toml: only allowed libraries and plugins.
+- tools/verify.py's release-file step (S2-17): every release APK of any build kind is read by tools/no_samples.py.
+- The normal build refuses stand-in content (S2-17, FR-21): `gradlew :app:checkNormalContent` must fail with the word
+  draft, in the real android/ (it only runs tools/content.py; --no-gradle leaves it out).
 The Gradle wall (a feature that calls Material 3 does not compile) is proven by hand; see the commands in android/AGENTS.md.
 Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL.
 """
-import re, shutil, subprocess, sys, tempfile
+import re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools'))
+sys.dont_write_bytecode = True  # no tools/__pycache__ left in the repo
+import verify  # noqa: E402
 ANDROID = ROOT / 'android'
 MAIN = 'app/src/main/kotlin/features/home/Home.kt'
 PKG = 'package ph.fslquest.app.features.home\n\n'
@@ -29,8 +35,9 @@ MANIFEST = '''<?xml version="1.0" encoding="utf-8"?>
     </application>
 </manifest>
 '''
-MANIFESTS = ['app/build/intermediates/merged_manifests/%s/process%sManifest/AndroidManifest.xml' % (v, v.title())
-             for v in ('debug', 'release')]
+# S2-17: one folder per variant the build keeps (devDebug and devRelease are the ones verify.py builds).
+MANIFESTS = ['app/build/intermediates/merged_manifests/%s/process%sManifest/AndroidManifest.xml' % (v, v[0].upper() + v[1:])
+             for v in ('devDebug', 'devRelease', 'studyDebug', 'normalRelease')]
 NETWORK = '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'
 CAMERA = MANIFEST.replace(NETWORK, NETWORK + '\n    <uses-permission android:name="android.permission.CAMERA" />')
 INTERNET = MANIFEST.replace(NETWORK, NETWORK + '\n    <uses-permission android:name="android.permission.INTERNET" />')
@@ -98,17 +105,24 @@ WALLS = [
     ('a feature uses SoundPool by name', put(MAIN, PKG + 'val p: SoundPool? = null\n'),
      r'^FAIL app/src/main/kotlin/features/home/Home\.kt:3 .*sound'),
     ('the release manifest asks for the camera', put(MANIFESTS[1], CAMERA),
-     r'^FAIL app/build/.*/release/.*AndroidManifest\.xml .*android\.permission\.CAMERA'),
+     r'^FAIL app/build/.*/devRelease/.*AndroidManifest\.xml .*android\.permission\.CAMERA'),
+    ('a merged manifest of the normalRelease folder asks for the camera', put(MANIFESTS[3], CAMERA),
+     r'^FAIL .*normalRelease.*android\.permission\.CAMERA'),
     ('an own permission that is not signature-level', put(MANIFESTS[0], OWN_NOT_SIGNATURE),
-     r'^FAIL app/build/.*/debug/.*AndroidManifest\.xml .*DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'),
+     r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'),
     ('a second permission beside the allowed one', put(MANIFESTS[0], INTERNET),
-     r'^FAIL app/build/.*/debug/.*AndroidManifest\.xml .*android\.permission\.INTERNET'),
+     r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*android\.permission\.INTERNET'),
     ('a lookalike of the allowed permission', put(MANIFESTS[1], LOOKALIKE),
-     r'^FAIL app/build/.*/release/.*AndroidManifest\.xml .*android\.permission\.ACCESS_WIFI_STATE'),
-    ('backup turned on', put(MANIFESTS[1], BACKUP_ON), r'^FAIL app/build/.*/release/.*AndroidManifest\.xml .*allowBackup'),
-    ('backup not set', put(MANIFESTS[0], BACKUP_UNSET), r'^FAIL app/build/.*/debug/.*AndroidManifest\.xml .*allowBackup'),
-    ('no merged manifest (not built)', lambda a: (a / MANIFESTS[0]).unlink(),
-     r'^FAIL no merged manifest for debug'),
+     r'^FAIL app/build/.*/devRelease/.*AndroidManifest\.xml .*android\.permission\.ACCESS_WIFI_STATE'),
+    ('backup turned on', put(MANIFESTS[1], BACKUP_ON), r'^FAIL app/build/.*/devRelease/.*AndroidManifest\.xml .*allowBackup'),
+    ('backup not set', put(MANIFESTS[0], BACKUP_UNSET), r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*allowBackup'),
+    ('no merged manifest folder ends in Debug (not built)', lambda a: [(a / m).unlink() for m in MANIFESTS if 'Debug' in m],
+     r'^FAIL no merged manifest for a Debug build'),
+    ('no merged manifest folder ends in Release', lambda a: [(a / m).unlink() for m in MANIFESTS if 'Release' in m],
+     r'^FAIL no merged manifest'),
+    ('a Kotlin file under app/src/main/kotlin/features/accuracytest/',
+     put('app/src/main/kotlin/features/accuracytest/Run.kt', 'package ph.fslquest.app.features.accuracytest\n'),
+     r'^FAIL app/src/main/kotlin/features/accuracytest/.*study'),
     # Allowed, so these must pass: the walls must not block the parts' normal work.
     ('allowed: remote uses java.net', put('remote/src/main/kotlin/Client.kt', 'package ph.fslquest.remote\n\nimport java.net.URL\n'), None),
     ('allowed: the app names every feature', put('app/src/main/kotlin/Nav.kt',
@@ -126,6 +140,8 @@ WALLS = [
      put('core/src/main/kotlin/Rules.kt', 'package ph.fslquest.core\n\n// never System.currentTimeMillis: the clock is handed in\n'
                                           'fun stamp(clock: Clock) = clock.now()\n'), None),
     ('allowed: a manifest that asks only for ACCESS_NETWORK_STATE', lambda a: [put(m, ONLY_NETWORK)(a) for m in MANIFESTS], None),
+    ('allowed: the accuracy-test screens under app/src/study/',
+     put('app/src/study/kotlin/features/accuracytest/Run.kt', 'package ph.fslquest.app.features.accuracytest\n'), None),
     ('allowed: the app reads the clock', put('app/src/main/kotlin/Now.kt',
                                              'package ph.fslquest.app\n\nfun now() = java.time.Instant.now().toString()\n'), None),
 ]
@@ -224,10 +240,60 @@ def deps_plants(tmp):
     return results
 
 
+def apk(path, data, name='classes.dex'):
+    def f(a):
+        (a / path).parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(a / path, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr(name, data)
+    return f
+
+
+DRAFT = ('{"id":"sign-a","draft":true}', 'assets/content/signs/sign-a.json')
+
+
+DEV_APK = 'app/build/outputs/apk/dev/release/app-dev-release-unsigned.apk'
+NORMAL_APK = 'app/build/outputs/apk/normal/release/app-normal-release-unsigned.apk'
+
+
+def apk_plants(tmp):
+    """verify.py's release-file step reads every release APK it finds, of any build kind, and fails when it finds none."""
+    results = []
+    for i, (what, plants, expect) in enumerate([
+        ('a release file of any kind that holds FSLQ-SAMPLE', [apk(DEV_APK, b'dex Home'), apk(NORMAL_APK, b'dex FSLQ-SAMPLE')],
+         r'^FAIL .*classes\.dex holds FSLQ-SAMPLE'),
+        ('no release file at all', [], r'^FAIL no release APK'),
+        ('a draft sign file in a normal release file', [apk(DEV_APK, b'dex Home'), apk(NORMAL_APK, *DRAFT)], r'^FAIL .*sign-a.*draft'),
+        ('allowed: a draft sign file in a dev release file', [apk(DEV_APK, *DRAFT)], None),
+        ('allowed: clean release files of two kinds', [apk(DEV_APK, b'dex Home'), apk(NORMAL_APK, b'dex Home')], None)]):
+        a = tmp / ('apk%d' % i)
+        a.mkdir()
+        for plant in plants:
+            plant(a)
+        ok, lines = verify.android_samples(a)
+        check(results, ('planted ' if expect else '') + what, 0 if ok else 1,
+              '\n'.join(lines + ['RESULT ' + ('PASS' if ok else 'FAIL')]), expect)
+    return results
+
+
+def normal_refused():
+    """The real case: today's content is all draft stand-ins, so the normal build's content gate must stop."""
+    # shortcut: needs a draft sign in the real shared/content; when the reviewed sign list lands, plant one in a copy instead.
+    wrapper = ANDROID / ('gradlew.bat' if sys.platform == 'win32' else 'gradlew')
+    p = subprocess.run([str(wrapper), '--console=plain', ':app:checkNormalContent'], cwd=ANDROID,
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    out = (p.stdout or '') + (p.stderr or '')
+    ok = p.returncode != 0 and 'draft' in out
+    if not ok:
+        print(out[-3000:])
+    return [(ok, 'the normal build refuses stand-in content: gradlew :app:checkNormalContent fails with "draft"')]
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        results = wall_plants(tmp, base(tmp)) + raw_plants(tmp) + deps_plants(tmp)
+        results = wall_plants(tmp, base(tmp)) + raw_plants(tmp) + deps_plants(tmp) + apk_plants(tmp)
+    if '--no-gradle' not in sys.argv:
+        results += normal_refused()
     for ok, line in results:
         print(('PASS ' if ok else 'FAIL ') + line)
     ok = all(r[0] for r in results)

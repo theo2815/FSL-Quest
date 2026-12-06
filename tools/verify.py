@@ -272,7 +272,7 @@ _junit = []
 def junit():
     """The app's unit tests as the last `gradlew test` reported them: a list of (test name, passed, failure text)."""
     if not _junit:
-        for f in sorted((ROOT / 'android/app/build/test-results/testDebugUnitTest').glob('TEST-*.xml')):
+        for f in sorted((ROOT / 'android/app/build/test-results/testDevDebugUnitTest').glob('TEST-*.xml')):
             for case in ET.parse(f).getroot().iter('testcase'):
                 bad = case.find('failure') if case.find('failure') is not None else case.find('error')
                 _junit.append((case.get('name'), bad is None, '' if bad is None else (bad.text or bad.get('message') or '')))
@@ -309,6 +309,16 @@ def android_languages():
     return bool(runs) and not bad, bad
 
 
+def android_samples(android=ROOT / 'android'):
+    """S2-17: every release file of every build kind holds no sample and no gallery; none found is a FAIL."""
+    apks = sorted(android.glob('app/build/outputs/apk/*/release/*-release-unsigned.apk'))
+    if not apks:
+        return False, ['FAIL no release APK under app/build/outputs/apk/*/release/: build one first (gradlew :app:assembleDevRelease)']
+    # A normal APK also must hold no draft sign file and no test-only login mark (no_samples.py --normal, S2-16).
+    runs = [script('no_samples.py', apk, *(['--normal'] if apk.parent.parent.name == 'normal' else [])) for apk in apks]
+    return all(ok for ok, _ in runs), [line for _, lines in runs for line in lines]
+
+
 # The gallery checks of android/app/src/test/kotlin/gallery/Checks.kt (CHECKS there); sound is a wall (android_walls.py).
 ANDROID_GALLERY_CHECKS = ['accessibility', 'overflow', 'targets', 'status', 'skip', 'no-character', 'motion']
 
@@ -316,14 +326,17 @@ ANDROID_GALLERY_CHECKS = ['accessibility', 'overflow', 'targets', 'status', 'ski
 def android():
     return [
         # UB-07: the six modules build (a module that uses one it may not see does not compile), and every unit test passes.
-        ('build', lambda: gradle(':app:assembleDebug', ':app:assembleRelease')),
+        # S2-17: the dev build of each type, and the study and normal manifests so the walls read all four (the normal
+        # APK itself refuses today's draft content: checkNormalContent).
+        ('build', lambda: gradle(':app:assembleDevDebug', ':app:assembleDevRelease', ':app:processStudyDebugManifest',
+                                 ':app:processNormalReleaseManifest')),
         # UB-09: the walls Gradle does not hold (after the build: it reads the merged manifests);
         # tools/selftest/android.py proves each one stops its planted mistake.
         ('deps', lambda: script('deps.py', ROOT / 'android/gradle/libs.versions.toml', TOOLS / 'deps-allowed.json')),
         ('walls', lambda: script('android_walls.py', ROOT / 'android')),
         ('rawtext', lambda: script('rawtext.py', ROOT / 'android/app/src')),
         # UB-10: the release file holds no sample and no gallery; how many drawn states have a sample.
-        ('samples', lambda: script('no_samples.py', ROOT / 'android/app/build/outputs/apk/release/app-release-unsigned.apk')),
+        ('samples', android_samples),
         ('states', lambda: script('states.py', 'android')),
         # Every unit test, the gallery's included (Robolectric); each line below reads its part of the report.
         ('unit', lambda: gradle('test')),
