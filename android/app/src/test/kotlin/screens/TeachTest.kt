@@ -18,7 +18,6 @@ import ph.fslquest.app.features.teach.Due
 import ph.fslquest.app.features.teach.PublicLesson
 import ph.fslquest.app.features.teach.PickRow
 import ph.fslquest.app.features.teach.PickSign
-import ph.fslquest.app.features.teach.dateWords
 import ph.fslquest.app.features.teach.ExamSign
 import ph.fslquest.app.features.teach.ExamType
 import ph.fslquest.app.features.teach.ItemStatus
@@ -42,6 +41,7 @@ import ph.fslquest.app.features.teach.workRow
 import ph.fslquest.data.Text
 import ph.fslquest.data.Lang
 import ph.fslquest.data.TextKeys
+import ph.fslquest.data.dateWords
 import ph.fslquest.ui.Mark
 import ph.fslquest.ui.R
 import ph.fslquest.ui.TableBar

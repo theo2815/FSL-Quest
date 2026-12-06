@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ph.fslquest.core.StopKind
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.AppFrame
@@ -25,12 +26,14 @@ import ph.fslquest.ui.theme.Tokens
 /**
  * A step of the course: a lesson, a Challenge or the Final Quest (FR-24, FR-25).
  * @param id the content ID of the lesson, the Challenge or the Final Quest; [onOpenStop][QuestMapScreen] hands it out.
+ * @param kind from the content, never from the name (F-021).
  * @param next your next stop. @param opens on a locked stop: what opens it.
  * @param needsInternet not on this phone yet: "Needs internet once".
  */
 data class Stop(
     val id: String,
     val name: String,
+    val kind: StopKind,
     val status: StopStatus,
     val next: Boolean = false,
     val opens: String? = null,
@@ -42,7 +45,7 @@ data class QuestMapState(
     val course: CourseId,
     val firstVisit: Boolean,
     val backup: Backup,
-    val next: Next,
+    val next: Next?,
     val stops: List<Stop>,
     val offline: Boolean = false,
 )
@@ -68,7 +71,7 @@ fun QuestMapScreen(
         top = { TopBar(text.t(state.course.title), exit = Exit(close = false, text.t(TextKeys.btn_back), onBack), chips = text.chips(state.offline, state.backup)) },
         nav = { NavTabs(text.t(TextKeys.nav_label), text.tabs(onPractice, onProgress, onSettings)) },
         side = {
-            NextCard(state.next, text, onNext)
+            NextCard(state.next, text, onNext, TextKeys.s10c_ins)
             if (state.backup == Backup.WAITING) InlineStatus(R.drawable.ic_refresh_cw, text.t(TextKeys.s10_waiting), status = ChipStatus.WAITING.mark)
         },
     ) {

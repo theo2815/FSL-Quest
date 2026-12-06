@@ -10,14 +10,12 @@ import androidx.compose.ui.unit.em
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 import ph.fslquest.core.SignId
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
+import ph.fslquest.data.dateTimeWords
 import ph.fslquest.ui.Mark
 import ph.fslquest.ui.NavItem
 import ph.fslquest.ui.R
@@ -67,22 +65,6 @@ fun Text.pickRow(sign: PickSign, picked: List<SignId>, full: Boolean): PickRow {
 fun selectAll(signs: List<PickSign>, picked: List<SignId>): List<SignId> =
     signs.map { it.id }.filter { it !in picked }.take(maxOf(0, 8 - picked.size))
 
-private val WEEKDAYS = listOf(TextKeys.date_wd0, TextKeys.date_wd1, TextKeys.date_wd2, TextKeys.date_wd3, TextKeys.date_wd4, TextKeys.date_wd5, TextKeys.date_wd6)
-private val MONTHS = listOf(
-    TextKeys.date_m1, TextKeys.date_m2, TextKeys.date_m3, TextKeys.date_m4, TextKeys.date_m5, TextKeys.date_m6,
-    TextKeys.date_m7, TextKeys.date_m8, TextKeys.date_m9, TextKeys.date_m10, TextKeys.date_m11, TextKeys.date_m12,
-)
-
-/**
- * A date field's value (YYYY-MM-DD) in words, "Thu, Dec 10", shown under the field (AF-16), as the website's dateWords.
- * Empty or impossible: "". Only the date itself is read, never the clock.
- */
-fun Text.dateWords(value: String): String {
-    // ISO_LOCAL_DATE is strict: two-digit month and day, a real day of that month.
-    val date = runCatching { LocalDate.parse(value) }.getOrNull()?.takeIf { it.year >= 1000 } ?: return ""
-    return t(TextKeys.date_words, Slots.wd to t(WEEKDAYS[date.dayOfWeek.value % 7]), Slots.m to t(MONTHS[date.monthValue - 1]), Slots.d to date.dayOfMonth)
-}
-
 /** The state names the checks read on the exam builder, the teacher's sheets and the results, as the website's: `no-camera`. */
 enum class TeachMark {
     NONE, NO_CAMERA, OPEN, WINDOW_SHORT, HIDDEN, EMPTY, BEST, LATE, EXTRA;
@@ -121,17 +103,8 @@ fun Text.cameraCount(signs: List<ExamSign>, picked: List<SignId>, types: List<Ex
 /** A date and a time as the fields hold them (YYYY-MM-DD, HH:MM), in Philippine time (FR-93). */
 data class When(val date: String, val time: String)
 
-/**
- * A date and time in words, "Thu, Dec 10, 9:00 AM" (FR-93), with a no-break space before AM or PM so the time stays on
- * one line. AM and PM are English in every text language, as on the website; java.time writes them. Empty: "".
- */
-fun Text.whenWords(at: When): String {
-    val time = runCatching { LocalTime.parse(at.time) }.getOrNull()
-    val date = dateWords(at.date)
-    if (time == null || date.isEmpty()) return ""
-    val clock = time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.US)).map { if (it.isWhitespace()) ' ' else it }
-    return "$date, ${clock.joinToString("")}"
-}
+/** A date and time in words, "Thu, Dec 10, 9:00 AM" (FR-93), the fields being Philippine time; empty: "". */
+fun Text.whenWords(at: When): String = dateTimeWords(at.date, at.time)
 
 /** The exam is open for less time than its time limit. Both times are Philippine time, so no zone is needed. */
 fun windowShort(limit: String, opens: When, closes: When): Boolean {

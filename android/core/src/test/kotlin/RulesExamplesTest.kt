@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,6 +24,7 @@ import org.junit.Test
 import ph.fslquest.core.rules.Best
 import ph.fslquest.core.rules.LessonFacts
 import ph.fslquest.core.rules.PointsFacts
+import ph.fslquest.core.rules.Status
 import ph.fslquest.core.rules.gateOpen
 import ph.fslquest.core.rules.lessonStatus
 import ph.fslquest.core.rules.mergeBest
@@ -87,6 +90,22 @@ class RulesExamplesTest {
             val a = Json.decodeFromJsonElement<Best>(i.getValue("a"))
             val b = Json.decodeFromJsonElement<Best>(i.getValue("b"))
             buildJsonObject { put("best", out.encodeToJsonElement(mergeBest(a, b))) }
+        },
+        // The examples name a step list or a card: unlock.json's two shapes, as the website's testkit reads them.
+        "unlock" to { i ->
+            val best = Json.decodeFromJsonElement<Map<String, Best>>(i.getValue("best"))
+            val ask = i.str("ask")
+            val open = i["steps"]?.let { unlockedStep(Json.decodeFromJsonElement<List<Stop>>(it), best, ask) }
+                ?: unlockedCard(Json.decodeFromJsonElement<List<String>>(i.getValue("alphabetLessons")), best, CardId(ask), n)
+            buildJsonObject { put("open", open) }
+        },
+        "percent" to { i -> buildJsonObject { put("percent", percentOf(Json.decodeFromJsonElement<List<Status>>(i.getValue("steps")))) } },
+        "course-status" to { i ->
+            val s = courseStatusOf(i.getValue("open").jsonPrimitive.boolean, Json.decodeFromJsonElement<List<CourseStep>>(i.getValue("steps")), i.getValue("finalPassed").jsonPrimitive.boolean)
+            buildJsonObject { put("status", out.encodeToJsonElement(s)) }
+        },
+        "next-step" to { i ->
+            nextStepOf(Json.decodeFromJsonElement<List<StepFacts>>(i.getValue("steps")))?.let { out.encodeToJsonElement(it) } ?: buildJsonObject { put("id", JsonNull) }
         },
     ) + engineRules(n)
 

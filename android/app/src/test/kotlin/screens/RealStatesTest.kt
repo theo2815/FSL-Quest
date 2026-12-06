@@ -32,6 +32,7 @@ import ph.fslquest.app.features.session.LearnState
 import ph.fslquest.app.gallery.PHONE
 import ph.fslquest.core.LessonId
 import ph.fslquest.core.SignId
+import ph.fslquest.core.StopKind
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.StopStatus
@@ -91,7 +92,7 @@ class RealStatesTest {
         val opened = mutableListOf<String>()
         show {
             QuestMapScreen(
-                QuestMapState(CourseId.ALPHABET, false, Backup.ON_PHONE, Next("Next name", started = false), listOf(Stop("alphabet-l1", "Stop name", StopStatus.NOT_STARTED))),
+                QuestMapState(CourseId.ALPHABET, false, Backup.ON_PHONE, Next("alphabet-l1", "Next name", started = false), listOf(Stop("alphabet-l1", "Stop name", StopKind.LESSON, StopStatus.NOT_STARTED))),
                 text, {}, {}, { opened += it }, {}, {}, {},
             )
         }

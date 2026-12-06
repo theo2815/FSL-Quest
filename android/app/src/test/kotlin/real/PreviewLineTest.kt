@@ -2,6 +2,7 @@ package ph.fslquest.app.real
 
 import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
@@ -43,7 +44,8 @@ class PreviewLineTest {
     fun aNormalBuildShowsNoPreviewLine() {
         val c = container(BuildKind.NORMAL)
         compose.setContent { App(c) }
-        compose.onNodeWithText(c.text.t(TextKeys.brand)).assertExists()
+        // Home is drawn (S2-22), and no preview line above it.
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(c.text.t(TextKeys.s09_title)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(c.text.t(TextKeys.build_preview)).assertDoesNotExist()
     }
 }

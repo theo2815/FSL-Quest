@@ -32,8 +32,9 @@ import ph.fslquest.ui.TopBar
 import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
 
-/** The next step on Home and the quest map: its name, and Start or Continue; [fromClass], the class it comes from, as typed (FR-20, SCR-52). */
-data class Next(val name: String, val started: Boolean, val fromClass: String? = null)
+/** The next step on Home and the quest map: its content ID, its name, and Start or Continue; [fromClass], the class it
+ *  comes from, as typed (FR-20, SCR-52). */
+data class Next(val id: String, val name: String, val started: Boolean, val fromClass: String? = null)
 
 /** A course on Home. A locked one says what opens it (FR-23); [current] is the one the user is in. */
 data class HomeCourse(val id: CourseId, val status: StopStatus, val current: Boolean = false)
@@ -78,7 +79,7 @@ private enum class CodeMark(@DrawableRes val icon: Int, val words: TextKey, val 
 data class HomeState(
     val firstVisit: Boolean,
     val backup: Backup,
-    val next: Next,
+    val next: Next?,
     val courses: List<HomeCourse>,
     val name: String? = null,
     val offline: Boolean = false,
@@ -86,15 +87,19 @@ data class HomeState(
     val teaching: List<TeachClass>? = null,
 )
 
-/** The next step's card; it is the screen's instruction, so it stays in view with the character hidden (AF-26). */
+/** The next step's card; it is the screen's instruction, so it stays in view with the character hidden (AF-26). With
+ *  nothing left to do (F-067), [done] says what to do instead. */
 @Composable
-internal fun NextCard(next: Next, text: Text, onNext: () -> Unit) = NextStep(
-    next.fromClass?.let { text.t(TextKeys.s52_next, Slots.name to it) } ?: text.t(TextKeys.s09_next),
-    next.name,
-    text.t(if (next.started) TextKeys.btn_continue else TextKeys.btn_start),
-    onNext,
-    instruction = true,
-)
+internal fun NextCard(next: Next?, text: Text, onNext: () -> Unit, done: TextKey) {
+    if (next == null) return Instruction(R.drawable.ic_rotate_ccw, text.t(done))
+    NextStep(
+        next.fromClass?.let { text.t(TextKeys.s52_next, Slots.name to it) } ?: text.t(TextKeys.s09_next),
+        next.name,
+        text.t(if (next.started) TextKeys.btn_continue else TextKeys.btn_start),
+        onNext,
+        instruction = true,
+    )
+}
 
 /**
  * SCR-09 Home (F-08; FR-22, FR-23, FR-125, FR-126), the twin of the website's HomeScreen: the 4 courses, 3 locked
@@ -124,11 +129,11 @@ fun HomeScreen(
     AppFrame(
         top = { TopBar(text.t(TextKeys.nav_home), chips = text.chips(state.offline, state.backup)) },
         nav = { NavTabs(text.t(TextKeys.nav_label), text.tabs(onPractice, onProgress, onSettings)) },
-        side = if (state.firstVisit) null else ({ NextCard(state.next, text, onNext) }),
+        side = if (state.firstVisit) null else ({ NextCard(state.next, text, onNext, TextKeys.s09c_ins) }),
     ) {
         if (state.firstVisit) {
             Mascot(use = BaoUse.welcome, line = text.t(TextKeys.s09_bubble))
-            NextCard(state.next, text, onNext)
+            NextCard(state.next, text, onNext, TextKeys.s09c_ins)
         }
         Title(state.name?.let { text.t(TextKeys.s09b_title, Slots.name to it) } ?: text.t(TextKeys.s09_title))
         state.teaching?.let { Teaching(it, text, onOpenTeachClass, onCopyCode, onCreateClass) }

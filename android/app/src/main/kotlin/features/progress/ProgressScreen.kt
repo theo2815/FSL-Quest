@@ -59,8 +59,8 @@ enum class Backup(val chip: ChipStatus, val words: TextKey) {
     WAITING(ChipStatus.WAITING, TextKeys.chip_waiting),
 }
 
-/** The next step beside the progress: its name, and Start or Continue. */
-data class Next(val name: TextKey, val started: Boolean)
+/** The next step beside the progress: its content ID, its name, and Start or Continue; [fromClass] is Home's, unused here. */
+data class Next(val id: String, val name: String, val started: Boolean, val fromClass: String? = null)
 
 /** [percent] is how much of the course is done, never a score for a sign (FR-65, FR-52). [status]: not started, in progress or completed. */
 data class CourseProgress(val id: CourseId, val percent: Int, val status: StopStatus)
@@ -75,7 +75,7 @@ data class Done(val stars: Of, val points: Int, val badges: Of, val courses: Lis
  * @param offline shows the offline chip (SCR-40, FR-125).
  * @param done null: nothing is done yet, the empty state.
  */
-data class ProgressState(val backup: Backup, val next: Next, val done: Done? = null, val offline: Boolean = false)
+data class ProgressState(val backup: Backup, val next: Next?, val done: Done? = null, val offline: Boolean = false)
 
 /**
  * SCR-35 Progress (F-20, F-17; FR-65), the twin of the website's ProgressScreen: stars, points, badges and how much of
@@ -109,10 +109,10 @@ fun ProgressScreen(
         // The side panel only when there is progress: the empty state holds its own way forward.
         side = done?.let {
             {
-                NextStep(
-                    text.t(TextKeys.s09_next), text.t(state.next.name),
-                    text.t(if (state.next.started) TextKeys.btn_continue else TextKeys.btn_start), onNext,
-                )
+                val next = state.next
+                // Nothing left to do (F-067): what to do instead.
+                if (next == null) Instruction(R.drawable.ic_trophy, text.t(TextKeys.s35c_ins))
+                else NextStep(text.t(TextKeys.s09_next), next.name, text.t(if (next.started) TextKeys.btn_continue else TextKeys.btn_start), onNext)
             }
         },
     ) {
