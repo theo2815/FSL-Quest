@@ -17,6 +17,15 @@
     "ceb": "Mogawas diri ang mga naka-lock nga leksyon inig abli na.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s36.new": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": null,
+    "en": "Not played yet",
+    "fil": "Hindi pa nalalaro",
+    "ceb": "Wala pa madula",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s36.nopoints": {
     "screen": "SCR-36",
     "kind": "label",

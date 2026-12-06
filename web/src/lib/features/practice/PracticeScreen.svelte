@@ -1,6 +1,7 @@
 <script lang="ts">
 	// SCR-36 Practice (F-21; FR-66 to FR-69): "Review my mistakes", shuffle, and replay of an open lesson. Practice
-	// gives no points and never lowers the stars. No mistakes yet: an empty state comes after shuffle.
+	// gives no points and never lowers the stars. No mistakes yet: an empty state comes after shuffle. An open lesson
+	// not played yet shows "Not played yet" in place of its stars (F-023, NFR-26).
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import NavTabs from '#lib/ui/NavTabs.svelte';
@@ -77,7 +78,10 @@
 			<li>
 				<!-- The stars inside the row's tap area (AF-32, audit L766). -->
 				<ListRow title={lesson.name} onopen={() => onReplay(lesson.id)}>
-					{#snippet below()}<Stars small count={lesson.stars} text={t(STARS[lesson.stars])} />{/snippet}
+					{#snippet below()}
+						{#if lesson.stars}<Stars small count={lesson.stars} text={t(STARS[lesson.stars])} />
+						{:else}<InlineStatus inline icon="circle" status="not-started" text={t('s36.new')} />{/if}
+					{/snippet}
 				</ListRow>
 			</li>
 		{/each}

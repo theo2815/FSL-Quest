@@ -2,6 +2,8 @@
 	// SCR-15 Quiz result (F-11; FR-30, FR-31, FR-55, FR-57): under 60% Sign Check stays locked and the quiz can be tried
 	// again; 60% or more shows the stars and points and opens Sign Check, or goes on with "Continue" in a lesson with no
 	// camera step. A replay shows no points line (FR-56). The count of right answers is the quiz, not a sign score.
+	// The end of a practice set (SCR-37, F-037, F-048) shows only the count, the signs that left the mistakes, and the way
+	// back to Practice (FR-69).
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -15,20 +17,28 @@
 	import SessionTop from './SessionTop.svelte';
 	import type { QuizResultEvents, QuizResultState } from './QuizResultScreen.state.ts';
 
-	let { state, onClose, onRetry, onReview, onGo }: { state: QuizResultState } & QuizResultEvents = $props();
+	let { state, onClose, onRetry, onReview, onGo, onPracticeList }: { state: QuizResultState } & QuizResultEvents = $props();
 </script>
 
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<CardScreen>
 		{#snippet mascot()}
-			{#if state.passed}
+			{#if state.practice}
+				<Mascot pose="hooray" />
+			{:else if state.passed}
 				<Mascot pose="hooray" line={t('s15b.bubble')} />
 			{:else}
 				<Mascot pose="almost" line={t('s15a.bubble')} />
 			{/if}
 		{/snippet}
-		{#if state.passed}
+		{#if state.practice}
+			<h2>{t('s37.done')}</h2>
+			<p class="score">{t('s15a.title', { right: state.right, total: state.total })}</p>
+			<InlineStatus icon="check" tone="right" text={t('s37.cleared', { n: state.practice.cleared })} />
+			<Instruction icon="rotate-ccw" text={t('s37.ins')} />
+			<ActionRow><Button kind="go" icon="rotate-ccw" label={t('s37.back')} onclick={onPracticeList} /></ActionRow>
+		{:else if state.passed}
 			<h2>{t('s15a.title', { right: state.right, total: state.total })}</h2>
 			<Stars big count={state.passed.stars} text={t(`stars.${state.passed.stars}`)} />
 			{#if state.passed.points !== undefined}

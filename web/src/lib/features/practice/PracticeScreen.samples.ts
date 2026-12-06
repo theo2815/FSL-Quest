@@ -35,6 +35,20 @@ export const samples = {
 				} satisfies PracticeState;
 			},
 			leads: { onReview: null, onShuffle: 'scr-37', onReplay: 'scr-12a', onHome: 'scr-09a', onProgress: 'scr-35b', onSettings: 'scr-38b' }
+		},
+		{
+			// A fresh guest (F-023): Lesson 1 is open and not played yet; the other lessons are locked.
+			mockup: 'scr-36-unplayed',
+			get state() {
+				return {
+					offline: false,
+					backup: 'on-phone',
+					mistakes: 0,
+					lessons: [{ id: 'lesson-1', name: t('s36.r1') }],
+					someLocked: true
+				} satisfies PracticeState;
+			},
+			leads: { onReview: null, onShuffle: 'scr-37', onReplay: 'scr-12a', onHome: 'scr-09a', onProgress: 'scr-35b', onSettings: 'scr-38b' }
 		}
 	]
 } as const;

@@ -7,8 +7,9 @@ export type PracticeState = {
 	backup: 'on-phone' | 'backed-up' | 'waiting';
 	/** How many signs the user missed lately (FR-67). 0: an empty state instead of "Review my mistakes". */
 	mistakes: number;
-	/** The finished lessons, to replay, in order, with their stars (FR-66, FR-57). A locked lesson is never here. */
-	lessons: { id: LessonId; name: string; stars: 1 | 2 | 3 }[];
+	/** The open lessons, to replay, in order, with their stars (FR-66, FR-57); no stars: not played yet (F-023). A locked
+	 * lesson is never here. */
+	lessons: { id: LessonId; name: string; stars?: 1 | 2 | 3 }[];
 	/** Some lessons are still locked: a line says they show here once they open. */
 	someLocked: boolean;
 };
