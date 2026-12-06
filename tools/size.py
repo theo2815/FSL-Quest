@@ -25,7 +25,8 @@ BUDGET = 150 * 1024 * 1024
 
 def walk():
     for top, dirs, names in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if d not in SKIP]
+        if Path(top).relative_to(ROOT).parts[:1] != ('shared',):  # under shared/ every folder counts, whatever its name
+            dirs[:] = [d for d in dirs if d not in SKIP]
         for name in names:
             yield Path(top) / name
 
