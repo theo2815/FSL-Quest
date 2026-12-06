@@ -3,6 +3,7 @@
 import type { Content } from './content.ts';
 import type { CardId, SignId } from './ids.ts';
 import type { Numbers } from './numbers.ts';
+import { challengeStatus } from './challenge.ts';
 import { lessonStatus, type Status } from './rules/lessonStatus.ts';
 import type { Best } from './rules/merge.ts';
 import { cardStops, cardUnlocked, stopUnlocked } from './unlock.ts';
@@ -31,17 +32,14 @@ export function stopStatus(
 	const locked = !stopUnlocked(stopId, best, c, n);
 	const b = best.get(stopId);
 	const started = b !== undefined || runs.has(stopId);
+	const facts = { locked, started, quizPassed: b?.quizPassed ?? false, signCheckPassed: b?.signCheckPassed ?? false, completed: b?.completed ?? false };
 	const lesson = c.lessons.get(stopId);
-	if (lesson)
-		return lessonStatus({
-			locked,
-			started,
-			quizPassed: b?.quizPassed ?? false,
-			signCheckPassed: b?.signCheckPassed ?? false,
-			completed: b?.completed ?? false,
-			cameraSigns: lesson.signs.filter((s) => camera.has(s)).length
-		});
-	// shortcut: a Challenge or Final Quest is only locked, completed or started here; S2-23 swaps in challengeStatus
+	if (lesson) return lessonStatus({ ...facts, cameraSigns: lesson.signs.filter((s) => camera.has(s)).length });
+	const topic = [...c.topics.values()].find((tp) => tp.challenge.id === stopId);
+	if (topic) {
+		const onCamera = [...new Set(topic.lessons.flatMap((l) => c.lessons.get(l)?.signs ?? []))].filter((s) => camera.has(s)).length;
+		return challengeStatus({ ...facts, cameraSigns: onCamera >= 2 ? onCamera : 0 }); // FR-34: under 2, no camera item
+	}
 	if (locked) return 'locked';
 	if (b?.completed) return 'completed';
 	return started ? 'in-progress' : 'not-started';

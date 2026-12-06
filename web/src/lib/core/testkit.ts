@@ -23,6 +23,10 @@ import type { Status } from './rules/lessonStatus.ts';
 import { unlockedCard, unlockedStep, type Stop } from './unlock.ts';
 import { courseStatusOf, percentOf } from './progress.ts';
 import { nextStepOf } from './nextStep.ts';
+import { challengeStatus, closeCall } from './challenge.ts';
+import { finalQuestPassed } from './finalQuest.ts';
+import { earnedBadges, type StopInfo } from './badges.ts';
+import { triesAction } from './tries.ts';
 import type { CardId } from './ids.ts';
 
 export type RuleIndex = {
@@ -106,7 +110,26 @@ export const registry: Registry = {
 	'next-step': (i: { steps: Parameters<typeof nextStepOf>[0] }) => {
 		const next = nextStepOf(i.steps);
 		return next ?? { id: null };
-	}
+	},
+	'challenge-status': (i: Parameters<typeof challengeStatus>[0]) => ({ status: challengeStatus(i) }),
+	'close-call': (i: Quiz, n) => ({ close: closeCall(i.correct, i.total, n) }),
+	'final-quest': (i: Quiz, n) => ({ passed: finalQuestPassed(i.correct, i.total, n) }),
+	// Each best entry carries the kind and cameraSigns the stored row never holds: split into the Best and its info.
+	badges: (i: { best: Record<string, Best & StopInfo>; notes: SignNote[]; finalsPassed: CardId[] }, n) => {
+		const rows = Object.entries(i.best);
+		return {
+			earned: earnedBadges(
+				{
+					best: new Map(rows.map(([id, r]) => [id, { quiz: r.quiz, stars: r.stars, points: r.points, completed: r.completed, quizPassed: r.quizPassed, signCheckPassed: r.signCheckPassed, passedAt: r.passedAt }])),
+					info: new Map(rows.map(([id, r]) => [id, { kind: r.kind, cameraSigns: r.cameraSigns }])),
+					notes: i.notes,
+					finalsPassed: i.finalsPassed
+				},
+				n
+			)
+		};
+	},
+	tries: (i: Parameters<typeof triesAction>[0], n) => ({ action: triesAction(i, n) })
 };
 
 /** engine.json compares only the keys its expect lists (its about line); every other rule compares the whole answer. */
