@@ -37,3 +37,6 @@ fun Text.dateTimeWords(iso: String): String {
     val h = at.hour
     return "${dateWords(at.toLocalDate().toString())}, ${(h + 11) % 12 + 1}:${at.minute.toString().padStart(2, '0')}\u00a0${if (h < 12) "AM" else "PM"}"
 }
+
+/** A date and a time as the fields hold them (YYYY-MM-DD, HH:MM), already in Philippine time (FR-93); "" when either is not real. */
+fun Text.dateTimeWords(date: String, time: String): String = dateTimeWords("${date}T$time+08:00")

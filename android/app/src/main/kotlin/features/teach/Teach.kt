@@ -104,7 +104,7 @@ fun Text.cameraCount(signs: List<ExamSign>, picked: List<SignId>, types: List<Ex
 data class When(val date: String, val time: String)
 
 /** A date and time in words, "Thu, Dec 10, 9:00 AM" (FR-93), the fields being Philippine time; empty: "". */
-fun Text.whenWords(at: When): String = dateTimeWords("${at.date}T${at.time}+08:00")
+fun Text.whenWords(at: When): String = dateTimeWords(at.date, at.time)
 
 /** The exam is open for less time than its time limit. Both times are Philippine time, so no zone is needed. */
 fun windowShort(limit: String, opens: When, closes: When): Boolean {
