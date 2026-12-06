@@ -67,3 +67,16 @@ export function dateWords(value: string): string {
 
 /** A shown time keeps its AM or PM on the same line: "9:00 AM" never breaks as "9:00 / AM" (AF-16). */
 export const oneLine = (shown: string) => shown.replace(/(\d) (AM|PM)\b/g, '$1 $2');
+
+/** A stored date-time (ISO, with Z or an offset) in words in Manila time, "Thu, Dec 10, 11:59 PM" (F-034); '' when it
+ *  is not a real date-time. Manila is UTC+8 all year: it has no daylight time. */
+export function dateTimeWords(iso: string): string {
+	const ms = Date.parse(iso);
+	// Date.parse takes Feb 30, so the date part must be a real date too.
+	if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(iso) || Number.isNaN(ms) || !dateWords(iso.slice(0, 10))) return '';
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once here, never kept as state
+	const at = new Date(ms + 8 * 3_600_000);
+	const h = at.getUTCHours();
+	const time = `${((h + 11) % 12) + 1}:${String(at.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+	return oneLine(`${dateWords(at.toISOString().slice(0, 10))}, ${time}`);
+}
