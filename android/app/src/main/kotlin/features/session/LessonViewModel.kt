@@ -6,14 +6,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import ph.fslquest.app.AppContainer
+import ph.fslquest.core.CARDS
+import ph.fslquest.core.CardId
 import ph.fslquest.core.LessonId
-import ph.fslquest.core.NoteEvent
-import ph.fslquest.core.QuizKind
-import ph.fslquest.core.Sign
 import ph.fslquest.core.SignId
 import ph.fslquest.core.SignKind
-import ph.fslquest.core.applyNote
 import ph.fslquest.core.cameraSigns
+import ph.fslquest.core.cardUnlocked
 import ph.fslquest.core.engine.Activity
 import ph.fslquest.core.engine.Phase
 import ph.fslquest.core.engine.Plan
@@ -38,7 +37,6 @@ import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.data.findLesson
-import ph.fslquest.data.findSign
 import ph.fslquest.ui.MatchSide
 
 /** The screen a lesson shows: the website's LessonView, its events being the holder's functions. */
@@ -51,29 +49,6 @@ sealed interface LessonView {
     data class QuizResult(val state: QuizResultState) : LessonView
     data class Summary(val state: LessonSummaryState) : LessonView
     data object Missing : LessonView
-}
-
-/** What the step on screen shows that the run does not keep: the option picked, and the Match board's pairs. */
-private data class Board(val step: Int, val picked: Int? = null, val chosen: SignId? = null, val pairs: List<MatchPair> = emptyList())
-private data class MatchPair(val sign: SignId, val meaning: SignId)
-
-// shortcut: numbers.json matchPairs is 3 and the text has match.s1 to match.s3; add keys if it grows.
-private val MATCH_KEYS = listOf(TextKeys.match_s1, TextKeys.match_s2, TextKeys.match_s3)
-
-/** Two steps alike but for a question's signs: the same kind, the same sign card, as many options. */
-private fun sameShape(a: Step, b: Step) = when (a) {
-    is Step.Quiz -> b is Step.Quiz && a.item.kind == b.item.kind && a.item.options.size == b.item.options.size
-    is Step.Sign -> a == b
-    else -> a::class == b::class
-}
-
-private fun signsOf(p: Plan) = p.steps.flatMap {
-    when (it) {
-        Step.Note -> emptyList()
-        is Step.Sign -> listOf(it.sign)
-        is Step.Quiz -> it.item.options + it.item.sign
-        is Step.Camera -> it.signs
-    }
 }
 
 /**
@@ -95,6 +70,9 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
     private var half = false
     private var online = true
     private var busy = false // one event at a time: a second tap while a step saves is dropped
+    private val camera = cameraSigns(c.content, c.kind)
+    private var badges: List<String> = emptyList() // what this run earned (FR-58, F-022)
+    private var cardsOpened: List<CardId> = emptyList() // the course cards this run opened (FR-59, F-061)
 
     init {
         viewModelScope.launch {
@@ -114,13 +92,14 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         }
         val row = c.run.get(id.v)
         val now = c.clock.now()
-        val plan = buildPlan(Activity.LESSON, id.v, c.content, n, cameraSigns(c.content, c.kind), c.rng)
+        val plan = buildPlan(Activity.LESSON, id.v, c.content, n, camera, c.rng)
         if (row == null || !usable(row, plan)) {
             run = SavedRun(plan, startRun(plan, now))
             return
         }
         // At its result or summary the run was saved; its best may not have been (F-188). The merge is repeat-safe.
         if (row.state.phase == Phase.RESULT || row.state.phase == Phase.DONE) best = c.best.save(id.v, bestOf(row.plan, row.state, n))
+        if (row.state.phase == Phase.RESULT) reward(row.state, reopened = true) // the summary is not shown yet: its rewards are rebuilt
         // A run at its summary is shown again as its summary, never resumed as a lesson; the saved plan is never built again.
         run = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, resumeRun(row.plan, row.state, now))
     }
@@ -130,9 +109,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
      *  starts again. */
     private fun usable(row: SavedRun, plan: Plan): Boolean {
         val (p, s) = row
-        return p.id == id.v && p.activity == Activity.LESSON && p.gateAfter == plan.gateAfter && p.steps.size == plan.steps.size &&
-            p.steps.zip(plan.steps).all { (a, b) -> sameShape(a, b) } && signsOf(p).all { findSign(c.content, it) != null } &&
-            s.answers.distinctBy { it.step }.size == s.answers.size &&
+        return sameRun(row, plan, c.content) &&
             when (s.phase) {
                 Phase.DONE -> s.result?.passed == true && s.index == plan.steps.size
                 Phase.RESULT -> s.result != null && s.index == plan.gateAfter
@@ -161,9 +138,10 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         run = SavedRun(plan, state)
     }
 
-    private suspend fun note(sign: SignId, right: Boolean) {
-        val old = c.notes.all().find { it.sign == sign }
-        applyNote(old, sign, if (right) NoteEvent.RIGHT else NoteEvent.MISSED, c.clock.now())?.let { c.notes.save(it) }
+    /** An answer: the signs' notes, then the run is saved before the screen changes. */
+    private suspend fun answered(plan: Plan, a: Answered) {
+        noteSigns(c, a.notes, c.clock.now())
+        save(plan, a.after, a.board)
     }
 
     /** Settles the quiz first; at the result the run is saved, holding what it added, and then the best (F-188). */
@@ -175,7 +153,22 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         } else {
             save(plan, settled)
             best = c.best.save(id.v, bestOf(plan, settled, n))
+            reward(settled, reopened = false)
         }
+    }
+
+    /** What a settled result earned: the badges it wrote, and on a first completion the cards it opened. Reopened at its
+     *  result, the same from the stored rows (F-188): the badges written at its settle time. Writing badges is repeat-safe. */
+    private suspend fun reward(settled: RunState, reopened: Boolean) {
+        val at = settled.savedAt
+        val earned = awardBadges(c, camera, at)
+        val all = c.best.all()
+        // shortcut: on a first completion the row had no stars before (no camera step in S2); keep the best from before the
+        // run when camera steps can leave a lesson passed but not completed (S3).
+        val without = all - id.v
+        badges = if (reopened) c.badges.all().filter { it.at == at }.map { it.id } else earned
+        cardsOpened = if (settled.result?.again == true) emptyList()
+        else CARDS.filter { !cardUnlocked(it, without, c.content, n) && cardUnlocked(it, all, c.content, n) }
     }
 
     fun back() = step { (plan, state) -> save(plan, advance(plan, state, RunEvent.Back, c.clock.now())) }
@@ -196,39 +189,11 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         render()
     }
 
-    fun pick(index: Int) = step { (plan, state) ->
-        val q = (plan.steps.getOrNull(state.index) as? Step.Quiz)?.item
-        if (q?.kind != QuizKind.WATCH_PICK || state.answers.any { it.step == state.index }) return@step
-        val right = (q.options.getOrNull(index) ?: return@step) == q.sign
-        val after = advance(plan, state, RunEvent.Answer(right), c.clock.now())
-        note(q.sign, right)
-        save(plan, after, Board(state.index, picked = index))
-    }
+    fun pick(index: Int) = step { (plan, state) -> answerPick(plan, state, index, c.clock.now())?.let { answered(plan, it) } }
 
     fun pick(side: MatchSide, index: Int) = step { (plan, state) ->
-        val q = (plan.steps.getOrNull(state.index) as? Step.Quiz)?.item
-        if (q?.kind != QuizKind.MATCH || state.answers.any { it.step == state.index }) return@step
-        val b = if (board.step == state.index) board else Board(state.index)
-        val signSide = side == MatchSide.SIGN
-        val picked = (if (signSide) q.options else q.options.sortedBy { it.v }).getOrNull(index) ?: return@step
-        if (b.pairs.any { (if (signSide) it.sign else it.meaning) == picked }) return@step // a pair is final
-        if (signSide) {
-            board = b.copy(chosen = picked)
-            return@step
-        }
-        val done = Board(state.index, pairs = b.pairs + MatchPair(b.chosen ?: return@step, picked))
-        if (done.pairs.size < q.options.size) {
-            board = done
-            return@step
-        }
-        // The board settles once (D5c). The engine counts a board right when every pair was right the first time, so it
-        // hears each pair that missed, then every pair as matched.
-        val now = c.clock.now()
-        val misses = done.pairs.count { it.sign != it.meaning }
-        var after = state
-        for (right in List(misses) { false } + List(q.options.size) { true }) after = advance(plan, after, RunEvent.Answer(right), now)
-        for (p in done.pairs) note(p.sign, p.sign == p.meaning)
-        save(plan, after, done)
+        val (b, done) = answerPair(plan, state, board, side, index, c.clock.now()) ?: return@step
+        if (done != null) answered(plan, done) else board = b
     }
 
     /** Continue on the summary: the run is cleared, then the lesson is left. */
@@ -249,11 +214,6 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         val l = text.lang.code
         fun sign(s: SignId) = c.content.signs.getValue(s) // the row was checked against the content when it opened
         fun header(part: Int) = Header(typed = lesson.name[l], part = part, offline = !online, noCamera = plan.steps.none { it is Step.Camera })
-        // A quiz picture is a still letter's photo or another sign's video; a draft sign without one shows a stand-in.
-        fun standIn(s: Sign): String? {
-            val has = if (s.kind == SignKind.STILL_LETTER) s.media?.photo else s.media?.video
-            return if (s.draft && has == null) text.t(TextKeys.s13_standin, Slots.sign to s.meaning[l]) else null
-        }
         val result = state.result
 
         if (state.phase == Phase.DONE && result != null) {
@@ -272,6 +232,8 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
                     mastered = mastered,
                     points = result.pointsAdded.takeIf { it > 0 },
                     opened = !result.again,
+                    badges = badgeWords(badges, text),
+                    cardsOpened = cardsOpened.mapNotNull { c.content.cards[it]?.name?.get(l) },
                 )
             )
         }
@@ -292,7 +254,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
                     id = s.id,
                     word = s.meaning[l],
                     others = others[0] to others[1],
-                    box = standIn(s) ?: text.t(TextKeys.s13_media, Slots.n to count.n),
+                    box = standIn(s, text) ?: text.t(TextKeys.s13_media, Slots.n to count.n),
                     photo = s.kind == SignKind.STILL_LETTER,
                     also = s.also?.get(l),
                     howTo = Triple(howTo[0], howTo[1], howTo[2]),
@@ -300,52 +262,10 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
                 )
                 LessonView.Learn(LearnState(header(0), count, card, half = half))
             }
-            is Step.Quiz -> {
-                val q = at.item
-                val count = Count(plan.steps.take(state.index).count { it is Step.Quiz } + 1, plan.steps.count { it is Step.Quiz })
-                val answer = state.answers.find { it.step == state.index }
-                val b = board.takeIf { it.step == state.index }
-                val s = sign(q.sign)
-                if (q.kind == QuizKind.WATCH_PICK) {
-                    val right = q.options.indexOf(q.sign)
-                    fun mark(i: Int) = when {
-                        answer == null -> null
-                        i == right -> if (answer.right) PickMark.RIGHT else PickMark.ANSWER
-                        i == b?.picked -> PickMark.MISS
-                        else -> null
-                    }
-                    LessonView.WatchPick(
-                        WatchPickState(
-                            header = header(1),
-                            count = count,
-                            options = q.options.mapIndexed { i, o -> PickOption(sign(o).meaning[l], mark(i)) },
-                            result = answer?.let { PickResult(it.right, s.meaning[l]) },
-                            box = standIn(s),
-                            photo = s.kind == SignKind.STILL_LETTER,
-                        )
-                    )
-                } else {
-                    // shortcut: a board reopened after a restart has lost its pairs and shows every item as the board's
-                    // answer; keep the pairs in the run if the pilot shows it matters (the website's same shortcut).
-                    fun item(o: SignId, signSide: Boolean, label: String): MatchItem {
-                        val p = b?.pairs?.find { (if (signSide) it.sign else it.meaning) == o }
-                        val mark = when {
-                            p != null -> if (p.sign == p.meaning) PairMark.RIGHT else PairMark.MISS
-                            answer != null -> if (answer.right) PairMark.RIGHT else PairMark.MISS
-                            else -> null
-                        }
-                        return MatchItem(label, mark, chosen = signSide && mark == null && b?.chosen == o)
-                    }
-                    LessonView.Match(
-                        MatchState(
-                            header = header(1),
-                            count = count,
-                            signs = q.options.mapIndexed { i, o -> item(o, true, standIn(sign(o)) ?: text.t(MATCH_KEYS[i])) },
-                            meanings = q.options.sortedBy { it.v }.map { item(it, false, sign(it).meaning[l]) },
-                            photo = s.kind == SignKind.STILL_LETTER,
-                        )
-                    )
-                }
+            is Step.Quiz -> when (val q = quizView(c.content, plan, state, board, header(1), text)) {
+                is QuizScreen.Pick -> LessonView.WatchPick(q.state)
+                is QuizScreen.Pairs -> LessonView.Match(q.state)
+                null -> LessonView.Loading
             }
             is Step.Camera, null -> LessonView.Loading // S2 has no camera step (the camera list is empty)
         }
