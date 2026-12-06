@@ -6,6 +6,7 @@ import ph.fslquest.core.CardId
 import ph.fslquest.core.ChallengeId
 import ph.fslquest.core.FinalQuestId
 import ph.fslquest.core.LessonId
+import ph.fslquest.core.PracticeKind
 
 // The app's addresses. They carry IDs only (F-039, F-076); each feature opens another through Nav, never directly.
 
@@ -27,6 +28,13 @@ data class CourseRoute(val card: String)
 @Serializable
 data object SettingsRoute
 
+/** Practice (SCR-36) and Progress (SCR-35), two main tabs (S2-26). */
+@Serializable
+data object PracticeRoute
+
+@Serializable
+data object ProgressRoute
+
 /** The privacy notice, read only (SCR-03): its sign-up version comes with accounts (S4). */
 @Serializable
 data object PrivacyRoute
@@ -42,6 +50,10 @@ data class ChallengeRoute(val id: String)
 /** A Final Quest run, by its Final Quest ID (S2-24). */
 @Serializable
 data class FinalQuestRoute(val id: String)
+
+/** A practice set (S2-26): [kind] is mistakes, shuffle or lesson, and [lessonId] the lesson a replay plays. Never saved. */
+@Serializable
+data class PracticeRunRoute(val kind: String, val lessonId: String? = null)
 
 /** The certificate door (S2-24, FR-63), by its card name; null: the Final Quest passed most recently. */
 @Serializable
@@ -67,6 +79,10 @@ class Nav(private val controller: NavController, private val finish: () -> Unit)
     fun challenge(id: ChallengeId) = controller.navigate(ChallengeRoute(id.v))
     fun finalQuest(id: FinalQuestId) = controller.navigate(FinalQuestRoute(id.v))
     fun certificate(card: CardId? = null) = controller.navigate(CertificateRoute(card?.v))
+    fun practiceRun(kind: PracticeKind, lessonId: LessonId? = null) = controller.navigate(PracticeRunRoute(kind.name.lowercase(), lessonId?.v))
+
+    /** Practice as its tab opens it: a practice set, which is never resumed, leaves no entry behind. */
+    fun practice() = controller.openTab(PracticeRoute)
 
     /** The tab callbacks of the main screens. */
     fun tab(route: Any) = controller.openTab(route)

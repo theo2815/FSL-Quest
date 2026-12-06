@@ -11,6 +11,8 @@ import ph.fslquest.app.AppContainer
 import ph.fslquest.app.CourseRoute
 import ph.fslquest.app.HomeRoute
 import ph.fslquest.app.Nav
+import ph.fslquest.app.PracticeRoute
+import ph.fslquest.app.ProgressRoute
 import ph.fslquest.app.SettingsRoute
 import ph.fslquest.core.CARDS
 import ph.fslquest.core.CardId
@@ -26,8 +28,7 @@ fun NavGraphBuilder.homeGraph(c: AppContainer, nav: Nav) {
                 it, c.text,
                 onNext = { vm.onNext(nav) },
                 onOpenCourse = { course -> vm.onOpenCourse(nav, course) },
-                // shortcut: no screen until S2-26
-                onPractice = {}, onProgress = {},
+                onPractice = { nav.tab(PracticeRoute) }, onProgress = { nav.tab(ProgressRoute) },
                 onSettings = { nav.tab(SettingsRoute) },
             )
         }
@@ -48,8 +49,7 @@ fun NavGraphBuilder.homeGraph(c: AppContainer, nav: Nav) {
                 onBack = nav::back,
                 onNext = { vm.onNext(nav) },
                 onOpenStop = { id -> vm.onOpenStop(nav, id) },
-                // shortcut: no screen until S2-26
-                onPractice = {}, onProgress = {},
+                onPractice = { nav.tab(PracticeRoute) }, onProgress = { nav.tab(ProgressRoute) },
                 onSettings = { nav.tab(SettingsRoute) },
             )
         }
