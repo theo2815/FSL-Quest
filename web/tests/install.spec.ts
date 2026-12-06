@@ -24,6 +24,17 @@ const fromWorker = (page: Page, done: number, total: number) =>
 		(p) => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'offline-progress', stopped: false, ...p }, source: navigator.serviceWorker.controller })),
 		{ done, total }
 	);
+/** Call before the page opens; waitAnswer then waits until the worker reports every file saved. Unlike offlineReady
+ *  it asks nothing: the page's own question is the only one, so once its answer is in, no late real answer can
+ *  overwrite a fromWorker message (each question gets an answer, and every listener hears every answer).
+ *  shortcut: holds while the worker has no media to report (it then never broadcasts); revisit when media lands. */
+const listenForAnswer = (page: Page) =>
+	page.addInitScript(() =>
+		navigator.serviceWorker.addEventListener('message', (e: MessageEvent<{ type?: string; done?: number; total?: number; stopped?: boolean }>) => {
+			if (e.data.type === 'offline-progress' && e.data.done === e.data.total && !e.data.stopped) Object.assign(window, { answered: true });
+		})
+	);
+const waitAnswer = (page: Page) => page.waitForFunction(() => 'answered' in window);
 const sheet = (page: Page, title: string) => page.getByRole('dialog', { name: title });
 /** browserWarned of the settings row, read straight from the app's IndexedDB. */
 const storedWarned = (page: Page) =>
@@ -68,8 +79,9 @@ test('install: a plain tab shows the browser warning once, and no sign-up button
 });
 
 test('install: the sheet shows downloading, then ready, as the worker reports', async ({ page }) => {
+	await listenForAnswer(page);
 	await firstRun(page);
-	await offlineReady(page);
+	await waitAnswer(page);
 	await expect(sheet(page, say('s42.title'))).toHaveCount(0); // every file saved and no install offer: nothing to say
 	await fromWorker(page, 1, 3);
 	const downloading = sheet(page, say('s42.title'));
@@ -86,8 +98,9 @@ test('install: the sheet shows downloading, then ready, as the worker reports', 
 test('install: Needs internet shows for a stop not yet saved, offline', async ({ page, context }) => {
 	await firstRun(page);
 	await seed(page, { best: best('lesson-alphabet-1') });
+	await listenForAnswer(page);
 	await page.goto('/course/alphabet');
-	await offlineReady(page);
+	await waitAnswer(page);
 	await context.setOffline(true);
 	await fromWorker(page, 1, 3); // the download is not finished
 	const stop = page.getByRole('button', { name: new RegExp(`^(${say('mark.next')} )?${lesson2.name.en} `) });
