@@ -22,8 +22,8 @@ import ph.fslquest.ui.TopBar
 /**
  * @param title the exam's title as typed (FR-20).
  * @param result items right of how many, never a percent (FR-102).
- * @param opens before the close time: when the answers open ("Dec 8, 5:00 PM"), and only the result shows (FR-102). A
- *   sample value until S2.
+ * @param opens before the close time: when the answers open ("Dec 8, 5:00 PM"), and only the result shows (FR-102).
+ *   A sample value until S5: the class screens' state holders fill it with dateTimeWords.
  * @param items after the close time: each item and its result.
  */
 data class ExamReviewState(val title: String, val result: Count, val opens: String? = null, val items: List<ExamItem> = emptyList())

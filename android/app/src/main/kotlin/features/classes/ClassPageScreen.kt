@@ -28,7 +28,8 @@ import ph.fslquest.ui.theme.Tokens
 /**
  * A piece of class work (FR-81): its kind, its name, a date and its state. A class lesson or an exam has its [title] as
  * the teacher typed it (FR-20); an assigned public lesson has its course and number ([lesson]).
- * @param date the due date, the open time of an exam, or the day it was done, as it is shown. A sample value until S2.
+ * @param date the due date, the open time of an exam, or the day it was done, as it is shown.
+ *   A sample value until S5: the class screens' state holders fill it with dateTimeWords.
  */
 data class ClassWork(val kind: WorkKind, val status: WorkStatus, val date: String, val title: String = "", val lesson: PublicLesson? = null)
 

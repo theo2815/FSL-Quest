@@ -27,7 +27,8 @@ import ph.fslquest.ui.theme.LocalType
  * @param result items right of how many, never a percent (FR-102).
  * @param skipped how many camera items are "Skipped (camera)" (FR-99).
  * @param attempt this attempt of how many; the best counts (FR-94, FR-104). Null: not shown.
- * @param reviewOpens when the answers open, as it is shown ("Dec 8, 5:00 PM"; FR-102). A sample value until S2.
+ * @param reviewOpens when the answers open, as it is shown ("Dec 8, 5:00 PM"; FR-102).
+ *   A sample value until S5: the class screens' state holders fill it with dateTimeWords.
  * @param timeUp time ran out, so the answers so far were handed in by themselves, and the item on screen counts as not
  *   answered (FR-98).
  * @param sent sent to the teacher, or saved and waiting for the internet (FR-97, FR-122).

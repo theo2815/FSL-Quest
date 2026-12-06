@@ -42,7 +42,10 @@ data class HomeCourse(val id: CourseId, val status: StopStatus, val current: Boo
 /** A piece of a class's work on its card: due, or opening later (FR-81). */
 enum class ClassWorkStatus { NOT_STARTED, NOT_OPEN }
 
-/** @param title as the teacher typed it (FR-20). @param date as it is shown. A sample value until S2. */
+/**
+ * @param title as the teacher typed it (FR-20). @param date as it is shown.
+ *   A sample value until S5: the class screens' state holders fill it with dateTimeWords.
+ */
 data class HomeClassWork(val title: String, val status: ClassWorkStatus, val date: String)
 
 /** A class the user joined (SCR-52, FR-81): its name as typed (FR-20), its teacher, its work, and whether it is ready offline (FR-124). */
@@ -53,7 +56,7 @@ data class TeachNext(val title: String, val date: String)
 
 /**
  * A class the user teaches (SCR-71, FR-71): its name as typed (FR-20), how many students, its next work, and its code
- * (FR-73) and whether it is on (FR-75). Sample values until S2.
+ * (FR-73) and whether it is on (FR-75). Sample values until S5: the class and teach state holders fill them.
  */
 data class TeachClass(val name: String, val students: Int, val code: String, val codeOn: Boolean, val next: TeachNext? = null)
 

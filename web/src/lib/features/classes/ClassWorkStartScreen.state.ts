@@ -3,7 +3,8 @@ import type { CourseId } from './main.ts';
 export type ClassWorkStartState = {
 	/** The class name as typed (FR-20). */
 	className: string;
-	/** A date as it is shown, such as "Dec 5" (FR-85, FR-89). A sample value until S2. */
+	/** A date as it is shown, such as "Dec 5" (FR-85, FR-89).
+	 * A sample value until S5: the class screens' state holders fill it with dateTimeWords. */
 	due: string;
 } & (
 	| {
