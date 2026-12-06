@@ -34,8 +34,8 @@ async function firstRun(page: Page, lang: Lang) {
 	await expect(page).toHaveURL(/\/welcome$/);
 	await expect(page.getByRole('heading', { name: say('s02.title', lang) })).toBeVisible();
 	await button(page, 's02.guest', lang).click();
-	await expect(page).toHaveURL(/\/$/);
-	await expect(page.getByText(say('s02.lead', lang))).toBeVisible();
+	await expect(page).toHaveURL(/\/home$/);
+	await expect(button(page, 'btn.start', lang)).toBeVisible();
 }
 
 /** The stored best results, read straight from the app's IndexedDB. */
@@ -59,8 +59,8 @@ test('first-open: a fresh visit to / shows the language choice, then welcome, th
 test('first-open: the second visit to / goes straight to home', async ({ page }) => {
 	await seed(page, { settings: { firstOpenDone: true } });
 	await page.goto('/');
-	await expect(page.getByText(say('s02.lead'))).toBeVisible();
-	await expect(page).toHaveURL(/\/$/);
+	await expect(button(page, 'btn.start')).toBeVisible();
+	await expect(page).toHaveURL(/\/home$/);
 	await expect(page.getByRole('heading', { name: say('s01.title') })).toHaveCount(0);
 });
 
@@ -77,10 +77,10 @@ test('first-open: Filipino is kept after a reload and no English text is painted
 			attributes: true
 		});
 	});
-	for (const path of ['/', '/settings']) {
+	for (const path of ['/home', '/settings']) {
 		await page.goto(path);
 		await page.reload();
-		await expect(page.getByText(say(path === '/' ? 's02.lead' : 's38.ins', 'fil'))).toBeVisible();
+		await expect(page.getByText(say(path === '/home' ? 'btn.start' : 's38.ins', 'fil'), { exact: true })).toBeVisible();
 		const seen = await page.evaluate(() => (window as unknown as { seen: { lang: string; text: string }[] }).seen);
 		expect(seen.some((s) => s.text !== '')).toBe(true);
 		expect(seen.filter((s) => s.text !== '' && s.lang !== 'fil'), `${path}: text painted in another language`).toEqual([]);

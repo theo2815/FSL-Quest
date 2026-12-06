@@ -1,6 +1,6 @@
 import type { CardId } from '#lib/core/ids.ts';
 import type { Status } from './main.ts';
-import type { Backup, HomeEvents } from './HomeScreen.state.ts';
+import type { Backup, HomeEvents, Next } from './HomeScreen.state.ts';
 
 export type QuestMapState = {
 	course: CardId;
@@ -8,8 +8,8 @@ export type QuestMapState = {
 	firstVisit: boolean;
 	offline: boolean;
 	backup: Backup;
-	/** The next step: its name, and Start or Continue. */
-	next: { name: string; started: boolean };
+	/** The next step in this course. Left out: every step here is done, and the map says so (F-067). */
+	next?: Next;
 	/** Lessons, Challenges and the Final Quest, in order (FR-24, FR-25). */
 	stops: {
 		id: string;

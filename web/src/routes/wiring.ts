@@ -4,7 +4,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { Clock, Rng } from '#lib/core/clock.ts';
 import type { Content } from '#lib/core/content.ts';
-import type { LessonId } from '#lib/core/ids.ts';
+import type { CardId, LessonId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import { buildKind } from '#lib/data/buildKind.ts';
 import { loadContent } from '#lib/data/content.ts';
@@ -14,6 +14,9 @@ import { store, type Store } from '#lib/data/store.ts';
 
 export type Nav = {
 	home(replace?: boolean): void;
+	/** A main tab: it replaces the page in the history, so taps between tabs never pile up (F-186). */
+	tab(to: 'home' | 'settings'): void;
+	course(card: CardId): void;
 	lesson(id: LessonId): void;
 	language(): void;
 	welcome(): void;
@@ -33,8 +36,11 @@ export function getDeps(): Deps {
 		rng: { int: (max) => Math.floor(Math.random() * max) },
 		online,
 		nav: {
-			// Home is the start page until S2-21 gives /home. replace: Back from Home never returns to a finished lesson.
-			home: (replace = false) => void goto(resolve('/'), { replaceState: replace }),
+			// replace: Back from Home never returns to a finished lesson.
+			home: (replace = false) => void goto(resolve('/home'), { replaceState: replace }),
+			// shortcut: Practice and Progress have no address yet, so tab takes only these two; S2-25 adds them
+			tab: (to) => void goto(resolve(to === 'home' ? '/home' : '/settings'), { replaceState: true }),
+			course: (card) => void goto(resolve('/course/[card]', { card })),
 			lesson: (id) => void goto(resolve('/lesson/[id]', { id })),
 			// Only the start page sends here, on a first open: Back then leaves the site instead of returning to it (F-010).
 			language: () => void goto(resolve('/language'), { replaceState: true }),

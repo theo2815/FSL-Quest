@@ -8,7 +8,7 @@ const firstVisit = () =>
 		firstVisit: true,
 		offline: false,
 		backup: 'on-phone',
-		next: { name: t('s09.next.name'), started: false },
+		next: { id: 'lesson-alphabet-1', name: t('s09.next.name'), started: false },
 		courses: [
 			{ id: 'alphabet', status: 'not-started' },
 			{ id: 'everyday', status: 'locked' },
@@ -23,7 +23,7 @@ const returning = () =>
 		name: 'Ana',
 		offline: false,
 		backup: 'backed-up',
-		next: { name: t('s09b.next.name'), started: true },
+		next: { id: 'lesson-everyday-2', name: t('s09b.next.name'), started: true },
 		courses: [
 			{ id: 'alphabet', status: 'completed' },
 			{ id: 'everyday', status: 'in-progress', current: true },
@@ -36,7 +36,7 @@ const returning = () =>
 const withClass = () =>
 	({
 		...returning(),
-		next: { name: t('cl.l1'), started: false, fromClass: 'Grade 9 FSL Club' },
+		next: { id: 'cl-l1', name: t('cl.l1'), started: false, fromClass: 'Grade 9 FSL Club' },
 		classes: [
 			{
 				id: 'class-grade-9',
@@ -84,6 +84,24 @@ export const samples = {
 				return returning();
 			},
 			leads: { onNext: 'scr-10b', onOpenCourse: 'scr-10b', ...tabs }
+		},
+		{
+			// F-067: every Final Quest passed, so there is no next step and Home says what to do instead.
+			mockup: 'scr-09-done',
+			get state() {
+				return {
+					firstVisit: false,
+					offline: false,
+					backup: 'on-phone',
+					courses: [
+						{ id: 'alphabet', status: 'completed' },
+						{ id: 'everyday', status: 'completed' },
+						{ id: 'school', status: 'completed' },
+						{ id: 'health', status: 'completed' }
+					]
+				} satisfies HomeState;
+			},
+			leads: { onNext: null, onOpenCourse: 'scr-10-done', ...guestTabs, onProgress: 'scr-35-done' }
 		},
 		{
 			mockup: 'scr-41-on-phone',

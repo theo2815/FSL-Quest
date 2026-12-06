@@ -1,0 +1,79 @@
+// The quest map holder (S2-21; F-010, F-021, F-067; FR-24, FR-25): one course's stops in order with their marks, what
+// opens a locked one, and the next step in this course. The rules stay in core.
+import type { Content } from '#lib/core/content.ts';
+import type { CardId, LessonId } from '#lib/core/ids.ts';
+import { nextStep } from '#lib/core/nextStep.ts';
+import type { Numbers } from '#lib/core/numbers.ts';
+import { stopStatus } from '#lib/core/progress.ts';
+import { cardStops, cardUnlocked } from '#lib/core/unlock.ts';
+import { paused, setPaused } from '#lib/data/motion.svelte.ts';
+import type { Store } from '#lib/data/store.ts';
+import { t } from '#lib/data/text.svelte.ts';
+import { loadFacts, nextWords, openStop, stopName, type Facts } from './home.holder.svelte.ts';
+import type { QuestMapEvents, QuestMapState } from './QuestMapScreen.state.ts';
+
+/** What the holder needs of the app's wiring (routes/wiring.ts gives it; a feature cannot import a route). */
+export type QuestMapDeps = {
+	content: Content;
+	numbers: Numbers;
+	store: Store;
+	online: () => boolean;
+	nav: { home(replace?: boolean): void; lesson(id: LessonId): void; tab(to: 'settings'): void };
+};
+
+export function createQuestMapHolder(
+	d: QuestMapDeps,
+	card: CardId
+): { readonly state: QuestMapState | null; readonly events: QuestMapEvents; load(): Promise<void> } {
+	const c = d.content;
+	const stops = cardStops(c, card);
+	let facts = $state.raw<Facts>();
+	const status = (id: string, f: Facts) => stopStatus(id, f.best, c, f.camera, d.numbers, f.runs);
+	const next = $derived(facts ? nextStep(facts.best, c, facts.camera, d.numbers, facts.runs, [card]) : null);
+	return {
+		get state(): QuestMapState | null {
+			if (!facts) return null;
+			const f = facts;
+			const words = nextWords(c, next);
+			return {
+				course: card,
+				firstVisit: f.best.size === 0,
+				offline: !d.online(),
+				backup: 'on-phone',
+				...(words ? { next: words } : {}),
+				stops: stops.map((s, i) => {
+					const st = status(s.id, f);
+					// A Final Quest waits for every step above it; any other stop for the one before it.
+					const opens = s.kind === 'final' ? t('s10.opens.all') : i > 0 ? t('s10.opens.after', { name: stopName(c, stops[i - 1]) }) : undefined;
+					return {
+						id: s.id,
+						name: stopName(c, s),
+						kind: s.kind,
+						status: st,
+						...(next?.id === s.id ? { next: true } : {}),
+						...(st === 'locked' && opens ? { opens } : {})
+					};
+				}),
+				paused: paused()
+			};
+		},
+		events: {
+			onBack: () => d.nav.home(),
+			onNext: () => openStop(d.nav, next),
+			onOpenStop: (id) => {
+				if (facts && status(id, facts) !== 'locked') openStop(d.nav, stops.find((s) => s.id === id));
+			},
+			onTogglePause: () => setPaused(!paused()),
+			// shortcut: Practice and Progress have no address yet; S2-25 points these two tabs at them
+			onPractice: () => {},
+			onProgress: () => {},
+			onSettings: () => d.nav.tab('settings')
+		},
+		async load() {
+			const f = await loadFacts(d);
+			// A card the content lacks, or one still locked, has no map to show: Home says what opens it.
+			if (!cardUnlocked(card, f.best, c, d.numbers)) d.nav.home(true);
+			else facts = f;
+		}
+	};
+}

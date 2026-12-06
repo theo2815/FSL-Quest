@@ -4,6 +4,10 @@ import type { Status } from './main.ts';
 /** The backup chip (SCR-41, FR-126): a guest's results stay on this phone; an account's are backed up or wait. */
 export type Backup = 'on-phone' | 'backed-up' | 'waiting';
 
+/** The next step on Home and a quest map (F-069): its ID, its name in the text language, Start or Continue, and
+ *  `fromClass`, the class it comes from, as typed (FR-20, SCR-52). */
+export type Next = { id: string; name: string; started: boolean; fromClass?: string };
+
 export type HomeState = {
 	/** The first visit shows the character and says where to begin. */
 	firstVisit: boolean;
@@ -12,8 +16,8 @@ export type HomeState = {
 	/** Shows the offline chip (SCR-40, FR-125). */
 	offline: boolean;
 	backup: Backup;
-	/** The next step: its name, and Start or Continue; `fromClass`, the class it comes from, as typed (FR-20, SCR-52). */
-	next: { name: string; started: boolean; fromClass?: string };
+	/** The next step. Left out: nothing is left to do, and Home says so (F-067). */
+	next?: Next;
 	/** In order. A locked course says what opens it (FR-23); `current` is the one the user is in. */
 	courses: { id: CardId; status: Status; current?: boolean }[];
 	/**

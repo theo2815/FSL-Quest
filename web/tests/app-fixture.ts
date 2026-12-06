@@ -10,8 +10,9 @@ export type Rows = { settings?: object; best?: object; run?: object };
 /** Writes the rows straight into the app's IndexedDB, after the app made it, then reloads so the app reads them. */
 export async function seed(page: Page, rows: Rows): Promise<void> {
 	await page.goto('/');
-	// The start page draws only once the app has opened its database and read the settings (+layout.svelte).
-	await page.getByRole('heading', { name: 'FSL QUEST' }).waitFor();
+	// The start page moves on only once the app has opened its database and read the settings (S2-21: to the language
+	// choice on a first open, else to Home).
+	await page.waitForURL(/\/(language|home)$/);
 	await page.evaluate(
 		(rows) =>
 			new Promise<void>((done, fail) => {

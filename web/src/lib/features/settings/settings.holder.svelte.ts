@@ -5,7 +5,7 @@ import { lang } from '#lib/data/text.svelte.ts';
 import type { SettingsEvents, SettingsState } from './SettingsScreen.state.ts';
 
 /** What the holder needs of the app's wiring (routes/wiring.ts gives it; a feature cannot import a route). */
-export type SettingsDeps = { online: () => boolean; nav: { home(): void; privacy(): void } };
+export type SettingsDeps = { online: () => boolean; nav: { tab(to: 'home'): void; privacy(): void } };
 
 export function createSettingsHolder(d: SettingsDeps): { readonly state: SettingsState; readonly events: SettingsEvents } {
 	// A guest has no teacher mode or account until S4 and S5, so these rows never fire.
@@ -17,7 +17,7 @@ export function createSettingsHolder(d: SettingsDeps): { readonly state: Setting
 		events: {
 			onLang: setTextLang,
 			onPrivacy: () => d.nav.privacy(),
-			onHome: () => d.nav.home(),
+			onHome: () => d.nav.tab('home'),
 			// shortcut: Practice and Progress have no address yet; S2-25 points these two tabs at them
 			onPractice: () => {},
 			onProgress: () => {},

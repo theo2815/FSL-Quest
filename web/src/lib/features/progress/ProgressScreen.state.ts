@@ -8,8 +8,8 @@ export type ProgressState = {
 	offline: boolean;
 	/** The backup chip (SCR-41, FR-126): a guest's results stay on this phone; an account's are backed up or wait. */
 	backup: 'on-phone' | 'backed-up' | 'waiting';
-	/** The next step beside the progress: its name, and Start or Continue. */
-	next: { name: string; started: boolean };
+	/** The next step beside the progress, as Home's (F-069). Left out: all four courses are done (F-067). */
+	next?: { id: string; name: string; started: boolean; fromClass?: string };
 	/** The same numbers as the quest maps (FR-65). Left out, nothing is done yet: the empty state. */
 	done?: {
 		stars: { n: number; total: number };

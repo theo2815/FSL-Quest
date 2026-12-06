@@ -84,12 +84,11 @@ async function playLesson(page: Page, lang: Lang = 'en', right: (i: number) => b
 	await expect(page.getByText(say('s24.ins', lang))).toBeVisible();
 }
 
-/** Leaves the summary for Home (the start page until S2-21 gives /home). These tests open the lesson on a profile that
- *  never did the first open, so the start page sends on to the language choice (S2-19). */
+/** Leaves the summary for Home (/home, S2-21). */
 async function leaveSummary(page: Page, lang: Lang = 'en') {
 	await button(page, 'btn.continue', lang).click();
-	await expect(page.getByRole('heading', { name: 'FSL QUEST' })).toBeVisible();
-	await expect(page).toHaveURL(/\/language$/);
+	await expect(page).toHaveURL(/\/home$/);
+	await expect(page.getByRole('navigation').getByRole('button', { name: say('nav.practice', lang), exact: true })).toBeVisible();
 }
 
 async function toCard3(page: Page) {
