@@ -19,7 +19,7 @@ export type HomeDeps = {
 	numbers: Numbers;
 	store: Store;
 	online: () => boolean;
-	nav: StopNav & { course(card: CardId): void; tab(to: 'settings'): void };
+	nav: StopNav & { course(card: CardId): void; tab(to: 'practice' | 'progress' | 'settings'): void };
 };
 
 /** The stored facts Home and a quest map read: the best rows, the stops with a saved run, the build's camera list. */
@@ -76,9 +76,8 @@ export function createHomeHolder(d: HomeDeps): { readonly state: HomeState | nul
 		events: {
 			onNext: () => openStop(d.nav, next),
 			onOpenCourse: (id) => d.nav.course(id),
-			// shortcut: Practice and Progress have no address yet; S2-25 points these two tabs at them
-			onPractice: () => {},
-			onProgress: () => {},
+			onPractice: () => d.nav.tab('practice'),
+			onProgress: () => d.nav.tab('progress'),
 			onSettings: () => d.nav.tab('settings')
 		},
 		async load() {

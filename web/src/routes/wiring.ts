@@ -6,6 +6,7 @@ import type { Clock, Rng } from '#lib/core/clock.ts';
 import type { Content } from '#lib/core/content.ts';
 import type { CardId, ChallengeId, FinalQuestId, LessonId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
+import type { PracticeKind } from '#lib/core/practice.ts';
 import { buildKind } from '#lib/data/buildKind.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { online } from '#lib/data/online.svelte.ts';
@@ -15,7 +16,7 @@ import { store, type Store } from '#lib/data/store.ts';
 export type Nav = {
 	home(replace?: boolean): void;
 	/** A main tab: it replaces the page in the history, so taps between tabs never pile up (F-186). */
-	tab(to: 'home' | 'settings'): void;
+	tab(to: 'home' | 'practice' | 'progress' | 'settings'): void;
 	course(card: CardId): void;
 	lesson(id: LessonId): void;
 	challenge(id: ChallengeId): void;
@@ -26,6 +27,10 @@ export type Nav = {
 	welcome(): void;
 	privacy(): void;
 	settings(): void;
+	practice(): void;
+	progress(): void;
+	/** A practice set: Review my mistakes, a shuffle, or the replay of one lesson. */
+	practiceRun(kind: PracticeKind, lessonId?: LessonId): void;
 };
 export type Deps = { content: Content; numbers: Numbers; store: Store; clock: Clock; rng: Rng; online: () => boolean; nav: Nav };
 
@@ -42,8 +47,7 @@ export function getDeps(): Deps {
 		nav: {
 			// replace: Back from Home never returns to a finished lesson.
 			home: (replace = false) => void goto(resolve('/home'), { replaceState: replace }),
-			// shortcut: Practice and Progress have no address yet, so tab takes only these two; S2-25 adds them
-			tab: (to) => void goto(resolve(to === 'home' ? '/home' : '/settings'), { replaceState: true }),
+			tab: (to) => void goto(resolve(`/${to}`), { replaceState: true }),
 			course: (card) => void goto(resolve('/course/[card]', { card })),
 			lesson: (id) => void goto(resolve('/lesson/[id]', { id })),
 			challenge: (id) => void goto(resolve('/challenge/[id]', { id })),
@@ -54,7 +58,11 @@ export function getDeps(): Deps {
 			language: () => void goto(resolve('/language'), { replaceState: true }),
 			welcome: () => void goto(resolve('/welcome')),
 			privacy: () => void goto(resolve('/privacy')),
-			settings: () => void goto(resolve('/settings'))
+			settings: () => void goto(resolve('/settings')),
+			practice: () => void goto(resolve('/practice')),
+			progress: () => void goto(resolve('/progress')),
+			practiceRun: (kind, lessonId) =>
+				void goto(kind === 'lesson' ? resolve('/practice/lesson/[id]', { id: lessonId ?? '' }) : resolve('/practice/[kind]', { kind }))
 		}
 	});
 }
