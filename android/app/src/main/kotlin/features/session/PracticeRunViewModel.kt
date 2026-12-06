@@ -144,7 +144,7 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
                 PracticeKind.SHUFFLE -> TextKeys.s36_shuffle
                 PracticeKind.LESSON -> null
             },
-            typed = lessonId?.let { c.content.lessons[it]?.name?.get(text.lang.code) },
+            typed = lessonId?.takeIf { kind == PracticeKind.LESSON }?.let { c.content.lessons[it]?.name?.get(text.lang.code) },
             run = Run.PRACTICE,
             noCamera = plan.steps.none { it is Step.Camera },
             offline = !online,
