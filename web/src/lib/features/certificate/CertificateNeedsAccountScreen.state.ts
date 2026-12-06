@@ -10,7 +10,7 @@ export type CertificateNeedsAccountState = {
 export type CertificateNeedsAccountEvents = {
 	onClose: () => void;
 	/** "Sign up with Google": the privacy notice (SCR-03); the certificate follows with no redo (FR-63). */
-	/** Left out until accounts exist (S4): "Not now" is then the one main button (audit answer 3). */
+	/** Left out until accounts exist (S4): no line asks for an account, and "Not now" is the one main button (audit answer 3; s2-19-fix). */
 	onSignUp?: () => void;
 	/** "Not now": the pass stays on this phone. */
 	onNotNow: () => void;

@@ -36,7 +36,11 @@
 	<CardScreen>
 		{#snippet mascot()}<Mascot pose={state.offline ? 'offline' : 'proud'} line={t('s33.bubble')} />{/snippet}
 		<h2>{t('s33.title')}</h2>
-		{#if state.offline}
+		{#if !onSignUp}
+			<!-- No sign-up event: no line asks for an account, online or not (s2-19-fix, OS-4). -->
+			<Facts items={[{ icon: 'user', text: t('s33.need') }, saved]} />
+			<Instruction icon="house" text={t('s33.ins.nosignup')} />
+		{:else if state.offline}
 			<InlineStatus icon="wifi-off" tone="offline" status="offline" text={t('s33b.offline')} />
 			<Facts items={[saved, noRedo]} />
 			<Instruction icon="wifi-off" text={t('s33b.ins')} />

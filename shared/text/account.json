@@ -359,6 +359,15 @@
     "ceb": "Mag-sign up aron magpabiling luwas ang imong progreso.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s08.ins.nosignup": {
+    "screen": "SCR-08",
+    "kind": "instruction",
+    "icon": "check",
+    "en": "Tap OK, got it to keep learning.",
+    "fil": "I-tap ang OK, sige para magpatuloy sa pag-aaral.",
+    "ceb": "I-tap ang OK, sige aron magpadayon sa pagkat-on.",
+    "draft": "suggested by the builder (s2-19-fix, OS-4), for the owner to check; en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "s08.title": {
     "screen": "SCR-08",
     "kind": "label",

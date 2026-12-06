@@ -15,7 +15,7 @@ export const samples = {
 			leads: { onClose: 'scr-09a', onSignUp: null, onNotNow: 'scr-09a' }
 		},
 		{
-			// S2 has no account: the words stay, and "Not now" is the one main button (audit answer 3).
+			// S2 has no account: no line asks for one, and "Not now" is the one main button (audit answer 3; s2-19-fix).
 			mockup: 'scr-33-no-signup',
 			state: { title: 'fq.name' } satisfies CertificateNeedsAccountState,
 			leads: { onClose: 'scr-09a', onNotNow: 'scr-09a' }

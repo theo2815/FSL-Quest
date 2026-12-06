@@ -30,7 +30,7 @@ import ph.fslquest.ui.theme.Tokens
 /**
  * @param title the top bar's title: the Final Quest that was passed.
  * @param offline sign-up needs the internet, so its button is off until the device is online (FR-125).
- * @param accounts false until accounts exist (S4): no Sign up button, and "Not now" is the one main button (audit answer 3).
+ * @param accounts false until accounts exist (S4): no Sign up button or line, and "Not now" is the one main button (audit answer 3).
  */
 data class CertificateNeedsAccountState(val title: TextKey, val offline: Boolean = false, val accounts: Boolean = true)
 
@@ -52,7 +52,11 @@ fun CertificateNeedsAccountScreen(state: CertificateNeedsAccountState, text: Tex
                 Modifier.semantics { heading() },
                 style = LocalType.current.display.copy(fontSize = Tokens.text3xl, lineHeight = Tokens.leadingTight.em),
             )
-            if (state.offline) {
+            if (!state.accounts) {
+                // No account to sign up for: no line asks for one, online or not (s2-19-fix, OS-4).
+                Facts(listOf(Fact(R.drawable.ic_user, text.t(TextKeys.s33_need)), saved))
+                Instruction(R.drawable.ic_house, text.t(TextKeys.s33_ins_nosignup))
+            } else if (state.offline) {
                 InlineStatus(R.drawable.ic_wifi_off, text.t(TextKeys.s33b_offline), tone = Tone.OFFLINE)
                 Facts(listOf(saved, noRedo))
                 Instruction(R.drawable.ic_wifi_off, text.t(TextKeys.s33b_ins))

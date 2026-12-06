@@ -13,7 +13,8 @@
 
 <Sheet open title={t('s08.title')} onclose={onOk}>
 	<Mascot pose="offline" line={t('s08.bubble')} />
-	<Instruction icon="log-in" text={t('s08.ins')} />
+	<!-- With no sign-up event, no line asks the guest to sign up (s2-19-fix, OS-4). -->
+	{#if onSignUp}<Instruction icon="log-in" text={t('s08.ins')} />{:else}<Instruction icon="check" text={t('s08.ins.nosignup')} />{/if}
 	<p>{t('s08.why')}</p>
 	{#snippet actions()}
 		{#if onSignUp}<Button icon="log-in" label={t('btn.signup')} onclick={onSignUp} />{/if}

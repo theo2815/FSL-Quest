@@ -98,6 +98,15 @@
     "ceb": "I-tap ang Mag-sign up aron makuha ang sertipiko.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s33.ins.nosignup": {
+    "screen": "SCR-33",
+    "kind": "instruction",
+    "icon": "house",
+    "en": "Tap Not now to go back to Home.",
+    "fil": "I-tap ang Hindi muna para bumalik sa Tahanan.",
+    "ceb": "I-tap ang Dili sa karon aron mobalik sa Balay.",
+    "draft": "suggested by the builder (s2-19-fix, OS-4), for the owner to check; en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "s33.need": {
     "screen": "SCR-33",
     "kind": "label",

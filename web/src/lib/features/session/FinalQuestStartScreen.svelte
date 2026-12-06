@@ -43,9 +43,13 @@
 						])
 			]}
 		/>
-		{#if state.guest}
+		{#if state.guest && onSignUp}
 			<Note text={t('s29b.guest')} />
 			<Instruction icon="play" text={t('s29b.ins')} />
+		{:else if state.guest}
+			<!-- With no sign-up event, no line asks the guest to sign up (s2-19-fix, OS-4). -->
+			<Note text={t('s29b.guest.nosignup')} />
+			<Instruction icon="play" text={t('s26.ins')} />
 		{:else}
 			<Instruction icon="play" text={t('s26.ins')} />
 		{/if}

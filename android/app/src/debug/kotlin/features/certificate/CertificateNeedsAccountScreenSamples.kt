@@ -16,7 +16,7 @@ val certificateNeedsAccountScreenSamples = Samples(
     listOf(
         sample(mockup = "scr-33a", offline = false, mapOf("onClose" to "scr-09a", "onSignUp" to "scr-03", "onNotNow" to "scr-09a")),
         sample(mockup = "scr-33b", offline = true, mapOf("onClose" to "scr-09a", "onSignUp" to null, "onNotNow" to "scr-09a")),
-        // S2 has no account: "Not now" is the one main button (audit answer 3).
+        // S2 has no account: no line asks for one, and "Not now" is the one main button (audit answer 3; s2-19-fix).
         sample(mockup = "scr-33-no-signup", offline = false, mapOf("onClose" to "scr-09a", "onSignUp" to null, "onNotNow" to "scr-09a"), accounts = false),
     ),
 )
