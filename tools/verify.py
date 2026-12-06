@@ -95,6 +95,7 @@ def shared():
         ('ignored secrets', ignored_secrets),
         # S2-33: the workflow rules (pinned actions, the deploy trigger, where the token may appear); run.py plants them.
         ('workflows', lambda: script('workflows.py', ROOT / '.github/workflows')),
+        ('reqtrace self-test', lambda: script('selftest/reqtrace.py')),  # S2-31c: the NFR-53 trace's seven planted cases
         # S2-31a: the self-tests prove the checks above stop their planted mistakes. run.py runs this part on copies
         # of tools/ with FSLQ_IN_SELFTEST=1, so a copy leaves itself out instead of running without end.
         *([] if os.environ.get('FSLQ_IN_SELFTEST') else [('self-test shared checks', lambda: script('selftest/run.py'))]),
@@ -236,6 +237,31 @@ def other_hosts():
     return not bad, bad
 
 
+_vitest = []
+
+
+def unit():
+    """Every website unit test passes; their names are kept for requirements_web (Playwright clears test-results/ later)."""
+    ok, lines = npm(r'Tests\s+\d+ passed \(\d+\)$', 'npm', 'test', '--', '--reporter=default', '--reporter=json',
+                    '--outputFile.json=test-results/vitest.json')
+    report = json.loads((ROOT / 'web/test-results/vitest.json').read_text('utf-8'))
+    _vitest[:] = [a['fullName'] for r in report['testResults'] for a in r['assertionResults']]
+    return ok, lines
+
+
+def requirements(part, names):
+    """S2-31c (NFR-53): each MVP requirement of a finished phase in tools/mvp-requirements.json has a test of this part
+    whose name holds its ID, a named person, or a note (tools/reqtrace.py)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'names.txt'
+        path.write_text('\n'.join(names) + '\n', 'utf-8')
+        return script('reqtrace.py', '--list', TOOLS / 'mvp-requirements.json', '--names', path, '--part', part)
+
+
+def requirements_web():
+    return requirements('web', _vitest + [t[1] for t in e2e()])
+
+
 def web():
     quick = [
         # The walls (UB-04); tools/selftest/web.py proves each one stops its planted mistake.
@@ -249,7 +275,7 @@ def web():
         ('states', lambda: script('states.py', 'web')),
         # svelte-check prints the machine line only under Claude Code (CLAUDECODE=1), the human one everywhere else.
         ('types', lambda: npm(r'COMPLETED \d+ FILES 0 ERRORS|svelte-check found 0 errors', 'npm', 'run', 'check')),
-        ('unit', lambda: npm(r'Tests\s+\d+ passed \(\d+\)$', 'npm', 'test')),
+        ('unit', unit),
         ('self-test website walls', lambda: script('selftest/web.py')),  # S2-31a
         # S2-29b: the install manifest and its icons; the self-test plants a missing icon, a wrong size, no maskable icon.
         ('manifest', lambda: script('manifest.py', ROOT / 'web/static')),
@@ -283,6 +309,7 @@ def web():
         ('sr16 table', lambda: e2e_titled('sr16:')),
         ('nfr46', lambda: e2e_titled('nfr46:')),
         ('browser tests', browser_tests),
+        ('requirements', requirements_web),  # S2-31c (NFR-53): after the tests whose names it reads
         # UB-11d: how a report merged from CI's machines is read; a machine that never reported is a FAIL.
         ('report self-test', lambda: script('selftest/e2e_report.py')),
     ]
@@ -303,9 +330,9 @@ _junit = []
 
 
 def junit():
-    """The app's unit tests as the last `gradlew test` reported them: a list of (test name, passed, failure text)."""
+    """Every module's unit tests as the last `gradlew test` reported them: a list of (test name, passed, failure text)."""
     if not _junit:
-        for f in sorted((ROOT / 'android/app/build/test-results/testDevDebugUnitTest').glob('TEST-*.xml')):
+        for f in sorted((ROOT / 'android').glob('*/build/test-results/*/TEST-*.xml')):
             for case in ET.parse(f).getroot().iter('testcase'):
                 bad = case.find('failure') if case.find('failure') is not None else case.find('error')
                 _junit.append((case.get('name'), bad is None, '' if bad is None else (bad.text or bad.get('message') or '')))
@@ -379,6 +406,7 @@ def android():
         ('gallery lists every file', lambda: junit_named('the gallery lists')),
         # UB-65: each flow of the flows notes, tapped through in the gallery (FlowsTest), with its tap count.
         ('flows', lambda: junit_named('flows[')),
+        ('requirements', lambda: requirements('android', [t[0] for t in junit()])),  # S2-31c (NFR-53)
         # S2-30: FR-125's offline label and the public rows of the SR-16 table with the network off (Sr16Test).
         ('offline (SR-16)', lambda: junit_named('sr16 ')),
         ('generated', lambda: script('gen_android.py', '--check')),
