@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { existsSync } from 'node:fs';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
 import { blockOtherHosts } from './gallery-checks.ts';
 
 // An address that carries an ID has no built page of its own: 200.html opens it, online and offline (S2-09, NFR-35).
@@ -86,4 +86,91 @@ test('address: the worker answers an offline-status message with done and total'
 	expect(typeof reply.done).toBe('number');
 	expect(typeof reply.total).toBe('number');
 	expect(typeof reply.stopped).toBe('boolean');
+});
+
+// The host sends the policy from static/_headers; `vite preview` does not, so these tests add it themselves (S2-32, F-058).
+// The page's scripts are limited by the <meta> policy SvelteKit writes with their hashes (kit.csp in vite.config.ts).
+function headers(): Record<string, string> {
+	const block = readFileSync(new URL('../static/_headers', import.meta.url), 'utf8').split(/^\/\*\s*$/m)[1].split(/^\S/m)[0];
+	return Object.fromEntries([...block.matchAll(/^\s+([\w-]+):\s*(.+?)\s*$/gm)].map(([, name, value]) => [name, value]));
+}
+
+function directives(): Record<string, string[]> {
+	const policy = headers()['Content-Security-Policy'] ?? '';
+	return Object.fromEntries(policy.split(';').map((d) => d.trim().split(/\s+/)).filter(([name]) => name).map(([name, ...sources]) => [name, sources]));
+}
+
+// Every own-address document gets the header, then the page collects the violations it raises.
+async function sendPolicy(context: BrowserContext, baseURL: string) {
+	const added = headers();
+	const own = new URL(baseURL).host;
+	await context.route('**/*', async (route) => {
+		if (route.request().resourceType() !== 'document' || new URL(route.request().url()).host !== own) return route.fallback();
+		const response = await route.fetch();
+		await route.fulfill({ response, headers: { ...response.headers(), ...added } });
+	});
+	await context.addInitScript(() => {
+		const seen: { directive: string; blocked: string }[] = ((window as unknown as { cspSeen: unknown }).cspSeen = []);
+		document.addEventListener('securitypolicyviolation', (e) => seen.push({ directive: e.effectiveDirective, blocked: e.blockedURI }));
+	});
+}
+
+const violations = (page: Page) => page.evaluate(() => (window as unknown as { cspSeen: { directive: string; blocked: string }[] }).cspSeen);
+
+test('NFR-20 csp: the headers file holds the policy', () => {
+	const policy = directives();
+	expect(policy['connect-src']).toEqual(["'self'"]);
+	expect(policy['frame-ancestors']).toEqual(["'none'"]);
+	expect(policy['object-src']).toEqual(["'none'"]);
+	expect(policy['base-uri']).toEqual(["'self'"]);
+	// No reporting address: a report would send data out.
+	expect(Object.keys(policy)).not.toContain('report-uri');
+	expect(Object.keys(policy)).not.toContain('report-to');
+	// Only keywords and data: images; so no *, no http:, no host name. unsafe-eval is a keyword, so it is named.
+	const sources = Object.values(policy).flat();
+	expect(sources.filter((s) => !/^'[a-z-]+'$/.test(s) && s !== 'data:'), 'a * , a scheme or a host').toEqual([]);
+	expect(sources).not.toContain("'unsafe-eval'");
+	expect(headers()['Referrer-Policy']).toBe('no-referrer');
+	expect(headers()['X-Content-Type-Options']).toBe('nosniff');
+});
+
+test('NFR-20 csp: the page cannot be framed', () => {
+	// A <meta> policy ignores frame-ancestors, so only the header can carry it.
+	expect(directives()['frame-ancestors']).toEqual(["'none'"]);
+});
+
+test('NFR-20 csp: a guest page load raises no violation', async ({ page, context, baseURL }) => {
+	await sendPolicy(context, baseURL!);
+	await page.goto('/');
+	await controlled(page);
+	await page.waitForLoadState('networkidle');
+	expect(await violations(page), '/').toEqual([]);
+	await page.goto(`/lesson/${ID}`);
+	await expectLesson(page);
+	await page.waitForLoadState('networkidle');
+	expect(await violations(page), 'the fallback page').toEqual([]);
+	await context.setOffline(true);
+	await page.reload();
+	await expectLesson(page);
+	expect(await violations(page), 'offline reload').toEqual([]);
+});
+
+test('FR-42 csp: a script from another address is refused', async ({ page, context, baseURL }) => {
+	await sendPolicy(context, baseURL!);
+	let reached = 0;
+	await context.route('https://example.com/**', (route) => (reached++, route.abort('blockedbyclient')));
+	await page.goto('/');
+	await page.evaluate(() => {
+		const script = document.createElement('script');
+		script.src = 'https://example.com/x.js';
+		document.head.append(script);
+		new Image().src = 'https://example.com/x.png';
+		void fetch('https://example.com/').catch(() => undefined);
+	});
+	await expect
+		.poll(async () => (await violations(page)).map((v) => `${v.directive} ${new URL(v.blocked).host}`).sort())
+		.toEqual(['connect-src example.com', 'img-src example.com', 'script-src-elem example.com']);
+	expect(reached, 'requests that got past the policy').toBe(0);
+	// Chrome announces the script and the image before it refuses them; the route above proves none went out.
+	otherHosts = otherHosts.filter((url) => new URL(url).host !== 'example.com');
 });

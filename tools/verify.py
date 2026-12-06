@@ -260,6 +260,7 @@ def web():
         ('guest run', lambda: e2e_titled('guest run:')),
         ('other hosts', other_hosts),
         ('build kind tests', lambda: e2e_containing(' build: ')),  # S2-16: the preview line and noindex
+        ('csp', lambda: e2e_containing(' csp: ')),  # S2-32: the content security policy
         *[(check, lambda check=check: gallery_check(check)) for check in GALLERY_CHECKS],
         ('languages', languages),
         ('gallery self-test', lambda: e2e_titled('self-test:')),
