@@ -3,6 +3,7 @@ package ph.fslquest.app.real
 import java.io.File
 import java.net.Socket
 import java.net.SocketException
+import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -14,7 +15,7 @@ import org.junit.runner.Request
  * LessonViewModelTest, opens no socket. A socket factory can be set only once per JVM and never taken back, so the walled
  * run happens in a JVM of its own, started here: the other tests never meet the wall.
  */
-// shortcut: the Android proof is the manifest and the walls, no run on a device; add a capture when a phone or emulator test exists
+// shortcut: the Android proof is the manifest and the walls, no run on a device (and this test sees java.net.Socket only, not NIO or UDP); add a capture when a phone or emulator test exists
 class GuestRunNoNetworkTest {
     @Test
     fun `NFR-20 guest run opens no socket`() {
@@ -27,9 +28,11 @@ class GuestRunNoNetworkTest {
         args.writeText((listOf("-Xmx2g") + sysProps + listOf("-cp", System.getProperty("java.class.path"), Walled::class.java.name))
             .joinToString("\n") { "\"${it.replace('\\', '/')}\"" })
         val log = File.createTempFile("guest-run", ".log").apply { deleteOnExit() }
-        val code = ProcessBuilder(File(System.getProperty("java.home"), "bin/java").path, "@${args.path}")
-            .redirectErrorStream(true).redirectOutput(log).start().waitFor()
-        assertEquals(log.readText(), 0, code)
+        val child = ProcessBuilder(File(System.getProperty("java.home"), "bin/java").path, "@${args.path}")
+            .redirectErrorStream(true).redirectOutput(log).start()
+        // A child that hangs (a retry loop behind the wall) fails here instead of holding CI until its job limit.
+        if (!child.waitFor(10, TimeUnit.MINUTES)) child.destroyForcibly()
+        assertEquals(log.readText(), 0, if (child.isAlive) -1 else child.exitValue())
     }
 
     /** The JVM started above: Lesson 1 once to get Robolectric ready, then the wall, then Lesson 1 again behind it. */
