@@ -6,8 +6,8 @@ import ph.fslquest.app.gallery.Samples
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 
-private fun sample(mockup: String, offline: Boolean, leads: Map<String, String?>) = Sample(mockup, leads) { text: Text, on: On ->
-    CertificateNeedsAccountScreen(CertificateNeedsAccountState(TextKeys.fq_name, offline), text, onClose = on("onClose"), onSignUp = on("onSignUp"), onNotNow = on("onNotNow"))
+private fun sample(mockup: String, offline: Boolean, leads: Map<String, String?>, accounts: Boolean = true) = Sample(mockup, leads) { text: Text, on: On ->
+    CertificateNeedsAccountScreen(CertificateNeedsAccountState(TextKeys.fq_name, offline, accounts), text, onClose = on("onClose"), onSignUp = on("onSignUp"), onNotNow = on("onNotNow"))
 }
 
 /** The gallery's sample states of SCR-33 (never in a release build). */
@@ -16,5 +16,7 @@ val certificateNeedsAccountScreenSamples = Samples(
     listOf(
         sample(mockup = "scr-33a", offline = false, mapOf("onClose" to "scr-09a", "onSignUp" to "scr-03", "onNotNow" to "scr-09a")),
         sample(mockup = "scr-33b", offline = true, mapOf("onClose" to "scr-09a", "onSignUp" to null, "onNotNow" to "scr-09a")),
+        // S2 has no account: "Not now" is the one main button (audit answer 3).
+        sample(mockup = "scr-33-no-signup", offline = false, mapOf("onClose" to "scr-09a", "onSignUp" to null, "onNotNow" to "scr-09a"), accounts = false),
     ),
 )

@@ -25,8 +25,9 @@ import ph.fslquest.ui.theme.Tokens
  * @param items how many items: 15 to 20 (FR-128).
  * @param pass how many must pass: 80% of the items (FR-37), worked out before this screen.
  * @param guest a guest is told now that the certificate needs an account (FR-63).
+ * @param accounts false until accounts exist (S4): the guest note stays, with no Sign up button (audit answer 3).
  */
-data class FinalQuestStartState(val header: Header, val card: TextKey, val items: Int, val pass: Int, val guest: Boolean = false)
+data class FinalQuestStartState(val header: Header, val card: TextKey, val items: Int, val pass: Int, val guest: Boolean = false, val accounts: Boolean = true)
 
 /**
  * SCR-29 Final Quest start (F-16; FR-31, FR-36 to FR-38, FR-44, FR-63, FR-128), the twin of the website's
@@ -59,7 +60,7 @@ fun FinalQuestStartScreen(state: FinalQuestStartState, text: Text, onClose: () -
             }
             ActionRow { Button(text.t(TextKeys.btn_start), onStart, kind = ButtonKind.GO, icon = R.drawable.ic_play) }
             // Its own row, as on the website: beside Start, "Sign up with Google" broke into two lines.
-            if (state.guest) ActionRow { Button(text.t(TextKeys.btn_signup), onSignUp, kind = ButtonKind.SECOND, icon = R.drawable.ic_log_in) }
+            if (state.guest && state.accounts) ActionRow { Button(text.t(TextKeys.btn_signup), onSignUp, kind = ButtonKind.SECOND, icon = R.drawable.ic_log_in) }
         }
     }
 }

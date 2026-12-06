@@ -13,5 +13,9 @@ val welcomeScreenSamples = Samples(
         Sample(mockup = "scr-02-offline", leads = mapOf("onStart" to "scr-09a", "onLogin" to null)) { text, on ->
             WelcomeScreen(WelcomeState(offline = true), text, onStart = on("onStart"), onLogin = on("onLogin"))
         },
+        // S2 has no account: no Log in button (audit answer 3).
+        Sample(mockup = "scr-02-guest-only", leads = mapOf("onStart" to "scr-09a", "onLogin" to null)) { text, on ->
+            WelcomeScreen(WelcomeState(accounts = false), text, onStart = on("onStart"), onLogin = on("onLogin"))
+        },
     ),
 )

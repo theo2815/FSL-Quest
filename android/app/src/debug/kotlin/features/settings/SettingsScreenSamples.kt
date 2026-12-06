@@ -32,6 +32,11 @@ val settingsScreenSamples = Samples(
             mockup = "scr-38b", SettingsState(Lang.FIL, Backup.ON_PHONE),
             none + mapOf("onLogin" to "scr-03", "onPrivacy" to "scr-03", "onHome" to "scr-09a", "onPractice" to "scr-36b", "onProgress" to "scr-35b"),
         ),
+        // S2 has no account: no Log in button; the Privacy notice row opens the read-only notice (audit answer 3).
+        sample(
+            mockup = "scr-38-guest-no-login", SettingsState(Lang.EN, Backup.ON_PHONE, accounts = false),
+            none + mapOf("onHome" to "scr-09a", "onPractice" to "scr-36b", "onProgress" to "scr-35b"),
+        ),
         // SCR-70: teacher mode just switched on. "Create your first class" opens SCR-72 (UB-55 on Android).
         sample(
             mockup = "scr-70", loggedIn.copy(teacher = true, tip = true),

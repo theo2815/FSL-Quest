@@ -19,7 +19,7 @@ Run in `android/` unless said otherwise. JDK 17 or newer (the laptop has Temurin
 | `./gradlew :app:checkNormalContent` | Runs `tools/content.py shared/content --build normal`; the `normal` build's asset copy depends on it, so `assembleNormalRelease` fails while any sign is `draft` or has no SR-17 record. |
 | `./gradlew test` | Unit tests of every module (JUnit 4). The app's run once, as `:app:testDevDebugUnitTest`; no other variant has unit tests. |
 | `./gradlew installDevDebug` | Installs the debug app on the running emulator or phone. |
-| `adb shell am start -n ph.fslquest.app/.MainActivity` | Opens the app. Add `--es lang fil` or `--es lang ceb` for another text language (until Settings stores it, S2). |
+| `adb shell am start -n ph.fslquest.app/.MainActivity` | Opens the app. |
 | `adb shell am start -n ph.fslquest.app/.MainActivity --es lesson lesson-alphabet-1` | Opens Lesson 1 (temporary, until S2-22). |
 | `python -X utf8 tools/gen_android.py` (in the code folder) | Rewrites `ui/.../theme/Tokens.kt`, `ui/src/main/res/drawable/ic_*.xml` and `data/.../TextKeys.kt` from `shared/`. Run it after any change in `shared/` and commit what it rewrites; never edit those files by hand. `--check` fails when one is stale. |
 | `python -X utf8 tools/verify.py android` (in the code folder) | Every Android check; ends `RESULT PASS` or `RESULT FAIL`. |

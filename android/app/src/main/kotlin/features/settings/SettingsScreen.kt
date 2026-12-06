@@ -43,6 +43,7 @@ enum class Backup(val chip: ChipStatus, val words: TextKey) {
  * @param teacher teacher mode is on (SCR-70, FR-12): no approval step.
  * @param tip the first-time tip, right after teacher mode is switched on (SCR-70).
  * @param offline shows the offline chip (SCR-40, FR-125).
+ * @param accounts false until accounts exist (S4): a guest gets no Log in button (audit answer 3).
  */
 data class SettingsState(
     val lang: Lang,
@@ -51,6 +52,7 @@ data class SettingsState(
     val teacher: Boolean = false,
     val tip: Boolean = false,
     val offline: Boolean = false,
+    val accounts: Boolean = true,
 )
 
 private val LANG_WORDS = mapOf(Lang.EN to TextKeys.lang_en, Lang.FIL to TextKeys.lang_fil, Lang.CEB to TextKeys.lang_ceb)
@@ -118,7 +120,7 @@ fun SettingsScreen(
                 else InlineStatus(R.drawable.ic_smartphone, text.t(TextKeys.s02_guestnote), status = ChipStatus.ON_PHONE.mark)
                 ListRow(text.t(TextKeys.s38_privacy), icon = R.drawable.ic_shield_check, text = text.t(TextKeys.s38_privacy_text), onOpen = onPrivacy)
             }
-            if (state.name == null) {
+            if (state.name == null && state.accounts) {
                 ActionRow { Button(text.t(TextKeys.btn_login), onLogin, kind = ButtonKind.SECOND, icon = R.drawable.ic_log_in) }
             }
         }
