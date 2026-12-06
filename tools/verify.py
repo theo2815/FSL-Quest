@@ -244,8 +244,9 @@ def unit():
     """Every website unit test passes; their names are kept for requirements_web (Playwright clears test-results/ later)."""
     ok, lines = npm(r'Tests\s+\d+ passed \(\d+\)$', 'npm', 'test', '--', '--reporter=default', '--reporter=json',
                     '--outputFile.json=test-results/vitest.json')
-    report = json.loads((ROOT / 'web/test-results/vitest.json').read_text('utf-8'))
-    _vitest[:] = [a['fullName'] for r in report['testResults'] for a in r['assertionResults']]
+    if ok:  # a skipped or todo test proves nothing, so only the passed ones are kept
+        report = json.loads((ROOT / 'web/test-results/vitest.json').read_text('utf-8'))
+        _vitest[:] = [a['fullName'] for r in report['testResults'] for a in r['assertionResults'] if a['status'] == 'passed']
     return ok, lines
 
 
@@ -334,6 +335,8 @@ def junit():
     if not _junit:
         for f in sorted((ROOT / 'android').glob('*/build/test-results/*/TEST-*.xml')):
             for case in ET.parse(f).getroot().iter('testcase'):
+                if case.find('skipped') is not None:  # a skipped test did not run: it neither passes nor proves a requirement
+                    continue
                 bad = case.find('failure') if case.find('failure') is not None else case.find('error')
                 _junit.append((case.get('name'), bad is None, '' if bad is None else (bad.text or bad.get('message') or '')))
     return _junit
