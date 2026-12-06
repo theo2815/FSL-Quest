@@ -5,9 +5,10 @@ Each wall must stop its planted mistake and let the allowed code through:
   parser only reads files that exist, so each plant is written into web/src as __plant__NN.*, linted in one run,
   and deleted again; a leftover from a killed run is deleted at the start. Plants are never committed.
 - tools/rawtext.py (typed words, colour values, palette tokens) and tools/deps.py (libraries) run on temporary copies.
+- The guest watch of the browser tests (NFR-20) runs once on a page that sends a request to another address.
 Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL.
 """
-import json, re, shutil, subprocess, sys, tempfile
+import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -191,9 +192,51 @@ def deps_plants(tmp):
     return results
 
 
+# S2-35a: the watch every guest run uses (web/tests/gallery-checks.ts, NFR-20) must list a request to another address.
+# The page is answered by the route, so no server and no port is needed; the plant's HTML comes in PLANT_HTML.
+GUEST_SPEC = """import { expect, test } from '@playwright/test';
+import { blockOtherHosts } from './gallery-checks.ts';
+
+test('the guest watch', async ({ page, context }) => {
+	const own = 'http://localhost:4173';
+	const otherHosts = await blockOtherHosts(context, own);
+	await page.route(own + '/', (r) => r.fulfill({ contentType: 'text/html', body: process.env.PLANT_HTML }));
+	await page.goto(own + '/');
+	await page.waitForLoadState('networkidle');
+	expect(otherHosts, 'requests to another address').toEqual([]);
+});
+"""
+
+
+def guest_plants(tmp):
+    spec, config = WEB / 'tests' / '__plant__guest.spec.ts', WEB / '__plant__.config.ts'
+    config.write_text("import { defineConfig } from '@playwright/test';\nexport default defineConfig({ testDir: 'tests', "
+                      "testMatch: '__plant__*.spec.ts', reporter: 'line', outputDir: %s, use: { channel: 'chrome' } });\n"
+                      % json.dumps(str(tmp / 'pw')), 'utf-8')
+    spec.write_text(GUEST_SPEC, 'utf-8')
+    npx = shutil.which('npx.cmd') or shutil.which('npx')
+    results = []
+    try:
+        for what, html, bad in [('planted a guest request to another address', '<img src="https://example.invalid/p.gif">', True),
+                                ('allowed a guest request to our own address', '<img src="/p.gif">', False)]:
+            p = subprocess.run([npx, 'playwright', 'test', '--config', config.name], cwd=WEB, capture_output=True, text=True,
+                               encoding='utf-8', env={**os.environ, 'PLANT_HTML': html})
+            out = p.stdout + p.stderr
+            ok = (p.returncode != 0 and 'example.invalid' in out) if bad else p.returncode == 0
+            results.append((ok, '%s: the guest watch %s' % (what, 'lists it' if bad else 'lists nothing')))
+            if not ok:
+                print(out)
+    finally:
+        spec.unlink(missing_ok=True)
+        config.unlink(missing_ok=True)
+    return results
+
+
 def main():
+    for old in [*(WEB / 'tests').glob('__plant__*'), *WEB.glob('__plant__*')]:
+        old.unlink()  # a leftover of a killed run
     with tempfile.TemporaryDirectory() as tmp:
-        results = eslint_plants() + rawtext_plants(Path(tmp)) + deps_plants(Path(tmp))
+        results = eslint_plants() + rawtext_plants(Path(tmp)) + deps_plants(Path(tmp)) + guest_plants(Path(tmp))
     for ok, line in results:
         print(('PASS ' if ok else 'FAIL ') + line)
     ok = all(r[0] for r in results)
