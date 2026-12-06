@@ -1,26 +1,48 @@
 package ph.fslquest.app.screens
 
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import ph.fslquest.app.LocalNumbers
 import ph.fslquest.app.features.session.ChallengeOutcome
 import ph.fslquest.app.features.session.Count
 import ph.fslquest.app.features.session.challengeBubble
 import ph.fslquest.app.features.session.Header
 import ph.fslquest.app.features.session.Run
+import ph.fslquest.app.features.session.SignMissedScreen
+import ph.fslquest.app.features.session.SignMissedState
+import ph.fslquest.app.features.session.SignRef
 import ph.fslquest.app.features.session.count
 import ph.fslquest.app.features.session.countdown
 import ph.fslquest.app.features.session.handInLine
 import ph.fslquest.app.features.session.skipKeys
 import ph.fslquest.app.features.session.withBao
+import ph.fslquest.app.gallery.PHONE
+import ph.fslquest.core.SignId
+import ph.fslquest.data.RulesLoader
+import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ChipStatus
+import ph.fslquest.ui.theme.FslTheme
 
 /** The lesson screens' header, the same as the website's session/main.test.ts: the exam countdown (FR-98), the count
  *  line of each run, no character while an exam runs, and the words of
- *  "Skip for now" in a run; and Bao's line on a Challenge result. */
+ *  "Skip for now" in a run; Bao's line on a Challenge result; and the missed-sign line's tries from numbers.json. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = PHONE)
 class SessionTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val text = Text.load(File("../../shared/text").listFiles()!!.filter { it.extension == "json" }.map { it.readText() })
 
     @Test
@@ -74,5 +96,15 @@ class SessionTest {
     fun `the hand-in confirm counts the items with no answer yet`() {
         assertEquals("Not answered: 3 of 10 items.", text.handInLine(3, 10))
         assertEquals("Every item has an answer.", text.handInLine(0, 10))
+    }
+
+    @Test
+    fun `the missed-sign line shows the number of more tries from the numbers file`() {
+        val file = RulesLoader.numbers(File("../../shared/rules/numbers.json").readText())
+        // Another number than the file's 3, so a 3 typed into the screen would fail.
+        val numbers = file.copy(tries = file.tries.copy(more = file.tries.more + 4))
+        val state = SignMissedState(Header(TextKeys.s10_l1, cameraOff = true), Count(1, 3), SignRef(SignId("sign-a"), text.t(TextKeys.letter_a)), miss = null)
+        rule.setContent { CompositionLocalProvider(LocalNumbers provides numbers) { FslTheme { SignMissedScreen(state, text, {}, {}, {}) } } }
+        assertEquals(1, rule.onAllNodesWithText(text.t(TextKeys.s22b_msg, Slots.n to numbers.tries.more)).fetchSemanticsNodes().size)
     }
 }

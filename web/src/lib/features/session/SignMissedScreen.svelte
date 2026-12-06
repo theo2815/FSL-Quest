@@ -3,6 +3,7 @@
 	// the warm miss colour with an icon and words, and no percent. It gives the sign's tip and one camera hint, and
 	// names only the sign that was asked. After 3 misses the demo plays again with the camera off.
 	import { t } from '#lib/data/text.svelte.ts';
+	import { numbers } from '#lib/data/rules.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
 	import ProgressBar from '#lib/ui/ProgressBar.svelte';
@@ -46,7 +47,7 @@
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			{#if state.replay}
 				<h2>{t('s22b.title')}</h2>
-				<p>{t('s22b.msg')}</p>
+				<p>{t('s22b.msg', { n: numbers.tries.more })}</p>
 				<Mascot pose="look" line={t('bao.lesson.retry')} />
 				<Instruction icon="play" text={t('s22b.ins')} />
 			{:else}

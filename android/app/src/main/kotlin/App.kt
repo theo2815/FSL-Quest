@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
@@ -30,7 +31,7 @@ fun App(c: AppContainer, start: Any = HomeRoute) {
     val controller = rememberNavController()
     val activity = LocalActivity.current
     val nav = remember(controller) { Nav(controller) { activity?.finish() } }
-    FslTheme(paused = c.paused) {
+    CompositionLocalProvider(LocalNumbers provides c.numbers) { FslTheme(paused = c.paused) {
         // A normal build draws the screens as before; a dev or study one puts the preview line under the status bar.
         val preview = c.kind != BuildKind.NORMAL
         Column {
@@ -46,6 +47,6 @@ fun App(c: AppContainer, start: Any = HomeRoute) {
                 certificateGraph(c, nav)
             }
         }
-    }
+    } }
 }
 

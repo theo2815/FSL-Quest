@@ -1218,9 +1218,9 @@
     "screen": "SCR-22",
     "kind": "message",
     "icon": null,
-    "en": "Then you get 3 more tries.",
-    "fil": "Pagkatapos, may 3 pang subok ka.",
-    "ceb": "Human niana, aduna kay 3 pa ka sulay.",
+    "en": "Then you get {n} more tries.",
+    "fil": "Pagkatapos, may {n} pang subok ka.",
+    "ceb": "Human niana, aduna kay {n} pa ka sulay.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s22b.title": {

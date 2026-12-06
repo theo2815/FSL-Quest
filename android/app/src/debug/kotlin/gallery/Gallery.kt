@@ -26,13 +26,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import ph.fslquest.app.LocalNumbers
 import ph.fslquest.data.Lang
+import ph.fslquest.data.RulesLoader
 import ph.fslquest.data.Text
 import ph.fslquest.ui.theme.FslTheme
 import ph.fslquest.ui.theme.LocalCharacterShown
@@ -48,7 +51,9 @@ const val GALLERY_MARK = "gallery=FSLQ-GALLERY"
  */
 @Composable
 fun EntryView(entry: Entry, text: Text, character: Boolean, on: On) {
-    CompositionLocalProvider(LocalCharacterShown provides character) {
+    val assets = LocalContext.current.assets
+    val numbers = remember(assets) { RulesLoader.numbersFromAssets(assets) }
+    CompositionLocalProvider(LocalCharacterShown provides character, LocalNumbers provides numbers) {
         Box(Modifier.fillMaxSize().testTag("entry")) {
             if (entry.kind == Kind.SCREEN) {
                 Box(Modifier.fillMaxSize().testTag("screen=${entry.screen}")) { entry.draw(text, on) }
