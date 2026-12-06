@@ -14,6 +14,7 @@ import ph.fslquest.core.SignKind
 import ph.fslquest.core.StopKind
 import ph.fslquest.core.applyNote
 import ph.fslquest.core.earnedBadges
+import ph.fslquest.core.engine.Phase
 import ph.fslquest.core.engine.Plan
 import ph.fslquest.core.engine.RunEvent
 import ph.fslquest.core.engine.RunState
@@ -85,12 +86,18 @@ private fun signsOf(p: Plan) = p.steps.flatMap {
 }
 
 /** A stored row is outside input: it is used only when it is of this version, its plan has the shape of [plan] (only the
- *  questions may differ), it names signs the content has and it answers each step once. */
+ *  questions may differ), it names signs the content has, it answers each step once, and a result or summary holds its
+ *  result at its own step. Else the run starts again. */
 internal fun sameRun(row: SavedRun, plan: Plan, c: Content): Boolean {
     val (p, s) = row
     return s.v == 1 && p.id == plan.id && p.activity == plan.activity && p.gateAfter == plan.gateAfter && p.steps.size == plan.steps.size &&
         p.steps.zip(plan.steps).all { (a, b) -> sameShape(a, b) } && signsOf(p).all { findSign(c, it) != null } &&
-        s.answers.distinctBy { it.step }.size == s.answers.size
+        s.answers.distinctBy { it.step }.size == s.answers.size &&
+        when (s.phase) {
+            Phase.DONE -> s.result?.passed == true && s.index == plan.steps.size
+            Phase.RESULT -> s.result != null && s.index == plan.gateAfter
+            else -> true
+        }
 }
 
 /** A quiz picture is a still letter's photo or another sign's video; a draft sign without one shows a stand-in. */

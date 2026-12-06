@@ -86,8 +86,8 @@ class ChallengeViewModel(private val c: AppContainer, private val id: ChallengeI
         val row = c.run.get(id.v)
         val made = fresh()
         val atResult = row?.state?.phase == Phase.RESULT || row?.state?.phase == Phase.DONE
-        // A stored row is used only when it fits this Challenge and a result holds its result. Else it starts again.
-        if (row == null || !sameRun(row, made.plan, c.content) || (atResult && row.state.result == null)) {
+        // A stored row is used only when it fits this Challenge (sameRun). Else it starts again.
+        if (row == null || !sameRun(row, made.plan, c.content)) {
             run = made
             return
         }

@@ -89,8 +89,8 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
         val row = c.run.get(id.v)
         val made = fresh()
         val atResult = row?.state?.phase == Phase.RESULT || row?.state?.phase == Phase.DONE
-        // A stored row is used only when it fits this Final Quest and a result holds its result. Else it starts again.
-        if (row == null || !sameRun(row, made.plan, c.content) || (atResult && row.state.result == null)) {
+        // A stored row is used only when it fits this Final Quest (sameRun). Else it starts again.
+        if (row == null || !sameRun(row, made.plan, c.content)) {
             run = made
             return
         }
@@ -198,7 +198,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
         val need = (0..items).firstOrNull { finalQuestPassed(it, items, n) } ?: items
         if (!begun) {
             // A guest is told now that the certificate needs an account (FR-63); S2 has no account, so always a guest.
-            val name = COURSE_NAMES[CARDS.indexOf(k.id)]
+            val name = COURSE_NAMES.getOrElse(CARDS.indexOf(k.id)) { TextKeys.s10_final }
             return FinalQuestView.Start(FinalQuestStartState(header, card = name, items = items, pass = need, guest = true, accounts = c.accounts))
         }
         val result = state.result

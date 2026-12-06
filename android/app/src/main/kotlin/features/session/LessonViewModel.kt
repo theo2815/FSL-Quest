@@ -93,7 +93,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         val row = c.run.get(id.v)
         val now = c.clock.now()
         val plan = buildPlan(Activity.LESSON, id.v, c.content, n, camera, c.rng)
-        if (row == null || !usable(row, plan)) {
+        if (row == null || !sameRun(row, plan, c.content)) {
             run = SavedRun(plan, startRun(plan, now))
             return
         }
@@ -102,19 +102,6 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         if (row.state.phase == Phase.RESULT) reward(row.state, reopened = true) // the summary is not shown yet: its rewards are rebuilt
         // A run at its summary is shown again as its summary, never resumed as a lesson; the saved plan is never built again.
         run = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, resumeRun(row.plan, row.state, now))
-    }
-
-    /** A stored row is outside input: it is used only when its plan has this lesson's shape (only the questions may differ),
-     *  names signs the content has, answers each step once, and a result or summary holds its result. Else the lesson
-     *  starts again. */
-    private fun usable(row: SavedRun, plan: Plan): Boolean {
-        val (p, s) = row
-        return sameRun(row, plan, c.content) &&
-            when (s.phase) {
-                Phase.DONE -> s.result?.passed == true && s.index == plan.steps.size
-                Phase.RESULT -> s.result != null && s.index == plan.gateAfter
-                else -> true
-            }
     }
 
     private fun step(f: suspend (SavedRun) -> Unit) {
