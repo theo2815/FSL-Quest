@@ -1,0 +1,11 @@
+{
+  "rule": "challenge-status",
+  "about": "F-183; FR-35, FR-48: the status a Challenge shows, by the rule of lesson-status.json and with its input: { locked, started, quizPassed, signCheckPassed, completed, cameraSigns }, cameraSigns the number of its camera items. locked wins; else mastered when completed and quizPassed and (cameraSigns is 0 or signCheckPassed); else completed when completed; else in-progress when started; else not-started. expect { status }.",
+  "examples": [
+    {"name": "challenge-quiz-under-60-is-in-progress", "input": {"locked": false, "started": true, "quizPassed": false, "signCheckPassed": false, "completed": false, "cameraSigns": 2}, "expect": {"status": "in-progress"}, "why": "FR-30: the quiz gate is not reached"},
+    {"name": "challenge-skipping-every-camera-item-is-completed-and-not-mastered", "input": {"locked": false, "started": true, "quizPassed": true, "signCheckPassed": false, "completed": true, "cameraSigns": 2}, "expect": {"status": "completed"}, "why": "FR-35"},
+    {"name": "challenge-every-camera-item-passed-is-mastered", "input": {"locked": false, "started": true, "quizPassed": true, "signCheckPassed": true, "completed": true, "cameraSigns": 2}, "expect": {"status": "mastered"}, "why": "FR-35"},
+    {"name": "challenge-with-no-camera-items-is-mastered-by-the-quiz", "input": {"locked": false, "started": true, "quizPassed": true, "signCheckPassed": false, "completed": true, "cameraSigns": 0}, "expect": {"status": "mastered"}, "why": "FR-48"},
+    {"name": "challenge-locked-wins", "input": {"locked": true, "started": true, "quizPassed": true, "signCheckPassed": true, "completed": true, "cameraSigns": 2}, "expect": {"status": "locked"}}
+  ]
+}

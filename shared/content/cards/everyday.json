@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "everyday",
+  "name": {
+    "en": "Everyday FSL",
+    "fil": "Everyday FSL",
+    "ceb": "Everyday FSL"
+  },
+  "covers": {
+    "en": "Greetings, family, food and everyday talk",
+    "fil": "Pagbati, pamilya, pagkain at pang-araw-araw na usapan",
+    "ceb": "Pangomusta, pamilya, pagkaon ug adlaw-adlaw nga istorya"
+  },
+  "topics": [
+    "topic-standin-everyday-1"
+  ],
+  "finalQuest": {
+    "id": "final-everyday"
+  }
+}

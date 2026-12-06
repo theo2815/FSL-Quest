@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "lesson-alphabet-4",
+  "topic": "topic-alphabet-2",
+  "name": {
+    "en": "Lesson 4 · P to T",
+    "fil": "Aralin 4 · P hanggang T",
+    "ceb": "Leksyon 4 · P hangtod T"
+  },
+  "signs": [
+    "sign-p",
+    "sign-q",
+    "sign-r",
+    "sign-s",
+    "sign-t"
+  ]
+}

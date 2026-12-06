@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "topic-standin-health-1",
+  "card": "health",
+  "name": {
+    "en": "Stand-in topic",
+    "fil": "Stand-in na paksa",
+    "ceb": "Stand-in nga hilisgutan"
+  },
+  "lessons": [
+    "lesson-standin-health-1"
+  ],
+  "challenge": {
+    "id": "challenge-standin-health-1"
+  }
+}

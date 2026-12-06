@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "topic-standin-school-1",
+  "card": "school",
+  "name": {
+    "en": "Stand-in topic",
+    "fil": "Stand-in na paksa",
+    "ceb": "Stand-in nga hilisgutan"
+  },
+  "lessons": [
+    "lesson-standin-school-1"
+  ],
+  "challenge": {
+    "id": "challenge-standin-school-1"
+  }
+}

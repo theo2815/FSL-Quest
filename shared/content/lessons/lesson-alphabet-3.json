@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "lesson-alphabet-3",
+  "topic": "topic-alphabet-1",
+  "name": {
+    "en": "Lesson 3 · K to O",
+    "fil": "Aralin 3 · K hanggang O",
+    "ceb": "Leksyon 3 · K hangtod O"
+  },
+  "signs": [
+    "sign-k",
+    "sign-l",
+    "sign-m",
+    "sign-n",
+    "sign-o"
+  ]
+}

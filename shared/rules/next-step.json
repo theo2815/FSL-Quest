@@ -1,0 +1,11 @@
+{
+  "rule": "next-step",
+  "about": "F-067, F-183; FR-24: the next step to offer. input { steps }, an ordered list of { id, status, started }, status as in percent.json and started true when the step has a saved run. The next step is the first step whose status is not locked, completed or mastered: expect { id, started }, started being that step's. No such step gives expect { id: null }.",
+  "examples": [
+    {"name": "next-is-the-first-step-not-completed", "input": {"steps": [{"id": "lesson-alphabet-1", "status": "completed", "started": false}, {"id": "lesson-alphabet-2", "status": "not-started", "started": false}, {"id": "lesson-alphabet-3", "status": "locked", "started": false}]}, "expect": {"id": "lesson-alphabet-2", "started": false}},
+    {"name": "next-is-started-when-the-step-has-a-saved-run", "input": {"steps": [{"id": "lesson-alphabet-1", "status": "completed", "started": false}, {"id": "lesson-alphabet-2", "status": "in-progress", "started": true}, {"id": "lesson-alphabet-3", "status": "locked", "started": false}]}, "expect": {"id": "lesson-alphabet-2", "started": true}},
+    {"name": "next-skips-completed-and-mastered", "input": {"steps": [{"id": "lesson-alphabet-1", "status": "mastered", "started": false}, {"id": "lesson-alphabet-2", "status": "completed", "started": false}, {"id": "lesson-alphabet-3", "status": "not-started", "started": false}]}, "expect": {"id": "lesson-alphabet-3", "started": false}},
+    {"name": "next-is-none-when-everything-is-done", "input": {"steps": [{"id": "lesson-alphabet-1", "status": "mastered", "started": false}, {"id": "lesson-alphabet-2", "status": "completed", "started": false}, {"id": "lesson-alphabet-3", "status": "completed", "started": false}]}, "expect": {"id": null}},
+    {"name": "next-is-none-when-the-open-steps-are-all-done-and-the-rest-is-locked", "input": {"steps": [{"id": "lesson-alphabet-1", "status": "completed", "started": false}, {"id": "lesson-alphabet-2", "status": "completed", "started": false}, {"id": "lesson-alphabet-3", "status": "locked", "started": false}, {"id": "challenge-alphabet-1", "status": "locked", "started": false}]}, "expect": {"id": null}}
+  ]
+}

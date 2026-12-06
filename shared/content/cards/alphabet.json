@@ -12,7 +12,8 @@
     "ceb": "A hangtod Z, ug pag-espeling sa mugbong pulong"
   },
   "topics": [
-    "topic-alphabet-1"
+    "topic-alphabet-1",
+    "topic-alphabet-2"
   ],
   "finalQuest": {
     "id": "final-alphabet"

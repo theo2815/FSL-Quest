@@ -32,7 +32,6 @@ import ph.fslquest.app.features.session.PickResult
 import ph.fslquest.app.features.session.QuizPassed
 import ph.fslquest.app.gallery.PHONE
 import ph.fslquest.core.LessonId
-import ph.fslquest.core.Localized
 import ph.fslquest.core.QuizItem
 import ph.fslquest.core.SignId
 import ph.fslquest.core.SignNote
@@ -534,13 +533,11 @@ class LessonViewModelTest {
 
     @Test
     fun `next names the topic challenge for the last lesson of the topic and the next lesson otherwise`() {
-        assertEquals("Next: Challenge, FSL Alphabet · Topic 1", toSummary(testContainer()).at<LessonView.Summary>().state.next)
+        assertEquals("Lesson 2 · F to J", toSummary(testContainer()).at<LessonView.Summary>().state.next)
         val real = realContent()
-        val l1 = real.lessons.getValue(LessonId(L1))
-        val l2 = l1.copy(id = LessonId("lesson-two"), name = Localized("Lesson 2 · F to J", "Aralin 2", "Leksyon 2"))
         val topic = real.topics.getValue(TopicId("topic-alphabet-1"))
-        val two = real.copy(lessons = real.lessons + (l2.id to l2), topics = mapOf(topic.id to topic.copy(lessons = listOf(l1.id, l2.id))))
-        assertEquals("Lesson 2 · F to J", toSummary(testContainer(content = two)).at<LessonView.Summary>().state.next)
+        val one = real.copy(topics = mapOf(topic.id to topic.copy(lessons = listOf(LessonId(L1)))))
+        assertEquals("Next: Challenge, A to O", toSummary(testContainer(content = one)).at<LessonView.Summary>().state.next)
     }
 
     private companion object {

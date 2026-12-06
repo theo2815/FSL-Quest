@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "school",
+  "name": {
+    "en": "FSL for School",
+    "fil": "FSL for School",
+    "ceb": "FSL for School"
+  },
+  "covers": {
+    "en": "Words for the classroom",
+    "fil": "Mga salita para sa silid-aralan",
+    "ceb": "Mga pulong para sa klasehanan"
+  },
+  "topics": [
+    "topic-standin-school-1"
+  ],
+  "finalQuest": {
+    "id": "final-school"
+  }
+}

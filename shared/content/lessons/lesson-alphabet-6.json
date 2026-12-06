@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "lesson-alphabet-6",
+  "topic": "topic-alphabet-2",
+  "name": {
+    "en": "Lesson 6 · X to Z",
+    "fil": "Aralin 6 · X hanggang Z",
+    "ceb": "Leksyon 6 · X hangtod Z"
+  },
+  "signs": [
+    "sign-x",
+    "sign-y",
+    "sign-z"
+  ]
+}

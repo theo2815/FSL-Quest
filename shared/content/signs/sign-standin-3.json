@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "sign-standin-3",
+  "kind": "word",
+  "meaning": {
+    "en": "Stand-in sign 3",
+    "fil": "Stand-in na senyas 3",
+    "ceb": "Stand-in nga senyas 3"
+  },
+  "howTo": [
+    {
+      "en": "Draft line 1, not reviewed yet",
+      "fil": "Draft na linya 1, hindi pa nasusuri",
+      "ceb": "Draft nga linya 1, wala pa masusi"
+    },
+    {
+      "en": "Draft line 2, not reviewed yet",
+      "fil": "Draft na linya 2, hindi pa nasusuri",
+      "ceb": "Draft nga linya 2, wala pa masusi"
+    },
+    {
+      "en": "Draft line 3, not reviewed yet",
+      "fil": "Draft na linya 3, hindi pa nasusuri",
+      "ceb": "Draft nga linya 3, wala pa masusi"
+    }
+  ],
+  "mistake": {
+    "en": "Draft mistake line, not reviewed yet",
+    "fil": "Draft na linya ng pagkakamali, hindi pa nasusuri",
+    "ceb": "Draft nga linya sa sayop, wala pa masusi"
+  },
+  "draft": true
+}

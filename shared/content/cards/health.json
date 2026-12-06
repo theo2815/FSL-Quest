@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "health",
+  "name": {
+    "en": "FSL for Healthcare",
+    "fil": "FSL for Healthcare",
+    "ceb": "FSL for Healthcare"
+  },
+  "covers": {
+    "en": "Words for the clinic and the hospital",
+    "fil": "Mga salita para sa klinika at ospital",
+    "ceb": "Mga pulong para sa klinika ug ospital"
+  },
+  "topics": [
+    "topic-standin-health-1"
+  ],
+  "finalQuest": {
+    "id": "final-health"
+  }
+}

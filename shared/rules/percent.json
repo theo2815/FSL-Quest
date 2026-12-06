@@ -1,0 +1,11 @@
+{
+  "rule": "percent",
+  "about": "F-183; FR-65: the percent finished in a course card, for the Progress screen. input { steps }, a list of status words (locked, not-started, in-progress, completed, mastered). percent is the number of steps that are completed or mastered times 100 divided by the number of steps, rounded down; 0 for no steps. expect { percent }.",
+  "examples": [
+    {"name": "percent-0-of-8", "input": {"steps": ["in-progress", "not-started", "not-started", "not-started", "locked", "locked", "locked", "locked"]}, "expect": {"percent": 0}},
+    {"name": "percent-3-of-8-is-37", "input": {"steps": ["completed", "completed", "completed", "in-progress", "not-started", "locked", "locked", "locked"]}, "expect": {"percent": 37}},
+    {"name": "percent-8-of-8-is-100", "input": {"steps": ["completed", "completed", "completed", "completed", "completed", "completed", "mastered", "mastered"]}, "expect": {"percent": 100}},
+    {"name": "percent-mastered-counts-as-done", "input": {"steps": ["mastered", "completed", "in-progress", "locked"]}, "expect": {"percent": 50}},
+    {"name": "percent-with-no-steps-is-0", "input": {"steps": []}, "expect": {"percent": 0}}
+  ]
+}

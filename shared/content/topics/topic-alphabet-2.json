@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "topic-alphabet-2",
+  "card": "alphabet",
+  "name": {
+    "en": "P to Z",
+    "fil": "P hanggang Z",
+    "ceb": "P hangtod Z"
+  },
+  "lessons": [
+    "lesson-alphabet-4",
+    "lesson-alphabet-5",
+    "lesson-alphabet-6"
+  ],
+  "challenge": {
+    "id": "challenge-alphabet-2"
+  }
+}

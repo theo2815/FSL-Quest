@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "topic-standin-everyday-1",
+  "card": "everyday",
+  "name": {
+    "en": "Stand-in topic",
+    "fil": "Stand-in na paksa",
+    "ceb": "Stand-in nga hilisgutan"
+  },
+  "lessons": [
+    "lesson-standin-everyday-1"
+  ],
+  "challenge": {
+    "id": "challenge-standin-everyday-1"
+  }
+}
