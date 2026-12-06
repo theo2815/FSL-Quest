@@ -2,6 +2,7 @@
 	// SCR-72 Create a class (F-35; FR-70, FR-125, NFR-33): one name, then "Create"; the class gets its own code. Offline
 	// the typed name stays and "Create" is off, with the reason in words.
 	import { t } from '#lib/data/text.svelte.ts';
+	import { numbers } from '#lib/data/rules.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -31,13 +32,12 @@
 	{/snippet}
 	<CardScreen>
 		<h2>{t('s72.title')}</h2>
-		<!-- 60 characters, as the mockup draws it; no requirement names a longest name (plan § Fields for AR-2). The name
-		     kind is one line that wraps a long name and never takes a line break (AF-10). -->
+		<!-- The name kind is one line that wraps a long name and never takes a line break (AF-10). -->
 		<Field
 			label={t('s72.label')}
 			kind="name"
 			bind:value={name}
-			maxlength={60}
+			maxlength={numbers.limits.nameChars}
 			hint={screen.status === 'type' ? t('s72.hint') : undefined}
 			error={screen.status === 'empty' ? t('s72b.err') : undefined}
 			left={screen.status === 'empty'}

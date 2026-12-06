@@ -4,6 +4,7 @@
 	// Once a student has a result the signs are locked, with the reason. Offline what was typed stays and publishing is
 	// off, with the reason in words (FR-125). No character in a builder.
 	import { dateWords, t } from '#lib/data/text.svelte.ts';
+	import { numbers } from '#lib/data/rules.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -50,8 +51,7 @@
 			icon={published ? 'pencil' : offline ? 'wifi-off' : 'list-checks'}
 			text={t(published ? 's79b.ins' : offline ? 's79c.ins' : 's79.ins')}
 		/>
-		<!-- 60 characters, as the mockup draws it; no requirement names a longest name (plan § Fields for AR-2). -->
-		{#if !published}<Field label={t('s79.name')} kind="name" bind:value={name} maxlength={60} autocomplete="off" />{/if}
+		{#if !published}<Field label={t('s79.name')} kind="name" bind:value={name} maxlength={numbers.limits.nameChars} autocomplete="off" />{/if}
 		<Group title={t('s79.order')} icon="list-checks" hint={published ? undefined : t('s79.orderhint')}>
 			{#if locked}<InlineStatus icon="lock" tone="locked" status="locked" text={t('s79b.locked', { n: screen.results })} />{/if}
 			<ol>
@@ -66,7 +66,7 @@
 				{/each}
 			</ol>
 		</Group>
-		<Field label={t('s79.note')} kind="long" bind:value={note} maxlength={500} hint={t('s79.count.n', { n: note.length })} />
+		<Field label={t('s79.note')} kind="long" bind:value={note} maxlength={numbers.limits.noteChars} hint={t('s79.count.n', { n: note.length })} />
 		<Field label={t('s79.due')} kind="date" bind:value={due} words={dateWords(due)} hint={t('s79.duehint')} />
 		{#if published}
 			<!-- The note comes before Unpublish, which is quiet and only opens its confirm (OS-2, SCR-79d). -->

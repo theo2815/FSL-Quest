@@ -2,6 +2,7 @@ package ph.fslquest.app.features.session
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import ph.fslquest.app.LocalNumbers
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
@@ -70,7 +71,7 @@ fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, on
             SessionStep(header, text, onSkip, actions = { Button(text.t(TextKeys.btn_tryagain), onTryAgain, kind = ButtonKind.GO, icon = R.drawable.ic_refresh_cw) }) {
                 if (miss == null) {
                     Heading(text.t(TextKeys.s22b_title), Tokens.text2xl)
-                    BasicText(text.t(TextKeys.s22b_msg), style = LocalType.current.body)
+                    BasicText(text.t(TextKeys.s22b_msg, Slots.n to LocalNumbers.current.tries.more), style = LocalType.current.body)
                     Mascot(pose = BaoPose.look, line = text.t(TextKeys.bao_lesson_retry))
                     Instruction(R.drawable.ic_play, text.t(TextKeys.s22b_ins))
                 } else {

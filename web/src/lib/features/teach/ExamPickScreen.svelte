@@ -3,6 +3,7 @@
 	// Watch & Pick, Match and Sign Check, with Sign Check only for signs on the camera list. A sign off the list says so,
 	// and Sign Check is never hidden without its reason. No sign picked: "Next" is off and says why. No character.
 	import { t } from '#lib/data/text.svelte.ts';
+	import { numbers } from '#lib/data/rules.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import BuilderLayout from '#lib/ui/BuilderLayout.svelte';
@@ -36,9 +37,8 @@
 	<BuilderLayout trayTitle={t('s78.tray')}>
 		<p class="step">{t('s82.step')}</p>
 		<Instruction icon={ins[0]} text={t(ins[1])} />
-		<!-- 60 characters, as the mockup draws it; no requirement names a longest name (plan § Fields for AR-2). A name
-		     field, as the lesson name: one line that grows rather than cut the name off at 320 px and 200% text. -->
-		<Field label={t('s82.name')} kind="name" bind:value={name} maxlength={60} autocomplete="off" />
+		<!-- A name field, as the lesson name: one line that grows rather than cut the name off at 320 px and 200% text. -->
+		<Field label={t('s82.name')} kind="name" bind:value={name} maxlength={numbers.limits.nameChars} autocomplete="off" />
 		<InlineStatus icon="info" text={t('s78.noupload')} />
 		{#each screen.courses as { course, signs } (course)}
 			<Group title={courseName(course)} icon="tree-palm" fieldset>

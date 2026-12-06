@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { numbers } from '#lib/data/rules.ts';
 import { countdown, handInLine, headerTitle, lessonHeader, lessonParts, skipWords, withBao } from './main.ts';
 
 // The exam header of the session screens (SCR-56, SCR-62): the countdown (FR-98), no character while the exam runs,
@@ -14,6 +15,11 @@ describe('the exam header', () => {
 		[5400, '90:00 left', 'time-left']
 	] as const)('%i seconds left reads "%s", %s', (left, words, status) => {
 		expect(countdown(left)).toEqual({ status, text: words });
+	});
+
+	it('countdown: the last minute starts at limits.lastMinuteSeconds of numbers.json', () => {
+		expect(countdown(numbers.limits.lastMinuteSeconds).status).toBe('last-minute');
+		expect(countdown(numbers.limits.lastMinuteSeconds + 1).status).toBe('time-left');
 	});
 
 	it.each([
