@@ -17,7 +17,8 @@
 <Sheet open title={t(state.status === 'ready' ? 's42b.title' : 's42.title')} onclose={onNotNow}>
 	{#if state.status === 'downloading'}
 		<Mascot pose="wait" line={t('s42.bubble')} />
-		<Instruction icon="download" text={t('s42.ins')} />
+		<!-- With no Add button, the line points to the browser's own menu (s2-19-fix-2, OS-4). -->
+		{#if onAdd}<Instruction icon="download" text={t('s42.ins')} />{:else}<Instruction icon="menu" text={t('s42.ins.noadd')} />{/if}
 		<!-- role=status keeps the count announced as it moves, as the old Loading line did. -->
 		<div role="status">
 			<ProgressBar value={state.done} max={state.total} text={t('s42.loading', { done: state.done, total: state.total })} />
