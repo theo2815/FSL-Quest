@@ -1,4 +1,3 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
 import type { Header } from './main.ts';
 
 export type LessonSummaryState = {
@@ -12,8 +11,10 @@ export type LessonSummaryState = {
 	stars: 1 | 2 | 3;
 	/** The points this run added; left out, none (points count the best run, FR-56). */
 	points?: number;
-	/** The name of a badge this run earned (FR-58); left out, none. */
-	badge?: TextKey;
+	/** The badges this run earned, in ready words (FR-58, F-022); left out, none. */
+	badges?: readonly { name: string; rule: string }[];
+	/** The names of the course cards this run opened (FR-59, F-061); left out, none. */
+	cardsOpened?: readonly string[];
 	/** The next lesson's name (ready words), and whether this run opened it or it was open already (FR-59). */
 	next: string;
 	opened?: boolean;

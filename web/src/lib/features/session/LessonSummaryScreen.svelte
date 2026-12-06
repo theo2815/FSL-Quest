@@ -54,14 +54,15 @@
 					icon: 'sparkles',
 					text: state.points ? t('s15b.points', { points: state.points }) : t('s24b.points')
 				},
-				{ icon: 'award', text: state.badge ? t('s24.badge', { badge: t(state.badge) }) : t('s24b.nobadge') },
-				{ icon: 'lock-open', text: t(state.opened ? 's24.opened' : 's24b.noopen', lesson) }
+				{ icon: 'award', text: state.badges?.length ? t('s24.badge', { badge: state.badges.map((b) => b.name).join(', ') }) : t('s24b.nobadge') },
+				{ icon: 'lock-open', text: t(state.opened ? 's24.opened' : 's24b.noopen', lesson) },
+				...(state.cardsOpened?.length ? [{ icon: 'lock-open', text: t('s24.cards', { cards: state.cardsOpened.join(', ') }) }] : [])
 			]}
 		/>
 		<Instruction icon="map" text={t('s24.ins')} />
 		<ActionRow>
 			<Button kind="go" icon="arrow-right" label={t('btn.continue')} onclick={onContinue} />
-			{#if state.badge}<Button kind="second" icon="award" label={t('s24.see')} onclick={onSeeBadge} />{/if}
+			{#if state.badges?.length}<Button kind="second" icon="award" label={t('s24.see')} onclick={onSeeBadge} />{/if}
 		</ActionRow>
 	</CardScreen>
 </AppFrame>

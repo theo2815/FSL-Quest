@@ -364,6 +364,7 @@ object TextKeys {
     val s23_title = TextKey("s23.title")
     val s24_badge = TextKey("s24.badge")
     val s24_bubble = TextKey("s24.bubble")
+    val s24_cards = TextKey("s24.cards")
     val s24_ins = TextKey("s24.ins")
     val s24_mastered = TextKey("s24.mastered")
     val s24_opened = TextKey("s24.opened")
@@ -1069,6 +1070,7 @@ object Slots {
     const val badge = "badge"
     const val cam = "cam"
     const val card = "card"
+    const val cards = "cards"
     const val count = "count"
     const val course = "course"
     const val d = "d"

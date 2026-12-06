@@ -1,4 +1,3 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
 import type { Count, Header } from './main.ts';
 
 export type FinalQuestResultState = {
@@ -13,8 +12,10 @@ export type FinalQuestResultState = {
 	skipped?: number;
 	/** The points this run added (FR-55, FR-56); left out, none. */
 	points?: number;
-	/** The name of a badge this run earned (FR-58); left out, none. */
-	badge?: TextKey;
+	/** The badges this run earned, in ready words (FR-58, F-022): two may come at once; left out, none. */
+	badges?: readonly { name: string; rule: string }[];
+	/** A guest: the certificate needs an account, said in place of the certificate line (FR-63). */
+	guest?: boolean;
 };
 
 export type FinalQuestResultEvents = {

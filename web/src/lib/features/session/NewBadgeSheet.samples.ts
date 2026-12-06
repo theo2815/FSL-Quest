@@ -1,4 +1,5 @@
 // The gallery's sample state of SCR-25 (never imported by the app). The badge is a sample.
+import { t } from '#lib/data/text.svelte.ts';
 import type { NewBadgeState } from './NewBadgeSheet.state.ts';
 
 export const samples = {
@@ -6,7 +7,9 @@ export const samples = {
 	list: [
 		{
 			mockup: 'scr-25',
-			state: { badge: { name: 'badge.first', rule: 'badge.first.rule' } } satisfies NewBadgeState,
+			get state() {
+				return { badges: [{ name: t('badge.first'), rule: t('badge.first.rule') }] } satisfies NewBadgeState;
+			},
 			leads: { onOk: 'scr-24a' }
 		}
 	]

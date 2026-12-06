@@ -14,7 +14,9 @@
 
 <Sheet open title={t('s25.title')} onclose={onOk}>
 	<Mascot use="new-badge" small line={t('bao.s25')} />
-	<Badge earned name={t(state.badge.name)} rule={t(state.badge.rule)} state={t('badge.earned')} />
+	{#each state.badges as b (b.name)}
+		<Badge earned name={b.name} rule={b.rule} state={t('badge.earned')} />
+	{/each}
 	<Instruction icon="trophy" text={t('s25.ins')} />
 	{#snippet actions()}
 		<Button kind="go" label={t('btn.ok')} autofocus onclick={onOk} />

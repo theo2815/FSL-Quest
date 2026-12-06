@@ -1,4 +1,3 @@
-import type { TextKey } from '#lib/data/text.svelte.ts';
 import type { Count, Header } from './main.ts';
 
 export type ChallengeResultState = {
@@ -14,8 +13,10 @@ export type ChallengeResultState = {
 	camera: { passed: number; skipped: number; total: number };
 	/** The points this run added (FR-55, FR-56); left out, none. */
 	points?: number;
-	/** The name of what this run opened (FR-25), such as the Final Quest; left out, nothing. */
-	opened?: TextKey;
+	/** A close call: at or under numbers.json challenge.closeCallPercent, Bao says a softer line (F-059). */
+	close: boolean;
+	/** The name of what this run opened (FR-25), such as the Final Quest, in ready words; left out, nothing. */
+	opened?: string;
 };
 
 export type ChallengeResultEvents = {
