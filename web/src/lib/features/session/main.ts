@@ -2,6 +2,7 @@
 // a practice set and an exam reuse these screens with another header (SCR-27, SCR-30, SCR-37, SCR-56, SCR-62).
 import { t, type TextKey } from '#lib/data/text.svelte.ts';
 import type { SignId } from '#lib/core/ids.ts';
+import { numbers } from '#lib/data/rules.ts';
 
 export type Header = {
 	/** The lesson's name, such as "Lesson 1 · A to E", or a teacher's title as typed (FR-20), such as an exam's.
@@ -73,7 +74,7 @@ export const withBao = (header: Header): boolean => header.run !== 'exam' && hea
  * chip look, and the numbers stay (OS-22): "Last minute: 0:58". */
 export function countdown(left: number): { status: 'time-left' | 'last-minute'; text: string } {
 	const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-	return left <= 60 ? { status: 'last-minute', text: t('s56.last', { time }) } : { status: 'time-left', text: t('s56.time', { time }) };
+	return left <= numbers.limits.lastMinuteSeconds ? { status: 'last-minute', text: t('s56.last', { time }) } : { status: 'time-left', text: t('s56.time', { time }) };
 }
 
 /** The hand-in confirm's count of the items with no answer yet (OS-21). */

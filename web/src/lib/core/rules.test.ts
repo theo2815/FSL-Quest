@@ -69,3 +69,8 @@ describe('runner', () => {
 		expect(run(p).join('\n')).toMatch(/quiz-gate: closed-by-mistake/);
 	});
 });
+
+// FR-133's name limit, the note limit and the exam's last minute (FR-98) are read by the screens from here (F-030).
+it('numbers.json limits: the name limit is 60, the note limit 500, the last minute 60', () => {
+	expect(numbers.limits).toEqual({ nameChars: 60, noteChars: 500, lastMinuteSeconds: 60 });
+});
