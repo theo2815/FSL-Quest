@@ -84,6 +84,14 @@ describe('engine', () => {
 		expect(best).toEqual(before);
 	});
 
+	it('buildPlan practice uses the given signs and keeps their order', () => {
+		const p = buildPlan({ activity: 'practice', id: 'mistakes', c: content, n, camera: new Set(), rng: replayRng([3, 1, 4]), signs: ['d', 'a', 'gone', 'c'] });
+		// One question per sign the content has, in the order given; a sign it no longer has is left out (rule 7).
+		expect(p.steps.map((s) => s.kind === 'watch-pick' && s.sign)).toEqual(['d', 'a', 'c']);
+		expect(p).toMatchObject({ id: 'mistakes', activity: 'practice', gateAfter: 2 });
+		expect(p.steps.every((s) => s.kind === 'watch-pick' && s.options.includes(s.sign) && s.options.length === n.quizBuild.watchPickOptions)).toBe(true);
+	});
+
 	it('engine: isSaved is true for lesson, challenge and final and false for practice', () => {
 		expect([isSaved('lesson'), isSaved('challenge'), isSaved('final'), isSaved('practice')]).toEqual([true, true, true, false]);
 		const practice = { ...plan(), activity: 'practice' as const };

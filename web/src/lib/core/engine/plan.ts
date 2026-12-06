@@ -38,12 +38,25 @@ export function assemblePlan(a: {
 		: { id: a.id, activity: a.activity, steps, gateAfter: learn.length + a.quizItems.length - 1 };
 }
 
-/** The plan of a lesson, Challenge or Final Quest from its ID. It is saved with the run, so a resume never builds it again. */
-export function buildPlan(a: { activity: Activity; id: string; c: Content; n: Numbers; camera: ReadonlySet<SignId>; rng: Rng }): Plan {
+/** The plan of a lesson, Challenge or Final Quest from its ID. It is saved with the run, so a resume never builds it again.
+ * A practice set (FR-66 to FR-68) is one Watch and Pick question per sign of `signs`, in that order; its id is its kind. */
+export function buildPlan(a: { activity: Activity; id: string; c: Content; n: Numbers; camera: ReadonlySet<SignId>; rng: Rng; signs?: readonly SignId[] }): Plan {
 	const { c } = a;
 	const lessonSigns = (id: LessonId) => c.lessons.get(id)?.signs ?? [];
 	const topicSigns = (t: Pick<Topic, 'lessons'>) => [...new Set(t.lessons.flatMap((l) => lessonSigns(l)))];
 	const cardSigns = (card: Card) => [...new Set(card.topics.flatMap((t) => topicSigns(c.topics.get(t) ?? { lessons: [] })))];
+	if (a.activity === 'practice') {
+		const topicOf = (s: SignId) => c.topics.get([...c.lessons.values()].find((l) => l.signs.includes(s))?.topic ?? '');
+		const known = (a.signs ?? []).filter((s) => c.cards.has(topicOf(s)?.card as Card['id'])); // a sign the content no longer has is left out
+		// buildQuiz's own question for one sign alone (a quiz of 1, no Match board): the other options from its topic and card.
+		const one: Numbers = { ...a.n, quizSize: { ...a.n.quizSize, quick: 1 }, quizBuild: { ...a.n.quizBuild, matchOneIn: Infinity } };
+		const quizItems = known.flatMap((sign, q) => {
+			const tp = topicOf(sign) as Topic;
+			const quiz = { activity: 'quick' as const, lesson: [sign], topic: topicSigns(tp), card: cardSigns(c.cards.get(tp.card) as Card) };
+			return buildQuiz(quiz, one, a.rng).map((x) => ({ ...x, id: `q${q + 1}` }));
+		});
+		return assemblePlan({ activity: a.activity, id: a.id, intro: false, signs: known, quizItems, camera: a.camera });
+	}
 	const lesson = a.activity === 'lesson' ? c.lessons.get(a.id) : undefined;
 	const topic = lesson ? c.topics.get(lesson.topic) : a.activity === 'challenge' ? [...c.topics.values()].find((t) => t.challenge.id === a.id) : undefined;
 	const card = topic ? c.cards.get(topic.card) : a.activity === 'final' ? [...c.cards.values()].find((x) => x.finalQuest.id === a.id) : undefined;

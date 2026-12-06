@@ -27,6 +27,7 @@ import { challengeStatus, closeCall } from './challenge.ts';
 import { finalQuestPassed } from './finalQuest.ts';
 import { earnedBadges, type StopInfo } from './badges.ts';
 import { triesAction } from './tries.ts';
+import { practiceLessons, practiceSigns, type PracticeKind } from './practice.ts';
 import type { CardId } from './ids.ts';
 
 export type RuleIndex = {
@@ -129,12 +130,22 @@ export const registry: Registry = {
 			)
 		};
 	},
-	tries: (i: Parameters<typeof triesAction>[0], n) => ({ action: triesAction(i, n) })
+	tries: (i: Parameters<typeof triesAction>[0], n) => ({ action: triesAction(i, n) }),
+	'practice-sets': (
+		i: { op: PracticeKind | 'replay'; notes: SignNote[]; lessons: Record<string, string[]>; unlockedLessons: string[]; best: Record<string, Best>; randoms: number[]; lesson?: string },
+		n
+	) => {
+		const lessons = new Map(Object.entries(i.lessons));
+		const best = new Map(Object.entries(i.best));
+		if (i.op === 'replay') return { lessons: practiceLessons({ lessons, unlocked: i.unlockedLessons, best }), best: Object.fromEntries(best) };
+		return { signs: practiceSigns({ kind: i.op, lesson: i.lesson, lessons, unlocked: i.unlockedLessons, notes: i.notes, n, rng: replayRng(i.randoms) }) };
+	}
 };
 
-/** engine.json compares only the keys its expect lists (its about line); every other rule compares the whole answer. */
+/** engine.json and practice-sets.json compare only the keys their expect lists (their about lines); every other rule
+ * compares the whole answer. */
 export function compared(id: string, got: unknown, expect: unknown): unknown {
-	if (id !== 'engine' || !got || typeof got !== 'object' || !expect || typeof expect !== 'object') return got;
+	if ((id !== 'engine' && id !== 'practice-sets') || !got || typeof got !== 'object' || !expect || typeof expect !== 'object') return got;
 	return Object.fromEntries(Object.keys(expect).map((k) => [k, (got as Record<string, unknown>)[k]]));
 }
 

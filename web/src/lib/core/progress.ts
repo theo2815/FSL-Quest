@@ -6,7 +6,7 @@ import type { Numbers } from './numbers.ts';
 import { challengeStatus } from './challenge.ts';
 import { lessonStatus, type Status } from './rules/lessonStatus.ts';
 import type { Best } from './rules/merge.ts';
-import { cardStops, cardUnlocked, stopUnlocked } from './unlock.ts';
+import { CARDS, cardStops, cardUnlocked, stopUnlocked } from './unlock.ts';
 
 const isDone = (s: Status) => s === 'completed' || s === 'mastered';
 
@@ -48,6 +48,14 @@ export function stopStatus(
 /** Stops completed over all stops of the card: lessons, Challenges and the Final Quest, each once (FR-65). */
 export function percent(card: CardId, best: ReadonlyMap<string, Best>, c: Content): number {
 	return percentOf(cardStops(c, card).map((s) => (best.get(s.id)?.completed ? 'completed' : 'not-started')));
+}
+
+/** Progress's totals: the stars of every lesson's best row over the most a lesson can have (3, starsFor), and the points
+ * of the best rows only (FR-56, FR-57). A row whose ID the content no longer has is ignored. */
+export function totals(best: ReadonlyMap<string, Best>, c: Content): { stars: { n: number; total: number }; points: number } {
+	const known = CARDS.flatMap((card) => cardStops(c, card).map((s) => s.id));
+	const sum = (ids: readonly string[], f: (b: Best) => number) => ids.reduce((k, id) => k + (best.has(id) ? f(best.get(id) as Best) : 0), 0);
+	return { stars: { n: sum([...c.lessons.keys()], (b) => b.stars), total: 3 * c.lessons.size }, points: sum(known, (b) => b.points) };
 }
 
 /** "Completed" on a course means its Final Quest is passed (F-183). */
