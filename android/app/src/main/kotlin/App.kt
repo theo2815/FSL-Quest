@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import ph.fslquest.app.features.account.accountGraph
+import ph.fslquest.app.features.certificate.certificateGraph
 import ph.fslquest.app.features.home.homeGraph
 import ph.fslquest.app.features.onboarding.onboardingGraph
 import ph.fslquest.app.features.session.sessionGraph
@@ -38,6 +39,7 @@ fun App(c: AppContainer, start: Any = HomeRoute) {
                 settingsGraph(c, nav)
                 accountGraph(c, nav)
                 sessionGraph(c, nav)
+                certificateGraph(c, nav)
             }
         }
     }

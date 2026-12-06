@@ -16,7 +16,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import ph.fslquest.app.AppContainer
+import ph.fslquest.app.ChallengeRoute
 import ph.fslquest.app.CourseRoute
+import ph.fslquest.app.FinalQuestRoute
 import ph.fslquest.app.LessonRoute
 import ph.fslquest.app.Nav
 import ph.fslquest.app.features.home.QuestMapViewModel
@@ -84,11 +86,12 @@ class QuestMapViewModelTest {
         vm.onOpenStop(nav, lessons[1])
         assertEquals(lessons[1], controller.currentBackStackEntry!!.toRoute<LessonRoute>().id)
         controller.popBackStack()
-        // shortcut: ChallengeRoute and FinalQuestRoute come with S2-24, which makes these two open them; until then they stay.
-        vm.onOpenStop(nav, cardStops(c.content, alphabet).first { it.kind == StopKind.CHALLENGE }.id)
-        assertEquals("alphabet", controller.currentBackStackEntry!!.toRoute<CourseRoute>().card)
+        val challenge = cardStops(c.content, alphabet).first { it.kind == StopKind.CHALLENGE }.id
+        vm.onOpenStop(nav, challenge)
+        assertEquals(challenge, controller.currentBackStackEntry!!.toRoute<ChallengeRoute>().id)
+        controller.popBackStack()
         vm.onOpenStop(nav, cardStops(c.content, alphabet).last().id)
-        assertEquals("alphabet", controller.currentBackStackEntry!!.toRoute<CourseRoute>().card)
+        assertEquals(cardStops(c.content, alphabet).last().id, controller.currentBackStackEntry!!.toRoute<FinalQuestRoute>().id)
     }
 
     @Test
@@ -123,6 +126,8 @@ class QuestMapViewModelTest {
         graph = createGraph(CourseRoute("alphabet")) {
             composable<CourseRoute> {}
             composable<LessonRoute> {}
+            composable<ChallengeRoute> {}
+            composable<FinalQuestRoute> {}
         }
     }
 }

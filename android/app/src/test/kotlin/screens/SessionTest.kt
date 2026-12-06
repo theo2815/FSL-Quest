@@ -57,17 +57,17 @@ class SessionTest {
     }
 
     @Test
-    fun `a Challenge not completed says "So close!" only above half, a softer line at half or less`() {
-        assertEquals(TextKeys.s28a_bubble, challengeBubble(ChallengeOutcome.MASTERED, Count(6, 6)))
-        assertEquals(TextKeys.s28b_bubble, challengeBubble(ChallengeOutcome.COMPLETED, Count(4, 6)))
-        assertEquals(TextKeys.s15a_bubble, challengeBubble(ChallengeOutcome.NOT_COMPLETED, Count(3, 5)))
-        assertEquals(TextKeys.bao_s28c, challengeBubble(ChallengeOutcome.NOT_COMPLETED, Count(3, 6)))
-        assertEquals(TextKeys.bao_s28c, challengeBubble(ChallengeOutcome.NOT_COMPLETED, Count(0, 6)))
+    fun `a Challenge not completed says "So close!", and a softer line on a close call`() {
+        // Whether it is a close call is core's closeCall (shared/rules/close-call.json); the screen holds no threshold.
+        assertEquals(TextKeys.s28a_bubble, challengeBubble(ChallengeOutcome.MASTERED, close = false))
+        assertEquals(TextKeys.s28b_bubble, challengeBubble(ChallengeOutcome.COMPLETED, close = false))
+        assertEquals(TextKeys.s15a_bubble, challengeBubble(ChallengeOutcome.NOT_COMPLETED, close = false))
+        assertEquals(TextKeys.bao_s28c, challengeBubble(ChallengeOutcome.NOT_COMPLETED, close = true))
     }
 
     @Test
     fun `a completed challenge with no camera step has no camera bubble`() {
-        assertEquals(TextKeys.s28a_bubble, challengeBubble(ChallengeOutcome.COMPLETED, Count(4, 6), noCamera = true))
+        assertEquals(TextKeys.s28a_bubble, challengeBubble(ChallengeOutcome.COMPLETED, close = false, noCamera = true))
     }
 
     @Test

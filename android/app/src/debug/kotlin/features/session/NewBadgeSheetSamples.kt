@@ -16,7 +16,7 @@ val newBadgeSheetSamples = Samples(
     listOf(
         Sample(mockup = "scr-25", leads = mapOf("onOk" to "scr-24a")) { text: Text, on: On ->
             CompositionLocalProvider(LocalSheetInPlace provides true) {
-                AppFrame { NewBadgeSheet(NewBadgeState(BadgeRule(TextKeys.badge_first, TextKeys.badge_first_rule)), text, onOk = on("onOk")) }
+                AppFrame { NewBadgeSheet(NewBadgeState(listOf(BadgeLine(text.t(TextKeys.badge_first), text.t(TextKeys.badge_first_rule)))), text, onOk = on("onOk")) }
             }
         },
     ),

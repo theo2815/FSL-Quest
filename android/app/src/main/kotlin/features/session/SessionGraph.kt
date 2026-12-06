@@ -1,17 +1,26 @@
 package ph.fslquest.app.features.session
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import ph.fslquest.app.AppContainer
+import ph.fslquest.app.ChallengeRoute
+import ph.fslquest.app.FinalQuestRoute
 import ph.fslquest.app.LessonRoute
 import ph.fslquest.app.Nav
+import ph.fslquest.core.ChallengeId
+import ph.fslquest.core.FinalQuestId
 import ph.fslquest.core.LessonId
+import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ErrorState
@@ -29,6 +38,7 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
         val view by vm.view.collectAsStateWithLifecycle()
         val left by vm.left.collectAsStateWithLifecycle()
         LaunchedEffect(left) { if (left) nav.back() }
+        var sheet by rememberSaveable { mutableStateOf(false) }
         BackHandler(true) { vm.close() }
         when (val v = view) {
             LessonView.Loading -> Loading(text.t(TextKeys.lesson_loading))
@@ -45,7 +55,57 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
             is LessonView.WatchPick -> WatchPickScreen(v.state, text, onClose = vm::close, onPick = vm::pick, onNext = vm::next)
             is LessonView.Match -> MatchScreen(v.state, text, onClose = vm::close, onPick = vm::pick, onNext = vm::next)
             is LessonView.QuizResult -> QuizResultScreen(v.state, text, onClose = vm::close, onRetry = vm::retry, onReview = vm::review, onGo = vm::next)
-            is LessonView.Summary -> LessonSummaryScreen(v.state, text, onClose = vm::close, onContinue = vm::continueAfterSummary, onSeeBadge = {}) // badges: S2-23
+            is LessonView.Summary -> {
+                LessonSummaryScreen(v.state, text, onClose = vm::close, onContinue = vm::continueAfterSummary, onSeeBadge = { sheet = true })
+                if (sheet && v.state.badges.isNotEmpty()) NewBadgeSheet(NewBadgeState(v.state.badges), text, onOk = { sheet = false })
+            }
+        }
+    }
+    composable<ChallengeRoute> { entry ->
+        val text = c.text
+        val route = entry.toRoute<ChallengeRoute>()
+        val vm = viewModel { ChallengeViewModel(c, ChallengeId(route.id), text) }
+        val view by vm.view.collectAsStateWithLifecycle()
+        val close = { vm.close(nav) }
+        BackHandler(true) { if (view is ChallengeView.Result) vm.leave(nav) else close() }
+        when (val v = view) {
+            ChallengeView.Loading -> Loading(text.t(TextKeys.lesson_loading))
+            ChallengeView.Missing -> Missing(text, nav)
+            is ChallengeView.Start -> ChallengeStartScreen(v.state, text, onClose = close, onStart = vm::begin)
+            is ChallengeView.WatchPick -> WatchPickScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
+            is ChallengeView.Match -> MatchScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
+            is ChallengeView.Result -> ChallengeResultScreen(
+                v.state, text, onClose = { vm.leave(nav) }, onContinue = { vm.onContinue(nav) }, onTryAgain = vm::again, onMap = { vm.leave(nav) },
+            )
+        }
+    }
+    composable<FinalQuestRoute> { entry ->
+        val text = c.text
+        val route = entry.toRoute<FinalQuestRoute>()
+        val vm = viewModel { FinalQuestViewModel(c, FinalQuestId(route.id), text) }
+        val view by vm.view.collectAsStateWithLifecycle()
+        val close = { vm.close(nav) }
+        BackHandler(true) { if (view is FinalQuestView.Result) vm.leave(nav) else close() }
+        when (val v = view) {
+            FinalQuestView.Loading -> Loading(text.t(TextKeys.lesson_loading))
+            FinalQuestView.Missing -> Missing(text, nav)
+            // A guest's sign-up door waits for accounts (S4): the start screen draws no sign-up button then.
+            is FinalQuestView.Start -> FinalQuestStartScreen(v.state, text, onClose = close, onStart = vm::begin, onSignUp = {})
+            is FinalQuestView.WatchPick -> WatchPickScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
+            is FinalQuestView.Match -> MatchScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
+            is FinalQuestView.Result -> FinalQuestResultScreen(
+                v.state, text, onClose = { vm.leave(nav) }, onCertificate = { vm.onCertificate(nav) }, onTryAgain = vm::again,
+                // shortcut: "Review my mistakes" does nothing until S2-26 adds the Practice address, as on the website
+                onReview = {}, onMap = { vm.leave(nav) },
+            )
         }
     }
 }
+
+/** An ID the content does not have: the missing screen, and Home. */
+@Composable
+private fun Missing(text: Text, nav: Nav) = ErrorState(
+    title = text.t(TextKeys.lesson_missing_title),
+    text = text.t(TextKeys.lesson_missing_text),
+    actions = { Button(label = text.t(TextKeys.btn_tohome), onClick = { nav.home() }) },
+)

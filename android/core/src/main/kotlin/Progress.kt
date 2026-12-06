@@ -32,18 +32,21 @@ fun stopStatus(stopId: String, best: Map<String, Best>, c: Content, camera: Set<
     val locked = !stopUnlocked(stopId, best, c, n)
     val b = best[stopId]
     val started = b != null || stopId in runs
-    val lesson = c.lessons[LessonId(stopId)]
-    if (lesson != null) return lessonStatus(
-        LessonFacts(
-            locked = locked,
-            started = started,
-            quizPassed = b?.quizPassed ?: false,
-            signCheckPassed = b?.signCheckPassed ?: false,
-            completed = b?.completed ?: false,
-            cameraSigns = lesson.signs.count { it in camera },
-        ),
+    val facts = LessonFacts(
+        locked = locked,
+        started = started,
+        quizPassed = b?.quizPassed ?: false,
+        signCheckPassed = b?.signCheckPassed ?: false,
+        completed = b?.completed ?: false,
+        cameraSigns = 0,
     )
-    // shortcut: a Challenge or Final Quest is only locked, completed or started here; S2-24 swaps in challengeStatus
+    val lesson = c.lessons[LessonId(stopId)]
+    if (lesson != null) return lessonStatus(facts.copy(cameraSigns = lesson.signs.count { it in camera }))
+    val topic = c.topics.values.find { it.challenge.id.v == stopId }
+    if (topic != null) {
+        val onCamera = topic.lessons.flatMap { c.lessons[it]?.signs.orEmpty() }.toSet().count { it in camera }
+        return challengeStatus(facts.copy(cameraSigns = if (onCamera >= 2) onCamera else 0)) // FR-34: under 2, no camera item
+    }
     return when {
         locked -> Status.LOCKED
         b?.completed == true -> Status.COMPLETED

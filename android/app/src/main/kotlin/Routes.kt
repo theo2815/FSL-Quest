@@ -35,6 +35,18 @@ data object PrivacyRoute
 @Serializable
 data class LessonRoute(val id: String)
 
+/** A Challenge run, by its Challenge ID (S2-24). */
+@Serializable
+data class ChallengeRoute(val id: String)
+
+/** A Final Quest run, by its Final Quest ID (S2-24). */
+@Serializable
+data class FinalQuestRoute(val id: String)
+
+/** The certificate door (S2-24, FR-63), by its card name; null: the Final Quest passed most recently. */
+@Serializable
+data class CertificateRoute(val card: String? = null)
+
 /**
  * A main tab (F-186): Home always at the bottom and at most one other tab above it, so tabs never pile up, Back from a
  * tab returns to Home and Back from Home leaves the app.
@@ -52,13 +64,9 @@ class Nav(private val controller: NavController, private val finish: () -> Unit)
     fun lesson(id: LessonId) = controller.navigate(LessonRoute(id.v))
     fun course(card: CardId) = controller.navigate(CourseRoute(card.v))
 
-    // shortcut: no screen until S2-24, which adds ChallengeRoute and FinalQuestRoute
-    @Suppress("UNUSED_PARAMETER")
-    fun challenge(id: ChallengeId) {}
-
-    // shortcut: no screen until S2-24
-    @Suppress("UNUSED_PARAMETER")
-    fun finalQuest(id: FinalQuestId) {}
+    fun challenge(id: ChallengeId) = controller.navigate(ChallengeRoute(id.v))
+    fun finalQuest(id: FinalQuestId) = controller.navigate(FinalQuestRoute(id.v))
+    fun certificate(card: CardId? = null) = controller.navigate(CertificateRoute(card?.v))
 
     /** The tab callbacks of the main screens. */
     fun tab(route: Any) = controller.openTab(route)

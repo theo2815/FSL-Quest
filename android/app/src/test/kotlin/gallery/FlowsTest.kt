@@ -44,7 +44,7 @@ val FLOWS = listOf(
         "Try again" to "scr-16", "Skip for now" to "scr-23", "Continue" to "scr-24b")),
     Flow("public 4 and 5, a Challenge, a Final Quest, the certificate", "scr-26", null, listOf(
         "Start" to "scr-27a", null to "scr-27b", "Skip for now" to "scr-28b", "Continue" to "scr-29a",
-        "Start" to "scr-30a", "^Skip for now.*$" to "scr-30b", "Next" to "scr-31a", "See my certificate" to "scr-32")),
+        "Start" to "scr-30a", "^Skip for now.*$" to "scr-30b", "Next" to "scr-31a", "See my certificate" to "scr-33a")), // a guest: the certificate needs an account (FR-63)
     Flow("public 5, a guest is sent to sign up for the certificate", "scr-33a", null, listOf(
         "Sign up with Google" to "scr-03")),
     Flow("public 6, guest to account", "scr-02", null, listOf(
