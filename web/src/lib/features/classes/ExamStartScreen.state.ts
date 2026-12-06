@@ -8,8 +8,8 @@ export type ExamStartState = {
 	 * not-downloaded: it is not on this phone and the phone is offline (FR-96); cancelled by the teacher (FR-130);
 	 * closed: past its close time, or no attempts left (FR-93, FR-94), so the review opens (FR-102). */
 	status: 'open' | 'not-open' | 'not-downloaded' | 'cancelled' | 'closed';
-	/** As it is shown, such as "Dec 8, 5:00 PM": when it closes (open), opens (not-open) or closed (closed). A sample
-	 * value until S2. */
+	/** As it is shown, such as "Dec 8, 5:00 PM": when it closes (open), opens (not-open) or closed (closed).
+	 * A sample value until S5: the class screens' state holders fill it with dateTimeWords. */
 	date: string;
 	/** The time limit in minutes (FR-92) and how many items. */
 	minutes: number;

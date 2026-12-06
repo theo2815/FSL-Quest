@@ -36,8 +36,8 @@ enum class ExamStatus {
 
 /**
  * @param className the class name and [title] the exam's title, as typed (FR-20).
- * @param date as it is shown, such as "Dec 8, 5:00 PM": when it closes (open), opens (not open) or closed (closed). A
- *   sample value until S2.
+ * @param date as it is shown, such as "Dec 8, 5:00 PM": when it closes (open), opens (not open) or closed (closed).
+ *   A sample value until S5: the class screens' state holders fill it with dateTimeWords.
  * @param minutes the time limit (FR-92); [items] how many items.
  * @param attempts used and allowed; the best counts (FR-94, FR-104).
  * @param best closed: the best attempt's items right (FR-104); null when no attempt was made.

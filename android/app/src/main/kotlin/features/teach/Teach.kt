@@ -218,7 +218,8 @@ enum class TeachStatus(@DrawableRes val icon: Int, val words: TextKey, val tone:
  * A piece of class work as its teacher sees it (FR-81, FR-86, FR-89): a class lesson, published or a draft; an
  * assigned public lesson, by its course and number ([lesson]); an exam, with its open time.
  * @param title as the teacher typed it (FR-20).
- * @param date the due date, or an exam's open time, as it is shown; none: no due date. A sample value until S2.
+ * @param date the due date, or an exam's open time, as it is shown; none: no due date.
+ *   A sample value until S5: the teach screens' state holders fill it with dateTimeWords.
  * @param done how many students are done; none before anyone can do it.
  */
 data class TeachWork(

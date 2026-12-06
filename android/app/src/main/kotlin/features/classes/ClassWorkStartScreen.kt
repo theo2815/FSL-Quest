@@ -26,7 +26,8 @@ import ph.fslquest.ui.TopBar
  * FR-84, FR-88), or an assigned public lesson ([lesson]: it opens even when locked on the student's own map, and counts
  * for both, FR-90).
  * @param className the class name as typed (FR-20); [title] and [note] as the teacher typed them too.
- * @param due a date as it is shown, such as "Dec 5" (FR-85, FR-89). A sample value until S2.
+ * @param due a date as it is shown, such as "Dec 5" (FR-85, FR-89).
+ *   A sample value until S5: the class screens' state holders fill it with dateTimeWords.
  * @param signs how many signs the teacher picked (FR-82).
  */
 data class ClassWorkStartState(

@@ -56,7 +56,8 @@ data class ExamRules(val limit: String, val opens: When, val closes: When, val a
  * @param title the exam's name, as typed (FR-20), and [signs] its signs: for the recap before Publish, and the locked
  *   list once open.
  * @param recap the recap sheet is open: a tap on Publish opens it, and only its own Publish publishes.
- * @param closesAt once open: the close time as shown, such as "Dec 8, 5:00 PM". A sample value until S2.
+ * @param closesAt once open: the close time as shown, such as "Dec 8, 5:00 PM".
+ *   A sample value until S5: the teach screens' state holders fill it with dateTimeWords.
  * @param types once open: the question types, shown locked.
  */
 data class ExamRulesState(

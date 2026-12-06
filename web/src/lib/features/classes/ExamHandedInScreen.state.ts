@@ -9,7 +9,8 @@ export type ExamHandedInState = {
 	skipped: number;
 	/** This attempt of how many; the best counts (FR-94, FR-104). Left out, not shown. */
 	attempt?: Count;
-	/** When the answers open, as it is shown ("Dec 8, 5:00 PM"; FR-102). A sample value until S2. */
+	/** When the answers open, as it is shown ("Dec 8, 5:00 PM"; FR-102).
+	 * A sample value until S5: the class screens' state holders fill it with dateTimeWords. */
 	reviewOpens: string;
 	/** Time ran out, so the answers so far were handed in by themselves, and the item on screen counts as not
 	 * answered (FR-98). */

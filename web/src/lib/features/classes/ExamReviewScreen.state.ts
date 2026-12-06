@@ -5,8 +5,8 @@ export type ExamReviewState = {
 	title: string;
 	/** Items right of how many, never a percent (FR-102). */
 	result: Count;
-	/** Before the close time: when the answers open ("Dec 8, 5:00 PM"), and only the result shows (FR-102). A sample
-	 * value until S2. */
+	/** Before the close time: when the answers open ("Dec 8, 5:00 PM"), and only the result shows (FR-102).
+	 * A sample value until S5: the class screens' state holders fill it with dateTimeWords. */
 	opens?: string;
 	/** After the close time: each item and its result. */
 	items: ExamItem[];

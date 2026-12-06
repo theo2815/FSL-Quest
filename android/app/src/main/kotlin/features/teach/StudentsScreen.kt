@@ -22,7 +22,8 @@ import ph.fslquest.ui.TopBar
 
 /**
  * A student of the class: first and last name (FR-06), the date they joined, as shown, and how many pieces of class
- * work they have done. Only class work, never their other progress (NFR-15). Sample values until S2.
+ * work they have done. Only class work, never their other progress (NFR-15).
+ * Sample values until S5: the class and teach state holders fill them.
  */
 data class Student(val name: String, val joined: String, val done: Int)
 
