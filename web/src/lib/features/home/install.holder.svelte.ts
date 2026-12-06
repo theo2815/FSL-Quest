@@ -44,6 +44,12 @@ type InstallOffer = Event & { prompt(): Promise<unknown> };
 // "Not now" or "Continue" closes the sheet for this page load, also when Home is opened again.
 let closedThisLoad = false;
 
+// The browser offers once per page load, often before Home opens, so the offer is kept from app start: the root layout
+// imports this file. Its default is not prevented: while S2 has no media the sheet never downloads, so the browser's
+// own install offer is the one a user sees.
+let offer = $state.raw<InstallOffer>();
+globalThis.addEventListener?.('beforeinstallprompt', (e) => (offer = e as InstallOffer));
+
 /** blocked: Home hands in whether the browser warning is open; the sheet waits for it (one sheet at a time). */
 export function createInstallHolder(d: { blocked?: () => boolean } = {}): {
 	readonly state: InstallState | null;
@@ -52,7 +58,6 @@ export function createInstallHolder(d: { blocked?: () => boolean } = {}): {
 	start(): () => void;
 } {
 	let progress = $state<OfflineProgress>();
-	let offer = $state.raw<InstallOffer>();
 	let closed = $state(closedThisLoad);
 	const close = () => (closed = closedThisLoad = true);
 	const state = $derived<InstallState | null>(
@@ -64,8 +69,10 @@ export function createInstallHolder(d: { blocked?: () => boolean } = {}): {
 					? { status: 'ready', total: progress.total }
 					: { status: 'downloading', done: progress.done, total: progress.total }
 	);
-	// It opens when there is something to do: a download still running or stopped, or the browser's offer. Once open it
-	// stays, so a download that finishes says Ready.
+	// It opens when there is something to do: a download still running or stopped. Once open it stays, so a download that
+	// finishes says Ready.
+	// shortcut: after the worker slept, its first answer restarts at 0 of N while it recounts saved files, so the sheet
+	// opens on a Home visit though all is saved; harmless while S2 has no media (N is 0), fix with the worker when media lands.
 	let wanted = $state(false);
 	return {
 		get state() {
@@ -79,7 +86,8 @@ export function createInstallHolder(d: { blocked?: () => boolean } = {}): {
 				...(offer
 					? {
 							onAdd: () => {
-								void offer?.prompt();
+								// A dismissed or used offer rejects; the sheet stays as it is.
+								offer?.prompt().catch(() => {});
 								offer = undefined;
 							}
 						}
@@ -90,20 +98,10 @@ export function createInstallHolder(d: { blocked?: () => boolean } = {}): {
 			};
 		},
 		start() {
-			const keep = (e: Event) => {
-				e.preventDefault(); // the button shows the offer, not the browser on its own
-				offer = e as InstallOffer;
-				wanted = true;
-			};
-			globalThis.addEventListener?.('beforeinstallprompt', keep);
-			const stop = watchWorker((p) => {
+			return watchWorker((p) => {
 				progress = p;
 				if (p.stopped || p.done < p.total) wanted = true;
 			});
-			return () => {
-				stop();
-				globalThis.removeEventListener?.('beforeinstallprompt', keep);
-			};
 		}
 	};
 }

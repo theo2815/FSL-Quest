@@ -7,6 +7,8 @@
 	import { store } from '#lib/data/store.ts';
 	import { lang, t } from '#lib/data/text.svelte.ts';
 	import Note from '#lib/ui/Note.svelte';
+	// Keeps the browser's install offer from app start: it may come before Home, where SCR-42 offers it (S2-29b, FR-121).
+	import '#lib/features/home/install.holder.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();

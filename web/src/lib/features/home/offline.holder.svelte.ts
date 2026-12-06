@@ -16,6 +16,8 @@ export function createOfflineHolder(d: { content: Content; online: () => boolean
 	let progress = $state<OfflineProgress>();
 	let sheet = $state<NeedsInternetState | null>(null);
 	// No answer from the worker yet counts as not saved.
+	// shortcut: after the worker slept, its first answer restarts at 0 of N until it recounts, so a saved stop can say it
+	// needs internet for a moment; harmless while S2 has no media (N is 0), fix with the worker when media lands.
 	const saved = $derived(progress !== undefined && !progress.stopped && progress.done >= progress.total);
 	return {
 		needsInternet: (stopId) => !d.online() && !saved && stopId !== lesson1,

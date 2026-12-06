@@ -68,9 +68,7 @@ it('Add to home screen is offered only after the browser sent beforeinstallpromp
 	workers.say(progress(1, 4));
 	expect(h.events.onAdd).toBeUndefined();
 	const prompt = vi.fn(() => Promise.resolve());
-	const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt });
-	win.dispatchEvent(offer);
-	expect(offer.defaultPrevented).toBe(true); // kept for the button, not shown by the browser on its own
+	win.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }));
 	expect(h.events.onAdd).toBeTypeOf('function');
 	h.events.onAdd?.();
 	expect(prompt).toHaveBeenCalledOnce();

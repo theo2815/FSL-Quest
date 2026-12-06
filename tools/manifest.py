@@ -3,8 +3,8 @@ Usage: python -X utf8 tools/manifest.py [web/static folder]
        python -X utf8 tools/manifest.py --selftest
 
 Reads <static>/manifest.webmanifest (default web/static of this repo). Checks that name, short_name, start_url, scope,
-theme_color and background_color are there and display is standalone; that theme_color is the value of --c-primary in
-shared/tokens/tokens.css; that every icon file it names exists and is a PNG of the size it declares; and that one icon
+theme_color and background_color are there and display is standalone; that theme_color and the theme-color of
+web/src/app.html are the value of --c-primary in shared/tokens/tokens.css; that every icon file it names exists and is a PNG of the size it declares; and that one icon
 is maskable at 512 px. --selftest plants three mistakes in a temp copy (a missing icon, a wrong size, no maskable icon)
 and must see FAIL for each.
 Prints FAIL per finding, one PASS or FAIL summary line, then RESULT PASS or RESULT FAIL.
@@ -43,6 +43,10 @@ def check(static):
     primary = token('--c-primary')
     if m.get('theme_color') and m['theme_color'].lower() != primary.lower():
         fails.append('theme_color is %s, not --c-primary %s' % (m['theme_color'], primary))
+    # The page's own theme-color repeats the colour (web/src/app.html), so it may not drift from the token either.
+    meta = re.search(r'<meta name="theme-color" content="([^"]+)"', (ROOT / 'web/src/app.html').read_text('utf-8'))
+    if not meta or meta.group(1).lower() != primary.lower():
+        fails.append('app.html theme-color is %s, not --c-primary %s' % (meta.group(1) if meta else 'missing', primary))
     icons = m.get('icons') or []
     for icon in icons:
         src = icon.get('src', '')
