@@ -34,7 +34,7 @@ class HomeViewModelTest {
     private fun home(c: AppContainer) = HomeViewModel(c).also { runBlocking { it.load() } }.state.value!!
 
     @Test
-    fun `a fresh guest sees only FSL Alphabet open and the three other cards locked`() {
+    fun `FR-22 FR-23 a fresh guest sees only FSL Alphabet open and the three other cards locked`() {
         val s = home(testContainer())
         assertEquals(StopStatus.NOT_STARTED, s.courses.single { it.id == CourseId.ALPHABET }.status)
         assertEquals(listOf(StopStatus.LOCKED, StopStatus.LOCKED, StopStatus.LOCKED), s.courses.filter { it.id != CourseId.ALPHABET }.map { it.status })
@@ -42,7 +42,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `after the last Alphabet lesson has 1 star the other 3 cards open`() {
+    fun `FR-23 after the last Alphabet lesson has 1 star the other 3 cards open`() {
         val c = testContainer()
         val lessons = alphabetLessons(c)
         runBlocking { for (id in lessons.dropLast(1)) c.best.save(id, STAR) }

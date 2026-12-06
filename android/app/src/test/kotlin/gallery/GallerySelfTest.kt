@@ -25,7 +25,7 @@ class GallerySelfTest {
     }
 
     @Test
-    fun `self-test - every check fails on Bad`() {
+    fun `self-test NFR-24 NFR-25 NFR-26 NFR-27 - every check fails on Bad`() {
         val found = runChecks(rule, bad, Lang.EN)
         println(report(found)) // the FAIL lines the journal quotes
         val silent = CHECKS.filter { found[it].isNullOrEmpty() }

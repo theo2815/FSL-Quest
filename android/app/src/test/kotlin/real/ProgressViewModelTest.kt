@@ -76,7 +76,7 @@ class ProgressViewModelTest {
     }
 
     @Test
-    fun `Progress shows the same stars and the same percent as the quest map`() {
+    fun `FR-65 Progress shows the same stars and the same percent as the quest map`() {
         val c = testContainer()
         val lessons = stops(c).filter { it.kind == StopKind.LESSON }
         runBlocking {

@@ -30,7 +30,7 @@ const run = (planId: string, savedAt: string, activity: 'lesson' | 'practice' = 
 describe('store', () => {
 	afterEach(() => vi.restoreAllMocks());
 
-	it('store: settings saved are still there after the database is closed and opened again', async () => {
+	it('store: SR-13 settings saved are still there after the database is closed and opened again', async () => {
 		const db = await fresh();
 		await createStore(db).settings.save({ lang: 'fil', firstOpenDone: true });
 		db.close();

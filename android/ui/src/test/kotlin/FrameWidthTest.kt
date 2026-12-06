@@ -7,7 +7,7 @@ import org.junit.Test
 /** The three layouts of the frames, from the width they have in "em" (the website's 37.5em and 64em). */
 class FrameWidthTest {
     @Test
-    fun `a phone under 600 dp, a tablet from 600, a laptop from 1024`() {
+    fun `NFR-37 a phone under 600 dp, a tablet from 600, a laptop from 1024`() {
         assertEquals(FrameWidth.PHONE, frameWidth(599.dp, 1f))
         assertEquals(FrameWidth.TABLET, frameWidth(600.dp, 1f))
         assertEquals(FrameWidth.TABLET, frameWidth(1023.dp, 1f))

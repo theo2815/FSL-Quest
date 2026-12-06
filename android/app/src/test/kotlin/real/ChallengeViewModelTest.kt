@@ -124,7 +124,7 @@ class ChallengeViewModelTest {
     }
 
     @Test
-    fun `60% of the quiz questions complete it and it is Mastered with no camera item`() {
+    fun `FR-35 60% of the quiz questions complete it and it is Mastered with no camera item`() {
         val c = testContainer()
         val vm = started(c)
         val total = vm.at<ChallengeView.Start>().state.items

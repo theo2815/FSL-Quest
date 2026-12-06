@@ -100,7 +100,7 @@ it('lesson: the view is loading until start finishes', async () => {
 	expect(h.view.screen).toBe('intro');
 });
 
-it('lesson: the first view of Lesson 1 is its intro note', async () => {
+it('lesson: FR-33 the first view of Lesson 1 is its intro note', async () => {
 	const { state } = viewOf(await started(), 'intro');
 	expect(state.note).toBe(content.lessons.get(L1)!.intro!.note.en);
 	expect(state.header).toEqual({ title: { typed: 'Lesson 1 · A to E' }, part: 0, noCamera: true, offline: false, backup: 'on-phone' });
@@ -148,7 +148,7 @@ it('lesson: a run saved with its plan resumes with the same questions after the 
 	expect((await d.store.run.get(L1))!.plan).toEqual(first);
 });
 
-it('lesson: a right pick marks the option right and a wrong pick marks it miss with the answer', async () => {
+it('lesson: FR-29 a right pick marks the option right and a wrong pick marks it miss with the answer', async () => {
 	const d = deps();
 	const h = await started(d);
 	await toQuiz(h);

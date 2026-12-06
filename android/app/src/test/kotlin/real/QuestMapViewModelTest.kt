@@ -43,7 +43,7 @@ class QuestMapViewModelTest {
     private fun map(c: AppContainer) = QuestMapViewModel(c, alphabet).also { runBlocking { assertTrue(it.load()) } }
 
     @Test
-    fun `a stop is locked until the stop before it is completed`() {
+    fun `FR-25 a stop is locked until the stop before it is completed`() {
         val c = testContainer()
         assertEquals(StopStatus.LOCKED, map(c).state.value!!.stops[1].status)
         runBlocking { c.best.save(L1, STAR.copy(completed = false)) }
@@ -95,7 +95,7 @@ class QuestMapViewModelTest {
     }
 
     @Test
-    fun `the five marks come from lessonStatus`() {
+    fun `FR-24 the five marks come from lessonStatus`() {
         val c = testContainer()
         val lessons = alphabetLessons(c)
         assertEquals(listOf(StopStatus.NOT_STARTED, StopStatus.LOCKED, StopStatus.LOCKED), map(c).state.value!!.stops.take(3).map { it.status })

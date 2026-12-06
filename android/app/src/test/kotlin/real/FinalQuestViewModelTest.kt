@@ -113,7 +113,7 @@ class FinalQuestViewModelTest {
     }
 
     @Test
-    fun `it is locked until the last Challenge of the card is completed`() {
+    fun `FR-36 it is locked until the last Challenge of the card is completed`() {
         val c = testContainer()
         val stops = cardStops(c.content, CardId("alphabet"))
         val lastChallenge = stops.last { it.kind == StopKind.CHALLENGE }
@@ -123,7 +123,7 @@ class FinalQuestViewModelTest {
     }
 
     @Test
-    fun `79% is not passed and 80% is passed`() {
+    fun `FR-37 79% is not passed and 80% is passed`() {
         assertFalse(finalQuestPassed(79, 100, testContainer().numbers))
         val c = testContainer()
         val start = started(c).at<FinalQuestView.Start>().state
@@ -202,7 +202,7 @@ class FinalQuestViewModelTest {
     }
 
     @Test
-    fun `a Match board counts as one item`() {
+    fun `FR-128 a Match board counts as one item`() {
         val c = testContainer()
         val vm = started(c)
         vm.tap { begin() }

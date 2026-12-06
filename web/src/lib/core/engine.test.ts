@@ -109,7 +109,7 @@ describe('notes', () => {
 	});
 });
 
-describe('quizBuild', () => {
+describe('FR-28 FR-128 quizBuild', () => {
 	it('quizBuild: a lesson of 3 signs still builds the whole quiz', () => {
 		const items = buildQuiz({ activity: 'quick', lesson: ['a', 'b', 'c'], topic: ['a', 'b', 'c'], card: ['a', 'b', 'c', 'd'] }, n, replayRng([2, 0, 1]));
 		expect(items).toHaveLength(n.quizSize.quick);

@@ -160,7 +160,7 @@ class TeachTest {
     }
 
     @Test
-    fun `a pick is kept by ID, so a reworded sign is still the same pick`() {
+    fun `NFR-49 a pick is kept by ID, so a reworded sign is still the same pick`() {
         val one = PickSign(SignId("sign-a1"), "A")
         val two = PickSign(SignId("sign-a2"), "A")
         assertFalse(text.pickRow(one, ids("sign-a2"), full = false).chosen)
