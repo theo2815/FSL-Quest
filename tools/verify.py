@@ -55,6 +55,18 @@ def counts():
     return True, lines
 
 
+# S2-31b (F-072): the key and token files of the host, sign-in and signing (S2 to S4) never enter the repo.
+SECRET_LINES = ('.dev.vars', '.wrangler/', 'client_secret*.json', '*service-account*.json', 'keystore.properties',
+                '*.p12', '*.pem', 'google-services.json', 'supabase/.env', 'supabase/.temp/')
+
+
+def ignored_secrets():
+    """.gitignore holds each of SECRET_LINES as a whole line."""
+    lines = {l.strip() for l in (ROOT / '.gitignore').read_text('utf-8').splitlines()}
+    bad = ['FAIL .gitignore: no line %s' % s for s in SECRET_LINES if s not in lines]
+    return not bad, bad
+
+
 def shared():
     text = SHARED / 'text'
     return [
@@ -77,6 +89,10 @@ def shared():
         ('map', lambda: script('map_assets.py') if (SHARED / 'animations/map').is_dir()
             else (True, ['INFO map: no shared/animations/map/ yet (IM-3 adds it)'])),
         ('map self-test', lambda: script('map_assets.py', '--selftest')),
+        # S2-31b: media only in shared/media/ and listed with size and hash, no file over 25 MiB, shared/ under budget;
+        # the key files ignored. tools/selftest/run.py plants their mistakes.
+        ('size', lambda: script('size.py')),
+        ('ignored secrets', ignored_secrets),
         # S2-31a: the self-tests prove the checks above stop their planted mistakes. run.py runs this part on copies
         # of tools/ with FSLQ_IN_SELFTEST=1, so a copy leaves itself out instead of running without end.
         *([] if os.environ.get('FSLQ_IN_SELFTEST') else [('self-test shared checks', lambda: script('selftest/run.py'))]),

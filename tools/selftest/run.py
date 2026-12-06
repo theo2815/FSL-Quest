@@ -4,12 +4,12 @@
 on a copy that holds one planted mistake. Each plant is made in a temporary copy; the repo is never changed.
 Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL.
 """
-import json, os, re, shutil, subprocess, sys, tempfile
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons', 'shared/rules', 'shared/animations',
-        'shared/content',
+        'shared/content', 'shared/media', '.gitignore',  # S2-31b: the size check and the ignored-secrets check
         # what tools/gen_android.py writes (UB-08, CH-11G)
         'android/ui/src/main/kotlin/theme', 'android/ui/src/main/res/drawable', 'android/data/src/main/kotlin',
         'android/ui/src/main/kotlin/BaoKeys.kt']
@@ -47,7 +47,29 @@ def standin(root):
     (root / 'shared/content/signs/sign-standin-1.json').write_text(json.dumps(data, indent=2), 'utf-8')
 
 
-C, R = 'shared/content/', 'shared/rules/'
+C, R, M = 'shared/content/', 'shared/rules/', 'shared/media/'
+
+
+def noscreen(root, en):
+    """A label with no screen in common.json, the same line in all three languages (S2-31b)."""
+    edit_json(root, 'shared/text/common.json', lambda d: d.__setitem__('plant.noscreen', {
+        'kind': 'label', 'icon': None, 'en': en, 'fil': en, 'ceb': en}))
+
+
+def entry(name, data, sha=None):
+    return {'path': name, 'bytes': len(data), 'sha256': sha or hashlib.sha256(data).hexdigest()}
+
+
+def media(root, files, listed):
+    """Write files (name under shared/media: bytes) and a list.json that holds the entries listed (S2-31b)."""
+    for name, data in files.items():
+        (root / M / name).write_bytes(data)
+    (root / M / 'list.json').write_text(json.dumps({'version': 1, 'files': listed}), 'utf-8')
+
+
+def drop_line(root, line):
+    f = root / '.gitignore'
+    f.write_text(''.join(l for l in f.read_text('utf-8').splitlines(True) if l.strip() != line), 'utf-8')
 
 PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('a missing Cebuano line', lambda r: edit(r, 's01.title', lambda e, d: e.pop('ceb')), r'^FAIL .*s01\.title.*ceb'),
@@ -123,6 +145,24 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL .*numbers.*stars\.two'),
     ('stars not in rising order', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['stars'].update(one=80, two=60)),
      r'^FAIL .*numbers.*stars'),
+    # S2-31b: lines with no screen are checked too (F-071); the size budget and the media list (F-044); key files ignored (F-072).
+    ('a score word on a line with no screen', lambda r: noscreen(r, 'Accuracy score {n}'),
+     r'^FAIL plant\.noscreen \(no screen, en\): "Accuracy"'),
+    ('"fluent" on a line with no screen', lambda r: noscreen(r, 'Fluent in FSL'),
+     r'^FAIL plant\.noscreen \(no screen, en\): "Fluent"'),
+    ('a file over 25 MiB', lambda r: (r / M / 'big.bin').write_bytes(bytes(26 * 1024 * 1024)),
+     r'^FAIL shared/media/big\.bin: over 25 MiB'),
+    ('media outside shared/media', lambda r: (r / C / 'clip.mp4').write_bytes(b'clip'),
+     r'^FAIL shared/content/clip\.mp4: media outside shared/media/'),
+    ('a media file not in the list', lambda r: media(r, {'a.webm': b'webm'}, []),
+     r'^FAIL shared/media/a\.webm: not in shared/media/list\.json'),
+    ('a list entry with a wrong hash', lambda r: media(r, {'a.webm': b'webm'}, [entry('a.webm', b'webm', '0' * 64)]),
+     r'^FAIL shared/media/a\.webm: hash differs from the list'),
+    ('a list entry with no file', lambda r: media(r, {}, [entry('gone.webm', b'gone')]),
+     r'^FAIL shared/media/gone\.webm: in the list, no file'),
+    ('shared files over the size budget', lambda r: media(r, {'a.webm': bytes(2000)}, [entry('a.webm', bytes(2000))]),
+     r'^FAIL shared files: .* over the 150 MiB budget', {'FSLQ_SIZE_BUDGET': '1000'}),
+    ('.dev.vars not ignored', lambda r: drop_line(r, '.dev.vars'), r'^FAIL \.gitignore: no line \.dev\.vars'),
 ]
 
 
@@ -162,10 +202,10 @@ def tokens(root, old, new):
     css.write_text(text.replace(old, new), 'utf-8')
 
 
-def verify(root):
+def verify(root, env=None):
     # FSLQ_IN_SELFTEST: verify.py shared leaves out this self-test, which would otherwise run itself without end
-    p = subprocess.run([sys.executable, '-X', 'utf8', str(root / 'tools/verify.py'), 'shared'],
-                       capture_output=True, text=True, encoding='utf-8', env={**os.environ, 'FSLQ_IN_SELFTEST': '1'})
+    p = subprocess.run([sys.executable, '-X', 'utf8', str(root / 'tools/verify.py'), 'shared'], capture_output=True,
+                       text=True, encoding='utf-8', env={**os.environ, 'FSLQ_IN_SELFTEST': '1', **(env or {})})
     return p.returncode, p.stdout + p.stderr
 
 
@@ -188,11 +228,11 @@ def main():
         results.append((ok, 'the real files give RESULT PASS and no FAIL line'))
         if not ok:
             print(out)
-        for i, (what, plant, expect) in enumerate(PLANTS):
+        for i, (what, plant, expect, *env) in enumerate(PLANTS):
             root = Path(tmp) / ('plant%d' % i)
             copy(root)
             plant(root)
-            code, out = verify(root)
+            code, out = verify(root, *env)
             ok = code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M)
             results.append((ok, 'planted %s: RESULT FAIL with a line like /%s/' % (what, expect)))
             if not ok:
