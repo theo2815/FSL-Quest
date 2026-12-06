@@ -1,0 +1,8 @@
+# Cloudflare Pages: an ID address opens the fallback page 200.html (S2-09, S2-33). One line per ID folder of src/routes,
+# never /*: the host follows a rule even when a built file matches, so /* would answer every file with 200.html.
+/challenge/*  /200.html  200
+/course/*  /200.html  200
+/final-quest/*  /200.html  200
+/lesson/*  /200.html  200
+/practice/lesson/*  /200.html  200
+/practice/*  /200.html  200

@@ -35,7 +35,7 @@ jobs:
       web: ${{ steps.pick.outputs.web }}
       android: ${{ steps.pick.outputs.android }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - name: Pick the jobs
@@ -71,8 +71,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
       # The same step in every job (a YAML anchor): web and Android read every language line too. A job with no
@@ -110,13 +110,13 @@ jobs:
     env:
       RUN: ${{ needs.changes.outputs.web == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: env.RUN == 'true'
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: env.RUN == 'true'
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: env.RUN == 'true'
         with:
           node-version: 24
@@ -135,14 +135,14 @@ jobs:
           echo "$(nproc) cores"
           npx playwright test --shard=${{ matrix.shard }}/4 --workers=2 --reporter=blob,line
       # The report the job web merges, also after a failure (a missing one is a test that never ran).
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && env.RUN == 'true'
         with:
           name: web-blob-${{ matrix.shard }}
           path: web/blob-report/
           retention-days: 1
       # A picture of each failed test (playwright.config.ts).
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure() && env.RUN == 'true'
         with:
           name: web-test-results-${{ matrix.shard }}
@@ -160,11 +160,11 @@ jobs:
     env:
       AFTER_MERGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
@@ -172,7 +172,7 @@ jobs:
       - run: npm ci
         working-directory: web
       - *plant
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: env.AFTER_MERGE != 'true'
         with:
           pattern: web-blob-*
@@ -197,14 +197,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
       # The Gradle cache is setup-java's (free, on actions/cache). Its key must hash android/gradle/libs.versions.toml,
       # which setup-gradle's basic cache leaves out (it reads gradle/*.versions.toml at the root only), and it also
       # keeps the Android jar Robolectric downloads (249 MB) into the temp folder (android/app/build.gradle.kts).
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
@@ -219,7 +219,7 @@ jobs:
             /tmp/robolectric-m2
       # Kept for its check of the Gradle wrapper; its own cache is off (the default one is a proprietary preview on
       # private repositories).
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
           cache-disabled: true
       # A download on every run: tried 3 times, so a network hiccup does not turn the run red.
@@ -232,7 +232,7 @@ jobs:
           exit 1
       - *plant
       - run: python -X utf8 tools/verify.py android
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: android-test-reports
@@ -247,7 +247,7 @@ jobs:
         env:
           REVIEW: ci
         run: ./gradlew --console=plain :app:testDevDebugUnitTest --tests 'ph.fslquest.app.gallery.GalleryChecksTest' || true
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: android-pictures
