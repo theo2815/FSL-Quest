@@ -45,8 +45,12 @@
 			<Instruction icon="log-in" text={t('s33.ins')} />
 		{/if}
 		<ActionRow>
-			<Button kind="go" icon="log-in" label={t('btn.signup')} off={state.offline} onclick={onSignUp} />
-			<Button kind="second" label={t('btn.notnow')} onclick={onNotNow} />
+			{#if onSignUp}
+				<Button kind="go" icon="log-in" label={t('btn.signup')} off={state.offline} onclick={onSignUp} />
+				<Button kind="second" label={t('btn.notnow')} onclick={onNotNow} />
+			{:else}
+				<Button kind="go" label={t('btn.notnow')} onclick={onNotNow} />
+			{/if}
 		</ActionRow>
 	</CardScreen>
 </AppFrame>

@@ -17,6 +17,6 @@ export type FinalQuestStartEvents = {
 	onClose: () => void;
 	/** "Start": the first item. */
 	onStart: () => void;
-	/** A guest's "Sign up with Google": the privacy notice (SCR-03). */
-	onSignUp: () => void;
+	/** A guest's "Sign up with Google": the privacy notice (SCR-03). Left out until accounts exist (S4): no button. */
+	onSignUp?: () => void;
 };

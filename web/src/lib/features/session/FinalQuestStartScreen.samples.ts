@@ -24,6 +24,16 @@ export const samples = {
 			leads: { onClose: 'scr-10b', onStart: 'scr-30a', onSignUp: 'scr-03' }
 		},
 		{
+			// S2 has no account: the guest line stays, the sign-up button does not (audit answer 3).
+			mockup: 'scr-29-guest-no-signup',
+			state: {
+				...base,
+				header: { title: 'fq.name', run: 'final', backup: 'on-phone' },
+				guest: true
+			} satisfies FinalQuestStartState,
+			leads: { onClose: 'scr-10b', onStart: 'scr-30a' }
+		},
+		{
 			// A Final Quest with no camera step: no skip or tries fact (FR-48).
 			mockup: 'scr-29-nocamera',
 			state: {

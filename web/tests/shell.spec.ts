@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import common from '../../shared/text/common.json' with { type: 'json' };
+import onboarding from '../../shared/text/onboarding.json' with { type: 'json' };
 import { seed } from './app-fixture.ts';
 import { blockOtherHosts } from './gallery-checks.ts';
 
@@ -23,12 +24,14 @@ test('offline open: the built site opens with the network off', async ({ page, c
 	await expect(page.getByRole('heading', { name: 'FSL QUEST' })).toBeVisible();
 });
 
-for (const lang of ['en', 'fil', 'ceb']) {
-	test(`start page in ${lang}: the name, one line and the html lang`, async ({ page }) => {
+for (const lang of ['en', 'fil', 'ceb'] as const) {
+	// A first open: / goes on to the language choice (S2-19), in the stored language.
+	test(`start page in ${lang}: the first open shows the language choice, the name and the html lang`, async ({ page }) => {
 		await seed(page, { settings: { lang } }); // the stored language (Settings, FR-15)
+		await expect(page).toHaveURL(/\/language$/);
 		await expect(page.locator('html')).toHaveAttribute('lang', lang);
 		await expect(page.getByRole('heading', { name: 'FSL QUEST' })).toBeVisible();
-		await expect(page.locator('main svg')).toBeVisible();
+		await expect(page.getByRole('heading', { name: onboarding['s01.title'][lang] })).toBeVisible();
 		for (const width of [320, 1366]) {
 			await page.setViewportSize({ width, height: 800 });
 			await page.screenshot({ path: `../review/UB-03/web/start-${lang}-${width}.png`, fullPage: true });
