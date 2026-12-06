@@ -4,6 +4,18 @@
 *.jks
 *.keystore
 
+# Keys and tokens of the host, sign-in and signing (S2 to S4)
+.dev.vars
+.wrangler/
+client_secret*.json
+*service-account*.json
+keystore.properties
+*.p12
+*.pem
+google-services.json
+supabase/.env
+supabase/.temp/
+
 # Signer recordings and training data are personal data (RA 10173, SR-17) and never enter the repo
 recordings/
 /ml/data/

@@ -1,6 +1,6 @@
 """Check that no lesson or Sign Check text shows a score, a percent or a confidence number (UI-8; FR-52, FR-41).
 Usage: python -X utf8 tools/noscore.py shared/text <first SCR-nn> <last SCR-nn>
-Looks at every entry whose screen is in the range, in en, fil and ceb. Quiz counts such as "4 of 5 right" and
+Looks at every entry whose screen is in the range, and every entry with no screen (S2-31b), in en, fil and ceb. Quiz counts such as "4 of 5 right" and
 reward points are allowed; a percent sign, or a word for score, percent, confidence, accuracy or translator, is not.
 The text may be a folder (every *.json in it) or one file. The keys in ALLOWED are never flagged.
 Prints PASS or FAIL per finding, then RESULT PASS or RESULT FAIL.
@@ -34,14 +34,15 @@ def main():
         sys.exit('the range must be two screen IDs like SCR-11 SCR-25')
     bad, seen = [], 0
     for key, e in data.items():
-        n = num(e.get('screen'))
-        if n is None or not lo <= n <= hi or key in ALLOWED:
+        screen = e.get('screen')
+        n = num(screen)
+        if key in ALLOWED or screen is not None and (n is None or not lo <= n <= hi):
             continue
         seen += 1
         for lang in ('en', 'fil', 'ceb'):
             m = BANNED.search(e.get(lang) or '')
             if m:
-                bad.append('%s (%s, %s): "%s" in "%s"' % (key, e['screen'], lang, m.group(0), e[lang]))
+                bad.append('%s (%s, %s): "%s" in "%s"' % (key, screen or 'no screen', lang, m.group(0), e[lang]))
     for b in bad:
         print('FAIL ' + b)
     ok = seen > 0 and not bad

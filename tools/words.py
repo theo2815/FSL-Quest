@@ -2,7 +2,8 @@
 
 The text folder (or one file) maps each key to { "screen", "kind": "instruction" | "label" | "message", "icon", "en", "fil", "ceb" }.
 Every entry needs a known kind. Every instruction needs an icon and en, fil and ceb text of 12 words or fewer each.
-No line of the certificate screens (SCR-32, SCR-33) holds the whole word "proficient", "fluent" or "certified".
+No line of the certificate screens (SCR-32, SCR-33), nor any line with no screen (its screen is unknown, S2-31b),
+holds the whole word "proficient", "fluent" or "certified".
 Prints PASS or FAIL per entry checked, then RESULT PASS or RESULT FAIL.
 """
 import json, re, sys
@@ -46,12 +47,12 @@ def main():
         if kind not in KINDS:
             results.append((False, '%s: kind is %r, need one of %s' % (key, kind, ', '.join(KINDS))))
             continue
-        if e.get('screen') in CERT_SCREENS:
+        if e.get('screen') in CERT_SCREENS or e.get('screen') is None:
             for lang in LANGS:
                 m = CERT_BANNED.search(e.get(lang) or '')
                 if m:
                     results.append((False, '%s (%s, %s): "%s" may not be on the certificate screens; it says completion (FR-61)'
-                                    % (key, e['screen'], lang, m.group(0))))
+                                    % (key, e.get('screen') or 'no screen', lang, m.group(0))))
         if kind != 'instruction':
             continue
         instructions += 1
