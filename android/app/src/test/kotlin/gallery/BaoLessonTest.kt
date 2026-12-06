@@ -1,8 +1,6 @@
 package ph.fslquest.app.gallery
 
-import android.provider.Settings
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -53,8 +51,6 @@ import ph.fslquest.ui.MascotFace
 import ph.fslquest.ui.MascotLine
 import ph.fslquest.ui.MascotPhase
 import ph.fslquest.ui.theme.FslTheme
-import ph.fslquest.ui.theme.LocalMotion
-import ph.fslquest.ui.theme.motion
 
 /**
  * Bao on Android (CH-11G, CH-11E), the twin of web/tests/bao-lesson.spec.ts and bao-screens.spec.ts: every catalog state
@@ -80,19 +76,16 @@ class BaoLessonTest {
 
     /** The gallery entry at [path], its motion setting switchable midway; Continue leaves the screen, as the app does. */
     private fun show(at: String = SUMMARY, reduce: Boolean = false, character: Boolean = true) {
-        Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, if (reduce) 0f else 1f)
         path = at
         reduced = reduce
         rule.mainClock.autoAdvance = false
         rule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(360.dp, 1600.dp))) {
-                FslTheme {
+                FslTheme(paused = reduced) {
                     inputMode = LocalInputModeManager.current
-                    CompositionLocalProvider(LocalMotion provides motion(reduced)) {
-                        if (shown) key(path) {
-                            EntryView(entries.first { it.path == path }, text, character) { event ->
-                                { events += event; if (event == "onContinue") shown = false }
-                            }
+                    if (shown) key(path) {
+                        EntryView(entries.first { it.path == path }, text, character) { event ->
+                            { events += event; if (event == "onContinue") shown = false }
                         }
                     }
                 }

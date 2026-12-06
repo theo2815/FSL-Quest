@@ -38,12 +38,13 @@ fun motion(reduced: Boolean) =
 
 /**
  * The app's look: the packed fonts (copied from shared/fonts/ into the assets at build time), the page colour,
- * and the reduced-motion flag, read once from the phone's "Remove animations" setting. Pieces read the flag, never the setting.
+ * and the reduced-motion flag: on when the app's Pause motion setting is [paused] (FR-10), or when the phone's
+ * "Remove animations" setting is on (read once). Pieces read the flag, never the settings.
  */
 @Composable
-fun FslTheme(content: @Composable () -> Unit) {
+fun FslTheme(paused: Boolean = false, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val reduced = remember {
+    val phoneReduced = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
     val type = remember {
@@ -58,7 +59,7 @@ fun FslTheme(content: @Composable () -> Unit) {
             display = TextStyle(fontFamily = display, fontWeight = FontWeight.Normal, lineHeight = Tokens.leadingTight.em, color = Tokens.cText),
         )
     }
-    CompositionLocalProvider(LocalType provides type, LocalMotion provides motion(reduced)) {
+    CompositionLocalProvider(LocalType provides type, LocalMotion provides motion(paused || phoneReduced)) {
         Box(Modifier.fillMaxSize().background(Tokens.cBg)) { content() }
     }
 }

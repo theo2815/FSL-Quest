@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,14 +61,12 @@ private class Checker(val rule: Rule, val entry: Entry, val lang: Lang) {
     lateinit var text: Text
 
     fun run(): Map<String, List<String>> {
-        // Reduced motion, as the phone's "Remove animations" sets it; FslTheme reads it once.
-        Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         text = Text.fromAssets(rule.activity.assets, lang)
         rule.mainClock.autoAdvance = false // so a looping animation runs, and the motion check can see it
         rule.setContent {
             val window = size?.let { DeviceConfigurationOverride.WindowSize(it) then DeviceConfigurationOverride.FontScale(scale) }
             DeviceConfigurationOverride(window ?: DeviceConfigurationOverride.FontScale(scale)) {
-                FslTheme { EntryView(entry, text, character) { { } } }
+                FslTheme(paused = true) { EntryView(entry, text, character) { { } } } // every check runs under reduced motion
             }
         }
         val found = linkedMapOf("motion" to motion())
