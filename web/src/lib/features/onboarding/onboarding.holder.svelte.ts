@@ -6,17 +6,19 @@ import type { LanguageEvents, LanguageState } from './LanguageScreen.state.ts';
 import type { WelcomeEvents, WelcomeState } from './WelcomeScreen.state.ts';
 
 /** What the holder needs of the app's wiring (routes/wiring.ts gives it; a feature cannot import a route). */
-export type OnboardingDeps = { online: () => boolean; nav: { home(replace?: boolean): void; language(): void; welcome(): void } };
+export type OnboardingDeps = { nav: { home(replace?: boolean): void; language(): void; welcome(): void } };
 
 export function createOnboardingHolder(d: OnboardingDeps): {
 	start(): Promise<void>;
 	language: { state: LanguageState; events: LanguageEvents };
-	welcome: { readonly state: WelcomeState; events: WelcomeEvents };
+	welcome: { state: WelcomeState; events: WelcomeEvents };
 } {
 	return {
 		async start() {
+			// Marked on this page already: a read that misses a refused write must not send the guest back.
+			const marked = firstOpenDone();
 			await loadSettings();
-			if (firstOpenDone()) d.nav.home(true);
+			if (marked || firstOpenDone()) d.nav.home(true);
 			else d.nav.language();
 		},
 		language: {
@@ -29,9 +31,8 @@ export function createOnboardingHolder(d: OnboardingDeps): {
 			}
 		},
 		welcome: {
-			get state() {
-				return { offline: !d.online() };
-			},
+			// Never offline: that state only says Log in needs the internet, and S2 has no Log in (as SCR-33, audit answer 3).
+			state: { offline: false },
 			events: {
 				onStart() {
 					markFirstOpen();

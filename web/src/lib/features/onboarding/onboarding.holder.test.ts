@@ -10,7 +10,7 @@ import { createOnboardingHolder } from './onboarding.holder.svelte.ts';
 // starts from an empty database and English, as a fresh page does.
 function holder() {
 	const nav = { home: vi.fn(), language: vi.fn(), welcome: vi.fn() };
-	return { h: createOnboardingHolder({ online: () => true, nav }), nav };
+	return { h: createOnboardingHolder({ nav }), nav };
 }
 
 beforeEach(async () => {
@@ -34,6 +34,13 @@ it('after the first open is marked, start goes to home', async () => {
 	await h.start();
 	expect(nav.home).toHaveBeenCalledWith(true);
 	expect(nav.language).not.toHaveBeenCalled();
+
+	// Start learning, then a read that misses the write (storage refused it): Home stays Home.
+	const again = holder();
+	again.h.welcome.events.onStart();
+	await store.settings.save({ firstOpenDone: false });
+	await again.h.start();
+	expect(again.nav.language).not.toHaveBeenCalled();
 });
 
 it('picking a language stores it and goes to welcome', async () => {
@@ -56,6 +63,8 @@ it('Start learning marks the first open and goes home', async () => {
 
 it('welcome offers no log in event', () => {
 	expect(Object.keys(holder().h.welcome.events)).toEqual(['onStart']);
+	// Its offline state only says Log in needs the internet, so it is never drawn while there is no Log in.
+	expect(holder().h.welcome.state).toEqual({ offline: false });
 });
 
 it('a stored language that is not en, fil or ceb falls back to en', async () => {

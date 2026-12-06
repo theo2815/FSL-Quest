@@ -24,7 +24,7 @@ test('offline open: the built site opens with the network off', async ({ page, c
 	await expect(page.getByRole('heading', { name: 'FSL QUEST' })).toBeVisible();
 });
 
-for (const lang of ['en', 'fil', 'ceb']) {
+for (const lang of ['en', 'fil', 'ceb'] as const) {
 	// A first open: / goes on to the language choice (S2-19), in the stored language.
 	test(`start page in ${lang}: the first open shows the language choice, the name and the html lang`, async ({ page }) => {
 		await seed(page, { settings: { lang } }); // the stored language (Settings, FR-15)
