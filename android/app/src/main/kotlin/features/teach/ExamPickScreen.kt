@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import ph.fslquest.app.LocalNumbers
 import ph.fslquest.core.SignId
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
@@ -91,8 +92,7 @@ fun ExamPickScreen(
                 scOff -> Instruction(R.drawable.ic_list_checks, text.t(TextKeys.s82c_ins))
                 else -> Instruction(R.drawable.ic_search, text.t(TextKeys.s82_ins))
             }
-            // 60 characters, as the website; no requirement names a longest name (plan § Fields for AR-2).
-            Field(text.t(TextKeys.s82_name), kind = FieldKind.NAME, value = name, maxLength = 60, onValueChange = { name = it })
+            Field(text.t(TextKeys.s82_name), kind = FieldKind.NAME, value = name, maxLength = LocalNumbers.current.limits.nameChars, onValueChange = { name = it })
             InlineStatus(R.drawable.ic_info, text.t(TextKeys.s78_noupload))
             for ((course, courseSigns) in state.courses) {
                 Group(text.t(course.title), R.drawable.ic_tree_palm) {

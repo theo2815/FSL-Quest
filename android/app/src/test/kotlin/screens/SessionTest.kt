@@ -53,8 +53,14 @@ class SessionTest {
             Triple(60, "Last minute: 1:00", ChipStatus.LAST_MINUTE),
             Triple(0, "Last minute: 0:00", ChipStatus.LAST_MINUTE),
             Triple(5400, "90:00 left", ChipStatus.TIME_LEFT),
-        )) assertEquals("$left s", status to words, text.countdown(left))
+        )) assertEquals("$left s", status to words, text.countdown(left, numbers()))
+        // Another last minute in the file moves the change, so a 60 typed into the screen would fail.
+        val numbers = numbers().let { it.copy(limits = it.limits.copy(lastMinuteSeconds = 30)) }
+        assertEquals(ChipStatus.TIME_LEFT to "0:31 left", text.countdown(31, numbers))
+        assertEquals(ChipStatus.LAST_MINUTE to "Last minute: 0:30", text.countdown(30, numbers))
     }
+
+    private fun numbers() = RulesLoader.numbers(File("../../shared/rules/numbers.json").readText())
 
     @Test
     fun `a lesson counts its own way, a run counts items, practice counts signs`() {

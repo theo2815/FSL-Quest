@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ph.fslquest.app.LocalNumbers
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
@@ -101,8 +102,7 @@ fun LessonDetailsScreen(
                 when { published -> R.drawable.ic_pencil; offline -> R.drawable.ic_wifi_off; else -> R.drawable.ic_list_checks },
                 text.t(when { published -> TextKeys.s79b_ins; offline -> TextKeys.s79c_ins; else -> TextKeys.s79_ins }),
             )
-            // 60 characters, as the website; no requirement names a longest name (plan § Fields for AR-2).
-            if (!published) Field(text.t(TextKeys.s79_name), kind = FieldKind.NAME, value = name, maxLength = 60, onValueChange = { name = it })
+            if (!published) Field(text.t(TextKeys.s79_name), kind = FieldKind.NAME, value = name, maxLength = LocalNumbers.current.limits.nameChars, onValueChange = { name = it })
             Group(text.t(TextKeys.s79_order), R.drawable.ic_list_checks, hint = if (published) null else text.t(TextKeys.s79_orderhint)) {
                 if (locked) InlineStatus(R.drawable.ic_lock, text.t(TextKeys.s79b_locked, Slots.n to state.results), tone = Tone.LOCKED)
                 val up = text.t(TextKeys.s79_up)
@@ -120,7 +120,7 @@ fun LessonDetailsScreen(
                     }
                 }
             }
-            Field(text.t(TextKeys.s79_note), kind = FieldKind.LONG, value = note, maxLength = 500, hint = text.t(TextKeys.s79_count_n, Slots.n to note.length), onValueChange = { note = it })
+            Field(text.t(TextKeys.s79_note), kind = FieldKind.LONG, value = note, maxLength = LocalNumbers.current.limits.noteChars, hint = text.t(TextKeys.s79_count_n, Slots.n to note.length), onValueChange = { note = it })
             Field(
                 text.t(TextKeys.s79_due), kind = FieldKind.DATE, value = due, hint = text.t(TextKeys.s79_duehint), words = text.dateWords(due),
                 done = text.t(TextKeys.btn_done), cancel = text.t(TextKeys.btn_cancel), onValueChange = { due = it },

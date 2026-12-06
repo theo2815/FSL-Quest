@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import ph.fslquest.app.LocalNumbers
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
@@ -40,13 +41,12 @@ fun CreateClassScreen(state: CreateClassState, text: Text, onBack: () -> Unit, o
     AppFrame(top = { TopBar(text.t(TextKeys.btn_create), exit = Exit(false, text.t(TextKeys.btn_back), onBack), chips = chips) }) {
         CardScreen {
             Title(text.t(TextKeys.s72_title))
-            // 60 characters, as the website; no requirement names a longest name (plan § Fields for AR-2). The name kind
-            // is one line that wraps a long name and never takes a line break (AF-10).
+            // The name kind is one line that wraps a long name and never takes a line break (AF-10).
             Field(
                 text.t(TextKeys.s72_label),
                 kind = FieldKind.NAME,
                 value = name,
-                maxLength = 60,
+                maxLength = LocalNumbers.current.limits.nameChars,
                 hint = if (state.status == CreateStatus.TYPE) text.t(TextKeys.s72_hint) else null,
                 error = if (state.status == CreateStatus.EMPTY) text.t(TextKeys.s72b_err) else null,
                 left = state.status == CreateStatus.EMPTY,

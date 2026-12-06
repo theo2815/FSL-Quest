@@ -1,6 +1,7 @@
 package ph.fslquest.app.features.session
 
 import androidx.compose.runtime.Composable
+import ph.fslquest.app.LocalNumbers
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
@@ -75,7 +76,7 @@ fun WatchPickScreen(state: WatchPickState, text: Text, onClose: () -> Unit, onPi
                 ProgressBar(state.count.n, state.count.total, text.count(header, TextKeys.s13_count, state.count))
                 when {
                     // Nothing before the question in the last minute: the top bar says offline.
-                    header.timer != null && lastMinute(header.timer.left) -> Unit
+                    header.timer != null && lastMinute(header.timer.left, LocalNumbers.current) -> Unit
                     state.resumed -> InlineStatus(R.drawable.ic_rotate_ccw, text.t(TextKeys.s56g_back, Slots.n to state.count.n))
                     exam && header.offline -> InlineStatus(R.drawable.ic_wifi_off, text.t(TextKeys.s56g_off), tone = Tone.OFFLINE)
                 }
