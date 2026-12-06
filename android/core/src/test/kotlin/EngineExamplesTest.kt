@@ -186,6 +186,15 @@ class EngineExamplesTest {
     }
 
     @Test
+    fun `buildPlan practice uses the given signs and keeps their order`() {
+        val p = buildPlan(Activity.PRACTICE, "mistakes", content, n, emptySet(), replayRng(listOf(3, 1, 4)), listOf("d", "a", "gone", "c").map { SignId("sign-$it") })
+        // One question per sign the content has, in the order given; a sign it no longer has is left out (rule 7).
+        assertEquals(listOf("d", "a", "c").map { SignId("sign-$it") }, p.steps.map { (it as Step.Quiz).item.sign })
+        assertEquals(Triple("mistakes", Activity.PRACTICE, 2), Triple(p.id, p.activity, p.gateAfter))
+        assertTrue(p.steps.all { val q = (it as Step.Quiz).item; q.kind == QuizKind.WATCH_PICK && q.sign in q.options && q.options.size == n.quizBuild.watchPickOptions })
+    }
+
+    @Test
     fun `a sign may repeat when the topic is short`() {
         val challenge = buildPlan(Activity.CHALLENGE, "challenge-1", content, n, emptySet(), counting)
         val asked = challenge.steps.map { (it as Step.Quiz).item.sign }

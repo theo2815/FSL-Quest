@@ -16,6 +16,8 @@ import ph.fslquest.app.features.account.accountGraph
 import ph.fslquest.app.features.certificate.certificateGraph
 import ph.fslquest.app.features.home.homeGraph
 import ph.fslquest.app.features.onboarding.onboardingGraph
+import ph.fslquest.app.features.practice.practiceGraph
+import ph.fslquest.app.features.progress.progressGraph
 import ph.fslquest.app.features.session.sessionGraph
 import ph.fslquest.app.features.settings.settingsGraph
 import ph.fslquest.core.BuildKind
@@ -37,6 +39,8 @@ fun App(c: AppContainer, start: Any = HomeRoute) {
                 onboardingGraph(c, nav)
                 homeGraph(c, nav)
                 settingsGraph(c, nav)
+                practiceGraph(c, nav)
+                progressGraph(c, nav)
                 accountGraph(c, nav)
                 sessionGraph(c, nav)
                 certificateGraph(c, nav)

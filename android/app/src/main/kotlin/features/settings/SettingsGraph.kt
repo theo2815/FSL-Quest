@@ -10,6 +10,8 @@ import kotlinx.coroutines.launch
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.HomeRoute
 import ph.fslquest.app.Nav
+import ph.fslquest.app.PracticeRoute
+import ph.fslquest.app.ProgressRoute
 import ph.fslquest.app.SettingsRoute
 
 /** SCR-38 at its own address (S2-20): a guest's settings. */
@@ -25,8 +27,7 @@ fun NavGraphBuilder.settingsGraph(c: AppContainer, nav: Nav) {
             onTeacher = {}, onAccount = {}, onLogin = {}, onCreateClass = {}, onNotNow = {},
             onPrivacy = nav::privacy,
             onHome = { nav.tab(HomeRoute) },
-            // shortcut: no screen until S2-26
-            onPractice = {}, onProgress = {},
+            onPractice = { nav.tab(PracticeRoute) }, onProgress = { nav.tab(ProgressRoute) },
         )
     }
 }

@@ -45,5 +45,14 @@ val practiceScreenSamples = Samples(
                 "onHome" to "scr-09a", "onProgress" to "scr-35b", "onSettings" to "scr-38b",
             ),
         ),
+        // A fresh guest (F-023): Lesson 1 is open and not played yet; the other lessons are locked.
+        sample(
+            mockup = "scr-36-unplayed",
+            { PracticeState(Backup.ON_PHONE, mistakes = 0, lessons = listOf(Replay(LessonId("lesson-1"), it.t(TextKeys.s36_r1), null)), someLocked = true) },
+            mapOf(
+                "onReview" to null, "onShuffle" to "scr-37", "onReplay" to "scr-12a",
+                "onHome" to "scr-09a", "onProgress" to "scr-35b", "onSettings" to "scr-38b",
+            ),
+        ),
     ),
 )
