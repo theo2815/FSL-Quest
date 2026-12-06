@@ -1025,3 +1025,18 @@ test('join a class as a guest: the sign-up button keeps one line on a laptop', a
 		expect(lines, `${lang}: "${await label.innerText()}" on one line`).toBe(1);
 	}
 });
+
+// A screen handed no sign-up event never asks the user to sign up (s2-19-fix, OS-4), in every language: the browser
+// warning, the guest's Final Quest start and the certificate door. Android's twin: gallery/NoSignUpTest.kt.
+test('no-signup screens: no line asks to sign up', async ({ page }) => {
+	const noSignUp = entries.filter((e) => e.path.endsWith('-no-signup')).map((e) => e.path);
+	expect(noSignUp.sort()).toEqual(['screen/scr-08-no-signup', 'screen/scr-29-guest-no-signup', 'screen/scr-33-no-signup']);
+	const entry = page.locator('[data-entry]');
+	for (const path of noSignUp) {
+		for (const lang of LANGS) {
+			await page.goto(`/gallery/${path}?lang=${lang}`);
+			await entry.locator('[data-instruction]').waitFor();
+			expect.soft(await entry.innerText(), `${path} (${lang})`).not.toMatch(/sign[ -]?up/i);
+		}
+	}
+});

@@ -24,7 +24,7 @@ export const samples = {
 			leads: { onClose: 'scr-10b', onStart: 'scr-30a', onSignUp: 'scr-03' }
 		},
 		{
-			// S2 has no account: the guest line stays, the sign-up button does not (audit answer 3).
+			// S2 has no account: the guest line says a pass is kept; no sign-up line or button (audit answer 3; s2-19-fix).
 			mockup: 'scr-29-guest-no-signup',
 			state: {
 				...base,

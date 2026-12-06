@@ -24,7 +24,7 @@ val finalQuestStartScreenSamples = Samples(
             FinalQuestStartState(Header(TextKeys.fq_name, run = Run.FINAL, backup = Backup.ON_PHONE), TextKeys.course_alphabet, items = 20, pass = 16, guest = true),
             mapOf("onClose" to "scr-10b", "onStart" to "scr-30a", "onSignUp" to "scr-03"),
         ),
-        // A guest in S2, with no account to sign up for: the guest note stays, with no Sign up button (audit answer 3).
+        // A guest in S2, with no account to sign up for: the guest note says a pass is kept; no sign-up line or button (audit answer 3; s2-19-fix).
         sample(
             mockup = "scr-29-guest-no-signup",
             FinalQuestStartState(Header(TextKeys.fq_name, run = Run.FINAL, backup = Backup.ON_PHONE), TextKeys.course_alphabet, items = 20, pass = 16, guest = true, accounts = false),

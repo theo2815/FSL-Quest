@@ -1772,6 +1772,15 @@
     "ceb": "Kinahanglan og account para sa sertipiko. Mag-sign up bisan kanus-a; dili na nimo usbon ang quest.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s29b.guest.nosignup": {
+    "screen": "SCR-29",
+    "kind": "label",
+    "icon": null,
+    "en": "The certificate needs an account. A pass is still saved on this device.",
+    "fil": "Kailangan ng account para sa sertipiko. Mase-save pa rin sa device na ito ang pagpasa mo.",
+    "ceb": "Kinahanglan og account para sa sertipiko. Ma-save gihapon niini nga device ang imong pagpasar.",
+    "draft": "suggested by the builder (s2-19-fix, OS-4), for the owner to check; en, fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "s29b.ins": {
     "screen": "SCR-29",
     "kind": "instruction",
@@ -1975,8 +1984,8 @@
     "kind": "label",
     "icon": null,
     "en": "Back to Practice",
-    "fil": "Bumalik sa Pagsasanay",
-    "ceb": "Balik sa Pagbansay",
+    "fil": "Bumalik sa Ensayo",
+    "ceb": "Balik sa Praktis",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s37.cleared": {
@@ -2011,8 +2020,8 @@
     "kind": "label",
     "icon": null,
     "en": "Practice done",
-    "fil": "Tapos na ang pagsasanay",
-    "ceb": "Human na ang pagbansay",
+    "fil": "Tapos na ang Ensayo",
+    "ceb": "Human na ang Praktis",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s37.ins": {
@@ -2020,8 +2029,8 @@
     "kind": "instruction",
     "icon": "rotate-ccw",
     "en": "Tap Back to Practice to practice more.",
-    "fil": "I-tap ang Bumalik sa Pagsasanay para magsanay pa.",
-    "ceb": "I-\u2060tap ang Balik sa Pagbansay aron mobansay pa.",
+    "fil": "I-tap ang Bumalik sa Ensayo para magsanay pa.",
+    "ceb": "I-\u2060tap ang Balik sa Praktis aron mobansay pa.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s37.mark": {

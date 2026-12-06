@@ -25,7 +25,7 @@ import ph.fslquest.ui.theme.Tokens
  * @param items how many items: 15 to 20 (FR-128).
  * @param pass how many must pass: 80% of the items (FR-37), worked out before this screen.
  * @param guest a guest is told now that the certificate needs an account (FR-63).
- * @param accounts false until accounts exist (S4): the guest note stays, with no Sign up button (audit answer 3).
+ * @param accounts false until accounts exist (S4): the guest note says a pass is kept, with no Sign up button or line (audit answer 3).
  */
 data class FinalQuestStartState(val header: Header, val card: TextKey, val items: Int, val pass: Int, val guest: Boolean = false, val accounts: Boolean = true)
 
@@ -53,8 +53,9 @@ fun FinalQuestStartScreen(state: FinalQuestStartState, text: Text, onClose: () -
                 ),
             )
             if (state.guest) {
-                Note(text.t(TextKeys.s29b_guest))
-                Instruction(R.drawable.ic_play, text.t(TextKeys.s29b_ins))
+                // With no account to sign up for, no line asks the guest to sign up (s2-19-fix, OS-4).
+                Note(text.t(if (state.accounts) TextKeys.s29b_guest else TextKeys.s29b_guest_nosignup))
+                Instruction(R.drawable.ic_play, text.t(if (state.accounts) TextKeys.s29b_ins else TextKeys.s26_ins))
             } else {
                 Instruction(R.drawable.ic_play, text.t(TextKeys.s26_ins))
             }
