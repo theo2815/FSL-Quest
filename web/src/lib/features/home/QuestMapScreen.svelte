@@ -11,6 +11,7 @@
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import NextStep from '#lib/ui/NextStep.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
+	import Instruction from '#lib/ui/Instruction.svelte';
 	import IslandMap from '#lib/ui/IslandMap.svelte';
 	import PathStop from '#lib/ui/PathStop.svelte';
 	import { chips, mark, tabs } from './main.ts';
@@ -55,13 +56,17 @@
 	{/snippet}
 	{#snippet nav()}<NavTabs label={t('nav.label')} tabs={tabs({ onPractice, onProgress, onSettings })} />{/snippet}
 	{#snippet side()}
-		<NextStep
-			label={t('s09.next')}
-			name={state.next.name}
-			action={t(state.next.started ? 'btn.continue' : 'btn.start')}
-			onstart={onNext}
-			instruction
-		/>
+		{#if state.next}
+			<NextStep
+				label={t('s09.next')}
+				name={state.next.name}
+				action={t(state.next.started ? 'btn.continue' : 'btn.start')}
+				onstart={onNext}
+				instruction
+			/>
+		{:else}
+			<Instruction icon="rotate-ccw" text={t('s10c.ins')} />
+		{/if}
 		{#if state.backup === 'waiting'}
 			<InlineStatus icon="refresh-cw" status="waiting" text={t('s10.waiting')} />
 		{/if}

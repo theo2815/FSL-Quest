@@ -53,13 +53,17 @@
 </script>
 
 {#snippet nextStep()}
-	<NextStep
-		label={state.next.fromClass ? t('s52.next', { name: state.next.fromClass }) : t('s09.next')}
-		name={state.next.name}
-		action={t(state.next.started ? 'btn.continue' : 'btn.start')}
-		onstart={onNext}
-		instruction
-	/>
+	{#if state.next}
+		<NextStep
+			label={state.next.fromClass ? t('s52.next', { name: state.next.fromClass }) : t('s09.next')}
+			name={state.next.name}
+			action={t(state.next.started ? 'btn.continue' : 'btn.start')}
+			onstart={onNext}
+			instruction
+		/>
+	{:else}
+		<Instruction icon="rotate-ccw" text={t('s09c.ins')} />
+	{/if}
 {/snippet}
 {#snippet side()}{@render nextStep()}{/snippet}
 

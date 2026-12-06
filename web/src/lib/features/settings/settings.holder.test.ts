@@ -10,7 +10,7 @@ import { createSettingsHolder } from './settings.holder.svelte.ts';
 // The Settings holder (S2-19; F-018, F-025; FR-17, FR-18) for a guest, over the device store in memory. Each test
 // starts from an empty database and English, as a fresh page does.
 function holder() {
-	const nav = { home: vi.fn(), privacy: vi.fn() };
+	const nav = { tab: vi.fn(), privacy: vi.fn() };
 	return { h: createSettingsHolder({ online: () => true, nav }), nav };
 }
 
@@ -50,4 +50,10 @@ it('the privacy row opens the read-only notice', () => {
 	const { h, nav } = holder();
 	h.events.onPrivacy();
 	expect(nav.privacy).toHaveBeenCalledOnce();
+});
+
+it('settings: the Home event calls Nav.tab', () => {
+	const { h, nav } = holder();
+	h.events.onHome();
+	expect(nav.tab).toHaveBeenCalledExactlyOnceWith('home');
 });

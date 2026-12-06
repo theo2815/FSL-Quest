@@ -13,7 +13,7 @@
 <script lang="ts">
 	// The main tabs (Home, Practice, Progress, Settings), held by AppFrame. Bottom tabs on a phone, a rail with the word
 	// under the icon from 37.5em, the word beside the icon from 64em (design-system.md § Components).
-	// A tab is a callback, not an address: a screen never moves itself, and real addresses come in S2.
+	// A tab is a callback, not an address: a screen never moves itself; the app's wiring gives each tab its address.
 	import Icon from './Icon.svelte';
 
 	let { label, tabs }: { label: string; tabs: Tab[] } = $props();

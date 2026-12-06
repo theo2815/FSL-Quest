@@ -20,7 +20,7 @@ const midway = () =>
 		firstVisit: false,
 		offline: false,
 		backup: 'backed-up',
-		next: { name: t('s10.l2'), started: true },
+		next: { id: 'l2', name: t('s10.l2'), started: true },
 		stops: [l1({ status: 'completed' }), l2({ status: 'in-progress', next: true }), l3({ opens: t('s10.opens.l2') }), c1(), fq()]
 	}) satisfies QuestMapState;
 const midwayLeads = { onBack: 'scr-09b', onNext: 'scr-12a', onOpenStop: 'scr-12a', ...tabs } as const;
@@ -36,7 +36,7 @@ export const samples = {
 					firstVisit: true,
 					offline: false,
 					backup: 'on-phone',
-					next: { name: t('s10.l1'), started: false },
+					next: { id: 'l1', name: t('s10.l1'), started: false },
 					stops: [
 						l1({ status: 'not-started', next: true }),
 						l2({ opens: t('s10.opens.l1') }),
@@ -56,7 +56,7 @@ export const samples = {
 					firstVisit: false,
 					offline: true,
 					backup: 'waiting',
-					next: { name: t('s10.l3'), started: true },
+					next: { id: 'l3', name: t('s10.l3'), started: true },
 					stops: [
 						l1({ status: 'mastered' }),
 						l2({ status: 'completed' }),
@@ -81,6 +81,26 @@ export const samples = {
 				return { ...midway(), paused: true } satisfies QuestMapState;
 			},
 			leads: { ...midwayLeads, onTogglePause: 'scr-10-playing' }
+		},
+		{
+			// F-067: every step of the course is done, so there is no next step and the map says what to do instead.
+			mockup: 'scr-10-done',
+			get state() {
+				return {
+					course: 'alphabet',
+					firstVisit: false,
+					offline: false,
+					backup: 'on-phone',
+					stops: [
+						l1({ status: 'mastered' }),
+						l2({ status: 'completed' }),
+						l3({ status: 'mastered' }),
+						c1({ status: 'completed', opens: undefined }),
+						{ ...fq(), status: 'completed', opens: undefined }
+					]
+				} satisfies QuestMapState;
+			},
+			leads: { onBack: 'scr-09-done', onNext: null, onOpenStop: 'scr-11', onPractice: 'scr-36b', onProgress: 'scr-35-done', onSettings: 'scr-38b', onTogglePause: null }
 		}
 	]
 } as const;

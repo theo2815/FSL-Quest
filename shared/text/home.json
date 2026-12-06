@@ -161,6 +161,15 @@
     "ceb": "Maayong pagbalik, {name}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s09c.ins": {
+    "screen": "SCR-09",
+    "kind": "instruction",
+    "icon": "rotate-ccw",
+    "en": "You passed every Final Quest. Practice to keep your signs fresh.",
+    "fil": "Pasado ka sa bawat Final Quest. Mag-ensayo para hindi malimutan ang signs.",
+    "ceb": "Nakapasar ka sa matag Final Quest. Pag-praktis aron dili makalimtan ang signs.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s10.bubble": {
     "screen": "SCR-10",
     "kind": "message",
@@ -177,6 +186,15 @@
     "en": "Challenge · Spell short words",
     "fil": "Challenge · Baybayin ang maiikling salita",
     "ceb": "Challenge · I-espeling ang mugbong pulong",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s10.challenge.of": {
+    "screen": "SCR-10",
+    "kind": "label",
+    "icon": null,
+    "en": "Challenge · {name}",
+    "fil": "Challenge · {name}",
+    "ceb": "Challenge · {name}",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s10.final": {
@@ -251,6 +269,15 @@
     "ceb": "Kinahanglan og internet kausa",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s10.opens.after": {
+    "screen": "SCR-10",
+    "kind": "label",
+    "icon": null,
+    "en": "Opens after {name}",
+    "fil": "Bubukas pagkatapos ng {name}",
+    "ceb": "Maabli human sa {name}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s10.opens.all": {
     "screen": "SCR-10",
     "kind": "label",
@@ -303,6 +330,15 @@
     "en": "Tap your next step to keep going.",
     "fil": "I-tap ang susunod mong hakbang para magpatuloy.",
     "ceb": "I-tap ang imong sunod nga lakang aron mopadayon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s10c.ins": {
+    "screen": "SCR-10",
+    "kind": "instruction",
+    "icon": "rotate-ccw",
+    "en": "Every step here is done. Try Practice.",
+    "fil": "Tapos na ang bawat hakbang dito. Subukan ang Ensayo.",
+    "ceb": "Nahuman na ang matag lakang dinhi. Sulayi ang Praktis.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s40.bubble": {

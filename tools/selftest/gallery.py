@@ -67,7 +67,7 @@ def states_cases(part, tmp):
         ('a state of a named screen with no sample', [['scr-09a']], ['SCR-09'], r'^FAIL scr-09b has no sample', None),
         ('--all with a state missing', [], ['--all'], r'^FAIL scr-01 has no sample', None),
         ('a screen ID that does not exist', [], ['SCR-05'], r'^FAIL SCR-05 is not a screen', None),
-        ('every state of a named screen', [['scr-09a', 'scr-09b']], ['SCR-09'], None, r'^INFO 2 of %d states have a sample$' % total),
+        ('every state of a named screen', [['scr-09a', 'scr-09b', 'scr-09-done']], ['SCR-09'], None, r'^INFO 3 of %d states have a sample$' % total),
     ]
     if part == 'android':  # UB-65: SCR-08 and SCR-42 are website only
         cases += [

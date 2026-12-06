@@ -214,5 +214,14 @@
     "fil": "Wala pang bituin",
     "ceb": "Wala pay bituon",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s35c.ins": {
+    "screen": "SCR-35",
+    "kind": "instruction",
+    "icon": "trophy",
+    "en": "All four courses are done. Well done!",
+    "fil": "Tapos na ang apat na kurso. Magaling!",
+    "ceb": "Nahuman na ang upat ka kurso. Maayo kaayo!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   }
 }

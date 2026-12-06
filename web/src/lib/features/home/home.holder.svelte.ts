@@ -1,0 +1,83 @@
+// The Home holder (S2-21; F-010, F-067, F-069, F-183; FR-22, FR-23, FR-24): the four courses and the next step, worked
+// out by core from the stored best rows and saved runs. The rules stay in core; this file only gathers the facts and
+// turns IDs into words.
+import { cameraSigns, type Content } from '#lib/core/content.ts';
+import type { CardId, LessonId, SignId } from '#lib/core/ids.ts';
+import { nextStep, type NextStep } from '#lib/core/nextStep.ts';
+import type { Numbers } from '#lib/core/numbers.ts';
+import { courseStatus } from '#lib/core/progress.ts';
+import type { Best } from '#lib/core/rules/merge.ts';
+import { CARDS, cardStops, type Stop } from '#lib/core/unlock.ts';
+import { buildKind } from '#lib/data/buildKind.ts';
+import type { Store } from '#lib/data/store.ts';
+import { lang, t } from '#lib/data/text.svelte.ts';
+import type { HomeEvents, HomeState, Next } from './HomeScreen.state.ts';
+
+/** What the holder needs of the app's wiring (routes/wiring.ts gives it; a feature cannot import a route). */
+export type HomeDeps = {
+	content: Content;
+	numbers: Numbers;
+	store: Store;
+	online: () => boolean;
+	nav: { lesson(id: LessonId): void; course(card: CardId): void; tab(to: 'settings'): void };
+};
+
+/** The stored facts Home and a quest map read: the best rows, the stops with a saved run, the build's camera list. */
+export type Facts = { best: ReadonlyMap<string, Best>; runs: ReadonlySet<string>; camera: ReadonlySet<SignId> };
+
+export async function loadFacts(d: { content: Content; store: Store }): Promise<Facts> {
+	const ids = CARDS.flatMap((card) => cardStops(d.content, card).map((s) => s.id));
+	const saved = await Promise.all(ids.map(async (id) => ((await d.store.run.get(id)) ? [id] : [])));
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read whole by load and never changed in place
+	return { best: await d.store.best.all(), runs: new Set(saved.flat()), camera: cameraSigns(d.content, buildKind()) };
+}
+
+/** A stop's name in the text language: a lesson's own, a Challenge by its topic, the Final Quest. */
+export function stopName(c: Content, s: Stop): string {
+	if (s.kind === 'lesson') return c.lessons.get(s.id)?.name[lang()] ?? '';
+	if (s.kind === 'final') return t('s10.final');
+	const topic = [...c.topics.values()].find((tp) => tp.challenge.id === s.id);
+	return t('s10.challenge.of', { name: topic?.name[lang()] ?? '' });
+}
+
+export const nextWords = (c: Content, n: NextStep | null): Next | undefined =>
+	n ? { id: n.id, name: stopName(c, n), started: n.started } : undefined;
+
+/** Opens a stop by its kind. shortcut: a Challenge and the Final Quest have no address yet; S2-23 adds them to Nav. */
+export function openStop(nav: { lesson(id: LessonId): void }, s: Stop | NextStep | null | undefined): void {
+	if (s?.kind === 'lesson') nav.lesson(s.id);
+}
+
+export function createHomeHolder(d: HomeDeps): { readonly state: HomeState | null; readonly events: HomeEvents; load(): Promise<void> } {
+	let facts = $state.raw<Facts>();
+	const next = $derived(facts ? nextStep(facts.best, d.content, facts.camera, d.numbers, facts.runs) : null);
+	return {
+		get state(): HomeState | null {
+			if (!facts) return null;
+			const { best, runs, camera } = facts;
+			const words = nextWords(d.content, next);
+			return {
+				firstVisit: best.size === 0,
+				offline: !d.online(),
+				backup: 'on-phone',
+				...(words ? { next: words } : {}),
+				courses: CARDS.map((id) => ({
+					id,
+					status: courseStatus(id, best, d.content, camera, d.numbers, runs),
+					...(next?.card === id ? { current: true } : {})
+				}))
+			};
+		},
+		events: {
+			onNext: () => openStop(d.nav, next),
+			onOpenCourse: (id) => d.nav.course(id),
+			// shortcut: Practice and Progress have no address yet; S2-25 points these two tabs at them
+			onPractice: () => {},
+			onProgress: () => {},
+			onSettings: () => d.nav.tab('settings')
+		},
+		async load() {
+			facts = await loadFacts(d);
+		}
+	};
+}

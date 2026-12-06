@@ -28,13 +28,15 @@
   ],
   "SCR-09": [
     "scr-09a",
-    "scr-09b"
+    "scr-09b",
+    "scr-09-done"
   ],
   "SCR-10": [
     "scr-10a",
     "scr-10b",
     "scr-10-playing",
-    "scr-10-paused"
+    "scr-10-paused",
+    "scr-10-done"
   ],
   "SCR-11": [
     "scr-11",
@@ -138,7 +140,8 @@
   ],
   "SCR-35": [
     "scr-35a",
-    "scr-35b"
+    "scr-35b",
+    "scr-35-done"
   ],
   "SCR-36": [
     "scr-36",

@@ -40,12 +40,16 @@
 </script>
 
 {#snippet next()}
-	<NextStep
-		label={t('s09.next')}
-		name={state.next.name}
-		action={t(state.next.started ? 'btn.continue' : 'btn.start')}
-		onstart={onNext}
-	/>
+	{#if state.next}
+		<NextStep
+			label={t('s09.next')}
+			name={state.next.name}
+			action={t(state.next.started ? 'btn.continue' : 'btn.start')}
+			onstart={onNext}
+		/>
+	{:else}
+		<Instruction icon="trophy" text={t('s35c.ins')} />
+	{/if}
 {/snippet}
 
 <!-- The side panel only when there is progress: the empty state holds its own way forward. -->
