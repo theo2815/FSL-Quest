@@ -34,7 +34,9 @@ const signOf = (box: string) => box.slice(say('s13.standin', { sign: '' }).lengt
 async function answer(page: Page, right: boolean): Promise<string> {
 	const sign = signOf((await page.getByRole('img', { name: say('s13.standin', { sign: '' }) }).getAttribute('aria-label'))!);
 	await (right ? page.getByRole('button', { name: sign, exact: true }) : page.locator('li > button').filter({ hasNotText: sign }).first()).click();
-	await page.getByRole('button', { name: say('btn.next'), exact: true }).click();
+	const next = page.getByRole('button', { name: say('btn.next'), exact: true });
+	await next.click();
+	await expect(next).toHaveCount(0); // the next question or the end has no Next until it is answered
 	return sign;
 }
 
