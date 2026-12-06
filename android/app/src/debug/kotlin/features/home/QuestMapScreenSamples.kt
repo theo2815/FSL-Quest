@@ -2,6 +2,7 @@ package ph.fslquest.app.features.home
 
 import ph.fslquest.app.gallery.Sample
 import ph.fslquest.app.gallery.Samples
+import ph.fslquest.core.StopKind
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.StopStatus
@@ -21,13 +22,13 @@ val questMapScreenSamples = Samples(
             mockup = "scr-10a",
             { text ->
                 QuestMapState(
-                    CourseId.ALPHABET, firstVisit = true, backup = Backup.ON_PHONE, next = Next(text.t(TextKeys.s10_l1), started = false),
+                    CourseId.ALPHABET, firstVisit = true, backup = Backup.ON_PHONE, next = Next("lesson-alphabet-1", text.t(TextKeys.s10_l1), started = false),
                     stops = listOf(
-                        Stop("l1", text.t(TextKeys.s10_l1), StopStatus.NOT_STARTED, next = true),
-                        Stop("l2", text.t(TextKeys.s10_l2), StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_l1)),
-                        Stop("l3", text.t(TextKeys.s10_l3), StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_l2)),
-                        Stop("c1", text.t(TextKeys.s10_challenge), StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_l3)),
-                        Stop("fq", text.t(TextKeys.s10_final), StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_all)),
+                        Stop("lesson-alphabet-1", text.t(TextKeys.s10_l1), StopKind.LESSON, StopStatus.NOT_STARTED, next = true),
+                        Stop("lesson-alphabet-2", text.t(TextKeys.s10_l2), StopKind.LESSON, StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_l1)),
+                        Stop("lesson-alphabet-3", text.t(TextKeys.s10_l3), StopKind.LESSON, StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_l2)),
+                        Stop("challenge-alphabet-1", text.t(TextKeys.s10_challenge), StopKind.CHALLENGE, StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_l3)),
+                        Stop("final-alphabet", text.t(TextKeys.s10_final), StopKind.FINAL, StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_all)),
                     ),
                 )
             },
@@ -37,17 +38,34 @@ val questMapScreenSamples = Samples(
             mockup = "scr-10b",
             { text ->
                 QuestMapState(
-                    CourseId.ALPHABET, firstVisit = false, offline = true, backup = Backup.WAITING, next = Next(text.t(TextKeys.s10_l3), started = true),
+                    CourseId.ALPHABET, firstVisit = false, offline = true, backup = Backup.WAITING, next = Next("lesson-alphabet-3", text.t(TextKeys.s10_l3), started = true),
                     stops = listOf(
-                        Stop("l1", text.t(TextKeys.s10_l1), StopStatus.MASTERED),
-                        Stop("l2", text.t(TextKeys.s10_l2), StopStatus.COMPLETED),
-                        Stop("l3", text.t(TextKeys.s10_l3), StopStatus.IN_PROGRESS, next = true),
-                        Stop("c1", text.t(TextKeys.s10_challenge), StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_l3), needsInternet = true),
-                        Stop("fq", text.t(TextKeys.s10_final), StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_all)),
+                        Stop("lesson-alphabet-1", text.t(TextKeys.s10_l1), StopKind.LESSON, StopStatus.MASTERED),
+                        Stop("lesson-alphabet-2", text.t(TextKeys.s10_l2), StopKind.LESSON, StopStatus.COMPLETED),
+                        Stop("lesson-alphabet-3", text.t(TextKeys.s10_l3), StopKind.LESSON, StopStatus.IN_PROGRESS, next = true),
+                        Stop("challenge-alphabet-1", text.t(TextKeys.s10_challenge), StopKind.CHALLENGE, StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_l3), needsInternet = true),
+                        Stop("final-alphabet", text.t(TextKeys.s10_final), StopKind.FINAL, StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_all)),
                     ),
                 )
             },
             mapOf("onBack" to "scr-09b", "onNext" to "scr-12a", "onOpenStop" to "scr-12a", "onPractice" to "scr-36", "onProgress" to "scr-35a", "onSettings" to "scr-38a"),
+        ),
+        sample(
+            // F-067: every step of the course is done, so there is no next step and the map says what to do instead.
+            mockup = "scr-10-done",
+            { text ->
+                QuestMapState(
+                    CourseId.ALPHABET, firstVisit = false, backup = Backup.ON_PHONE, next = null,
+                    stops = listOf(
+                        Stop("lesson-alphabet-1", text.t(TextKeys.s10_l1), StopKind.LESSON, StopStatus.MASTERED),
+                        Stop("lesson-alphabet-2", text.t(TextKeys.s10_l2), StopKind.LESSON, StopStatus.COMPLETED),
+                        Stop("lesson-alphabet-3", text.t(TextKeys.s10_l3), StopKind.LESSON, StopStatus.MASTERED),
+                        Stop("challenge-alphabet-1", text.t(TextKeys.s10_challenge), StopKind.CHALLENGE, StopStatus.COMPLETED),
+                        Stop("final-alphabet", text.t(TextKeys.s10_final), StopKind.FINAL, StopStatus.COMPLETED),
+                    ),
+                )
+            },
+            mapOf("onBack" to "scr-09-done", "onNext" to null, "onOpenStop" to "scr-11", "onPractice" to "scr-36b", "onProgress" to "scr-35-done", "onSettings" to "scr-38b"),
         ),
     ),
 )

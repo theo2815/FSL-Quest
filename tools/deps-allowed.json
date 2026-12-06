@@ -34,6 +34,7 @@
     "androidx.lifecycle:lifecycle-runtime-compose",
     "androidx.lifecycle:lifecycle-viewmodel-compose",
     "androidx.navigation:navigation-compose",
+    "androidx.navigation:navigation-testing",
     "androidx.room:room-compiler",
     "androidx.room:room-runtime",
     "com.android.application",

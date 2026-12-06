@@ -141,6 +141,7 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.navigation.testing)
     // The plan's fallback: Compose's own ui-test-junit4-accessibility skips under Robolectric ("not supported by Robolectric").
     testImplementation(libs.roborazzi.accessibility.check)
 }

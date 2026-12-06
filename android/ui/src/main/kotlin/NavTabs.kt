@@ -48,7 +48,7 @@ import ph.fslquest.ui.theme.Tokens
 
 /**
  * A tab of NavTabs or a link of SubNav. Like the website's, it is a callback, not an address: a screen never moves
- * itself, and real addresses come in S2.
+ * itself; the app's navigation turns the callback into openTab.
  *
  * @param current this page.
  * @param interactionSource the gallery hands one that already holds a hover, focus or press, to show that look standing still.

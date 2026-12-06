@@ -18,8 +18,7 @@ class MainActivity : ComponentActivity() {
         val row = runBlocking { c.settings.get() }
         c.text = c.text.inLang(langOf(row?.lang))
         c.paused = row?.paused == true
-        // shortcut: the extra "lesson" (a lesson ID) opens that lesson until S2-22 gives Home and the quest map their real taps.
-        val start: Any = intent.getStringExtra("lesson")?.let { LessonRoute(it) } ?: runBlocking { startDestination(c) }
+        val start: Any = runBlocking { startDestination(c) }
         setContent { App(c, start) }
     }
 }

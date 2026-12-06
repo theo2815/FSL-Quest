@@ -9,7 +9,7 @@ import ph.fslquest.ui.StopStatus
 private fun firstVisit(text: Text) = HomeState(
     firstVisit = true,
     backup = Backup.ON_PHONE,
-    next = Next(text.t(TextKeys.s09_next_name), started = false),
+    next = Next("lesson-alphabet-1", text.t(TextKeys.s09_next_name), started = false),
     courses = listOf(
         HomeCourse(CourseId.ALPHABET, StopStatus.NOT_STARTED),
         HomeCourse(CourseId.EVERYDAY, StopStatus.LOCKED),
@@ -23,7 +23,7 @@ private fun returning(text: Text) = HomeState(
     firstVisit = false,
     name = "Ana",
     backup = Backup.BACKED_UP,
-    next = Next(text.t(TextKeys.s09b_next_name), started = true),
+    next = Next("lesson-everyday-2", text.t(TextKeys.s09b_next_name), started = true),
     courses = listOf(
         HomeCourse(CourseId.ALPHABET, StopStatus.COMPLETED),
         HomeCourse(CourseId.EVERYDAY, StopStatus.IN_PROGRESS, current = true),
@@ -34,7 +34,7 @@ private fun returning(text: Text) = HomeState(
 
 // SCR-52: logged in with one class. The class, the teacher, the work and the dates are samples.
 private fun withClass(text: Text) = returning(text).copy(
-    next = Next(text.t(TextKeys.cl_l1), started = false, fromClass = "Grade 9 FSL Club"),
+    next = Next("lesson-alphabet-1", text.t(TextKeys.cl_l1), started = false, fromClass = "Grade 9 FSL Club"),
     classes = listOf(
         HomeClass(
             "Grade 9 FSL Club", "Ms. Lea Cruz",
@@ -54,6 +54,14 @@ private fun teaching(text: Text) = teacher(text).copy(
     classes = emptyList(),
 )
 
+// F-067: every Final Quest passed, so there is no next step and Home says what to do instead.
+private fun done(text: Text) = HomeState(
+    firstVisit = false,
+    backup = Backup.ON_PHONE,
+    next = null,
+    courses = CourseId.entries.map { HomeCourse(it, StopStatus.COMPLETED) },
+)
+
 private val tabs = mapOf("onPractice" to "scr-36", "onProgress" to "scr-35a", "onSettings" to "scr-38a")
 // A teacher's Settings tab opens Settings with teacher mode on (SCR-70).
 private val teachTabs = tabs + ("onSettings" to "scr-70")
@@ -69,13 +77,14 @@ private fun sample(mockup: String, state: (Text) -> HomeState, map: String, tabs
         )
     }
 
-/** The gallery's sample states of SCR-09, of SCR-41, the backup chip in Home's top bar, of SCR-52, a class card, and of
+/** The gallery's sample states of SCR-09 (with scr-09-done, nothing left to do), of SCR-41, the backup chip in Home's top bar, of SCR-52, a class card, and of
  *  SCR-71, the classes I teach (never in a release build). */
 val homeScreenSamples = Samples(
     "FSLQ-SAMPLE",
     listOf(
         sample(mockup = "scr-09a", ::firstVisit, "scr-10a", guestTabs),
         sample(mockup = "scr-09b", ::returning, "scr-10b", tabs),
+        sample(mockup = "scr-09-done", ::done, "scr-10-done", guestTabs, mapOf("onNext" to null, "onProgress" to "scr-35-done")),
         sample(mockup = "scr-41-on-phone", ::firstVisit, "scr-10a", guestTabs),
         sample(mockup = "scr-41-backed-up", ::returning, "scr-10b", tabs),
         sample(mockup = "scr-41-waiting", { returning(it).copy(backup = Backup.WAITING) }, "scr-10b", tabs),

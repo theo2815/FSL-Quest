@@ -2,7 +2,7 @@ package ph.fslquest.app.real
 
 import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -41,11 +41,11 @@ class AppStartTest {
     private val app: Application = RuntimeEnvironment.getApplication()
 
     @Test
-    fun theStartScreenShowsTheBrandFromTheContainersText() {
+    fun theStartScreenIsHomeInTheContainersText() {
         val rng = object : Rng { override fun int(maxExclusive: Int) = 0 }
         val c = AppContainer(app, clock = Clock { "2026-12-06T09:00:00.000Z" }, rng = rng, opened = FslDatabase.open(app, "start-test.db"), online = flowOf(true))
         compose.setContent { App(c) }
-        compose.onNodeWithText(c.text.t(TextKeys.brand)).assertExists()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(c.text.t(TextKeys.s09_title)).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private lateinit var controller: NavHostController
