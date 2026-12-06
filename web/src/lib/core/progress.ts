@@ -66,7 +66,8 @@ export function courseStatus(
 	return courseStatusOf({
 		open: cardUnlocked(card, best, c, n),
 		steps: stops.map((s) => ({ status: stopStatus(s.id, best, c, camera, n, runs), started: best.has(s.id) || runs.has(s.id) })),
-		// shortcut: a passed Final Quest is its best row's quizPassed; S2-23's finalQuestPassed decides it
-		finalPassed: final !== undefined && best.get(final)?.quizPassed === true
+		// shortcut: a passed Final Quest is its best row's completed, as unlock, percent and nextStep read it; S2-23's
+		// finalQuestPassed decides it for all four
+		finalPassed: final !== undefined && best.get(final)?.completed === true
 	});
 }

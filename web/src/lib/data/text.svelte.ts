@@ -73,7 +73,7 @@ export const oneLine = (shown: string) => shown.replace(/(\d) (AM|PM)\b/g, '$1 
 export function dateTimeWords(iso: string): string {
 	const ms = Date.parse(iso);
 	// Date.parse takes Feb 30, so the date part must be a real date too.
-	if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(iso) || Number.isNaN(ms) || !dateWords(iso.slice(0, 10))) return '';
+	if (!/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(iso) || Number.isNaN(ms) || !dateWords(iso.slice(0, 10))) return '';
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once here, never kept as state
 	const at = new Date(ms + 8 * 3_600_000);
 	const h = at.getUTCHours();

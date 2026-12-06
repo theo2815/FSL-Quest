@@ -71,6 +71,6 @@ describe('dateTimeWords', () => {
 	});
 
 	it('dateTimeWords: a value that is not a date-time gives an empty string', () => {
-		for (const bad of ['', '2026-12-10', 'yesterday', '2026-02-30T10:00:00Z', '2026-12-10T25:00:00Z']) expect(dateTimeWords(bad)).toBe('');
+		for (const bad of ['', '2026-12-10', 'yesterday', '2026-02-30T10:00:00Z', '2026-12-10T25:00:00Z', '2026-12-10T24:00:00Z']) expect(dateTimeWords(bad)).toBe('');
 	});
 });
