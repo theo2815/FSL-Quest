@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +28,7 @@ import ph.fslquest.ui.NavItem
 import ph.fslquest.ui.NavTabs
 import ph.fslquest.ui.R
 import ph.fslquest.ui.Stars
+import ph.fslquest.ui.StopStatus
 import ph.fslquest.ui.Tone
 import ph.fslquest.ui.TopBar
 import ph.fslquest.ui.theme.LocalType
@@ -39,12 +41,12 @@ enum class Backup(val chip: ChipStatus, val words: TextKey) {
     WAITING(ChipStatus.WAITING, TextKeys.chip_waiting),
 }
 
-/** A finished lesson to replay, with its stars, 1 to 3 (FR-66, FR-57). A locked lesson is never here. */
-data class Replay(val id: LessonId, val name: String, val stars: Int)
+/** An open lesson to replay, with its stars, 1 to 3 (FR-66, FR-57); null: not played yet (F-023). A locked lesson is never here. */
+data class Replay(val id: LessonId, val name: String, val stars: Int?)
 
 /**
  * @param mistakes how many signs the user missed lately (FR-67). 0: an empty state instead of "Review my mistakes".
- * @param lessons the finished lessons, in order.
+ * @param lessons the open lessons, in order, played or not.
  * @param someLocked some lessons are still locked: a line says they show here once they open.
  * @param offline shows the offline chip (SCR-40, FR-125).
  */
@@ -59,7 +61,8 @@ data class PracticeState(
 /**
  * SCR-36 Practice (F-21; FR-66 to FR-69), the twin of the website's PracticeScreen: "Review my mistakes", shuffle, and
  * replay of an open lesson ([onReplay] with its lesson ID). Practice gives no points and never lowers the stars.
- * No mistakes yet: an empty state comes after shuffle, so shuffle stays on the first screen.
+ * No mistakes yet: an empty state comes after shuffle, so shuffle stays on the first screen. An open lesson not played yet
+ * shows "Not played yet" in place of its stars (F-023, NFR-26).
  */
 @Composable
 fun PracticeScreen(
@@ -108,10 +111,12 @@ fun PracticeScreen(
                 EmptyState(text.t(TextKeys.s36b_title), R.drawable.ic_book_open, text.t(TextKeys.s36b_text))
             }
             Heading(text.t(TextKeys.s36_replay), type.body.copy(fontSize = Tokens.textLg, fontWeight = Tokens.weightStrong, lineHeight = Tokens.leadingTight.em))
-            for (lesson in state.lessons) {
+            for (lesson in state.lessons) key(lesson.id) {
                 // The stars inside the row's tap area (AF-32).
                 ListRow(lesson.name, onOpen = { onReplay(lesson.id) }, below = {
-                    Stars(lesson.stars, text.t(STARS.getValue(lesson.stars)), small = true)
+                    val stars = lesson.stars
+                    if (stars != null) Stars(stars, text.t(STARS.getValue(stars)), small = true)
+                    else InlineStatus(StopStatus.NOT_STARTED.icon, text.t(TextKeys.s36_new), status = StopStatus.NOT_STARTED.mark)
                 })
             }
             if (state.someLocked) InlineStatus(R.drawable.ic_lock, text.t(TextKeys.s36_locked), tone = Tone.LOCKED)

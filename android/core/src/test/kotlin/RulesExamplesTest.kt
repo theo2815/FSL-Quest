@@ -67,9 +67,10 @@ fun runRules(index: JsonObject, examplesOf: (String) -> JsonObject?, functions: 
 
 private fun JsonObject.str(key: String) = getValue(key).jsonPrimitive.content
 
-/** engine.json compares only the keys its expect lists (its about line); every other rule compares the whole answer. */
+/** engine.json and practice-sets.json compare only the keys their expect lists (their about lines); every other rule
+ * compares the whole answer. */
 fun compared(id: String, got: JsonElement, expect: JsonElement?): JsonElement =
-    if (id == "engine" && got is JsonObject && expect is JsonObject) JsonObject(got.filterKeys { it in expect }) else got
+    if ((id == "engine" || id == "practice-sets") && got is JsonObject && expect is JsonObject) JsonObject(got.filterKeys { it in expect }) else got
 
 /** The shared rule examples both apps pass (shared/rules/index.json). */
 class RulesExamplesTest {
@@ -133,6 +134,21 @@ class RulesExamplesTest {
         "tries" to { i ->
             val t = Json.decodeFromJsonElement<TriesInput>(i)
             buildJsonObject { put("action", out.encodeToJsonElement(triesAction(t.activity, t.misses, t.canSee, n))) }
+        },
+        // lessons is an ordered map of lesson ID to its signs, in card order, as practiceInput gives it.
+        "practice-sets" to { i ->
+            val lessons = Json.decodeFromJsonElement<Map<LessonId, List<SignId>>>(i.getValue("lessons"))
+            val unlocked = Json.decodeFromJsonElement<List<LessonId>>(i.getValue("unlockedLessons"))
+            val best = Json.decodeFromJsonElement<Map<String, Best>>(i.getValue("best"))
+            val op = i.str("op")
+            if (op == "replay") {
+                buildJsonObject { put("lessons", out.encodeToJsonElement(practiceLessons(lessons, unlocked, best))); put("best", out.encodeToJsonElement(best)) }
+            } else {
+                val kind = PracticeKind.entries.first { it.name.lowercase() == op }
+                val notes = Json.decodeFromJsonElement<List<SignNote>>(i.getValue("notes"))
+                val rng = replayRng(Json.decodeFromJsonElement<List<Int>>(i.getValue("randoms")))
+                buildJsonObject { put("signs", out.encodeToJsonElement(practiceSigns(kind, i["lesson"]?.let { LessonId(it.jsonPrimitive.content) }, lessons, unlocked, notes, n, rng))) }
+            }
         },
     ) + engineRules(n)
 

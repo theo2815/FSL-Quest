@@ -59,6 +59,15 @@ fun stopStatus(stopId: String, best: Map<String, Best>, c: Content, camera: Set<
 fun percent(card: CardId, best: Map<String, Best>, c: Content): Int =
     percentOf(cardStops(c, card).map { if (best[it.id]?.completed == true) Status.COMPLETED else Status.NOT_STARTED })
 
+/** Progress's totals: [stars] of every lesson's best row over [starsOf], the most the lessons can have (3 each, starsFor),
+ * and the [points] of the best rows only (FR-56, FR-57). A row whose ID the content no longer has is ignored. */
+data class Totals(val stars: Int, val starsOf: Int, val points: Int)
+
+fun totals(best: Map<String, Best>, c: Content): Totals {
+    val known = CARDS.flatMap { card -> cardStops(c, card).map { it.id } }
+    return Totals(c.lessons.keys.sumOf { best[it.v]?.stars ?: 0 }, 3 * c.lessons.size, known.sumOf { best[it]?.points ?: 0 })
+}
+
 /** "Completed" on a course means its Final Quest is passed (F-183). */
 fun courseStatus(card: CardId, best: Map<String, Best>, c: Content, camera: Set<SignId>, n: Numbers, runs: Set<String>): Status {
     val final = c.cards[card]?.finalQuest?.id?.v

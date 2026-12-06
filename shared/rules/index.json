@@ -15,7 +15,7 @@
     { "id": "close-call", "file": "close-call.json", "fr": [], "apps": ["web", "android"] },
     { "id": "final-quest", "file": "final-quest.json", "fr": ["FR-37", "FR-38"], "apps": ["web", "android"] },
     { "id": "badges", "file": "badges.json", "fr": ["FR-58"], "apps": ["web", "android"] },
-    { "id": "practice-sets", "file": "practice-sets.json", "fr": ["FR-66", "FR-67", "FR-68", "FR-69"], "apps": ["web"] },
+    { "id": "practice-sets", "file": "practice-sets.json", "fr": ["FR-66", "FR-67", "FR-68", "FR-69"], "apps": ["web", "android"] },
     { "id": "tries", "file": "tries.json", "fr": ["FR-44", "FR-51"], "apps": ["web", "android"] },
     { "id": "percent", "file": "percent.json", "fr": ["FR-65"], "apps": ["web", "android"] },
     { "id": "course-status", "file": "course-status.json", "fr": ["FR-24", "FR-65"], "apps": ["web", "android"] },

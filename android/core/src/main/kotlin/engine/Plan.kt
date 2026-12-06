@@ -98,11 +98,25 @@ fun assemblePlan(activity: Activity, id: String, intro: Boolean, signs: List<Sig
     return Plan(id, activity, steps, if (quizItems.isEmpty()) null else learn.size + quizItems.size - 1)
 }
 
-/** The plan of a lesson, Challenge or Final Quest from its ID. It is saved with the run, so a resume never builds it again. */
-fun buildPlan(activity: Activity, id: String, c: Content, n: Numbers, camera: Set<SignId>, rng: Rng): Plan {
+/**
+ * The plan of a lesson, Challenge or Final Quest from its ID. It is saved with the run, so a resume never builds it again.
+ * A practice set (FR-66 to FR-68) is one Watch and Pick question per sign of [signs], in that order; its id is its kind.
+ */
+fun buildPlan(activity: Activity, id: String, c: Content, n: Numbers, camera: Set<SignId>, rng: Rng, signs: List<SignId>? = null): Plan {
     fun lessonSigns(l: LessonId) = c.lessons[l]?.signs.orEmpty()
     fun topicSigns(t: Topic?) = t?.lessons.orEmpty().flatMap { lessonSigns(it) }.distinct()
     fun cardSigns(card: Card) = card.topics.flatMap { topicSigns(c.topics[it]) }.distinct()
+    if (activity == Activity.PRACTICE) {
+        fun topicOf(s: SignId) = c.lessons.values.find { s in it.signs }?.let { c.topics[it.topic] }
+        val known = signs.orEmpty().filter { s -> topicOf(s)?.let { it.card in c.cards } == true } // a sign the content no longer has is left out
+        // buildQuiz's own question for one sign alone (a quiz of 1, no Match board): the other options from its topic and card.
+        val one = n.copy(quizSize = n.quizSize.copy(quick = 1), quizBuild = n.quizBuild.copy(matchOneIn = Int.MAX_VALUE))
+        val quizItems = known.flatMapIndexed { q, sign ->
+            val tp = topicOf(sign)!!
+            buildQuiz(QuizInput("quick", listOf(sign), topicSigns(tp), cardSigns(c.cards.getValue(tp.card))), one, rng).map { it.copy(id = "q${q + 1}") }
+        }
+        return assemblePlan(activity, id, false, known, quizItems, camera)
+    }
     val lesson = if (activity == Activity.LESSON) c.lessons[LessonId(id)] else null
     val topic = when {
         lesson != null -> c.topics[lesson.topic]
@@ -121,10 +135,10 @@ fun buildPlan(activity: Activity, id: String, c: Content, n: Numbers, camera: Se
         else -> "final"
     }
     val quiz = QuizInput(quizActivity, lesson?.signs.orEmpty(), topicSigns(topic), cardSigns(card))
-    val signs = when (activity) {
+    val asked = when (activity) {
         Activity.LESSON -> quiz.lesson
         Activity.CHALLENGE -> quiz.topic
         else -> quiz.card
     }
-    return assemblePlan(activity, id, lesson?.intro != null, signs, buildQuiz(quiz, n, rng), camera)
+    return assemblePlan(activity, id, lesson?.intro != null, asked, buildQuiz(quiz, n, rng), camera)
 }
