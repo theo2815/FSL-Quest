@@ -3,7 +3,6 @@ package ph.fslquest.app.features.session
 import androidx.compose.runtime.Composable
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
-import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.BaoPose
@@ -29,7 +28,8 @@ import ph.fslquest.ui.theme.Tokens
  * @param mastered Sign Check was passed (FR-32).
  * @param stars 1 to 3.
  * @param points the points this run added; null, none (points count the best run, FR-56).
- * @param badge the name of a badge this run earned (FR-58); null, none.
+ * @param badges the badges this run earned, in ready words (FR-58, F-022).
+ * @param cardsOpened the names of the course cards this run opened (FR-59, F-061).
  * @param next the next lesson's name, and [opened] whether this run opened it or it was open already (FR-59).
  * @param island the next lesson's island, when this new completion opened it: Bao hops, crosses there and welcomes the
  *   learner (CH-11G, as the website's). Null: no next island, the ordinary result. Never with [again].
@@ -42,7 +42,8 @@ data class LessonSummaryState(
     val again: Boolean = false,
     val mastered: Boolean = false,
     val points: Int? = null,
-    val badge: TextKey? = null,
+    val badges: List<BadgeLine> = emptyList(),
+    val cardsOpened: List<String> = emptyList(),
     val opened: Boolean = false,
     val island: NextIsland? = null,
 )
@@ -81,17 +82,21 @@ fun LessonSummaryScreen(state: LessonSummaryState, text: Text, onClose: () -> Un
             if (state.mastered) InlineStatus(R.drawable.ic_star, text.t(if (state.header.noCamera) TextKeys.s24c_mastered else TextKeys.s24_mastered), tone = Tone.RIGHT)
             Stars(state.stars, if (state.again) text.t(TextKeys.s24b_best, Slots.stars to stars) else stars)
             Facts(
-                listOf(
+                listOfNotNull(
                     Fact(R.drawable.ic_sparkles, if (state.points != null) text.t(TextKeys.s15b_points, Slots.points to state.points) else text.t(TextKeys.s24b_points)),
-                    Fact(R.drawable.ic_award, if (state.badge != null) text.t(TextKeys.s24_badge, Slots.badge to text.t(state.badge)) else text.t(TextKeys.s24b_nobadge)),
+                    Fact(
+                        R.drawable.ic_award,
+                        if (state.badges.isNotEmpty()) text.t(TextKeys.s24_badge, Slots.badge to state.badges.joinToString(", ") { it.name }) else text.t(TextKeys.s24b_nobadge),
+                    ),
                     Fact(R.drawable.ic_lock_open, text.t(if (state.opened) TextKeys.s24_opened else TextKeys.s24b_noopen, lesson)),
+                    if (state.cardsOpened.isEmpty()) null else Fact(R.drawable.ic_lock_open, text.t(TextKeys.s24_cards, Slots.cards to state.cardsOpened.joinToString(", "))),
                 ),
                 big = true,
             )
             Instruction(R.drawable.ic_map, text.t(TextKeys.s24_ins))
             ActionRow {
                 Button(text.t(TextKeys.btn_continue), onContinue, kind = ButtonKind.GO, icon = R.drawable.ic_arrow_right)
-                if (state.badge != null) Button(text.t(TextKeys.s24_see), onSeeBadge, kind = ButtonKind.SECOND, icon = R.drawable.ic_award)
+                if (state.badges.isNotEmpty()) Button(text.t(TextKeys.s24_see), onSeeBadge, kind = ButtonKind.SECOND, icon = R.drawable.ic_award)
             }
         }
     }
