@@ -26,7 +26,8 @@ const fromWorker = (page: Page, done: number, total: number) =>
 	);
 /** Call before the page opens; waitAnswer then waits until the worker reports every file saved. Unlike offlineReady
  *  it asks nothing: the page's own question is the only one, so once its answer is in, no late real answer can
- *  overwrite a fromWorker message (each question gets an answer, and every listener hears every answer). */
+ *  overwrite a fromWorker message (each question gets an answer, and every listener hears every answer).
+ *  shortcut: holds while the worker has no media to report (it then never broadcasts); revisit when media lands. */
 const listenForAnswer = (page: Page) =>
 	page.addInitScript(() =>
 		navigator.serviceWorker.addEventListener('message', (e: MessageEvent<{ type?: string; done?: number; total?: number; stopped?: boolean }>) => {
