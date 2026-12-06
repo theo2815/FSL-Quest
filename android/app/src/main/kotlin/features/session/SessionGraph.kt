@@ -12,7 +12,6 @@ import ph.fslquest.app.AppContainer
 import ph.fslquest.app.LessonRoute
 import ph.fslquest.app.Nav
 import ph.fslquest.core.LessonId
-import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ErrorState
@@ -22,9 +21,9 @@ import ph.fslquest.ui.Loading
  * The lesson's address (S2-15b, F-186): one [LessonViewModel] per open lesson, drawing the existing screens. Back, the
  * system's or a screen's close, leaves with the run already saved, so the next open resumes at the saved step.
  */
-// shortcut: text is the App's (MainActivity's lang extra) until S2-20 stores the language.
-fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav, text: Text = c.text) {
+fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
     composable<LessonRoute> { entry ->
+        val text = c.text
         val route = entry.toRoute<LessonRoute>()
         val vm = viewModel { LessonViewModel(c, LessonId(route.id), text) }
         val view by vm.view.collectAsStateWithLifecycle()

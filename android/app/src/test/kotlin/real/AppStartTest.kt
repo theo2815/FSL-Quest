@@ -24,7 +24,7 @@ import ph.fslquest.app.App
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.LessonRoute
 import ph.fslquest.app.Nav
-import ph.fslquest.app.Start
+import ph.fslquest.app.HomeRoute
 import ph.fslquest.app.gallery.PHONE
 import ph.fslquest.core.Clock
 import ph.fslquest.core.LessonId
@@ -56,8 +56,8 @@ class AppStartTest {
     private fun host() {
         compose.setContent {
             controller = rememberNavController()
-            NavHost(controller, startDestination = Start) {
-                composable<Start> {}
+            NavHost(controller, startDestination = HomeRoute) {
+                composable<HomeRoute> {}
                 composable<LessonRoute> {}
             }
         }
@@ -76,7 +76,7 @@ class AppStartTest {
         host()
         compose.runOnIdle { nav.lesson(LessonId("lesson-alphabet-1")); nav.back() }
         compose.runOnIdle {
-            assertTrue(controller.currentBackStackEntry!!.destination.hasRoute(Start::class))
+            assertTrue(controller.currentBackStackEntry!!.destination.hasRoute(HomeRoute::class))
             assertFalse(finished)
             nav.back()
             assertTrue(finished)

@@ -2,7 +2,6 @@ package ph.fslquest.app.gallery
 
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
@@ -72,14 +71,12 @@ class MascotTest {
     }
 
     private fun show(reduced: Boolean, character: Boolean = true) {
-        // As the phone's "Remove animations" sets it; FslTheme reads it once.
-        Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, if (reduced) 0f else 1f)
         val text = Text.fromAssets(assets, Lang.EN)
         rule.mainClock.autoAdvance = false
         // A window tall enough for the whole entry, so every Bao can be pictured (as the gallery's review pictures do).
         rule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(360.dp, 3000.dp))) {
-                FslTheme { EntryView(entries.first { it.path == "ui/Mascot" }, text, character) { { } } }
+                FslTheme(paused = reduced) { EntryView(entries.first { it.path == "ui/Mascot" }, text, character) { { } } }
             }
         }
         rule.mainClock.advanceTimeByFrame()

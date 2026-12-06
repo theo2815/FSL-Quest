@@ -19,8 +19,11 @@ import ph.fslquest.ui.Tone
 import ph.fslquest.ui.TopBar
 import ph.fslquest.ui.theme.LocalType
 
-/** @param offline the guest way still works; log in says it needs internet (FR-125). */
-data class WelcomeState(val offline: Boolean = false)
+/**
+ * @param offline the guest way still works; log in says it needs internet (FR-125).
+ * @param accounts false until accounts exist (S4): no Log in button is drawn (audit answer 3).
+ */
+data class WelcomeState(val offline: Boolean = false, val accounts: Boolean = true)
 
 /**
  * SCR-02 Welcome (F-03, F-04; FR-01, FR-03, FR-125), the twin of the website's WelcomeScreen: "Start learning" as a
@@ -37,7 +40,7 @@ fun WelcomeScreen(state: WelcomeState, text: Text, onStart: () -> Unit, onLogin:
             Instruction(R.drawable.ic_play, text.t(TextKeys.s02_ins))
             ActionRow {
                 Button(text.t(TextKeys.s02_guest), onStart, kind = ButtonKind.GO, icon = R.drawable.ic_play)
-                Button(text.t(TextKeys.btn_login), onLogin, kind = ButtonKind.SECOND, icon = R.drawable.ic_log_in, off = state.offline)
+                if (state.accounts) Button(text.t(TextKeys.btn_login), onLogin, kind = ButtonKind.SECOND, icon = R.drawable.ic_log_in, off = state.offline)
             }
             if (state.offline) {
                 InlineStatus(R.drawable.ic_wifi_off, text.t(TextKeys.s02_offline), tone = Tone.OFFLINE, status = ChipStatus.NEEDS_INTERNET.mark)

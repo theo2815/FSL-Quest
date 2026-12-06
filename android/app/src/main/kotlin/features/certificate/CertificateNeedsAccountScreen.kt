@@ -30,8 +30,9 @@ import ph.fslquest.ui.theme.Tokens
 /**
  * @param title the top bar's title: the Final Quest that was passed.
  * @param offline sign-up needs the internet, so its button is off until the device is online (FR-125).
+ * @param accounts false until accounts exist (S4): no Sign up button, and "Not now" is the one main button (audit answer 3).
  */
-data class CertificateNeedsAccountState(val title: TextKey, val offline: Boolean = false)
+data class CertificateNeedsAccountState(val title: TextKey, val offline: Boolean = false, val accounts: Boolean = true)
 
 /**
  * SCR-33 Certificate needs an account (F-18; FR-07, FR-63, FR-125), the twin of the website's
@@ -61,8 +62,12 @@ fun CertificateNeedsAccountScreen(state: CertificateNeedsAccountState, text: Tex
             }
             // Each button from its own words, so "Sign up with Google" stays on one line beside "Not now".
             ActionRow(fit = true) {
-                Button(text.t(TextKeys.btn_signup), onSignUp, kind = ButtonKind.GO, icon = R.drawable.ic_log_in, off = state.offline)
-                Button(text.t(TextKeys.btn_notnow), onNotNow, kind = ButtonKind.SECOND)
+                if (state.accounts) {
+                    Button(text.t(TextKeys.btn_signup), onSignUp, kind = ButtonKind.GO, icon = R.drawable.ic_log_in, off = state.offline)
+                    Button(text.t(TextKeys.btn_notnow), onNotNow, kind = ButtonKind.SECOND)
+                } else {
+                    Button(text.t(TextKeys.btn_notnow), onNotNow, kind = ButtonKind.GO)
+                }
             }
         }
     }

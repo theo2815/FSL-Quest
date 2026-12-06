@@ -1,9 +1,6 @@
 package ph.fslquest.app.real
 
 import android.app.Application
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import kotlinx.coroutines.flow.flowOf
@@ -35,10 +32,9 @@ class PreviewLineTest {
     @Test
     fun aDevBuildShowsThePreviewLineInEnglishFilipinoAndCebuano() {
         val c = container(BuildKind.DEV)
-        var lang by mutableStateOf(Lang.EN)
-        compose.setContent { App(c, c.text.inLang(lang)) }
+        compose.setContent { App(c) }
         for (l in Lang.entries) {
-            compose.runOnIdle { lang = l }
+            compose.runOnIdle { c.text = c.text.inLang(l) }
             compose.onNodeWithText(c.text.inLang(l).t(TextKeys.build_preview)).assertExists()
         }
     }

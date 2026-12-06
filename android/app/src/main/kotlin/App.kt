@@ -24,7 +24,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import ph.fslquest.app.features.account.accountGraph
+import ph.fslquest.app.features.onboarding.onboardingGraph
 import ph.fslquest.app.features.session.sessionGraph
+import ph.fslquest.app.features.settings.settingsGraph
 import ph.fslquest.core.BuildKind
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
@@ -35,21 +38,24 @@ import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
 
 /** The navigation host, handed the one container. Each feature adds its graph here (`<feature>Graph(c, nav)`, S2-15b on),
- *  opened with IDs only (code-structure § 3, Routes.kt). */
-// shortcut: text is the container's, or another language from MainActivity's lang extra, until S2-20 stores the language.
+ *  opened with IDs only (code-structure § 3, Routes.kt). The words are the container's text, in the stored language. */
 @Composable
-fun App(c: AppContainer, text: Text = c.text, start: Any = Start) {
+fun App(c: AppContainer, start: Any = HomeRoute) {
     val controller = rememberNavController()
     val activity = LocalActivity.current
     val nav = remember(controller) { Nav(controller) { activity?.finish() } }
-    FslTheme {
+    FslTheme(paused = c.paused) {
         // A normal build draws the screens as before; a dev or study one puts the preview line under the status bar.
         val preview = c.kind != BuildKind.NORMAL
         Column {
-            if (preview) Box(Modifier.statusBarsPadding()) { PreviewLine(text) }
+            if (preview) Box(Modifier.statusBarsPadding()) { PreviewLine(c.text) }
             NavHost(controller, start, if (preview) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier) {
-                composable<Start> { StartScreen(text) }
-                sessionGraph(c, nav, text)
+                onboardingGraph(c, nav)
+                // shortcut: a stand-in until S2-22 calls homeGraph
+                composable<HomeRoute> { StartScreen(c.text) }
+                settingsGraph(c, nav)
+                accountGraph(c, nav)
+                sessionGraph(c, nav)
             }
         }
     }

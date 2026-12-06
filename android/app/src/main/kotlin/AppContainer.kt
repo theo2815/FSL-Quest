@@ -1,6 +1,9 @@
 package ph.fslquest.app
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -55,5 +58,11 @@ class AppContainer(
     val notes = NoteStore(opened.db)
     val badges = BadgeStore(opened.db)
     val settings = SettingsStore(context)
-    val text: Text = Text.fromAssets(context.assets)
+
+    // Held as Compose state, so every screen redraws at once when Settings changes them (S2-20, FR-17).
+    var text: Text by mutableStateOf(Text.fromAssets(context.assets))
+    var paused: Boolean by mutableStateOf(false)
+
+    // shortcut: no account exists until S4; this is the one switch for every log-in and sign-up door
+    val accounts: Boolean = false
 }
