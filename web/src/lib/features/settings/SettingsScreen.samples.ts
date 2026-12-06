@@ -16,6 +16,12 @@ export const samples = {
 			leads: { ...none, onLogin: 'scr-03', onPrivacy: 'scr-03', onHome: 'scr-09a', onPractice: 'scr-36b', onProgress: 'scr-35b' }
 		},
 		{
+			// S2 has no account: no log in button; the Privacy notice row opens the read-only notice (audit answer 3).
+			mockup: 'scr-38-guest-no-login',
+			state: { lang: 'en', offline: false, backup: 'on-phone', teacher: false, tip: false } satisfies SettingsState,
+			leads: { onLang: null, onTeacher: null, onAccount: null, onPrivacy: 'scr-03-read', onCreateClass: null, onNotNow: null, onHome: 'scr-09a', onPractice: 'scr-36b', onProgress: 'scr-35b' }
+		},
+		{
 			// SCR-70: teacher mode just switched on. "Create your first class" opens SCR-72, built by UB-52.
 			mockup: 'scr-70',
 			state: { ...loggedIn, teacher: true, tip: true } satisfies SettingsState,

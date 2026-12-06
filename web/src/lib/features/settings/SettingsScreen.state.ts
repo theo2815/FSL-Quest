@@ -22,8 +22,8 @@ export type SettingsEvents = {
 	onTeacher: (on: boolean) => void;
 	/** The Account row: name, log out, delete (SCR-39). */
 	onAccount: () => void;
-	/** A guest's "Log in or sign up": the privacy notice (SCR-03). */
-	onLogin: () => void;
+	/** A guest's "Log in or sign up": the privacy notice (SCR-03). Left out until accounts exist (S4): no button. */
+	onLogin?: () => void;
 	/** The "Privacy notice" row, for a guest and an account alike: the notice again (SCR-03, FR-14, OS-15). */
 	onPrivacy: () => void;
 	/** The tip's "Create your first class" (SCR-72). */

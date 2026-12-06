@@ -93,7 +93,7 @@
 			{/if}
 			<ListRow icon="shield-check" title={t('s38.privacy')} text={t('s38.privacy.text')} onopen={onPrivacy} />
 		</Group>
-		{#if !state.name}
+		{#if !state.name && onLogin}
 			<ActionRow><Button kind="second" icon="log-in" label={t('btn.login')} onclick={onLogin} /></ActionRow>
 		{/if}
 	</div>

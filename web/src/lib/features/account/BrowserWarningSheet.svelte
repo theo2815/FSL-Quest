@@ -16,7 +16,7 @@
 	<Instruction icon="log-in" text={t('s08.ins')} />
 	<p>{t('s08.why')}</p>
 	{#snippet actions()}
-		<Button icon="log-in" label={t('btn.signup')} onclick={onSignUp} />
+		{#if onSignUp}<Button icon="log-in" label={t('btn.signup')} onclick={onSignUp} />{/if}
 		<Button kind="second" label={t('btn.ok')} autofocus onclick={onOk} />
 	{/snippet}
 </Sheet>

@@ -25,7 +25,7 @@
 		<Instruction icon="play" text={t('s02.ins')} />
 		<ActionRow>
 			<Button kind="go" icon="play" label={t('s02.guest')} onclick={onStart} />
-			<Button kind="second" icon="log-in" label={t('btn.login')} off={state.offline} onclick={onLogin} />
+			{#if onLogin}<Button kind="second" icon="log-in" label={t('btn.login')} off={state.offline} onclick={onLogin} />{/if}
 		</ActionRow>
 		{#if state.offline}
 			<InlineStatus icon="wifi-off" tone="offline" status="needs-internet" text={t('s02.offline')} />

@@ -4,7 +4,8 @@
   ],
   "SCR-02": [
     "scr-02",
-    "scr-02-offline"
+    "scr-02-offline",
+    "scr-02-guest-only"
   ],
   "SCR-03": [
     "scr-03",
@@ -22,7 +23,8 @@
     "scr-07c"
   ],
   "SCR-08": [
-    "scr-08"
+    "scr-08",
+    "scr-08-no-signup"
   ],
   "SCR-09": [
     "scr-09a",
@@ -115,7 +117,8 @@
   "SCR-29": [
     "scr-29a",
     "scr-29b",
-    "scr-29-nocamera"
+    "scr-29-nocamera",
+    "scr-29-guest-no-signup"
   ],
   "SCR-30": [
     "scr-30a",
@@ -130,7 +133,8 @@
   ],
   "SCR-33": [
     "scr-33a",
-    "scr-33b"
+    "scr-33b",
+    "scr-33-no-signup"
   ],
   "SCR-35": [
     "scr-35a",
@@ -145,7 +149,8 @@
   ],
   "SCR-38": [
     "scr-38a",
-    "scr-38b"
+    "scr-38b",
+    "scr-38-guest-no-login"
   ],
   "SCR-39": [
     "scr-39a",
