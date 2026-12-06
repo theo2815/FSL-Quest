@@ -93,6 +93,8 @@ def shared():
         # the key files ignored. tools/selftest/run.py plants their mistakes.
         ('size', lambda: script('size.py')),
         ('ignored secrets', ignored_secrets),
+        # S2-33: the workflow rules (pinned actions, the deploy trigger, where the token may appear); run.py plants them.
+        ('workflows', lambda: script('workflows.py', ROOT / '.github/workflows')),
         # S2-31a: the self-tests prove the checks above stop their planted mistakes. run.py runs this part on copies
         # of tools/ with FSLQ_IN_SELFTEST=1, so a copy leaves itself out instead of running without end.
         *([] if os.environ.get('FSLQ_IN_SELFTEST') else [('self-test shared checks', lambda: script('selftest/run.py'))]),

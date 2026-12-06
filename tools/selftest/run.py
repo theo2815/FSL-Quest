@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons', 'shared/rules', 'shared/animations',
         'shared/content', 'shared/media', '.gitignore',  # S2-31b: the size check and the ignored-secrets check
+        '.github/workflows',  # S2-33: tools/workflows.py
         # what tools/gen_android.py writes (UB-08, CH-11G)
         'android/ui/src/main/kotlin/theme', 'android/ui/src/main/res/drawable', 'android/data/src/main/kotlin',
         'android/ui/src/main/kotlin/BaoKeys.kt']
@@ -38,6 +39,14 @@ def edit_json(root, rel, change):
     data = json.loads(f.read_text('utf-8'))
     change(data)
     f.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', 'utf-8')
+
+
+def workflow(root, name, old, new):
+    """Replace old, which must be there once, in .github/workflows/<name> of the copy (S2-33)."""
+    f = root / '.github/workflows' / name
+    text = f.read_text('utf-8')
+    assert text.count(old) == 1, old
+    f.write_text(text.replace(old, new), 'utf-8')
 
 
 def standin(root):
@@ -163,6 +172,37 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('shared files over the size budget', lambda r: media(r, {'a.webm': bytes(2000)}, [entry('a.webm', bytes(2000))]),
      r'^FAIL shared files: .* over the 150 MiB budget', {'FSLQ_SIZE_BUDGET': '1000'}),
     ('.dev.vars not ignored', lambda r: drop_line(r, '.dev.vars'), r'^FAIL \.gitignore: no line \.dev\.vars'),
+    # S2-33: the workflow rules of tools/workflows.py (F-017).
+    ('an unpinned action in checks.yml', lambda r: workflow(r, 'checks.yml', re.search(
+        r'actions/checkout@\w+ # v7\n        with:\n          fetch-depth: 0', (r / '.github/workflows/checks.yml').read_text(
+            'utf-8'))[0], 'actions/checkout@v7\n        with:\n          fetch-depth: 0'),
+     r'^FAIL checks\.yml:\d+: action not pinned to a commit: actions/checkout@v7$'),
+    ('deploy.yml on push', lambda r: workflow(r, 'deploy.yml', '\non:\n', '\non:\n  push:\n'),
+     r'^FAIL deploy\.yml:\d+: trigger not allowed: push$'),
+    ('deploy.yml started by hand', lambda r: workflow(r, 'deploy.yml', '\non:\n', '\non:\n  workflow_dispatch:\n'),
+     r'^FAIL deploy\.yml:\d+: trigger not allowed: workflow_dispatch$'),
+    ('checks.yml naming the token', lambda r: workflow(r, 'checks.yml', '\npermissions:\n', '\n# CLOUDFLARE_API_TOKEN\npermissions:\n'),
+     r'^FAIL checks\.yml:\d+: CLOUDFLARE_API_TOKEN outside deploy\.yml$'),
+    ('a deploy job with no environment', lambda r: workflow(r, 'deploy.yml', '    environment: page-main\n', ''),
+     r'^FAIL deploy\.yml:\d+: CLOUDFLARE_API_TOKEN in a job with no environment:$'),
+    ('permissions: write-all', lambda r: workflow(r, 'checks.yml', '\npermissions:\n  contents: read\n', '\npermissions: write-all\n'),
+     r'^FAIL checks\.yml:\d+: permissions too wide: write-all$'),
+    ('a branch name in a run: line', lambda r: workflow(r, 'deploy.yml', '      - run: npm ci\n',
+     '      - run: echo ${{ github.event.workflow_run.head_branch }}\n      - run: npm ci\n'),
+     r'^FAIL deploy\.yml:\d+: a run: line reads github\.event\.workflow_run\.head_branch$'),
+    # S2-33 review: what text matching alone let through.
+    ('a deploy if: widened with ||', lambda r: workflow(r, 'deploy.yml', "== 'on'\n", "== 'on' || true\n"),
+     r"^FAIL deploy\.yml:\d+: the deploy job's if: is not exactly the four conditions joined by &&$"),
+    ('a trigger filter met only by a comment', lambda r: workflow(r, 'deploy.yml', '    branches: [main]\n',
+     '    branches: [main, other] # branches: [main]\n'), r'^FAIL deploy\.yml:\d+: the trigger lacks the line branches: \[main\]$'),
+    ('a trigger indented four spaces', lambda r: workflow(r, 'deploy.yml', '\non:\n  workflow_run:\n    workflows: [checks]\n'
+     '    types: [completed]\n    branches: [main]\n', '\non:\n    push:\n    workflow_run:\n      workflows: [checks]\n'
+     '      types: [completed]\n      branches: [main]\n'),
+     r'^FAIL deploy\.yml:\d+: trigger not allowed: push$'),
+    ('a quoted write permission', lambda r: workflow(r, 'checks.yml', '  contents: read\n', "  contents: read\n  id-token: 'write'\n"),
+     r"^FAIL checks\.yml:\d+: permissions too wide: id-token: 'write'$"),
+    ('a plain run: value holding ": "', lambda r: workflow(r, 'deploy.yml', '      - run: npm ci\n',
+     '      - run: echo a: b\n      - run: npm ci\n'), r'^FAIL deploy\.yml:\d+: a plain run: value holds ": ", not valid YAML$'),
 ]
 
 
