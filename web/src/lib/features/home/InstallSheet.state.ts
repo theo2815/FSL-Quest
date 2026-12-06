@@ -5,8 +5,9 @@ export type InstallState =
 	| { status: 'stopped' };
 
 export type InstallEvents = {
-	/** "Add to home screen": the browser's own install prompt follows. */
-	onAdd: () => void;
+	/** "Add to home screen": the browser's own install prompt follows. Left out until the browser offered to install
+	 *  (beforeinstallprompt), and then the button is not drawn (S2-29b). */
+	onAdd?: () => void;
 	/** "Continue", once the content is ready. */
 	onContinue: () => void;
 	onTryAgain: () => void;

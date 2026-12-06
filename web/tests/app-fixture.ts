@@ -8,8 +8,11 @@ export { expect, test } from '@playwright/test';
  *  `badges` row its `id` and `earnedAt`. */
 export type Rows = { settings?: object; best?: object | object[]; run?: object; badges?: object | object[] };
 
-/** Writes the rows straight into the app's IndexedDB, after the app made it, then reloads so the app reads them. */
+/** Writes the rows straight into the app's IndexedDB, after the app made it, then reloads so the app reads them. The
+ *  settings row says the browser warning was shown (S2-29b), so it does not cover Home; a test of the warning seeds
+ *  `settings: { browserWarned: false }`. */
 export async function seed(page: Page, rows: Rows): Promise<void> {
+	rows = { ...rows, settings: { browserWarned: true, ...rows.settings } };
 	await page.goto('/');
 	// The start page moves on only once the app has opened its database and read the settings (S2-21: to the language
 	// choice on a first open, else to Home).
@@ -24,8 +27,12 @@ export async function seed(page: Page, rows: Rows): Promise<void> {
 					const stores = Object.keys(rows);
 					const tx = db.transaction(stores, 'readwrite');
 					for (const name of stores)
-						for (const row of [rows[name as keyof typeof rows] as object | object[]].flat())
-							tx.objectStore(name).put(name === 'settings' ? { key: 'app', ...row } : row);
+						for (const row of [rows[name as keyof typeof rows] as object | object[]].flat()) {
+							const store = tx.objectStore(name);
+							if (name !== 'settings') store.put(row);
+							// The one settings row: the fields given are laid over the stored ones.
+							else store.get('app').onsuccess = (e) => store.put({ ...((e.target as IDBRequest).result as object | undefined), key: 'app', ...row });
+						}
 					tx.oncomplete = () => (db.close(), done());
 					tx.onerror = () => fail(new Error(`seed: ${tx.error}`));
 				};

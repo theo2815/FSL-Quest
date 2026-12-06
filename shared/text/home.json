@@ -368,6 +368,24 @@
     "ceb": "Kinahanglan og internet aron mag-log in",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s40.title.lesson": {
+    "screen": "SCR-40",
+    "kind": "label",
+    "icon": null,
+    "en": "This lesson needs internet once",
+    "fil": "Kailangan ng internet nang isang beses para sa araling ito",
+    "ceb": "Kinahanglan og internet kausa para niining leksyon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s40.title.install": {
+    "screen": "SCR-40",
+    "kind": "label",
+    "icon": null,
+    "en": "Saving this app needs internet",
+    "fil": "Kailangan ng internet para i-save ang app na ito",
+    "ceb": "Kinahanglan og internet aron ma-save kining app",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s42.add": {
     "screen": "SCR-42",
     "kind": "label",

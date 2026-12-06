@@ -227,6 +227,9 @@ def web():
         ('types', lambda: npm(r'COMPLETED \d+ FILES 0 ERRORS|svelte-check found 0 errors', 'npm', 'run', 'check')),
         ('unit', lambda: npm(r'Tests\s+\d+ passed \(\d+\)$', 'npm', 'test')),
         ('self-test website walls', lambda: script('selftest/web.py')),  # S2-31a
+        # S2-29b: the install manifest and its icons; the self-test plants a missing icon, a wrong size, no maskable icon.
+        ('manifest', lambda: script('manifest.py', ROOT / 'web/static')),
+        ('manifest self-test', lambda: script('manifest.py', '--selftest')),
     ]
     # CI on main after a merge sets E2E_REPORT=off: its pull request ran the browser tests on the same code.
     if os.environ.get('E2E_REPORT') == 'off':
@@ -249,6 +252,10 @@ def web():
         ('bao', lambda: e2e_titled('bao:')),
         # UB-64: each flow of the vault's flows notes tapped through in the gallery, with the tap counts they promise.
         ('flows', lambda: e2e_titled('flows:')),
+        # S2-29b: install and offline in the built app; each SR-16 action marked "No" offline; NFR-46 with our server down.
+        ('install', lambda: e2e_titled('install:')),
+        ('sr16 table', lambda: e2e_titled('sr16:')),
+        ('nfr46', lambda: e2e_titled('nfr46:')),
         ('browser tests', browser_tests),
         # UB-11d: how a report merged from CI's machines is read; a machine that never reported is a FAIL.
         ('report self-test', lambda: script('selftest/e2e_report.py')),

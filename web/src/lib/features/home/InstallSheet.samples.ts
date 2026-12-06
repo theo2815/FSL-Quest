@@ -8,6 +8,8 @@ export const samples = {
 	list: [
 		{ mockup: 'scr-42a', state: { status: 'downloading', done: 2, total: 4 } satisfies InstallState, leads },
 		{ mockup: 'scr-42b', state: { status: 'ready', total: 4 } satisfies InstallState, leads },
-		{ mockup: 'scr-42c', state: { status: 'stopped' } satisfies InstallState, leads }
+		{ mockup: 'scr-42c', state: { status: 'stopped' } satisfies InstallState, leads },
+		// S2-29b: the browser has not offered to install (no beforeinstallprompt), so no Add to home screen.
+		{ mockup: 'scr-42-no-add', state: { status: 'downloading', done: 2, total: 4 } satisfies InstallState, leads: { onContinue: 'scr-09a', onTryAgain: 'scr-42a', onNotNow: 'scr-09a' } }
 	]
 } as const;

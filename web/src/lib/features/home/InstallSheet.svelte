@@ -32,7 +32,7 @@
 	{/if}
 	{#snippet actions()}
 		{#if state.status === 'downloading'}
-			<Button icon="download" label={t('s42.add')} onclick={onAdd} />
+			{#if onAdd}<Button icon="download" label={t('s42.add')} onclick={onAdd} />{/if}
 			<Button kind="quiet" label={t('btn.notnow')} autofocus onclick={onNotNow} />
 		{:else if state.status === 'ready'}
 			<Button kind="go" icon="play" label={t('btn.continue')} autofocus onclick={onContinue} />

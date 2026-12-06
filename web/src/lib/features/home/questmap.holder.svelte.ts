@@ -2,14 +2,15 @@
 // opens a locked one, and the next step in this course. The rules stay in core.
 import type { Content } from '#lib/core/content.ts';
 import type { CardId } from '#lib/core/ids.ts';
-import { nextStep } from '#lib/core/nextStep.ts';
+import { nextStep, type NextStep } from '#lib/core/nextStep.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import { stopStatus } from '#lib/core/progress.ts';
-import { cardStops, cardUnlocked } from '#lib/core/unlock.ts';
+import { cardStops, cardUnlocked, type Stop } from '#lib/core/unlock.ts';
 import { paused, setPaused } from '#lib/data/motion.svelte.ts';
 import type { Store } from '#lib/data/store.ts';
 import { t } from '#lib/data/text.svelte.ts';
 import { loadFacts, nextWords, openStop, stopName, type Facts, type StopNav } from './home.holder.svelte.ts';
+import { createOfflineHolder } from './offline.holder.svelte.ts';
 import type { QuestMapEvents, QuestMapState } from './QuestMapScreen.state.ts';
 
 /** What the holder needs of the app's wiring (routes/wiring.ts gives it; a feature cannot import a route). */
@@ -24,8 +25,18 @@ export type QuestMapDeps = {
 export function createQuestMapHolder(
 	d: QuestMapDeps,
 	card: CardId
-): { readonly state: QuestMapState | null; readonly events: QuestMapEvents; load(): Promise<void> } {
+): {
+	readonly state: QuestMapState | null;
+	readonly events: QuestMapEvents;
+	/** SCR-40 for a stop not yet on this device, tapped offline (S2-29b). */
+	readonly offline: ReturnType<typeof createOfflineHolder>;
+	load(): Promise<void>;
+	start(): () => void;
+} {
 	const c = d.content;
+	const offline = createOfflineHolder(d);
+	// A stop not yet on this device opens SCR-40 instead of a page that cannot load offline.
+	const go = (s: Stop | NextStep | null | undefined) => (s && offline.needsInternet(s.id) ? offline.openSheet() : openStop(d.nav, s));
 	const stops = cardStops(c, card);
 	let facts = $state.raw<Facts>();
 	const status = (id: string, f: Facts) => stopStatus(id, f.best, c, f.camera, d.numbers, f.runs);
@@ -51,7 +62,8 @@ export function createQuestMapHolder(
 						kind: s.kind,
 						status: st,
 						...(next?.id === s.id ? { next: true } : {}),
-						...(st === 'locked' && opens ? { opens } : {})
+						...(st === 'locked' && opens ? { opens } : {}),
+						...(offline.needsInternet(s.id) ? { needsInternet: true } : {})
 					};
 				}),
 				paused: paused()
@@ -59,15 +71,17 @@ export function createQuestMapHolder(
 		},
 		events: {
 			onBack: () => d.nav.home(),
-			onNext: () => openStop(d.nav, next),
+			onNext: () => go(next),
 			onOpenStop: (id) => {
-				if (facts && status(id, facts) !== 'locked') openStop(d.nav, stops.find((s) => s.id === id));
+				if (facts && status(id, facts) !== 'locked') go(stops.find((s) => s.id === id));
 			},
 			onTogglePause: () => setPaused(!paused()),
 			onPractice: () => d.nav.tab('practice'),
 			onProgress: () => d.nav.tab('progress'),
 			onSettings: () => d.nav.tab('settings')
 		},
+		offline,
+		start: () => offline.start(),
 		async load() {
 			const f = await loadFacts(d);
 			// A card the content lacks, or one still locked, has no map to show: Home says what opens it.
