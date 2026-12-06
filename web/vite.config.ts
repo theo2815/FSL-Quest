@@ -34,6 +34,8 @@ export default defineConfig(({ mode }) => mode === 'gallery-files' ? { build: { 
 			// 200.html opens an address that carries an ID, which has no page of its own (S2-09). The gallery gets one too:
 			// its service worker installs 200.html, and without it adapter-static refuses the ID route.
 			adapter: adapter({ pages: mode === 'gallery' ? 'build-gallery' : 'build', fallback: '200.html' }),
+			// The page's own scripts only, by hash; every other directive is in static/_headers, which the host sends (S2-32).
+			csp: { mode: 'hash', directives: { 'script-src': ['self'] } },
 			prerender: {
 				// Outside the gallery build the gallery route has no pages; any other unseen route still fails.
 				handleUnseenRoutes: ({ routes, message }) => {
