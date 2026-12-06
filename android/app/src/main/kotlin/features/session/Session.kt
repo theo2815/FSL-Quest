@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
+import ph.fslquest.app.LocalNumbers
+import ph.fslquest.core.Numbers
 import ph.fslquest.core.SignId
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
@@ -106,13 +108,13 @@ internal fun SessionStep(
     CameraStep(text.t(TextKeys.btn_skip), onSkip, sub = sub?.let { text.t(it) }, note = note?.let { text.t(it) }, main = main, actions = actions, content = content)
 }
 
-/** From one minute left the countdown is the last minute, said in words as well as by its own chip look (OS-22). */
-fun lastMinute(left: Int) = left <= 60
+/** From the last minute of numbers.json the countdown is the last minute, said in words as well as by its own chip look (OS-22). */
+fun lastMinute(left: Int, n: Numbers) = left <= n.limits.lastMinuteSeconds
 
 /** The countdown chip: "12:40 left", or "Last minute: 0:58" (the numbers stay). */
-internal fun Text.countdown(left: Int): Pair<ChipStatus, String> {
+internal fun Text.countdown(left: Int, n: Numbers): Pair<ChipStatus, String> {
     val time = "${left / 60}:${(left % 60).toString().padStart(2, '0')}"
-    return if (lastMinute(left)) ChipStatus.LAST_MINUTE to t(TextKeys.s56_last, Slots.time to time)
+    return if (lastMinute(left, n)) ChipStatus.LAST_MINUTE to t(TextKeys.s56_last, Slots.time to time)
     else ChipStatus.TIME_LEFT to t(TextKeys.s56_time, Slots.time to time)
 }
 
@@ -135,7 +137,7 @@ fun SessionTop(header: Header, text: Text, onClose: () -> Unit) {
         Run.PRACTICE -> TextKeys.s37_close
         else -> TextKeys.lesson_close
     }
-    val timer = header.timer?.let { text.countdown(it.left) }
+    val timer = header.timer?.let { text.countdown(it.left, LocalNumbers.current) }
     // TopBar shows the first two chips: Camera off is about this step, so offline or backup never pushes it out.
     val chips = listOfNotNull(
         timer,
