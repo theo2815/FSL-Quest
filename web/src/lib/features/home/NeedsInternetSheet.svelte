@@ -6,12 +6,13 @@
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import type { NeedsInternetEvents } from './NeedsInternetSheet.state.ts';
+	import type { NeedsInternetEvents, NeedsInternetState } from './NeedsInternetSheet.state.ts';
 
-	let { onOk }: NeedsInternetEvents = $props();
+	let { state, onOk }: { state: NeedsInternetState } & NeedsInternetEvents = $props();
+	const TITLE = { login: 's40.title', lesson: 's40.title.lesson', install: 's40.title.install' } as const;
 </script>
 
-<Sheet open title={t('s40.title')} onclose={onOk}>
+<Sheet open title={t(TITLE[state.what])} onclose={onOk}>
 	<Mascot use="offline" line={t('s40.bubble')} />
 	<Instruction icon="wifi-off" text={t('s40.more')} />
 	{#snippet actions()}

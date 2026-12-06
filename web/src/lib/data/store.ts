@@ -14,7 +14,7 @@ import { LANGS } from '#lib/data/text.svelte.ts';
 
 export type StoreMode = 'device' | 'memory';
 /** A field is absent until it is set: no lang until the user chooses, no paused means "follow the device". */
-export type SettingsRow = { lang?: LangCode; paused?: boolean; firstOpenDone?: boolean; shown?: string[] };
+export type SettingsRow = { lang?: LangCode; paused?: boolean; firstOpenDone?: boolean; shown?: string[]; browserWarned?: boolean };
 export type Store = {
 	settings: { get(): Promise<SettingsRow | undefined>; save(patch: Partial<SettingsRow>): Promise<void> };
 	best: { get(id: string): Promise<Best | undefined>; save(id: string, b: Best): Promise<Best>; all(): Promise<ReadonlyMap<string, Best>> };
@@ -45,6 +45,7 @@ function settingsOf(r: Row): SettingsRow {
 	if (oneOf(LANGS, r.lang)) s.lang = r.lang;
 	if (bool(r.paused)) s.paused = r.paused;
 	if (bool(r.firstOpenDone)) s.firstOpenDone = r.firstOpenDone;
+	if (bool(r.browserWarned)) s.browserWarned = r.browserWarned; // the FR-127 warning was shown (S2-29b)
 	if (Array.isArray(r.shown) && r.shown.every(str)) s.shown = [...r.shown];
 	return s;
 }

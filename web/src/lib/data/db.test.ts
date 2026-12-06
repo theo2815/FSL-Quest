@@ -39,6 +39,17 @@ describe('store', () => {
 		expect(await createStore(again).settings.get()).toEqual({ lang: 'fil', firstOpenDone: true });
 	});
 
+	it('store: the settings row holds browserWarned and it defaults to false', async () => {
+		const db = await fresh();
+		const s = createStore(db);
+		// Absent until the warning was shown, and absent reads as false (data-model.md: boolean, default false).
+		expect((await s.settings.get())?.browserWarned ?? false).toBe(false);
+		await db.table('settings').put({ key: 'app', browserWarned: 'yes' }); // edited in the browser's tools: not a boolean
+		expect((await createStore(db).settings.get())?.browserWarned ?? false).toBe(false);
+		await createStore(db).settings.save({ browserWarned: true });
+		expect(await createStore(db).settings.get()).toEqual({ browserWarned: true });
+	});
+
 	it('store: best saves the merge, so a worse replay keeps the higher stars', async () => {
 		const s = createStore(await fresh());
 		await s.best.save('l1', best({ stars: 3, quiz: 4 }));

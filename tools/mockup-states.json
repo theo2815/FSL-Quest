@@ -165,7 +165,9 @@
     "scr-39e"
   ],
   "SCR-40": [
-    "scr-40"
+    "scr-40",
+    "scr-40-lesson",
+    "scr-40-install"
   ],
   "SCR-41": [
     "scr-41-backed-up",
@@ -175,7 +177,8 @@
   "SCR-42": [
     "scr-42a",
     "scr-42b",
-    "scr-42c"
+    "scr-42c",
+    "scr-42-no-add"
   ],
   "SCR-50": [
     "scr-50a",
