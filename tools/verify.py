@@ -150,11 +150,11 @@ def e2e():
     return _e2e
 
 
-def listed_tests():
+def listed_tests(*args, **env):
     """Every test Playwright would run, as (project, title): `--list` starts no server and runs nothing."""
     tool = shutil.which('npx.cmd') or shutil.which('npx')
-    p = subprocess.run([tool, 'playwright', 'test', '--list', '--reporter=json'], cwd=ROOT / 'web', capture_output=True,
-                       text=True, encoding='utf-8', env={**os.environ, 'PLAYWRIGHT_JSON_OUTPUT_FILE': ''})
+    p = subprocess.run([tool, 'playwright', 'test', '--list', '--reporter=json', *args], cwd=ROOT / 'web', capture_output=True,
+                       text=True, encoding='utf-8', env={**os.environ, 'PLAYWRIGHT_JSON_OUTPUT_FILE': '', **env})
     return [(t[0], t[1]) for t in report_tests(json.loads(p.stdout))]
 
 
@@ -165,6 +165,12 @@ def browser_tests():
     # With the first lines of each error: a CI run keeps no report to open.
     bad += ['FAIL %s: %s' % (t[1], ' | '.join(t[4].splitlines()[:8])) for t in e2e() if not t[2]]
     return not bad, bad
+
+
+def deployed_listed():
+    """S2-34: with DEPLOY_URL set, the project deployed lists the six tests of web/tests/deployed.spec.ts."""
+    titles = [t for _, t in listed_tests('--project=deployed', DEPLOY_URL='https://example.invalid') if ' deployed: ' in t]
+    return len(titles) == 6, [] if len(titles) == 6 else ['FAIL the project deployed lists %d of 6 tests' % len(titles)]
 
 
 def e2e_titled(prefix):
@@ -248,6 +254,7 @@ def web():
         # S2-29b: the install manifest and its icons; the self-test plants a missing icon, a wrong size, no maskable icon.
         ('manifest', lambda: script('manifest.py', ROOT / 'web/static')),
         ('manifest self-test', lambda: script('manifest.py', '--selftest')),
+        ('deployed spec lists', deployed_listed),  # S2-34: the live site's tests, which the deploy workflow runs
     ]
     # CI on main after a merge sets E2E_REPORT=off: its pull request ran the browser tests on the same code.
     if os.environ.get('E2E_REPORT') == 'off':
