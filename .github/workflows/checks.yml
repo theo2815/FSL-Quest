@@ -1,5 +1,5 @@
 # The machine checks of the UI build plan (tools/verify.py), run by GitHub on every push (UB-11, NFR-53).
-# A push runs a part's job when its folder changed, and all three when shared/, tools/ or .github/ changed.
+# A push runs a part's job when its folder changed, and all four when shared/, tools/, .github/, supabase/ or ml/ changed.
 # main is protected (UB-11c): a task branch merges only when these jobs of its head commit are green (AGENTS.md).
 # Start it by hand from the Actions tab or `gh workflow run checks.yml`; `-f plant=true` runs all three jobs and
 # breaks a copy of a text file on each runner first, so every job must end red. Nothing planted is ever committed.
@@ -34,6 +34,7 @@ jobs:
       shared: ${{ steps.pick.outputs.shared }}
       web: ${{ steps.pick.outputs.web }}
       android: ${{ steps.pick.outputs.android }}
+      supabase: ${{ steps.pick.outputs.supabase }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -57,8 +58,8 @@ jobs:
             files=all
           fi
           all=false
-          if grep -qE '^(all$|shared/|tools/|\.github/)' <<< "$files"; then all=true; fi
-          for part in shared web android; do
+          if grep -qE '^(all$|shared/|tools/|\.github/|supabase/|ml/)' <<< "$files"; then all=true; fi
+          for part in shared web android supabase; do
             run=$all
             if grep -q "^$part/" <<< "$files"; then run=true; fi
             echo "$part=$run" >> "$GITHUB_OUTPUT"
@@ -254,3 +255,27 @@ jobs:
           path: review/ci/android/
           if-no-files-found: ignore
           retention-days: 7
+
+  supabase:
+    needs: changes
+    if: needs.changes.outputs.supabase == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: '3.5.0'
+      - name: Plant a mistake (started by hand with plant)
+        if: inputs.plant
+        run: |
+          mig=$(ls supabase/migrations/*_pilot_progress.sql | head -n 1)
+          printf '\ngrant select on public.progress_best to anon;\n' >> "$mig"
+          echo "planted: grant select on public.progress_best to anon in $mig"
+      - run: supabase start -x studio,imgproxy,storage-api,realtime,logflare,vector,supavisor,edge-runtime,mailpit
+      - run: python -X utf8 tools/verify.py supabase
+      - if: always()
+        run: supabase stop --no-backup
