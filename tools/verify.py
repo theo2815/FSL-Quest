@@ -3,7 +3,7 @@ Usage: python -X utf8 tools/verify.py shared|web|android|supabase
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
 The part supabase (S4-02) checks the pinned CLI, config, pgTAP database tests and secrets; it needs a running local stack and does not start one.
-The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 the gallery checks. The self-tests run as checks of their part (S2-31a):
+The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 the gallery checks. The part shared also checks rules.py against supabase/tests and traces server requirements (S4-05). The self-tests run as checks of their part (S2-31a):
 tools/selftest/run.py and tools/selftest/gallery.py --no-build (states.py and no_samples.py) in shared, tools/selftest/web.py (the website walls) and tools/selftest/e2e_report.py (a report merged from CI's machines) in web, tools/selftest/android.py (the Android walls) in android; the browser
 checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture), and so do the Android ones
 (android/app/src/test/kotlin/gallery/GallerySelfTest.kt).
@@ -80,7 +80,10 @@ def shared():
         # S2-02: the content files and their shapes (shared/content); tools/selftest/run.py plants its mistakes.
         ('content', lambda: script('content.py', SHARED / 'content')),
         # S2-03: the rule files, their index and the numbers file (shared/rules); tools/selftest/run.py plants its mistakes.
-        ('rules', lambda: script('rules.py', SHARED / 'rules')),
+        ('rules', lambda: script('rules.py', SHARED / 'rules', ROOT / 'supabase/tests')),
+        # S4-05 (NFR-53): the server's tests are traced like the apps' tests
+        ('requirements (server)', lambda: script('reqtrace.py', '--list', TOOLS / 'mvp-requirements.json',
+                                                 '--sql', ROOT / 'supabase/tests', '--part', 'server')),
         # UB-08: the Android theme, icons and text keys are what tools/gen_android.py writes from shared/.
         ('generated', lambda: script('gen_android.py', '--check')),
         # CH-11: Bao's approved art and use catalog (shared/animations/bao/); --selftest proves it.
