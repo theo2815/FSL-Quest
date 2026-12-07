@@ -13,6 +13,9 @@ import { online } from '#lib/data/online.svelte.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { store, type Store } from '#lib/data/store.ts';
 
+declare const __FSLQ_TESTLOGIN__: boolean;
+if (__FSLQ_TESTLOGIN__ && typeof window !== 'undefined') void import('#lib/remote/testlogin.ts').then((m) => m.install(window));
+
 export type Nav = {
 	home(replace?: boolean): void;
 	/** A main tab: it replaces the page in the history, so taps between tabs never pile up (F-186). */

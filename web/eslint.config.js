@@ -18,13 +18,15 @@ const features = readdirSync(new URL('src/lib/features/', import.meta.url), { wi
 	.filter((d) => d.isDirectory())
 	.map((d) => d.name);
 const STATIC = 'Import our own code with a static import, so the walls can check it.';
+const NO_SUPABASE = { group: ['@supabase/*'], message: 'Only #lib/remote/client.ts may import @supabase/* (F-303, G-06).' };
 
 /**
  * The import wall of one folder. A `..` or a root path would hide which part an import reaches.
  * @param {string} files @param {string} who @param {string} forbidden a regex on the import string
+ * @param {boolean} [blockSupabase=true]
  * @returns {import('eslint').Linter.Config}
  */
-const imports = (files, who, forbidden) => ({
+const imports = (files, who, forbidden, blockSupabase = true) => ({
 	files: [files],
 	rules: {
 		'no-restricted-imports': [
@@ -32,7 +34,8 @@ const imports = (files, who, forbidden) => ({
 			{
 				patterns: [
 					{ regex: '^/|(^|/)\\.\\.(/|$)', message: 'Import another folder as #lib/<part>/..., so the walls can see the part.' },
-					{ regex: forbidden, caseSensitive: true, message: `${who} may not use this part (code-structure.md § 3).` }
+					{ regex: forbidden, caseSensitive: true, message: `${who} may not use this part (code-structure.md § 3).` },
+					...(blockSupabase ? [NO_SUPABASE] : [])
 				]
 			}
 		]
@@ -93,7 +96,27 @@ export default defineConfig(
 			'no-restricted-syntax': ['error', { selector: 'ImportExpression[source.value=/^#lib|\\.\\./]', message: STATIC }]
 		}
 	},
+	{
+		files: ['src/routes/**', 'src/service-worker/**'],
+		rules: {
+			'no-restricted-imports': ['error', { patterns: [NO_SUPABASE] }]
+		}
+	},
 	...Object.entries(FORBIDDEN).map(([part, parts]) => imports(`src/lib/${part}/**`, part, `^#lib/(${parts.join('|')})/`)),
+	{
+		...imports('src/lib/remote/client.ts', 'remote', `^#lib/(${FORBIDDEN.remote.join('|')})/`, false),
+		rules: {
+			...imports('src/lib/remote/client.ts', 'remote', `^#lib/(${FORBIDDEN.remote.join('|')})/`, false).rules,
+			'no-restricted-syntax': [
+				'error',
+				{ selector: 'ImportExpression[source.value=/^#lib|\\.\\./]', message: STATIC },
+				{
+					selector: "ImportDeclaration[source.value='@supabase/supabase-js'][importKind!='type']",
+					message: 'Load the Supabase client on demand: import() it inside makeClient'
+				}
+			]
+		}
+	},
 	...features.map((f) => imports(`src/lib/features/${f}/**`, `the ${f} feature`, `^#lib/features/(?!${f}/)`)),
 	{
 		files: ['src/**'],

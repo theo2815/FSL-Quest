@@ -62,6 +62,15 @@ LINT = [
     ('a raw button in a route (.svelte)', 'src/routes', 'svelte', '<button>{1}</button>\n', [EL + '.*<button>']),
     ('a raw button in the gallery (.svelte)', 'src/routes/gallery', 'svelte', '<button>{1}</button>\n', [EL + '.*<button>']),
     ('a sound in a feature (.ts)', 'src/lib/features/home', 'ts', "void new Audio('/x.mp3').play();\n", [GLB + '.*Audio']),
+    # Only src/lib/remote/client.ts may import @supabase/* (S4-03, F-303, G-06).
+    # The harness names every planted file __plant__NN.<ext>, so the allowed client.ts cannot be planted;
+    # the real src/lib/remote/client.ts linting clean in the walls check is that proof.
+    ('supabase-js in a feature (.ts)', 'src/lib/features/home', 'ts', "import { createClient } from '@supabase/supabase-js';\nexport const c = createClient;\n", [IMP]),
+    ('supabase-js in data (.ts)', 'src/lib/data', 'ts', "import { createClient } from '@supabase/supabase-js';\nexport const c = createClient;\n", [IMP]),
+    ('supabase-js in ui (.ts)', 'src/lib/ui', 'ts', "import { createClient } from '@supabase/supabase-js';\nexport const c = createClient;\n", [IMP]),
+    ('supabase-js in a route (.svelte)', 'src/routes', 'svelte',
+     "<script lang=\"ts\">\n\timport { createClient } from '@supabase/supabase-js';\n\tvoid createClient;\n</script>\n", [IMP]),
+    ('supabase-js in another remote file (.ts)', 'src/lib/remote', 'ts', "import { createClient } from '@supabase/supabase-js';\nexport const c = createClient;\n", [IMP]),
     # Allowed, so these must pass: the walls must not block the parts' normal work.
     ('the gallery may link with a plain <a> (.svelte)', 'src/routes/gallery', 'svelte',
      '<a href="https://svelte.dev/docs/kit">{1}</a>\n', []),
@@ -232,11 +241,55 @@ def guest_plants(tmp):
     return results
 
 
+def testlogin_marks(build: Path) -> list[str]:
+    if not build.is_dir():
+        return []
+    hits = []
+    for f in sorted(build.rglob('*')):
+        if f.is_file() and b'FSLQ-TESTLOGIN' in f.read_bytes():
+            hits.append(f.relative_to(build).as_posix())
+    return hits
+
+
+def build_mark_plants(tmp: Path):
+    build = WEB / 'build'
+    files = [f for f in build.rglob('*') if f.is_file()] if build.is_dir() else []
+    if not files:
+        return [
+            (False, 'the website build without FSLQ_TESTLOGIN holds no FSLQ-TESTLOGIN (web/build is missing or empty)'),
+            (False, 'planted: a copy of the build with the mark in one file is caught (web/build is missing or empty)')
+        ]
+    hits = testlogin_marks(build)
+    clean_ok = len(hits) == 0
+    if not clean_ok:
+        print('  unexpected FSLQ-TESTLOGIN mark in:', hits)
+    copy = tmp / 'build-copy'
+    shutil.copytree(build, copy)
+    js_files = sorted(copy.rglob('*.js'))
+    if not js_files:
+        return [
+            (clean_ok, 'the website build without FSLQ_TESTLOGIN holds no FSLQ-TESTLOGIN'),
+            (False, 'planted: a copy of the build with the mark in one file is caught (no .js file in build)')
+        ]
+    target = js_files[0]
+    target.write_bytes(target.read_bytes() + b'\n/* FSLQ-TESTLOGIN */\n')
+    rel = target.relative_to(copy).as_posix()
+    planted_hits = testlogin_marks(copy)
+    planted_ok = rel in planted_hits
+    if not planted_ok:
+        print('  expected mark in %s, got: %s' % (rel, planted_hits))
+    return [
+        (clean_ok, 'the website build without FSLQ_TESTLOGIN holds no FSLQ-TESTLOGIN'),
+        (planted_ok, 'planted: a copy of the build with the mark in one file is caught')
+    ]
+
+
 def main():
     for old in [*(WEB / 'tests').glob('__plant__*'), *WEB.glob('__plant__*')]:
         old.unlink()  # a leftover of a killed run
     with tempfile.TemporaryDirectory() as tmp:
-        results = eslint_plants() + rawtext_plants(Path(tmp)) + deps_plants(Path(tmp)) + guest_plants(Path(tmp))
+        results = (eslint_plants() + rawtext_plants(Path(tmp)) + deps_plants(Path(tmp))
+                   + guest_plants(Path(tmp)) + build_mark_plants(Path(tmp)))
     for ok, line in results:
         print(('PASS ' if ok else 'FAIL ') + line)
     ok = all(r[0] for r in results)
