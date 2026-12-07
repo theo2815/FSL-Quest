@@ -1,13 +1,14 @@
 """Run every machine check of one part of the code folder (UI build plan, § Checks a machine runs).
-Usage: python -X utf8 tools/verify.py shared|web|android
+Usage: python -X utf8 tools/verify.py shared|web|android|supabase
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
+The part supabase (S4-02) checks the pinned CLI, config, pgTAP database tests and secrets; it needs a running local stack and does not start one.
 The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 the gallery checks. The self-tests run as checks of their part (S2-31a):
 tools/selftest/run.py and tools/selftest/gallery.py --no-build (states.py and no_samples.py) in shared, tools/selftest/web.py (the website walls) and tools/selftest/e2e_report.py (a report merged from CI's machines) in web, tools/selftest/android.py (the Android walls) in android; the browser
 checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture), and so do the Android ones
 (android/app/src/test/kotlin/gallery/GallerySelfTest.kt).
 """
-import hashlib, json, os, re, shutil, subprocess, sys, tempfile
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile, tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -418,7 +419,109 @@ def android():
     ]
 
 
-PARTS = {'shared': shared, 'web': web, 'android': android}
+JWT_RE = re.compile(r'eyJ[A-Za-z0-9_.-]{20,}')
+
+
+def supabase_cli_pinned(root=ROOT, cli_version=None):
+    """S4-02: supabase --version equals CLI: in supabase/AGENTS.md, which equals version: of supabase/setup-cli in checks.yml."""
+    agents = (root / 'supabase/AGENTS.md').read_text('utf-8')
+    m_agents = re.search(r'(?m)^CLI:\s*(\S+)\s*$', agents)
+    wf = (root / '.github/workflows/checks.yml').read_text('utf-8')
+    m_step = re.search(r'(?m)^[ \t]*-\s+uses:\s*supabase/setup-cli@[0-9a-f]{40}\b.*(?:\n(?:[ \t]+(?!-\s).*|$))*', wf)
+    m_ci = re.search(r'(?m)^[ \t]+version:\s*[\'"]?([^\s\'"]+)', m_step.group(0)) if m_step else None
+    bad = []
+    agents_ver = m_agents.group(1) if m_agents else None
+    ci_ver = m_ci.group(1) if m_ci else None
+    if not agents_ver:
+        bad.append('FAIL supabase/AGENTS.md: missing CLI: <number> line')
+    elif agents_ver.startswith('v'):
+        bad.append('FAIL supabase/AGENTS.md: CLI pin must be a bare number without v, got %s' % agents_ver)
+    if not ci_ver:
+        bad.append('FAIL .github/workflows/checks.yml: missing pinned supabase/setup-cli version:')
+    elif ci_ver.startswith('v'):
+        bad.append('FAIL .github/workflows/checks.yml: supabase/setup-cli version must be a bare number without v, got %s' % ci_ver)
+    if cli_version is None:
+        tool = shutil.which('supabase.exe') or shutil.which('supabase')
+        if not tool:
+            bad.append('FAIL supabase CLI not found on PATH')
+        else:
+            p = subprocess.run([tool, '--version'], capture_output=True, text=True, encoding='utf-8')
+            lines = [l.strip() for l in (p.stdout or '').splitlines() if l.strip()]
+            cli_version = lines[0] if p.returncode == 0 and lines else None
+            if not cli_version:
+                bad.append('FAIL supabase --version failed (exit %d)' % p.returncode)
+    if agents_ver and ci_ver and agents_ver != ci_ver:
+        bad.append('FAIL CLI pin mismatch: supabase/AGENTS.md has %s, checks.yml has %s' % (agents_ver, ci_ver))
+    if cli_version and agents_ver and cli_version != agents_ver:
+        bad.append('FAIL installed supabase --version is %s, expected %s' % (cli_version, agents_ver))
+    return not bad, bad
+
+
+def supabase_config(root=ROOT):
+    """S4-02: supabase/config.toml holds project_id fsl-quest and keeps anonymous, confirmations and local Google off."""
+    cfg = tomllib.loads((root / 'supabase/config.toml').read_text('utf-8'))
+    bad = []
+    if cfg.get('project_id') != 'fsl-quest':
+        bad.append('FAIL supabase/config.toml: project_id is %r, expected "fsl-quest"' % (cfg.get('project_id'),))
+    auth = cfg.get('auth') or {}
+    checks = [
+        ('auth.enable_anonymous_sign_ins', auth.get('enable_anonymous_sign_ins')),
+        ('auth.email.enable_confirmations', (auth.get('email') or {}).get('enable_confirmations')),
+        ('auth.external.google.enabled', ((auth.get('external') or {}).get('google') or {}).get('enabled')),
+    ]
+    for key, val in checks:
+        if val is not False:
+            bad.append('FAIL supabase/config.toml: %s is %r, expected false' % (key, val))
+    return not bad, bad
+
+
+def supabase_db_tests(root=ROOT):
+    """S4-02: supabase test db exits 0, prints Result: PASS, and runs every *.test.sql file."""
+    files = sorted((root / 'supabase/tests').glob('*.test.sql'))
+    if not files:
+        return False, ['FAIL supabase/tests: no *.test.sql files found']
+    tool = shutil.which('supabase.exe') or shutil.which('supabase')
+    if not tool:
+        return False, ['FAIL supabase CLI not found on PATH']
+    p = subprocess.run([tool, 'test', 'db'], cwd=root, capture_output=True, text=True, encoding='utf-8')
+    out = re.sub(r'\x1b\[[0-9;]*m', '', (p.stdout or '') + (p.stderr or ''))
+    m_files = re.search(r'\bFiles=(\d+)\b', out)
+    ran = int(m_files.group(1)) if m_files else None
+    passed = p.returncode == 0 and re.search(r'^Result: PASS$', out, re.M) is not None and ran == len(files)
+    if passed:
+        return True, []
+    bad = out.strip().splitlines()[-25:]
+    if ran != len(files):
+        bad.append('FAIL supabase test db: ran Files=%s, expected %d' % (ran, len(files)))
+    return False, bad
+
+
+def supabase_no_secret(root=ROOT):
+    """S4-02: no file under supabase/ (outside .temp/.branches) holds a JWT-like string."""
+    bad = []
+    base = root / 'supabase'
+    for f in sorted(base.rglob('*')):
+        if not f.is_file():
+            continue
+        rel = f.relative_to(base)
+        if any(part in ('.temp', '.branches') for part in rel.parts):
+            continue
+        if JWT_RE.search(f.read_text('utf-8', errors='ignore')):
+            bad.append('FAIL supabase/%s: holds a JWT-like token' % rel.as_posix())
+    return not bad, bad
+
+
+def supabase():
+    return [
+        ('cli pinned', supabase_cli_pinned),
+        ('config', supabase_config),
+        ('database tests', supabase_db_tests),
+        ('no secret', supabase_no_secret),
+        ('self-test supabase checks', lambda: script('selftest/supabase.py')),
+    ]
+
+
+PARTS = {'shared': shared, 'web': web, 'android': android, 'supabase': supabase}
 
 
 def main():
