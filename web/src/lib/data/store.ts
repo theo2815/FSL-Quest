@@ -112,7 +112,7 @@ function noteOf(r: Row | undefined): SignNote | undefined {
 
 const badgeOf = (r: Row | undefined) => (r && str(r.id) && iso(r.earnedAt) ? { id: r.id, at: r.earnedAt } : undefined);
 const outboxOf = (r: Row | undefined): OutboxItem | undefined =>
-	r && str(r.id) && oneOf(['best', 'badge'] as const, r.kind) && obj(r.payload) && iso(r.createdAt)
+	r && str(r.id) && oneOf(['best', 'badge'] as const, r.kind) && obj(r.payload) && !Array.isArray(r.payload) && iso(r.createdAt)
 		? { id: r.id, kind: r.kind, payload: r.payload, createdAt: r.createdAt }
 		: undefined;
 const bestKind = (id: string): 'lesson' | 'challenge' | 'final' | undefined =>

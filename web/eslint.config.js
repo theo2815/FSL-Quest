@@ -90,14 +90,25 @@ export default defineConfig(
 	// The walls (UI build plan UB-04). A later block replaces a rule's options, so each rule is set once per file group.
 	// Proven by tools/selftest/web.py.
 	{
-		files: ['src/lib/**'],
+		files: ['src/**'],
+		ignores: ['src/lib/**'],
 		rules: {
-			// The walls below read the import string, so an import on demand would slip past them.
-			'no-restricted-syntax': ['error', { selector: 'ImportExpression[source.value=/^#lib|\\.\\./]', message: STATIC }]
+			'no-restricted-syntax': ['error', { selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message }]
 		}
 	},
 	{
-		files: ['src/routes/**', 'src/service-worker/**'],
+		files: ['src/lib/**'],
+		rules: {
+			// The walls below read the import string, so an import on demand would slip past them.
+			'no-restricted-syntax': [
+				'error',
+				{ selector: 'ImportExpression[source.value=/^#lib|\\.\\./]', message: STATIC },
+				{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message }
+			]
+		}
+	},
+	{
+		files: ['src/*', 'src/lib/*', 'src/routes/**', 'src/service-worker/**'],
 		rules: {
 			'no-restricted-imports': ['error', { patterns: [NO_SUPABASE] }]
 		}
@@ -111,9 +122,11 @@ export default defineConfig(
 				'error',
 				{ selector: 'ImportExpression[source.value=/^#lib|\\.\\./]', message: STATIC },
 				{
-					selector: "ImportDeclaration[source.value='@supabase/supabase-js'][importKind!='type']",
+					selector: "ImportDeclaration[source.value=/^@supabase\\//][importKind!='type']",
 					message: 'Load the Supabase client on demand: import() it inside makeClient'
-				}
+				},
+				{ selector: 'ExportNamedDeclaration[source.value=/^@supabase\\//]', message: NO_SUPABASE.message },
+				{ selector: 'ExportAllDeclaration[source.value=/^@supabase\\//]', message: NO_SUPABASE.message }
 			]
 		}
 	},

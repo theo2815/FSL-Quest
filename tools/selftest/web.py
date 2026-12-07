@@ -71,6 +71,7 @@ LINT = [
     ('supabase-js in a route (.svelte)', 'src/routes', 'svelte',
      "<script lang=\"ts\">\n\timport { createClient } from '@supabase/supabase-js';\n\tvoid createClient;\n</script>\n", [IMP]),
     ('supabase-js in another remote file (.ts)', 'src/lib/remote', 'ts', "import { createClient } from '@supabase/supabase-js';\nexport const c = createClient;\n", [IMP]),
+    ('supabase-js imported on demand in a feature (.ts)', 'src/lib/features/home', 'ts', "export const load = () => import('@supabase/supabase-js');\n", [SYN]),
     # Allowed, so these must pass: the walls must not block the parts' normal work.
     ('the gallery may link with a plain <a> (.svelte)', 'src/routes/gallery', 'svelte',
      '<a href="https://svelte.dev/docs/kit">{1}</a>\n', []),

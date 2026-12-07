@@ -43,7 +43,12 @@ export function remoteConstants(kind: BuildKind, env: Record<string, string | un
 	} catch {
 		throw new Error(`build-kind: FSLQ_SUPABASE_URL is not a valid URL ("${url}"); use 127.0.0.1 or localhost`);
 	}
-	if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || (parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost')) {
+	if (
+		(parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+		(parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost') ||
+		parsed.username ||
+		parsed.password
+	) {
 		throw new Error(`build-kind: a dev build only accepts a 127.0.0.1 or localhost Supabase address (got "${url}"); unset FSLQ_SUPABASE_URL for ${LOCAL_SUPABASE_URL}`);
 	}
 
