@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 // The live site's address (S2-34): when it is set, the project deployed exists and nothing is built or served here.
 const deployUrl = process.env.DEPLOY_URL;
+// Pilot mode (S4-03): when FSLQ_TESTLOGIN=1, only the pilot spec runs against a test-login release build.
+const pilot = process.env.FSLQ_TESTLOGIN === '1';
 
 export default defineConfig({
 	testDir: 'tests',
@@ -15,20 +17,24 @@ export default defineConfig({
 	use: { channel: 'chrome', screenshot: 'only-on-failure' },
 	// Started one after the other, in this order: the two builds share .svelte-kit, so the gallery is built first and
 	// served from its finished files, then the release site is built and previewed.
-	webServer: deployUrl
-		? undefined
+	webServer: pilot
+		? { command: 'npm run build && npm run preview', port: 4173 }
+		: deployUrl
+			? undefined
+			: [
+					// The gallery build (UB-05).
+					{ command: 'npm run build:gallery && npm run preview:gallery', port: 4174 },
+					// The built site, served as static files the way it ships.
+					{ command: 'npm run build && npm run preview', port: 4173 }
+				],
+	projects: pilot
+		? [{ name: 'pilot', testMatch: 'pilot-send.spec.ts', use: { baseURL: 'http://localhost:4173', serviceWorkers: 'block' } }]
 		: [
-				// The gallery build (UB-05).
-				{ command: 'npm run build:gallery && npm run preview:gallery', port: 4174 },
-				// The built site, served as static files the way it ships.
-				{ command: 'npm run build && npm run preview', port: 4173 }
-			],
-	projects: [
-		{ name: 'shell', testMatch: ['shell.spec.ts', 'addresses.spec.ts'], use: { baseURL: 'http://localhost:4173' } },
-		// The real app, played as a guest (S2-10b).
-		{ name: 'app', testMatch: ['lesson1.spec.ts', 'first-open.spec.ts', 'home.spec.ts', 'challenge.spec.ts', 'practice.spec.ts', 'install.spec.ts', 'offline.spec.ts', 'guest-run.spec.ts'], use: { baseURL: 'http://localhost:4173' } },
-		{ name: 'gallery', testMatch: ['gallery.spec.ts', 'bao-lesson.spec.ts', 'bao-screens.spec.ts', 'island-map.spec.ts', 'flows.spec.ts'], use: { baseURL: 'http://localhost:4174' } },
-		// The live site (S2-34): over the internet, so a slow answer gets two more tries.
-		...(deployUrl ? [{ name: 'deployed', testMatch: 'deployed.spec.ts', retries: 2, use: { baseURL: deployUrl } }] : [])
-	]
+				{ name: 'shell', testMatch: ['shell.spec.ts', 'addresses.spec.ts'], use: { baseURL: 'http://localhost:4173' } },
+				// The real app, played as a guest (S2-10b).
+				{ name: 'app', testMatch: ['lesson1.spec.ts', 'first-open.spec.ts', 'home.spec.ts', 'challenge.spec.ts', 'practice.spec.ts', 'install.spec.ts', 'offline.spec.ts', 'guest-run.spec.ts'], use: { baseURL: 'http://localhost:4173' } },
+				{ name: 'gallery', testMatch: ['gallery.spec.ts', 'bao-lesson.spec.ts', 'bao-screens.spec.ts', 'island-map.spec.ts', 'flows.spec.ts'], use: { baseURL: 'http://localhost:4174' } },
+				// The live site (S2-34): over the internet, so a slow answer gets two more tries.
+				...(deployUrl ? [{ name: 'deployed', testMatch: 'deployed.spec.ts', retries: 2, use: { baseURL: deployUrl } }] : [])
+			]
 });

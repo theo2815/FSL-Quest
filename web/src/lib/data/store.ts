@@ -13,6 +13,8 @@ import { LANGS } from '#lib/data/text.svelte.ts';
 // skips one that does not fit: a user can edit the rows in the browser's tools.
 
 export type StoreMode = 'device' | 'memory';
+/** Unsent sync item (vault _project/architecture/data-model.md, sync-and-offline.md; FR-122). */
+export type OutboxItem = { id: string; kind: 'best' | 'badge'; payload: Row; createdAt: string };
 /** A field is absent until it is set: no lang until the user chooses, no paused means "follow the device". */
 export type SettingsRow = { lang?: LangCode; paused?: boolean; firstOpenDone?: boolean; shown?: string[]; browserWarned?: boolean };
 export type Store = {
@@ -26,6 +28,7 @@ export type Store = {
 	};
 	notes: { all(): Promise<SignNote[]>; save(n: SignNote): Promise<void> };
 	badges: { all(): Promise<{ id: BadgeId; at: string }[]>; add(id: BadgeId, at: string): Promise<void> };
+	outbox: { add(item: OutboxItem): Promise<void>; list(): Promise<OutboxItem[]>; remove(id: string): Promise<void>; record(on: boolean): void };
 	/** 'memory' when there is no database or storage refused a write: rows then live only as long as the page. */
 	mode(): StoreMode;
 };
@@ -108,18 +111,33 @@ function noteOf(r: Row | undefined): SignNote | undefined {
 }
 
 const badgeOf = (r: Row | undefined) => (r && str(r.id) && iso(r.earnedAt) ? { id: r.id, at: r.earnedAt } : undefined);
+const outboxOf = (r: Row | undefined): OutboxItem | undefined =>
+	r && str(r.id) && oneOf(['best', 'badge'] as const, r.kind) && obj(r.payload) && !Array.isArray(r.payload) && iso(r.createdAt)
+		? { id: r.id, kind: r.kind, payload: r.payload, createdAt: r.createdAt }
+		: undefined;
+const bestKind = (id: string): 'lesson' | 'challenge' | 'final' | undefined =>
+	id.startsWith('lesson-') ? 'lesson' : id.startsWith('challenge-') ? 'challenge' : id.startsWith('final-') ? 'final' : undefined;
 
-type Part = 'settings' | 'best' | 'run' | 'notes' | 'badges';
-const KEY: Record<Part, string> = { settings: 'key', best: 'id', run: 'planId', notes: 'sign', badges: 'id' };
+type Part = 'settings' | 'best' | 'run' | 'notes' | 'badges' | 'outbox';
+const KEY: Record<Part, string> = { settings: 'key', best: 'id', run: 'planId', notes: 'sign', badges: 'id', outbox: 'id' };
 const SETTINGS = 'app'; // the one settings row
 
 function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 	let db: FslDb | undefined;
 	let refused: boolean | undefined; // undefined until opened; once a write is refused, writes stay in memory
 	let opened: Promise<void> | undefined;
+	// shortcut: record() is the pilot's switch; the session fact replaces it
+	let recording = false;
 	const ready = () => (opened ??= open().then((d) => ((db = d), (refused = !d), undefined)));
 	// Rows written while in memory, over the database's rows; null is a row removed.
-	const mem: Record<Part, Map<string, Row | null>> = { settings: new Map(), best: new Map(), run: new Map(), notes: new Map(), badges: new Map() };
+	const mem: Record<Part, Map<string, Row | null>> = {
+		settings: new Map(),
+		best: new Map(),
+		run: new Map(),
+		notes: new Map(),
+		badges: new Map(),
+		outbox: new Map()
+	};
 	let chain: Promise<unknown> = Promise.resolve();
 	// Writes run one after another, so two read-then-write saves never lose each other's change.
 	const queue = <T,>(f: () => Promise<T>): Promise<T> => {
@@ -150,14 +168,22 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 	}
 	// One read, then one write, in one database transaction, so a save from another tab in between is never lost
 	// (NFR-39). next gives the new row, null to remove it, or undefined to leave it.
-	async function update(part: Part, key: string, next: (old: Row | undefined) => Row | null | undefined): Promise<void> {
+	async function update(
+		part: Part,
+		key: string,
+		next: (old: Row | undefined) => Row | null | undefined,
+		side?: (row: Row) => OutboxItem | undefined
+	): Promise<void> {
 		await ready();
 		const t = db?.[part];
 		if (db && t && !refused)
 			try {
-				await db.transaction('rw', t, async () => {
+				const tables = side ? [t, db.outbox] : [t];
+				await db.transaction('rw', tables, async () => {
 					const row = next(await t.get(key));
 					if (row !== undefined) await (row ? t.put(row) : t.delete(key));
+					const extra = row && side ? side(row) : undefined;
+					if (extra) await db!.outbox.put(extra);
 				});
 				return;
 			} catch {
@@ -165,6 +191,8 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 			}
 		const row = next(await read(part, key));
 		if (row !== undefined) mem[part].set(key, row);
+		const extra = row && side ? side(row) : undefined;
+		if (extra) mem.outbox.set(extra.id, extra);
 	}
 
 	return {
@@ -183,12 +211,25 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 			save: (id, b) =>
 				queue(async () => {
 					let merged = b;
-					await update('best', id, (old) => {
-						const stored = bestOf(old);
-						merged = mergeBest(stored ?? b, b);
-						// changedAt is the last change, so an equal result writes nothing.
-						return stored && JSON.stringify(merged) === JSON.stringify(stored) ? undefined : { id, ...merged, changedAt: clock() };
-					});
+					const kind = recording ? bestKind(id) : undefined;
+					await update(
+						'best',
+						id,
+						(old) => {
+							const stored = bestOf(old);
+							merged = mergeBest(stored ?? b, b);
+							// changedAt is the last change, so an equal result writes nothing.
+							return stored && JSON.stringify(merged) === JSON.stringify(stored) ? undefined : { id, ...merged, changedAt: clock() };
+						},
+						kind
+							? (row) => ({
+									id: `best:${id}`,
+									kind: 'best',
+									payload: { id, kind, ...merged, changedAt: row.changedAt },
+									createdAt: String(row.changedAt)
+								})
+							: undefined
+					);
 					return merged;
 				})
 		},
@@ -223,6 +264,21 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 				queue(() =>
 					update('badges', id, (old) => (badgeOf(old) ? undefined : { id, earnedAt: at }))
 				)
+		},
+		outbox: {
+			add: (item) =>
+				queue(async () => {
+					const row = outboxOf(item);
+					if (row) await update('outbox', row.id, () => row);
+				}),
+			list: async () =>
+				(await readAll('outbox'))
+					.flatMap((r) => outboxOf(r) ?? [])
+					.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id)),
+			remove: (id) => queue(() => update('outbox', id, () => null)),
+			record: (on) => {
+				recording = on;
+			}
 		}
 	};
 }
