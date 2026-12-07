@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons', 'shared/rules', 'shared/animations',
         'shared/content', 'shared/media', '.gitignore',  # S2-31b: the size check and the ignored-secrets check
         '.github/workflows',  # S2-33: tools/workflows.py
-        'supabase/tests',  # S4-05: tools/rules.py and reqtrace.py --part server
+        'supabase',  # S4-05/S4-06: rules.py, reqtrace.py --part server, supabase_keys and deps.py (functions)
         # what tools/gen_android.py writes (UB-08, CH-11G)
         'android/ui/src/main/kotlin/theme', 'android/ui/src/main/res/drawable', 'android/data/src/main/kotlin',
         'android/ui/src/main/kotlin/BaoKeys.kt']
@@ -80,6 +80,19 @@ def media(root, files, listed):
 def drop_line(root, line):
     f = root / '.gitignore'
     f.write_text(''.join(l for l in f.read_text('utf-8').splitlines(True) if l.strip() != line), 'utf-8')
+
+
+def append_text(root, rel, text):
+    f = root / rel
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with f.open('a', encoding='utf-8') as fh:
+        fh.write(text)
+
+
+def write_text(root, rel, text):
+    f = root / rel
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text, 'utf-8')
 
 PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('a missing Cebuano line', lambda r: edit(r, 's01.title', lambda e, d: e.pop('ceb')), r'^FAIL .*s01\.title.*ceb'),
@@ -213,6 +226,39 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r"^FAIL checks\.yml:\d+: permissions too wide: id-token: 'write'$"),
     ('a plain run: value holding ": "', lambda r: workflow(r, 'deploy.yml', '      - run: npm run build\n',
      '      - run: echo a: b\n      - run: npm run build\n'), r'^FAIL deploy\.yml:\d+: a plain run: value holds ": ", not valid YAML$'),
+    # S4-06 (F-309): the key scan of supabase/ and .branches ignored.
+    ('a Supabase secret key in config.toml', lambda r: append_text(r, 'supabase/config.toml', '\n# sb_secret_' + 'A' * 30 + '\n'),
+     r'^FAIL supabase/config\.toml:\d+: a Supabase secret key \(sb_secret_\)$'),
+    ('a Google client secret in AGENTS.md', lambda r: append_text(r, 'supabase/AGENTS.md', '\nGOCSPX-' + 'A' * 28 + '\n'),
+     r'^FAIL supabase/AGENTS\.md:\d+: a Google client secret \(GOCSPX-\)$'),
+    ('a JWT in seed.sql', lambda r: write_text(r, 'supabase/seed.sql',
+     '-- eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.c2lnbmF0dXJlLXRleHQ\n'),
+     r'^FAIL supabase/seed\.sql:\d+: a token that looks like a JWT$'),
+    ('a private key block in the function folder', lambda r: write_text(r, 'supabase/functions/delete-account/key.txt',
+     '-----BEGIN PRIVATE KEY-----\n'),
+     r'^FAIL supabase/functions/delete-account/key\.txt:\d+: a private key block$'),
+    ('a literal secret in config.toml', lambda r: append_text(r, 'supabase/config.toml',
+     '\n[auth.external.google]\nsecret = "abcd1234efgh"\n'),
+     r'^FAIL supabase/config\.toml:\d+: a literal value for secret \(use env\(NAME\)\)$'),
+    ('.branches not ignored', lambda r: drop_line(r, 'supabase/.branches/'),
+     r'^FAIL \.gitignore: no line supabase/\.branches/$'),
+    # S4-06 (F-308, F-378, F-385): workflow rules R7 to R9.
+    ('a secrets. reference in checks.yml', lambda r: workflow(r, 'checks.yml', '\npermissions:\n  contents: read\n',
+     '\npermissions:\n  contents: read\nenv:\n  LEAK: ${{ secrets.SUPABASE_ACCESS_TOKEN }}\n'),
+     r'^FAIL checks\.yml:\d+: secrets\.SUPABASE_ACCESS_TOKEN outside deploy\.yml$'),
+    ('a secrets. reference in a deploy.yml job with no environment', lambda r: workflow(r, 'deploy.yml',
+     '          DEPLOY_URL: ${{ needs.deploy.outputs.url }}\n',
+     '          DEPLOY_URL: ${{ needs.deploy.outputs.url }}\n          LEAK: ${{ secrets.LEAK }}\n'),
+     r'^FAIL deploy\.yml:\d+: secrets\.LEAK in a job with no environment:$'),
+    ('push on any ref', lambda r: workflow(r, 'checks.yml', "  push:\n    branches: ['**']\n", '  push:\n'),
+     r'^FAIL checks\.yml:\d+: push has no branches: filter$'),
+    ('a tags filter on push', lambda r: workflow(r, 'checks.yml', "    branches: ['**']\n",
+     "    branches: ['**']\n    tags: ['*']\n"),
+     r'^FAIL checks\.yml:\d+: push has a tags: filter$'),
+    ('npm ci without --ignore-scripts', lambda r: workflow(r, 'deploy.yml',
+     '      - run: npm ci --ignore-scripts\n        working-directory: web\n      # The preview is a dev build',
+     '      - run: npm ci\n        working-directory: web\n      # The preview is a dev build'),
+     r'^FAIL deploy\.yml:\d+: npm ci without --ignore-scripts$'),
 ]
 
 
@@ -280,6 +326,72 @@ def rules_run(root, args):
     return p.returncode, p.stdout + p.stderr
 
 
+def deps_allowed(web=(), android=(), pinned_web=(), pinned_android=(), functions=()):
+    return json.dumps({
+        'web': list(web),
+        'android': list(android),
+        'pinned': {'web': list(pinned_web), 'android': list(pinned_android)},
+        'functions': list(functions),
+    }, indent=2) + '\n'
+
+
+DEPS_CASES = [  # S4-06 (F-385, F-397): (what, files, args for tools/deps.py, FAIL regex or None[, pass regex])
+    ('a pinned web library with a ^ range',
+     {'allowed.json': deps_allowed(web=['@supabase/supabase-js'], pinned_web=['@supabase/supabase-js']),
+      'package.json': json.dumps({'devDependencies': {'@supabase/supabase-js': '^2.120.0'}})},
+     ['package.json', 'allowed.json'],
+     r'^FAIL @supabase/supabase-js is "\^2\.120\.0" in .*: a pinned library needs an exact version like 2\.120\.0$'),
+    ('a pinned web library with an exact version',
+     {'allowed.json': deps_allowed(web=['@supabase/supabase-js'], pinned_web=['@supabase/supabase-js']),
+      'package.json': json.dumps({'devDependencies': {'@supabase/supabase-js': '2.120.0'}})},
+     ['package.json', 'allowed.json'], None),
+    ('a library that is not pinned keeps its ^ range',
+     {'allowed.json': deps_allowed(web=['dexie'], pinned_web=['@supabase/supabase-js']),
+      'package.json': json.dumps({'devDependencies': {'dexie': '^4.4.7'}})},
+     ['package.json', 'allowed.json'], None),
+    ('a pinned Android library whose version is 3.+',
+     {'allowed.json': deps_allowed(android=['io.github.jan-tennert.supabase:bom'],
+                                   pinned_android=['io.github.jan-tennert.supabase:bom']),
+      'libs.versions.toml': '[versions]\nsupabase = "3.+"\n[libraries]\n'
+                            'supabase-bom = { group = "io.github.jan-tennert.supabase", name = "bom", version.ref = "supabase" }\n'},
+     ['libs.versions.toml', 'allowed.json'],
+     r'^FAIL io\.github\.jan-tennert\.supabase:bom is "3\.\+" in .*: a pinned library needs an exact version'),
+    ('a pinned Android library with an exact version',
+     {'allowed.json': deps_allowed(android=['io.github.jan-tennert.supabase:bom'],
+                                   pinned_android=['io.github.jan-tennert.supabase:bom']),
+      'libs.versions.toml': '[versions]\nsupabase = "3.9.0"\n[libraries]\n'
+                            'supabase-bom = { group = "io.github.jan-tennert.supabase", name = "bom", version.ref = "supabase" }\n'},
+     ['libs.versions.toml', 'allowed.json'], None),
+    ('an Edge function import that is not on the functions list',
+     {'allowed.json': deps_allowed(functions=[]),
+      'functions/delete-account/index.ts': 'import { createClient } from "npm:@supabase/supabase-js@2.120.0";\n',
+      'functions/delete-account/deno.lock': '{}\n'},
+     ['functions', 'allowed.json'],
+     r'^FAIL .*functions/delete-account/index\.ts imports npm:@supabase/supabase-js@2\.120\.0, which is not on the functions list$'),
+    ('an import on the list and no deno.lock',
+     {'allowed.json': deps_allowed(functions=['npm:@supabase/supabase-js@2.120.0']),
+      'functions/delete-account/index.ts': 'import { createClient } from "npm:@supabase/supabase-js@2.120.0";\n'},
+     ['functions', 'allowed.json'],
+     r'^FAIL .*functions/delete-account has imports and no deno\.lock$'),
+    ('an npm: import with no exact version',
+     {'allowed.json': deps_allowed(functions=['npm:@supabase/supabase-js']),
+      'functions/delete-account/index.ts': 'import { createClient } from "npm:@supabase/supabase-js";\n',
+      'functions/delete-account/deno.lock': '{}\n'},
+     ['functions', 'allowed.json'],
+     r'^FAIL .*imports npm:@supabase/supabase-js with no exact version$'),
+    ('an Edge function with relative imports only',
+     {'allowed.json': deps_allowed(functions=[]),
+      'functions/delete-account/index.ts': 'import { x } from "./x.ts";\n'},
+     ['functions', 'allowed.json'], None, r'0 imports'),
+]
+
+
+def deps_run(root, args):
+    p = subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'tools/deps.py'), *(str(root / a) for a in args)],
+                       capture_output=True, text=True, encoding='utf-8')
+    return p.returncode, p.stdout + p.stderr
+
+
 def tokens(root, old, new):
     css = root / 'shared/tokens/tokens.css'
     text = css.read_text('utf-8')
@@ -300,7 +412,7 @@ def copy(dest):
             (dest / part).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / part, dest / part)
         else:
-            shutil.copytree(ROOT / part, dest / part, ignore=shutil.ignore_patterns('__pycache__'))
+            shutil.copytree(ROOT / part, dest / part, ignore=shutil.ignore_patterns('__pycache__', '.temp', '.branches'))
 
 
 def main():
@@ -340,6 +452,16 @@ def main():
             ok = (code == 0 and re.search(r'^RESULT PASS$', out, re.M)) if expect is None else (
                 code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M))
             results.append((ok, 'rules.py with supabase in apps, %s: %s' % (what, 'RESULT PASS' if expect is None else '/%s/' % expect)))
+            if not ok:
+                print(out)
+        for i, (what, files, args, expect, *must) in enumerate(DEPS_CASES):
+            root = Path(tmp) / ('deps%d' % i)
+            for rel, text in files.items():
+                write_text(root, rel, text)
+            code, out = deps_run(root, args)
+            ok = (code == 0 and re.search(r'^RESULT PASS$', out, re.M) and all(re.search(m, out, re.M) for m in must)) if expect is None else (
+                code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M))
+            results.append((ok, 'deps.py, %s: %s' % (what, 'RESULT PASS' if expect is None else '/%s/' % expect)))
             if not ok:
                 print(out)
     for ok, line in results:

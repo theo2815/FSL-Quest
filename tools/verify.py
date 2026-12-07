@@ -56,9 +56,79 @@ def counts():
     return True, lines
 
 
-# S2-31b (F-072): the key and token files of the host, sign-in and signing (S2 to S4) never enter the repo.
+# S2-31b (F-072), S4-06 (F-309): the key and token files of the host, sign-in and signing never enter the repo.
 SECRET_LINES = ('.dev.vars', '.wrangler/', 'client_secret*.json', '*service-account*.json', 'keystore.properties',
-                '*.p12', '*.pem', 'google-services.json', 'supabase/.env', 'supabase/.temp/')
+                '*.p12', '*.pem', 'google-services.json', 'supabase/.env', 'supabase/.temp/', 'supabase/.branches/')
+
+# S4-06 (F-309, G-18, G-20): key shapes that must never appear in supabase/.
+KEY_SHAPES = [
+    (re.compile(r'sb_secret_[A-Za-z0-9_-]{20,}'), 'a Supabase secret key (sb_secret_)'),
+    (re.compile(r'GOCSPX-[A-Za-z0-9_-]{20,}'), 'a Google client secret (GOCSPX-)'),
+    (re.compile(r'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}'), 'a token that looks like a JWT'),
+    (re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----'), 'a private key block'),
+    (re.compile(r'''\bservice_role(?:_key)?\b\s*[=:]\s*["']?[A-Za-z0-9._-]{20,}''', re.I), 'a service_role value'),
+]
+TOML_SECRET_KEYS = ('secret', 'jwt_secret', 'password', 'client_secret', 'api_key', 'access_token',
+                    'secret_key', 's3_secret_key', 'auth_token', 'pass')
+TOML_SECRET_RE = re.compile(
+    r'''^\s*(?:[\w.-]+\.)?['"]?(%s)['"]?\s*=\s*(?:"""(?!env\()[^"]+"""|''' % '|'.join(TOML_SECRET_KEYS)
+    + r'''"(?!env\()[^"]+"|'(?!env\()[^']+')'''
+)
+TOML_ENV_RE = re.compile(r'^env\([^)]+\)$')
+
+
+def _toml_secret_walk(obj, found):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in TOML_SECRET_KEYS and isinstance(v, str) and v and not TOML_ENV_RE.fullmatch(v):
+                found.append(k)
+            else:
+                _toml_secret_walk(v, found)
+    elif isinstance(obj, list):
+        for item in obj:
+            _toml_secret_walk(item, found)
+
+
+def supabase_keys(root=ROOT):
+    """S4-06 (F-309): scan supabase/ for secrets, logging only file, line and label (never matched text)."""
+    bad = []
+    base = root / 'supabase'
+    if not base.is_dir():
+        return False, ['FAIL supabase/: folder missing']
+    for f in sorted(base.rglob('*')):
+        if not f.is_file():
+            continue
+        rel = f.relative_to(base)
+        if any(part in ('.temp', '.branches', 'node_modules') for part in rel.parts):
+            continue
+        if f.stat().st_size > 1024 * 1024:
+            continue
+        rel_str = rel.as_posix()
+        raw = f.read_bytes()
+        text = raw.decode('utf-16', errors='replace') if raw.startswith((b'\xff\xfe', b'\xfe\xff')) else raw.decode('utf-8', errors='replace')
+        is_toml = f.suffix == '.toml'
+        toml_line_hits = set()
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for rx, label in KEY_SHAPES:
+                if rx.search(line):
+                    bad.append('FAIL supabase/%s:%d: %s' % (rel_str, lineno, label))
+            if is_toml:
+                m = TOML_SECRET_RE.match(line)
+                if m:
+                    toml_line_hits.add(m.group(1))
+                    bad.append('FAIL supabase/%s:%d: a literal value for %s (use env(NAME))' % (rel_str, lineno, m.group(1)))
+        if is_toml:
+            try:
+                parsed = tomllib.loads(text)
+            except Exception:
+                parsed = None
+            if parsed is not None:
+                found = []
+                _toml_secret_walk(parsed, found)
+                for key in found:
+                    if key not in toml_line_hits:
+                        bad.append('FAIL supabase/%s:1: a literal value for %s (use env(NAME))' % (rel_str, key))
+    return not bad, bad
 
 
 def ignored_secrets():
@@ -96,6 +166,8 @@ def shared():
         # S2-31b: media only in shared/media/ and listed with size and hash, no file over 25 MiB, shared/ under budget;
         # the key files ignored. tools/selftest/run.py plants their mistakes.
         ('size', lambda: script('size.py')),
+        ('supabase keys', supabase_keys),
+        ('deps (functions)', lambda: script('deps.py', ROOT / 'supabase/functions', TOOLS / 'deps-allowed.json')),
         ('ignored secrets', ignored_secrets),
         # S2-33: the workflow rules (pinned actions, the deploy trigger, where the token may appear); run.py plants them.
         ('workflows', lambda: script('workflows.py', ROOT / '.github/workflows')),
@@ -422,9 +494,6 @@ def android():
     ]
 
 
-JWT_RE = re.compile(r'eyJ[A-Za-z0-9_.-]{20,}')
-
-
 def supabase_cli_pinned(root=ROOT, cli_version=None):
     """S4-02: supabase --version equals CLI: in supabase/AGENTS.md, which equals version: of supabase/setup-cli in checks.yml."""
     agents = (root / 'supabase/AGENTS.md').read_text('utf-8')
@@ -499,27 +568,12 @@ def supabase_db_tests(root=ROOT):
     return False, bad
 
 
-def supabase_no_secret(root=ROOT):
-    """S4-02: no file under supabase/ (outside .temp/.branches) holds a JWT-like string."""
-    bad = []
-    base = root / 'supabase'
-    for f in sorted(base.rglob('*')):
-        if not f.is_file():
-            continue
-        rel = f.relative_to(base)
-        if any(part in ('.temp', '.branches') for part in rel.parts):
-            continue
-        if JWT_RE.search(f.read_text('utf-8', errors='ignore')):
-            bad.append('FAIL supabase/%s: holds a JWT-like token' % rel.as_posix())
-    return not bad, bad
-
-
 def supabase():
     return [
         ('cli pinned', supabase_cli_pinned),
         ('config', supabase_config),
         ('database tests', supabase_db_tests),
-        ('no secret', supabase_no_secret),
+        ('no secret', supabase_keys),
         ('self-test supabase checks', lambda: script('selftest/supabase.py')),
     ]
 
