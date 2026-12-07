@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons', 'shared/rules', 'shared/animations',
         'shared/content', 'shared/media', '.gitignore',  # S2-31b: the size check and the ignored-secrets check
         '.github/workflows',  # S2-33: tools/workflows.py
+        'supabase/tests',  # S4-05: tools/rules.py and reqtrace.py --part server
         # what tools/gen_android.py writes (UB-08, CH-11G)
         'android/ui/src/main/kotlin/theme', 'android/ui/src/main/res/drawable', 'android/data/src/main/kotlin',
         'android/ui/src/main/kotlin/BaoKeys.kt']
@@ -244,6 +245,41 @@ def content_build(root, build):
     return p.returncode, p.stdout + p.stderr
 
 
+def rule_apps(root, apps, sql=None):
+    def change(d):
+        for e in d['rules']:
+            if e['id'] == 'best-merge':
+                e['apps'] = apps
+    edit_json(root, R + 'index.json', change)
+    if sql is not None:
+        (root / 'supabase/tests/zz_selftest.test.sql').write_text(sql, 'utf-8')
+
+
+SERVER_RULES = [  # S4-05 (F-300): (what, how, args for tools/rules.py, FAIL regex or None for pass)
+    ('a rule that lists supabase and a server test that names it',
+     lambda r: rule_apps(r, ['web', 'android', 'supabase'], '-- rule:best-merge\n'),
+     ['shared/rules', 'supabase/tests'], None),
+    ('a rule that lists supabase and no server test names it',
+     lambda r: rule_apps(r, ['web', 'android', 'supabase']),
+     ['shared/rules', 'supabase/tests'],
+     r'^FAIL index\.json: best-merge: apps lists supabase, and no file in supabase/tests names rule:best-merge$'),
+    ('supabase listed twice',
+     lambda r: rule_apps(r, ['supabase', 'supabase']),
+     ['shared/rules', 'supabase/tests'],
+     r'^FAIL index\.json: best-merge: apps is .*each once of web, android or supabase$'),
+    ('a rule that lists supabase and no folder of server tests given',
+     lambda r: rule_apps(r, ['web', 'android', 'supabase'], '-- rule:best-merge\n'),
+     ['shared/rules'],
+     r'^FAIL index\.json: best-merge: apps lists supabase, and no folder of server tests was given$'),
+]
+
+
+def rules_run(root, args):
+    p = subprocess.run([sys.executable, '-X', 'utf8', str(root / 'tools/rules.py'), *(str(root / a) for a in args)],
+                       capture_output=True, text=True, encoding='utf-8')
+    return p.returncode, p.stdout + p.stderr
+
+
 def tokens(root, old, new):
     css = root / 'shared/tokens/tokens.css'
     text = css.read_text('utf-8')
@@ -294,6 +330,16 @@ def main():
             ok = (code == 0 and re.search(r'^RESULT PASS$', out, re.M)) if expect is None else (
                 code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M))
             results.append((ok, 'content.py --build %s, %s: %s' % (build, what, 'RESULT PASS' if expect is None else '/%s/' % expect)))
+            if not ok:
+                print(out)
+        for i, (what, plant, args, expect) in enumerate(SERVER_RULES):
+            root = Path(tmp) / ('srule%d' % i)
+            copy(root)
+            plant(root)
+            code, out = rules_run(root, args)
+            ok = (code == 0 and re.search(r'^RESULT PASS$', out, re.M)) if expect is None else (
+                code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M))
+            results.append((ok, 'rules.py with supabase in apps, %s: %s' % (what, 'RESULT PASS' if expect is None else '/%s/' % expect)))
             if not ok:
                 print(out)
     for ok, line in results:
