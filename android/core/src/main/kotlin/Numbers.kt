@@ -18,6 +18,7 @@ data class Numbers(
     val practice: Practice,
     val unlock: Unlock,
     val badges: Badges,
+    val signCheck: SignCheck,
 ) {
     @Serializable data class Stars(val one: Int, val two: Int, val three: Int)
     @Serializable data class Points(val quizAnswer: Int, val cameraItem: Int)
@@ -30,4 +31,5 @@ data class Numbers(
     @Serializable data class Practice(val setSize: Int, val mistakesKept: Int)
     @Serializable data class Unlock(val starsToOpenOtherCards: Int)
     @Serializable data class Badges(val cameraProSigns: Int)
+    @Serializable data class SignCheck(val loadLimitSeconds: Int, val tryWindowSeconds: Int, val cameraOffWithinMs: Int, val tooDarkBelow: Double, val edgeMargin: Double, val tooFarBelow: Double)
 }

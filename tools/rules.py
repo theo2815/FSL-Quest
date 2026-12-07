@@ -16,6 +16,8 @@ NUMBERS = {  # every key numbers.json must hold, with its type; a later task may
     'limits': {'nameChars': int, 'noteChars': int, 'lastMinuteSeconds': int},
     'tries': {'base': int, 'demoReplay': bool, 'more': int}, 'practice': {'setSize': int, 'mistakesKept': int},
     'unlock': {'starsToOpenOtherCards': int}, 'badges': {'cameraProSigns': int},
+    'signCheck': {'loadLimitSeconds': int, 'tryWindowSeconds': int, 'cameraOffWithinMs': int,
+                  'tooDarkBelow': float, 'edgeMargin': float, 'tooFarBelow': float},
 }
 NOT_RULES = {'index.json', 'text-examples.json'}  # text-examples.json has its own shape and check (verify.py)
 APPS = {'web', 'android'}
@@ -60,6 +62,19 @@ def order(d, bad):
         size = d['quizSize'][name]
         if size['min'] > size['max']:
             bad.append('quizSize.%s.min %d is over its max %d' % (name, size['min'], size['max']))
+    sc = d['signCheck']
+    for name in ('loadLimitSeconds', 'tryWindowSeconds'):
+        if sc[name] < 1:
+            bad.append('signCheck.%s is %d, under 1' % (name, sc[name]))
+    if sc['cameraOffWithinMs'] < 1:
+        bad.append('signCheck.cameraOffWithinMs is %d, under 1' % sc['cameraOffWithinMs'])
+    elif sc['cameraOffWithinMs'] > 1000:
+        bad.append('signCheck.cameraOffWithinMs is %d, over 1000' % sc['cameraOffWithinMs'])
+    for name in ('tooDarkBelow', 'tooFarBelow'):
+        if not 0 < sc[name] < 1:
+            bad.append('signCheck.%s is %s, must be above 0 and under 1' % (name, sc[name]))
+    if not 0 <= sc['edgeMargin'] < 0.5:
+        bad.append('signCheck.edgeMargin is %s, must be from 0 up to under 0.5' % sc['edgeMargin'])
 
 
 def rule_file(f, rid, fails):

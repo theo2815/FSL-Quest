@@ -74,3 +74,18 @@ describe('runner', () => {
 it('numbers.json limits: the name limit is 60, the note limit 500, the last minute 60', () => {
 	expect(numbers.limits).toEqual({ nameChars: 60, noteChars: 500, lastMinuteSeconds: 60 });
 });
+
+it('FR-45 FR-54: numbers.signCheck keeps the load limit at 10 seconds and the camera-off limit at 1000 milliseconds', () => {
+	expect(numbers.signCheck.loadLimitSeconds).toBe(10);
+	expect(numbers.signCheck.cameraOffWithinMs).toBe(1000);
+});
+
+it("FR-51: numbers.signCheck's three hand numbers are fractions between 0 and 1", () => {
+	expect(numbers.signCheck.tooDarkBelow).toBeGreaterThan(0);
+	expect(numbers.signCheck.tooDarkBelow).toBeLessThan(1);
+	expect(numbers.signCheck.edgeMargin).toBeGreaterThan(0);
+	expect(numbers.signCheck.edgeMargin).toBeLessThan(1);
+	expect(numbers.signCheck.tooFarBelow).toBeGreaterThan(0);
+	expect(numbers.signCheck.tooFarBelow).toBeLessThan(1);
+	expect(numbers.signCheck.tryWindowSeconds).toBeGreaterThanOrEqual(1);
+});
