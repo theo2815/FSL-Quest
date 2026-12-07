@@ -154,6 +154,15 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL .*numbers.*stars\.two'),
     ('stars not in rising order', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['stars'].update(one=80, two=60)),
      r'^FAIL .*numbers.*stars'),
+    # S3-05a: Sign Check numbers in numbers.json (F-242).
+    ('signCheck missing', lambda r: edit_json(r, R + 'numbers.json', lambda d: d.pop('signCheck')),
+     r'^FAIL .*numbers.*signCheck is missing'),
+    ('a camera-off limit over 1 second', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['signCheck'].update(cameraOffWithinMs=2000)),
+     r'^FAIL .*numbers.*signCheck\.cameraOffWithinMs is 2000, over 1000'),
+    ('a too-dark number over 1', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['signCheck'].update(tooDarkBelow=1.5)),
+     r'^FAIL .*numbers.*signCheck\.tooDarkBelow'),
+    ('an edge margin written as a whole number', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['signCheck'].update(edgeMargin=0)),
+     r'^FAIL .*numbers.*signCheck\.edgeMargin is 0, not float'),
     # S2-31b: lines with no screen are checked too (F-071); the size budget and the media list (F-044); key files ignored (F-072).
     ('a score word on a line with no screen', lambda r: noscreen(r, 'Accuracy score {n}'),
      r'^FAIL plant\.noscreen \(no screen, en\): "Accuracy"'),
