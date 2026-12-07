@@ -41,9 +41,10 @@ android {
                 test.environment("REVIEW", providers.environmentVariable("REVIEW").getOrElse(""))
                 test.inputs.property("review", providers.environmentVariable("REVIEW").getOrElse(""))
                 test.maxHeapSize = "2g"
-                // Two test processes side by side, the gallery cases split between them (GalleryChecksTest): the app's
-                // unit tests were three quarters of a cold Android run, all in one process (owner, 2026-12-08).
-                test.maxParallelForks = 2
+                // Two test processes side by side on a machine of 8 cores or more, the gallery cases split between them
+                // (GalleryChecksTest): on the laptop a cold run went from 5 min 30 s to 3 min 44 s. On CI's 4 cores two
+                // were not faster (PR #167: 702 s cold, against 569 to 652 s with one), so CI keeps one (owner, 2026-12-08).
+                test.maxParallelForks = if (Runtime.getRuntime().availableProcessors() >= 8) 2 else 1
                 // shortcut: Robolectric 4.18.1 writes the Android jar it downloads to a path where a space became %20, so
                 // it fails under a user folder with a space (~/.m2); the temp folder has none on this laptop (THEOCE~1).
                 // Drop this line when a Robolectric release fixes it.
