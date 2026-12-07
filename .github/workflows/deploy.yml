@@ -40,7 +40,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: web
       # The preview is a dev build (S2-16): stand-in content is allowed in it.
       - run: npm run build
@@ -84,7 +84,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: web
       # Playwright uses the Chrome the runner already has (channel: 'chrome'); no browser is downloaded.
       - run: npx playwright test --project=deployed

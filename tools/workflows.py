@@ -7,7 +7,10 @@ R4 every workflow has a top-level `permissions:`, and none says write-all or giv
 R5 the deploy job's `if:` is exactly a successful checks run of a push to main and the switch vars.PAGES_DEPLOY.
 R6 no `run:` line reads a branch name or a commit message (text anyone can type must not reach a shell), and no
    plain `run:` value holds ": " (that is not valid YAML, and GitHub would not load the file).
-R2 and R5 leave comments out before they match. tools/selftest/run.py plants a mistake for each rule.
+R7 any `secrets` reference (`secrets.NAME`, `secrets['NAME']`, `${{ toJSON(secrets) }}`, case-insensitive) appears only in deploy.yml, and only in a job that has `environment:`.
+R8 any workflow whose `on:` block has a `push:` trigger must filter it with `branches:` and must have no `tags:` or `tags-ignore:` filter.
+R9 any `run:` command invoking `npm ci` / `npm install` / `npm i` must include `--ignore-scripts` in that command segment and never re-enable scripts.
+R2, R5 and R8 leave comments out before they match; R7 and R9 also inspect shell strings inside `run:`. tools/selftest/run.py plants a mistake for each rule.
 Prints FAIL lines, then RESULT PASS or RESULT FAIL.
 """
 import re, sys
@@ -21,6 +24,19 @@ DEPLOY_IF = ["github.event.workflow_run.conclusion == 'success'", "github.event.
              "github.event.workflow_run.event == 'push'", "vars.PAGES_DEPLOY == 'on'"]
 NOT_IN_RUN = ['github.event.workflow_run.head_branch', 'head_commit', 'display_title', 'github.head_ref']
 WIDE = re.compile(r'''write-all|[\w-]+:\s*['"]?write(?![\w-])['"]?''')
+SECRET_REF = re.compile(r'''\bsecrets\s*(?:\.\s*([A-Za-z_]\w*)|\[\s*['"]([^'"]+)['"]\s*\])''', re.I)
+SECRET_BARE = re.compile(r'\bsecrets\b', re.I)
+NPM_INSTALL = re.compile(r'(?:^|\s)npm\b.*?(?:^|\s)(ci|install|i)(?:\s|$)')
+IGNORE_SCRIPTS = re.compile(r'(?:^|\s)--ignore-scripts(?:\s|$)')
+UNIGNORE_SCRIPTS = re.compile(
+    r'--ignore-scripts\s*=\s*false|--no-ignore-scripts|--foreground-scripts|\bnpm_config_ignore_scripts\s*=\s*false', re.I
+)
+
+
+def yaml_key(line):
+    """Unquoted YAML mapping key at the start of a line (optional list dash), or None."""
+    m = re.match(r'''^\s*(?:-\s+)?(['"]?)([\w-]+)\1\s*:''', code(line))
+    return m[2] if m else None
 
 
 def code(line):
@@ -49,9 +65,9 @@ def jobs(lines):
     if start is None:
         return found
     for i in value(lines, start)[1:]:
-        m = re.match(r'  ([\w-]+):\s*$', lines[i])
+        m = re.match(r'''  (['"]?)([\w-]+)\1:\s*$''', code(lines[i]))
         if m:
-            found[m[1]] = value(lines, i)
+            found[m[2]] = value(lines, i)
     return found
 
 
@@ -59,6 +75,10 @@ def check(f, lines):
     name, out = f.name, []
     fail = lambda i, what: out.append('FAIL %s:%d: %s' % (name, i + 1, what))
     job_lines = jobs(lines)
+    in_env_job = lambda idx: any(
+        idx in rows and any(re.match(r'''    (['"]?)environment\1:''', code(lines[j])) for j in rows)
+        for rows in job_lines.values()
+    )
     if not any(l.startswith('permissions:') for l in lines):
         out.append('FAIL %s: no top-level permissions:' % name)
     for i, line in enumerate(lines):
@@ -70,29 +90,64 @@ def check(f, lines):
         if TOKEN in line:
             if name != 'deploy.yml':
                 fail(i, TOKEN + ' outside deploy.yml')
-            elif not any(i in rows and any(re.match(r'    environment:', lines[j]) for j in rows) for rows in job_lines.values()):
+            elif not in_env_job(i):
                 fail(i, TOKEN + ' in a job with no environment:')
-        if re.match(r'\s*(?:-\s+)?run:', line):
-            if not re.match(r'''\s*(?:-\s+)?run:\s*[|>'"]''', line) and ': ' in code(line).split('run:', 1)[1]:
+        secret_matches = list(SECRET_REF.finditer(line))
+        for m in secret_matches:
+            ref = 'secrets.' + (m[1] or m[2])
+            if name != 'deploy.yml':
+                fail(i, ref + ' outside deploy.yml')
+            elif not in_env_job(i):
+                fail(i, ref + ' in a job with no environment:')
+        if not secret_matches and not line.lstrip().startswith('#') and SECRET_BARE.search(line):
+            if name != 'deploy.yml':
+                fail(i, 'secrets outside deploy.yml')
+            elif not in_env_job(i):
+                fail(i, 'secrets in a job with no environment:')
+        if yaml_key(line) == 'run':
+            if not re.match(r'''\s*(?:-\s+)?(['"]?)run\1:\s*[|>'"]''', line) and ': ' in code(line).split(':', 1)[1]:
                 fail(i, 'a plain run: value holds ": ", not valid YAML')
-            for j in value(lines, i):
+            block = value(lines, i)
+            block_unignore = any(not lines[k].lstrip().startswith('#') and UNIGNORE_SCRIPTS.search(lines[k]) for k in block)
+            for j in block:
                 for word in NOT_IN_RUN:
                     if word in lines[j]:
                         fail(j, 'a run: line reads ' + word)
+                if lines[j].lstrip().startswith('#'):
+                    continue
+                for seg in re.split(r'&&|\|\||[;|&]', lines[j]):
+                    nm = NPM_INSTALL.search(seg)
+                    if nm and (not IGNORE_SCRIPTS.search(code(seg)) or block_unignore):
+                        cmd = 'npm ci' if nm[1] == 'ci' else 'npm ' + nm[1]
+                        fail(j, cmd + ' without --ignore-scripts')
+    on = next((i for i, l in enumerate(lines) if column(l) == 0 and yaml_key(l) == 'on'), None)
+    if on is None:
+        out.append('FAIL %s: no on:' % name)
+    else:
+        if re.search(r'\bpush\b', code(lines[on]).split(':', 1)[1]):
+            fail(on, 'push has no branches: filter')
+        on_rows = [i for i in value(lines, on)[1:] if code(lines[i])]
+        on_top = min((column(lines[i]) for i in on_rows), default=0)
+        for i in on_rows:
+            if column(lines[i]) == on_top and yaml_key(lines[i]) == 'push':
+                push_rows = [j for j in value(lines, i)[1:] if code(lines[j])]
+                ptop = min((column(lines[j]) for j in push_rows), default=0)
+                if not any(column(lines[j]) == ptop and yaml_key(lines[j]) == 'branches' for j in push_rows):
+                    fail(i, 'push has no branches: filter')
+                for j in push_rows:
+                    if column(lines[j]) == ptop and yaml_key(lines[j]) in ('tags', 'tags-ignore'):
+                        fail(j, 'push has a tags: filter')
     if name == 'deploy.yml':
-        on = next((i for i, l in enumerate(lines) if l.startswith('on:')), None)
-        if on is None:
-            out.append('FAIL deploy.yml: no on:')
-        else:
-            inline = lines[on][3:].split('#')[0].strip()
+        if on is not None:
+            inline = code(lines[on]).split(':', 1)[1].strip()
             if inline:
                 fail(on, 'trigger not allowed: ' + inline)
             rows = [i for i in value(lines, on)[1:] if code(lines[i])]
             top = min((column(lines[i]) for i in rows), default=0)  # a trigger is a key at the first depth under on:
             for i in rows:
-                m = re.match(r'\s*([\w-]+):', lines[i])
-                if column(lines[i]) == top and m and m[1] != 'workflow_run':
-                    fail(i, 'trigger not allowed: ' + m[1])
+                k = yaml_key(lines[i])
+                if column(lines[i]) == top and k and k != 'workflow_run':
+                    fail(i, 'trigger not allowed: ' + k)
             text = [code(lines[i]).strip() for i in rows]
             for want in TRIGGER:
                 if want not in text:

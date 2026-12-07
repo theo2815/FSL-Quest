@@ -64,10 +64,11 @@ def main():
                                 'enable_anonymous_sign_ins = false',
                                 'enable_anonymous_sign_ins = true')),
         ('no secret passes on the real files',
-         lambda r: verify.supabase_no_secret(r), True, None),
+         lambda r: verify.supabase_keys(r), True, None),
         ('no secret fails on a planted JWT line',
-         lambda r: verify.supabase_no_secret(r), False,
-         lambda r: (r / 'supabase/planted_secret.txt').write_text('token=eyJ' + 'A' * 30 + '\n', 'utf-8')),
+         lambda r: verify.supabase_keys(r), False,
+         lambda r: (r / 'supabase/planted_secret.txt').write_text(
+             'token=eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.c2lnbmF0dXJlLXRleHQ\n', 'utf-8')),
     ]
     ok_all = True
     for name, fn, expect_pass, plant in cases:
