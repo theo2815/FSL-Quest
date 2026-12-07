@@ -953,6 +953,33 @@
     "ceb": "Pagkabit ug webcam, o gamit ug phone nga adunay front camera.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s17b.msg.blocked": {
+    "screen": "SCR-17",
+    "kind": "message",
+    "icon": null,
+    "en": "The camera is blocked. Allow it in your settings, then try again.",
+    "fil": "Naka-block ang camera. Payagan ito sa settings, saka subukan ulit.",
+    "ceb": "Gi-block ang camera. Tugoti kini sa settings, dayon sulayi usab.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s17b.msg.inuse": {
+    "screen": "SCR-17",
+    "kind": "message",
+    "icon": null,
+    "en": "Another app is using the camera. Close it, then try again.",
+    "fil": "May ibang app na gumagamit ng camera. Isara ito, saka subukan ulit.",
+    "ceb": "Naay lain nga app nga naggamit sa camera. Sirhi kini, dayon sulayi usab.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s17b.msg.phone": {
+    "screen": "SCR-17",
+    "kind": "message",
+    "icon": null,
+    "en": "This phone has no front camera we can use.",
+    "fil": "Walang front camera na magagamit sa phone na ito.",
+    "ceb": "Walay front camera nga magamit niini nga phone.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s17b.title": {
     "screen": "SCR-17",
     "kind": "label",
@@ -1005,6 +1032,33 @@
     "en": "Let's keep going!",
     "fil": "Tuloy tayo!",
     "ceb": "Padayon ta!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s18b.failed.load": {
+    "screen": "SCR-18",
+    "kind": "message",
+    "icon": null,
+    "en": "The sign check did not load in time.",
+    "fil": "Hindi na-load ang sign check sa tamang oras.",
+    "ceb": "Wala ma-load ang sign check sa saktong oras.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s18b.failed.stopped": {
+    "screen": "SCR-18",
+    "kind": "message",
+    "icon": null,
+    "en": "The sign check stopped working.",
+    "fil": "Huminto ang sign check.",
+    "ceb": "Nihunong ang sign check.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s18b.failed.tooold": {
+    "screen": "SCR-18",
+    "kind": "message",
+    "icon": null,
+    "en": "This browser is too old for Sign Check.",
+    "fil": "Masyadong luma ang browser na ito para sa Sign Check.",
+    "ceb": "Daan na kaayo kini nga browser para sa Sign Check.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s18b.ins": {
@@ -1106,6 +1160,42 @@
     "ceb": "Dili makita ang mga kamot.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s20b.alert.nohand": {
+    "screen": "SCR-20",
+    "kind": "label",
+    "icon": null,
+    "en": "No hand in view.",
+    "fil": "Walang kamay na nakikita.",
+    "ceb": "Walay kamot nga makita.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s20b.alert.partlyout": {
+    "screen": "SCR-20",
+    "kind": "label",
+    "icon": null,
+    "en": "Your hand is partly outside the frame.",
+    "fil": "Bahagyang nasa labas ng frame ang kamay mo.",
+    "ceb": "Bahin sa imong kamot anaa sa gawas sa frame.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s20b.alert.toodark": {
+    "screen": "SCR-20",
+    "kind": "label",
+    "icon": null,
+    "en": "It's too dark to see your hand.",
+    "fil": "Masyadong madilim para makita ang kamay mo.",
+    "ceb": "Ngitngit kaayo aron makita ang imong kamot.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s20b.alert.toofar": {
+    "screen": "SCR-20",
+    "kind": "label",
+    "icon": null,
+    "en": "Your hand is too far away.",
+    "fil": "Masyadong malayo ang kamay mo.",
+    "ceb": "Layo kaayo ang imong kamot.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s20b.ins": {
     "screen": "SCR-20",
     "kind": "instruction",
@@ -1169,6 +1259,15 @@
     "ceb": "Senyas nga hinay-hinay.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s22.hint.distance": {
+    "screen": "SCR-22",
+    "kind": "message",
+    "icon": null,
+    "en": "Move a little closer or farther away.",
+    "fil": "Lumapit o lumayo nang kaunti.",
+    "ceb": "Lapit o layo og diyutay.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s22.hint.label": {
     "screen": "SCR-22",
     "kind": "label",
@@ -1176,6 +1275,24 @@
     "en": "Camera hint:",
     "fil": "Payo sa camera:",
     "ceb": "Tambag sa camera:",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s22.hint.light": {
+    "screen": "SCR-22",
+    "kind": "message",
+    "icon": null,
+    "en": "Add more light, then try again.",
+    "fil": "Dagdagan ang ilaw, saka subukan ulit.",
+    "ceb": "Dugangi ang suga, dayon sulayi usab.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s22.hint.slower": {
+    "screen": "SCR-22",
+    "kind": "message",
+    "icon": null,
+    "en": "Sign a little slower.",
+    "fil": "Sumenyas nang medyo mabagal.",
+    "ceb": "Senyas nga hinay-hinay.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s22.ins": {
