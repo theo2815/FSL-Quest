@@ -61,7 +61,7 @@ jobs:
           if grep -qE '^(all$|shared/|tools/|\.github/|supabase/|ml/)' <<< "$files"; then all=true; fi
           for part in shared web android supabase; do
             run=$all
-            if grep -q "^$part/" <<< "$files" || { [ "$part" = supabase ] && grep -q '^web/' <<< "$files"; }; then run=true; fi
+            if grep -q "^$part/" <<< "$files" || { [ "$part" = supabase ] && grep -qE '^(web/|android/remote/|android/gradle/)' <<< "$files"; }; then run=true; fi
             echo "$part=$run" >> "$GITHUB_OUTPUT"
           done
           cat "$GITHUB_OUTPUT"
@@ -300,5 +300,44 @@ jobs:
           FSLQ_SERVICE_KEY="$SERVICE_ROLE_KEY" \
           FSLQ_TESTLOGIN=1 \
           npx playwright test --project=pilot
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+          cache-path: |
+            ~/.gradle/caches
+            /tmp/robolectric-m2
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-disabled: true
+      - name: Android platform 37.1
+        run: |
+          for try in 1 2 3; do
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null && exit 0
+            echo "sdkmanager failed (try $try of 3)"; sleep 15
+          done
+          exit 1
+      - name: Android pilot test
+        working-directory: android
+        run: |
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          (cd .. && supabase status -o env) | grep -E '^[A-Z0-9_]+=' > "$tmp"
+          set -a
+          . "$tmp"
+          set +a
+          echo "::add-mask::$ANON_KEY"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          FSLQ_SUPABASE_URL="$API_URL" \
+          FSLQ_SUPABASE_KEY="$ANON_KEY" \
+          FSLQ_SERVICE_KEY="$SERVICE_ROLE_KEY" \
+          ./gradlew --console=plain :remote:testDebugUnitTest --rerun --tests 'ph.fslquest.remote.PilotClientTest'
+          grep -Eq 'tests="2" skipped="0" failures="0" errors="0"' remote/build/test-results/testDebugUnitTest/TEST-ph.fslquest.remote.PilotClientTest.xml
       - if: always()
         run: supabase stop --no-backup
