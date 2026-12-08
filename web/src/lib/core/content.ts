@@ -11,7 +11,7 @@ export type Sign = {
 	mistake: Localized;
 	also?: Localized;
 	tip?: Localized;
-	media?: { video?: string; photo?: string };
+	media?: { video?: string; photo?: string; quizPhoto?: string };
 	draft: boolean;
 };
 export type Lesson = { id: LessonId; topic: TopicId; name: Localized; signs: readonly SignId[]; intro?: { note: Localized } };

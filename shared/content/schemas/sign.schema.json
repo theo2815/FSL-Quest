@@ -52,11 +52,15 @@
       "properties": {
         "video": {
           "type": "string",
-          "pattern": "^media/\\S+$"
+          "pattern": "^media/[a-z0-9_-]+(/[a-z0-9_-]+)*\\.[a-z0-9]+$(?!\\n)"
         },
         "photo": {
           "type": "string",
-          "pattern": "^media/\\S+$"
+          "pattern": "^media/[a-z0-9_-]+(/[a-z0-9_-]+)*\\.[a-z0-9]+$(?!\\n)"
+        },
+        "quizPhoto": {
+          "type": "string",
+          "pattern": "^media/[a-z0-9_-]+(/[a-z0-9_-]+)*\\.[a-z0-9]+$(?!\\n)"
         }
       }
     },
