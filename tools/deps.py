@@ -6,7 +6,8 @@ Usage: python -X utf8 tools/deps.py web/package.json tools/deps-allowed.json
 Website: fails on a library in package.json (any dependency list) that is not in the "web" list of deps-allowed.json,
   and on any library in pinned.web whose version is not an exact x.y.z(-label).
 Android: fails on a library (group:name) or a plugin (its id) in the version list that is not in the "android" list,
-  and on any entry in pinned.android whose version is not an exact x.y.z(-label).
+  and on any entry in pinned.android whose version is not an exact x.y.z(-label). When gradle/verification-metadata.xml
+  sits beside the version list, also fails on any resolved library on BANNED (a data sender).
   A library typed straight into a build file, outside the version list, is stopped by tools/android_walls.py.
 Functions: given a folder, reads every *.ts, *.tsx, *.js, *.mjs file and deno.json/import_map.json in each sub-folder.
   Non-relative, non-node: imports must be listed in "functions", npm:/jsr: imports need an exact @x.y.z version, and
@@ -14,9 +15,17 @@ Functions: given a folder, reads every *.ts, *.tsx, *.js, *.mjs file and deno.js
 Prints a FAIL line per problem, then RESULT PASS or RESULT FAIL.
 """
 import json, re, sys, tomllib
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 SECTIONS = ('dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies')
+# a data sender must never be packed (F-248, S3 audit answer 1): the SC-2 trial's list
+BANNED = [
+    'com.google.android.datatransport',
+    'com.google.firebase:firebase-encoders',
+    'com.google.firebase:firebase-encoders-proto',
+    'com.google.firebase:firebase-encoders-json',
+]
 EXACT_VER = re.compile(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$')
 EXACT_SPEC = re.compile(r'^(?:npm|jsr):(?:@[^/@]+/)?[^/@]+@\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?(?:/.*)?$')
 IMPORT_RE = re.compile(r'''(?:\bfrom\s*|\bimport\s*|\b(?:import|require)\s*\(\s*)(['"`])([^'"`\n]+)\1''')
@@ -74,6 +83,25 @@ def toml_versions(path):
         elif 'version' in plugin:
             found.append((plugin['id'], resolve_version(plugin['version'], versions)))
     return found
+
+
+def resolved_names(path) -> set[str]:
+    """group:name of every <component> in a Gradle verification-metadata.xml file."""
+    root = ET.parse(path).getroot()
+    return {'%s:%s' % (c.get('group', ''), c.get('name', ''))
+            for c in root.findall('.//{*}component') if c.get('group') and c.get('name')}
+
+
+def banned_match(lib):
+    """Return the BANNED entry that matches group:name (exact group:name, or a group and its sub-groups), else None."""
+    group = lib.split(':', 1)[0]
+    for entry in BANNED:
+        if ':' in entry:
+            if lib == entry:
+                return entry
+        elif group == entry or group.startswith(entry + '.'):
+            return entry
+    return None
 
 
 def strip_js_comments(text):
@@ -267,6 +295,7 @@ def main():
         print('RESULT ' + ('FAIL' if fails else 'PASS'))
         sys.exit(1 if fails else 0)
     pinned = lists.get('pinned', {})
+    resolved = None
     if path.suffix == '.toml':
         names, allowed = toml_names(path), set(lists['android'])
         fails = ['FAIL %s is listed in %s but is not in %s' % (n, sys.argv[1], sys.argv[2])
@@ -275,6 +304,14 @@ def main():
         for n, v in sorted(toml_versions(path)):
             if n in pinned_android and (not isinstance(v, str) or not EXACT_VER.fullmatch(v)):
                 fails.append('FAIL %s is "%s" in %s: a pinned library needs an exact version like 2.120.0' % (n, v, sys.argv[1]))
+        meta = path.parent / 'verification-metadata.xml'
+        if meta.is_file():
+            resolved = resolved_names(meta)
+            for n in sorted(resolved):
+                hit = banned_match(n)
+                if hit is not None:
+                    fails.append('FAIL %s is resolved in %s: %s is a data sender and is left out of the build'
+                                 % (n, meta.name, hit))
     else:
         pkg = json.loads(path.read_text('utf-8'))
         names, allowed = {n for s in SECTIONS for n in pkg.get(s, {})}, set(lists['web'])
@@ -285,7 +322,9 @@ def main():
             for n, v in sorted(pkg.get(s, {}).items()):
                 if n in pinned_web and (not isinstance(v, str) or not EXACT_VER.fullmatch(v)):
                     fails.append('FAIL %s is "%s" in %s: a pinned library needs an exact version like 2.120.0' % (n, v, sys.argv[1]))
-    print('\n'.join(fails) if fails else 'PASS %d libraries, all allowed' % len(names))
+    ok_line = ('PASS %d libraries, all allowed; %d resolved, none a sender' % (len(names), len(resolved))
+               if resolved is not None else 'PASS %d libraries, all allowed' % len(names))
+    print('\n'.join(fails) if fails else ok_line)
     print('RESULT ' + ('FAIL' if fails else 'PASS'))
     sys.exit(1 if fails else 0)
 

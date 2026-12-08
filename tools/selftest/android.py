@@ -38,6 +38,17 @@ MANIFEST = '''<?xml version="1.0" encoding="utf-8"?>
 # S2-17: one folder per variant the build keeps (devDebug and devRelease are the ones verify.py builds).
 MANIFESTS = ['app/build/intermediates/merged_manifests/%s/process%sManifest/AndroidManifest.xml' % (v, v[0].upper() + v[1:])
              for v in ('devDebug', 'devRelease', 'studyDebug', 'normalRelease')]
+# S3-08 (F-276): :signcheck's own merged manifests, checked per module so the rule survives S4 adding INTERNET to :app.
+SIGNCHECK_MANIFESTS = ['signcheck/build/intermediates/merged_manifest/%s/process%sManifest/AndroidManifest.xml'
+                       % (v, v[0].upper() + v[1:]) for v in ('debug', 'release')]
+SIGNCHECK_MANIFEST = '''<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ph.fslquest.signcheck" />
+'''
+SIGNCHECK_INTERNET = '''<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ph.fslquest.signcheck">
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>
+'''
 NETWORK = '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'
 CAMERA = MANIFEST.replace(NETWORK, NETWORK + '\n    <uses-permission android:name="android.permission.CAMERA" />')
 INTERNET = MANIFEST.replace(NETWORK, NETWORK + '\n    <uses-permission android:name="android.permission.INTERNET" />')
@@ -120,6 +131,12 @@ WALLS = [
      r'^FAIL no merged manifest for a Debug build'),
     ('no merged manifest folder ends in Release', lambda a: [(a / m).unlink() for m in MANIFESTS if 'Release' in m],
      r'^FAIL no merged manifest'),
+    ('the signcheck debug manifest asks for the internet', put(SIGNCHECK_MANIFESTS[0], SIGNCHECK_INTERNET),
+     r'^FAIL signcheck/build/.*processDebugManifest/AndroidManifest\.xml asks for the permission android\.permission\.INTERNET'),
+    ('the signcheck release manifest asks for the internet', put(SIGNCHECK_MANIFESTS[1], SIGNCHECK_INTERNET),
+     r'^FAIL signcheck/build/.*processReleaseManifest/AndroidManifest\.xml asks for the permission android\.permission\.INTERNET'),
+    ('no merged manifest for signcheck', lambda a: [(a / m).unlink() for m in SIGNCHECK_MANIFESTS],
+     r'^FAIL no merged manifest for :signcheck'),
     ('a Kotlin file under app/src/main/kotlin/features/accuracytest/',
      put('app/src/main/kotlin/features/accuracytest/Run.kt', 'package ph.fslquest.app.features.accuracytest\n'),
      r'^FAIL app/src/main/kotlin/features/accuracytest/.*study'),
@@ -191,6 +208,8 @@ def base(tmp):
     shutil.copytree(ANDROID, a, ignore=shutil.ignore_patterns('build', '.gradle', '.kotlin', 'local.properties'))
     for m in MANIFESTS:
         put(m, MANIFEST)(a)
+    for m in SIGNCHECK_MANIFESTS:
+        put(m, SIGNCHECK_MANIFEST)(a)
     return a
 
 
@@ -237,6 +256,52 @@ def deps_plants(tmp):
         check(results, 'planted ' + what, code, out, r'^FAIL %s .*not in' % re.escape(name))
     code, out = run('deps.py', ANDROID / 'gradle/libs.versions.toml', allowed)
     check(results, 'the real libs.versions.toml passes deps.py', code, out, None)
+    return results
+
+
+VERIFICATION_XML = '''<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification">
+   <configuration>
+      <verify-metadata>true</verify-metadata>
+      <verify-signatures>false</verify-signatures>
+   </configuration>
+   <components>
+      %s
+   </components>
+</verification-metadata>
+'''
+
+
+def lister_plants(tmp):
+    """S3-08 (F-248): deps.py reads verification-metadata.xml beside libs.versions.toml and stops banned data senders."""
+    allowed = ROOT / 'tools/deps-allowed.json'
+    toml = (ANDROID / 'gradle/libs.versions.toml').read_text('utf-8')
+    results = []
+    for i, (what, group, name, ver, expect) in enumerate([
+        ('datatransport transport-api in verification-metadata.xml', 'com.google.android.datatransport', 'transport-api', '3.0.0',
+         r'^FAIL com\.google\.android\.datatransport:transport-api .*data sender'),
+        ('datatransport transport-runtime in verification-metadata.xml', 'com.google.android.datatransport', 'transport-runtime', '3.1.0',
+         r'^FAIL com\.google\.android\.datatransport:transport-runtime .*data sender'),
+        ('firebase-encoders in verification-metadata.xml', 'com.google.firebase', 'firebase-encoders', '17.0.0',
+         r'^FAIL com\.google\.firebase:firebase-encoders .*data sender'),
+        ('firebase-encoders-proto in verification-metadata.xml', 'com.google.firebase', 'firebase-encoders-proto', '16.0.0',
+         r'^FAIL com\.google\.firebase:firebase-encoders-proto .*data sender'),
+        ('firebase-encoders-json in verification-metadata.xml', 'com.google.firebase', 'firebase-encoders-json', '18.0.0',
+         r'^FAIL com\.google\.firebase:firebase-encoders-json .*data sender'),
+        ('allowed: lookalike group com.google.android.datatransporter:other', 'com.google.android.datatransporter', 'other', '1.0.0', None),
+    ]):
+        d = tmp / ('lister%d' % i)
+        d.mkdir()
+        (d / 'libs.versions.toml').write_text(toml, 'utf-8')
+        comp = '<component group="%s" name="%s" version="%s"/>' % (group, name, ver)
+        (d / 'verification-metadata.xml').write_text(VERIFICATION_XML % comp, 'utf-8')
+        code, out = run('deps.py', d / 'libs.versions.toml', allowed)
+        check(results, ('planted ' if expect else '') + what, code, out, expect)
+    code, out = run('deps.py', ANDROID / 'gradle/libs.versions.toml', allowed)
+    ok = passed(code, out) and bool(re.search(r'^PASS \d+ libraries, all allowed; [1-9]\d* resolved, none a sender$', out, re.M))
+    results.append((ok, 'allowed: the real android/gradle/ pair passes deps.py with resolved count'))
+    if not ok:
+        print(out)
     return results
 
 
@@ -288,12 +353,41 @@ def normal_refused():
     return [(ok, 'the normal build refuses stand-in content: gradlew :app:checkNormalContent fails with "draft"')]
 
 
+def verification_plant(tmp):
+    """S3-08 (F-284): Gradle stops the build when a component's sha256 in gradle/verification-metadata.xml is tampered."""
+    label = 'planted bad sha256 for kotlinx-serialization-json: Gradle refuses the build (Dependency verification failed)'
+    a = tmp / 'verify'
+    shutil.copytree(ANDROID, a, ignore=shutil.ignore_patterns('build', '.gradle', '.kotlin'))
+    meta = a / 'gradle/verification-metadata.xml'
+    if not meta.is_file():
+        return [(False, label + ' (gradle/verification-metadata.xml missing)')]
+    raw = meta.read_text('utf-8')
+    tampered, count = re.subn(
+        r'(<component\b[^>]*\bname="kotlinx-serialization-json"[^>]*>(?:(?!</component>).)*?<sha256\b[^>]*\bvalue=")[0-9a-fA-F]{64}(")',
+        r'\g<1>' + ('0' * 64) + r'\2',
+        raw,
+        count=1,
+        flags=re.S,
+    )
+    if count != 1:
+        return [(False, label + ' (no sha256 found for kotlinx-serialization-json)')]
+    meta.write_text(tampered, 'utf-8')
+    wrapper = a / ('gradlew.bat' if sys.platform == 'win32' else 'gradlew')
+    p = subprocess.run([str(wrapper), '--console=plain', ':core:compileKotlin'], cwd=a,
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    out = (p.stdout or '') + (p.stderr or '')
+    ok = p.returncode != 0 and 'Dependency verification failed' in out
+    if not ok:
+        print(out[-3000:])
+    return [(ok, label)]
+
+
 def main():
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
-        results = wall_plants(tmp, base(tmp)) + raw_plants(tmp) + deps_plants(tmp) + apk_plants(tmp)
-    if '--no-gradle' not in sys.argv:
-        results += normal_refused()
+        results = wall_plants(tmp, base(tmp)) + raw_plants(tmp) + deps_plants(tmp) + lister_plants(tmp) + apk_plants(tmp)
+        if '--no-gradle' not in sys.argv:
+            results += normal_refused() + verification_plant(tmp)
     for ok, line in results:
         print(('PASS ' if ok else 'FAIL ') + line)
     ok = all(r[0] for r in results)

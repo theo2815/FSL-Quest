@@ -17,6 +17,8 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
   only an app signed with our key can hold it, so it asks the user and the system for nothing. Its <application> has
   android:allowBackup="false", so no copy of the saved rows leaves the phone (F-082). Run after a build: at least one
   folder ends in Debug and one in Release.
+- The merged manifest of :signcheck (merged_manifest/*/process*Manifest/AndroidManifest.xml, S3-08) never asks for
+  android.permission.INTERNET (only :remote may, and only from S4; F-276).
 Typed words and colour values in features are tools/rawtext.py; the libraries themselves are tools/deps.py.
 Prints a FAIL line per find, then RESULT PASS or RESULT FAIL.
 """
@@ -118,6 +120,22 @@ def manifests(android):
     return fails, len(files)
 
 
+def signcheck_manifests(android):
+    files = sorted((android / 'signcheck/build/intermediates/merged_manifest').glob('*/process*Manifest/AndroidManifest.xml'))
+    if not files:
+        return ['FAIL no merged manifest for :signcheck: build one first (gradlew :app:assembleDevDebug)']
+    fails = []
+    for f in files:
+        rel = f.relative_to(android).as_posix()
+        root = ET.parse(f).getroot()
+        for tag in ('uses-permission', 'uses-permission-sdk-23', 'uses-permission-sdk-m'):
+            for p in root.iter(tag):
+                if p.get(NS + 'name') == 'android.permission.INTERNET':
+                    fails.append('FAIL %s asks for the permission android.permission.INTERNET: only :remote may, and only from S4 (F-276)'
+                                 % rel)
+    return fails
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -127,7 +145,7 @@ def main():
     fails = [line for f in kts for line in kotlin(android, f)]
     fails += [line for f in builds for line in build_file(android, f)]
     more, found = manifests(android)
-    fails += more
+    fails += more + signcheck_manifests(android)
     print('\n'.join(fails) if fails else 'PASS %d Kotlin files, %d build files and %d merged manifests hold the walls'
           % (len(kts), len(builds), found))
     print('RESULT ' + ('FAIL' if fails else 'PASS'))
