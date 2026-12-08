@@ -99,7 +99,8 @@ def no_samples_cases(tmp, build):
     results = []
     for what, content, fail in [('a clean build', 'console.log(1)', None),
                                 ('a sample in the build', "const s={marker:'FSLQ-SAMPLE'}", r'^FAIL .*FSLQ-SAMPLE'),
-                                ('the gallery in the build', '<div data-gallery="FSLQ-GALLERY">', r'^FAIL .*FSLQ-GALLERY')]:
+                                ('the gallery in the build', '<div data-gallery="FSLQ-GALLERY">', r'^FAIL .*FSLQ-GALLERY'),
+                                ('a study-only mark in the build', "const s='FSLQ-STUDY-ONLY'", r'^FAIL .*FSLQ-STUDY-ONLY')]:
         d = tmp / what.replace(' ', '-')
         (d / '_app').mkdir(parents=True)
         (d / '_app/x.js').write_text(content, 'utf-8')
@@ -108,7 +109,8 @@ def no_samples_cases(tmp, build):
     # An Android release file is a zip: the code inside it is compressed, so the script must open it.
     for what, content, fail in [('a clean APK', b'dex\n035\x00Home', None),
                                 ('a sample in an APK', b'dex\n035\x00FSLQ-SAMPLE', r'^FAIL .*classes\.dex holds FSLQ-SAMPLE'),
-                                ('the gallery in an APK', b'dex\n035\x00FSLQ-GALLERY', r'^FAIL .*classes\.dex holds FSLQ-GALLERY')]:
+                                ('the gallery in an APK', b'dex\n035\x00FSLQ-GALLERY', r'^FAIL .*classes\.dex holds FSLQ-GALLERY'),
+                                ('a study-only mark in an APK', b'dex\n035\x00FSLQ-STUDY-ONLY', r'^FAIL .*classes\.dex holds FSLQ-STUDY-ONLY')]:
         apk = tmp / (what.replace(' ', '-') + '.apk')
         with zipfile.ZipFile(apk, 'w', zipfile.ZIP_DEFLATED) as z:
             z.writestr('classes.dex', content * 50)

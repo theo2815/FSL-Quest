@@ -114,6 +114,23 @@ LINT = [
     ('inline eslint-disable cannot bypass signcheck wall (.ts)', 'src/lib/signcheck', 'ts',
      "// eslint-disable-next-line no-restricted-globals\nexport const p = new RTCPeerConnection();\n",
      [GLB + ".*'RTCPeerConnection'"]),
+    # Study-only wall: recorder and test mode may not be imported by normal routes or other parts (S3-07c, F-252, F-281).
+    ('a normal route imports the recorder (.ts)', 'src/routes/home', 'ts',
+     "import '#lib/features/recorder/recorder.ts';\n", [IMP]),
+    ('a normal route imports test mode through ../ (.ts)', 'src/routes/home', 'ts',
+     "import '../../lib/features/accuracytest/tally.ts';\n", [IMP]),
+    ('a normal route imports extensionless data/accuracy (.ts)', 'src/routes/home', 'ts',
+     "import '#lib/data/accuracy';\n", [IMP]),
+    ('a normal route imports recorder on demand (.ts)', 'src/routes/home', 'ts',
+     "export const r = () => import('#lib/features/Recorder/recorder.ts');\n", [SYN]),
+    ('a normal route uses non-literal dynamic import (.ts)', 'src/routes/home', 'ts',
+     "export const r = (p: string) => import(p);\n", [SYN]),
+    ('data imports sibling ./accuracy.ts (.ts)', 'src/lib/data', 'ts',
+     "import './accuracy.ts';\n", [IMP]),
+    ('a feature imports study file via root dynamic import (.ts)', 'src/lib/features/home', 'ts',
+     "export const r = () => import('/src/lib/data/accuracy.ts');\n", [SYN]),
+    ('a top-level file in features imports recorder (.ts)', 'src/lib/features', 'ts',
+     "import '#lib/features/recorder/recorder.ts';\n", [IMP]),
     # Only src/lib/remote/client.ts may import @supabase/* (S4-03, F-303, G-06).
     # The harness names every planted file __plant__NN.<ext>, so the allowed client.ts cannot be planted;
     # the real src/lib/remote/client.ts linting clean in the walls check is that proof.
@@ -398,6 +415,11 @@ def _eslint_config(npx, rel_path: str):
     if p.returncode != 0:
         target = WEB / rel_path
         if not target.exists():
+            created_dirs = []
+            cur = target.parent
+            while not cur.exists() and cur != WEB:
+                created_dirs.append(cur)
+                cur = cur.parent
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text('', 'utf-8')
             try:
@@ -405,6 +427,9 @@ def _eslint_config(npx, rel_path: str):
                                    cwd=WEB, capture_output=True, text=True, encoding='utf-8')
             finally:
                 target.unlink(missing_ok=True)
+                for d in created_dirs:
+                    if d.is_dir() and not any(d.iterdir()):
+                        d.rmdir()
     if p.returncode != 0:
         return None, p.stdout + p.stderr
     try:
@@ -417,6 +442,7 @@ SIGNCHECK_ALL_GLOBALS = {
     'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'Worker', 'SharedWorker',
     'RTCPeerConnection', 'WebTransport', 'WebSocketStream', 'MediaRecorder', 'ImageCapture', 'open', 'Reflect',
 }
+STUDY_ONLY_REGEX = r'(^|/)(features/(accuracytest|recorder)(?:/|$|[?#])|data/accuracy(?:\.ts)?(?:$|[?#]))'
 
 
 def config_plants():
@@ -460,6 +486,36 @@ def config_plants():
         if not ok:
             print('  %s glb_ok=%s prp_ok=%s syn_ok=%s no_inline=%s globals=%s'
                   % (rel, glb_ok, prp_ok, syn_ok, no_inline_ok, sorted(names)))
+        results.append((ok, label))
+    study_cases = [
+        ('src/routes/home/+page.ts', True,
+         'eslint config for src/routes/home/+page.ts holds the study-only import wall'),
+        ('src/lib/features/home/x.ts', True,
+         'eslint config for src/lib/features/home/x.ts holds the study-only import wall'),
+        ('src/lib/data/x.ts', True,
+         'eslint config for src/lib/data/x.ts holds the study-only import wall'),
+        ('src/routes/record/+page.ts', False,
+         'eslint config for src/routes/record/+page.ts omits the study-only import wall'),
+        ('src/routes/accuracy-test/+page.ts', False,
+         'eslint config for src/routes/accuracy-test/+page.ts omits the study-only import wall'),
+        ('src/lib/features/accuracytest/x.ts', False,
+         'eslint config for src/lib/features/accuracytest/x.ts omits the study-only import wall'),
+    ]
+    for rel, expect_study, label in study_cases:
+        cfg, err = _eslint_config(npx, rel)
+        if cfg is None:
+            print(err)
+            results.append((False, label))
+            continue
+        imp = cfg.get('rules', {}).get(IMP, [])
+        opts = imp[1] if len(imp) > 1 and isinstance(imp[1], dict) else {}
+        patterns = opts.get('patterns', [])
+        has_study = any(isinstance(pat, dict) and pat.get('regex') == STUDY_ONLY_REGEX for pat in patterns)
+        imp_on = bool(imp) and imp[0] in (2, 'error')
+        ok = imp_on and (has_study is expect_study)
+        if not ok:
+            print('  %s imp_on=%s has_study=%s expect_study=%s patterns=%s'
+                  % (rel, imp_on, has_study, expect_study, patterns))
         results.append((ok, label))
     return results
 

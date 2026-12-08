@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildKindPlugin } from './vite-plugins/build-kind.ts';
 import { sharedFiles } from './vite-plugins/shared-files.ts';
+import { studyOnlyPlugin } from './vite-plugins/study-only.ts';
 
 // `vite --mode gallery` builds the gallery (UB-05); every other mode leaves it out (src/routes/gallery/).
 // `vite preview --mode gallery-files` serves the built gallery as plain files, so the release build can reuse
@@ -13,6 +14,8 @@ export default defineConfig(({ mode }) => mode === 'gallery-files' ? { build: { 
 	plugins: [
 		// FSLQ_BUILD: dev, study or normal; a normal build fails on content that is not reviewed (S2-16).
 		buildKindPlugin(),
+		// FSLQ_BUILD=study only: the recorder and test mode are left out of every other build (F-252, F-281).
+		studyOnlyPlugin(),
 		// SvelteKit's preview serves its own output, not build/, so it has no 200.html; the host serves build/200.html,
 		// and the service worker installs it (S2-09).
 		{
