@@ -285,12 +285,59 @@ def build_mark_plants(tmp: Path):
     ]
 
 
+# S3-07a: the _headers policy reader (web/tests/headers-policy.ts, NFR-20, FR-42) must catch bad directives and pass real _headers.
+HEADERS_SPEC = """import { expect, test } from '@playwright/test';
+import { problems } from './headers-policy.ts';
+
+test('the headers policy rules', () => {
+	expect(problems(process.env.PLANT_HEADERS ?? '')).toEqual([]);
+});
+"""
+
+
+def headers_plants(tmp):
+    spec, config = WEB / 'tests' / '__plant__headers.spec.ts', WEB / '__plant__.config.ts'
+    config.write_text("import { defineConfig } from '@playwright/test';\nexport default defineConfig({ testDir: 'tests', "
+                      "testMatch: '__plant__*.spec.ts', reporter: 'line', outputDir: %s });\n"
+                      % json.dumps(str(tmp / 'pw-headers')), 'utf-8')
+    spec.write_text(HEADERS_SPEC, 'utf-8')
+    real = (WEB / 'static' / '_headers').read_text('utf-8')
+    bad_inline, n1 = re.subn(r"(script-src\b[^;\r\n]*)", r"\1 'unsafe-inline'", real, count=1)
+    bad_host, n2 = re.subn(r"(script-src\b[^;\r\n]*)", r"\1 https://example.com", real, count=1)
+    bad_wasm, n3 = re.subn(r"(^/\*\r?\n\s+Content-Security-Policy:[^\r\n]*)", r"\1; script-src 'self' 'wasm-unsafe-eval'",
+                           real, count=1, flags=re.M)
+    cases = [
+        ("planted 'unsafe-inline' in the worker block's script-src", bad_inline, 'unsafe-inline', n1 == 1),
+        ("planted https://example.com in the worker block's script-src", bad_host, 'example.com', n2 == 1),
+        ("planted 'wasm-unsafe-eval' in the /* block's directives", bad_wasm, 'wasm-unsafe-eval', n3 == 1),
+        ('allowed: the real web/static/_headers', real, None, True),
+    ]
+    npx = shutil.which('npx.cmd') or shutil.which('npx')
+    results = []
+    try:
+        for what, text, expect, mutated in cases:
+            if not mutated:
+                results.append((False, '%s: could not build plant from web/static/_headers' % what))
+                continue
+            p = subprocess.run([npx, 'playwright', 'test', '--config', config.name], cwd=WEB, capture_output=True, text=True,
+                               encoding='utf-8', env={**os.environ, 'PLANT_HEADERS': text})
+            out = p.stdout + p.stderr
+            ok = (p.returncode != 0 and expect in out) if expect else p.returncode == 0
+            results.append((ok, '%s: problems() %s' % (what, ('prints %s' % expect) if expect else 'passes')))
+            if not ok:
+                print(out)
+    finally:
+        spec.unlink(missing_ok=True)
+        config.unlink(missing_ok=True)
+    return results
+
+
 def main():
     for old in [*(WEB / 'tests').glob('__plant__*'), *WEB.glob('__plant__*')]:
         old.unlink()  # a leftover of a killed run
     with tempfile.TemporaryDirectory() as tmp:
         results = (eslint_plants() + rawtext_plants(Path(tmp)) + deps_plants(Path(tmp))
-                   + guest_plants(Path(tmp)) + build_mark_plants(Path(tmp)))
+                   + guest_plants(Path(tmp)) + headers_plants(Path(tmp)) + build_mark_plants(Path(tmp)))
     for ok, line in results:
         print(('PASS ' if ok else 'FAIL ') + line)
     ok = all(r[0] for r in results)

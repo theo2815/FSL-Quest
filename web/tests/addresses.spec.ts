@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page, type Response } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { blockOtherHosts } from './gallery-checks.ts';
+import { blocks, headersFor, problems } from './headers-policy.ts';
 
 // An address that carries an ID has no built page of its own: 200.html opens it, online and offline (S2-09, NFR-35).
 const ID = 'lesson-alphabet-1';
@@ -90,9 +91,10 @@ test('address: the worker answers an offline-status message with done and total'
 
 // The host sends the policy from static/_headers; `vite preview` does not, so these tests add it themselves (S2-32, F-058).
 // The page's scripts are limited by the <meta> policy SvelteKit writes with their hashes (kit.csp in vite.config.ts).
+const headersText = readFileSync(new URL('../static/_headers', import.meta.url), 'utf8');
+
 function headers(): Record<string, string> {
-	const block = readFileSync(new URL('../static/_headers', import.meta.url), 'utf8').split(/^\/\*\s*$/m)[1].split(/^\S/m)[0];
-	return Object.fromEntries([...block.matchAll(/^\s+([\w-]+):\s*(.+?)\s*$/gm)].map(([, name, value]) => [name, value]));
+	return headersFor(headersText, '/');
 }
 
 function directives(): Record<string, string[]> {
@@ -100,15 +102,20 @@ function directives(): Record<string, string[]> {
 	return Object.fromEntries(policy.split(';').map((d) => d.trim().split(/\s+/)).filter(([name]) => name).map(([name, ...sources]) => [name, sources]));
 }
 
-// Every own-address response gets the header, as the host's `/*` block sends it: the service worker's own fetches too, so
-// the pages it saves carry the header offline. Then the page collects the violations it raises.
+// Every own-address response gets the headers matching its request path from static/_headers (S2-32, S3-07a, F-289):
+// the service worker's own fetches too, so the pages it saves carry the header offline. Then the page collects violations.
 async function sendPolicy(context: BrowserContext, baseURL: string) {
-	const added = headers();
 	const own = new URL(baseURL).host;
 	await context.route('**/*', async (route) => {
-		if (new URL(route.request().url()).host !== own) return route.fallback();
-		const response = await route.fetch();
-		await route.fulfill({ response, headers: { ...response.headers(), ...added } });
+		const url = new URL(route.request().url());
+		if (url.host !== own) return route.fallback();
+		try {
+			const response = await route.fetch();
+			await route.fulfill({ response, headers: { ...response.headers(), ...headersFor(headersText, url.pathname) } });
+		} catch (e) {
+			if (String(e).includes('Test ended') || String(e).includes('has been closed')) return;
+			throw e;
+		}
 	});
 	await context.addInitScript(() => {
 		const seen: { directive: string; blocked: string }[] = ((window as unknown as { cspSeen: unknown }).cspSeen = []);
@@ -182,4 +189,183 @@ test('FR-42 csp: a script from another address is refused', async ({ page, conte
 	expect(reached, 'requests that got past the policy').toBe(0);
 	// Chrome announces the script and the image before it refuses them; the route above proves none went out.
 	otherHosts.splice(0, Infinity, ...otherHosts.filter((url) => new URL(url).host !== 'example.com'));
+});
+
+function parseDirectives(policy: string): Record<string, string[]> {
+	return Object.fromEntries(
+		policy.split(';').map((d) => d.trim().split(/\s+/)).filter(([name]) => name).map(([name, ...sources]) => [name, sources])
+	);
+}
+
+function workerPath(kind: string): string {
+	const workerBlock = blocks(headersText).find((block) => block.pattern !== '/*');
+	expect(workerBlock, 'static/_headers must hold a worker path block').toBeDefined();
+	return workerBlock!.pattern.replace('*', `planted-${kind}.js`);
+}
+
+function dropExampleHost() {
+	otherHosts.splice(0, Infinity, ...otherHosts.filter((url) => {
+		try {
+			return new URL(url).host !== 'example.com';
+		} catch {
+			return true;
+		}
+	}));
+}
+
+test('NFR-20 csp: every block of the headers file passes the policy rules', () => {
+	expect(blocks(headersText).length).toBeGreaterThanOrEqual(2);
+	expect(problems(headersText)).toEqual([]);
+});
+
+test('FR-42 csp: the worker block repeats the whole policy and adds only script-src', () => {
+	const all = blocks(headersText);
+	const baseBlock = all.find((block) => block.pattern === '/*');
+	const workerBlock = all.find((block) => block.pattern !== '/*');
+	expect(baseBlock).toBeDefined();
+	expect(workerBlock).toBeDefined();
+	expect(workerBlock!.pattern).toBe('/_app/immutable/workers/*');
+	const baseDirs = parseDirectives(baseBlock!.headers['Content-Security-Policy'] ?? '');
+	const workerDirs = parseDirectives(workerBlock!.headers['Content-Security-Policy'] ?? '');
+	const { 'script-src': workerScriptSrc, ...rest } = workerDirs;
+	expect(rest).toEqual(baseDirs);
+	expect(workerScriptSrc).toEqual(["'self'", "'wasm-unsafe-eval'"]);
+	expect(workerBlock!.headers['Referrer-Policy']).toBe(baseBlock!.headers['Referrer-Policy']);
+	expect(workerBlock!.headers['X-Content-Type-Options']).toBe(baseBlock!.headers['X-Content-Type-Options']);
+});
+
+test("FR-42 csp: a worker script's response carries the worker block's own header", async ({ page, context, baseURL }) => {
+	const path = workerPath('header');
+	const workerBlock = blocks(headersText).find((block) => block.pattern !== '/*')!;
+	await sendPolicy(context, baseURL!);
+	await page.goto('/');
+	const header = await page.evaluate(async (p) => {
+		const res = await fetch(p);
+		return res.headers.get('content-security-policy');
+	}, path);
+	expect(header).toBe(headersFor(headersText, path)['Content-Security-Policy']);
+	expect(header).not.toBe(headers()['Content-Security-Policy']);
+	expect(header?.split(', ')).toContain(workerBlock.headers['Content-Security-Policy']);
+	await context.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+async function runPlantedWorker(
+	page: Page,
+	context: BrowserContext,
+	baseURL: string,
+	kind: string,
+	body: string,
+	type?: 'module'
+): Promise<{ result: Record<string, unknown>; reached: number }> {
+	const path = workerPath(kind);
+	await sendPolicy(context, baseURL);
+	let reached = 0;
+	await context.route('https://example.com/**', (route) => (reached++, route.abort('blockedbyclient')));
+	await context.route(new URL(path, baseURL).href, (route) =>
+		route.fulfill({ status: 200, contentType: 'text/javascript', headers: headersFor(headersText, path), body })
+	);
+	await page.goto('/');
+	const result = await page.evaluate(
+		({ url, workerType }) =>
+			new Promise<Record<string, unknown>>((resolve, reject) => {
+				const worker = workerType ? new Worker(url, { type: workerType }) : new Worker(url);
+				worker.addEventListener('message', (event) => {
+					worker.terminate();
+					resolve(event.data as Record<string, unknown>);
+				});
+				worker.addEventListener('error', (event) => {
+					worker.terminate();
+					reject(new Error(event.message || 'worker error'));
+				});
+			}),
+		{ url: path, workerType: type }
+	);
+	return { result, reached };
+}
+
+test('FR-42 csp: a classic worker cannot importScripts from another address', async ({ page, context, baseURL }) => {
+	const { result, reached } = await runPlantedWorker(
+		page,
+		context,
+		baseURL!,
+		'import-scripts',
+		"const csp = []; self.addEventListener('securitypolicyviolation', (e) => csp.push(e.effectiveDirective)); let imported = false; try { importScripts('https://example.com/x.js'); imported = true; } catch {} setTimeout(() => self.postMessage({ imported, csp }), 50);"
+	);
+	expect(result.imported).toBe(false);
+	expect((result.csp as string[]).some((d) => d.startsWith('script-src'))).toBe(true);
+	expect(reached, 'requests that got past the policy').toBe(0);
+	dropExampleHost();
+	await context.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('FR-42 csp: a worker cannot fetch from another address', async ({ page, context, baseURL }) => {
+	const { result, reached } = await runPlantedWorker(
+		page,
+		context,
+		baseURL!,
+		'fetch',
+		"const csp = []; self.addEventListener('securitypolicyviolation', (e) => csp.push(e.effectiveDirective)); fetch('https://example.com/x.js').then(() => setTimeout(() => self.postMessage({ fetched: true, csp }), 50), () => setTimeout(() => self.postMessage({ fetched: false, csp }), 50));"
+	);
+	expect(result.fetched).toBe(false);
+	expect(result.csp).toContain('connect-src');
+	expect(reached, 'requests that got past the policy').toBe(0);
+	dropExampleHost();
+	await context.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('FR-42 csp: a module worker cannot import() from another address', async ({ page, context, baseURL }) => {
+	const { result, reached } = await runPlantedWorker(
+		page,
+		context,
+		baseURL!,
+		'module-import',
+		"const csp = []; self.addEventListener('securitypolicyviolation', (e) => csp.push(e.effectiveDirective)); import('https://example.com/x.js').then(() => setTimeout(() => self.postMessage({ imported: true, csp }), 50), () => setTimeout(() => self.postMessage({ imported: false, csp }), 50));",
+		'module'
+	);
+	expect(result.imported).toBe(false);
+	expect((result.csp as string[]).some((d) => d.startsWith('script-src'))).toBe(true);
+	expect(reached, 'requests that got past the policy').toBe(0);
+	dropExampleHost();
+	await context.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('FR-42 csp: a blob worker is refused', async ({ page, context, baseURL }) => {
+	await sendPolicy(context, baseURL!);
+	let reached = 0;
+	await context.route('https://example.com/**', (route) => (reached++, route.abort('blockedbyclient')));
+	await page.goto('/');
+	const ran = await page.evaluate(
+		() =>
+			new Promise<boolean>((resolve) => {
+				const url = URL.createObjectURL(new Blob(["fetch('https://example.com/x.js'); self.postMessage('ran');"], { type: 'text/javascript' }));
+				try {
+					const worker = new Worker(url);
+					worker.addEventListener('message', () => {
+						worker.terminate();
+						URL.revokeObjectURL(url);
+						resolve(true);
+					});
+					worker.addEventListener('error', () => {
+						worker.terminate();
+						URL.revokeObjectURL(url);
+						resolve(false);
+					});
+					setTimeout(() => {
+						worker.terminate();
+						URL.revokeObjectURL(url);
+						resolve(false);
+					}, 300);
+				} catch {
+					URL.revokeObjectURL(url);
+					resolve(false);
+				}
+			})
+	);
+	expect(ran).toBe(false);
+	await expect
+		.poll(async () => (await violations(page)).some((v) => v.directive === 'worker-src' && (v.blocked === 'blob' || v.blocked.startsWith('blob:'))))
+		.toBe(true);
+	expect(reached, 'requests that got past the policy').toBe(0);
+	dropExampleHost();
+	await context.unrouteAll({ behavior: 'ignoreErrors' });
 });
