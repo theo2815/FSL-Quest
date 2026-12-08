@@ -22,7 +22,12 @@
 			? { text: t('signer.loading'), state: 'loading' as const }
 			: state.media === 'missing'
 				? { text: t('signer.missing'), state: 'missing' as const, retryLabel: t('btn.tryagain'), onretry: onTryAgain }
-				: { text: sign.box, kind: sign.photo ? ('photo' as const) : ('video' as const), state: state.half ? ('half' as const) : ('rest' as const) }
+				: {
+						text: sign.box,
+						kind: sign.photo ? ('photo' as const) : ('video' as const),
+						photoSrc: sign.photoSrc,
+						state: !sign.photo && state.half ? ('half' as const) : ('rest' as const)
+					}
 	);
 	// No video tools for a photo, nor while there is no video to play.
 	const tools = $derived(!sign.photo && !state.media);

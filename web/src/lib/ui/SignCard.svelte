@@ -13,6 +13,7 @@
 		signer: {
 			text: string;
 			kind?: 'video' | 'photo' | 'demo';
+			photoSrc?: string;
 			state?: 'rest' | 'half' | 'loading' | 'missing';
 			retryLabel?: string;
 			onretry?: () => void;

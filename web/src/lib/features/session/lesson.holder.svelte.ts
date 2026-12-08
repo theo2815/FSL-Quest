@@ -209,6 +209,8 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 			const s = sign(at.sign);
 			const cards = plan.steps.filter((x) => x.kind === 'sign');
 			const count = { n: cards.indexOf(at) + 1, total: cards.length };
+			const learnPhoto = !s.media?.video && (s.kind === 'still-letter' || !!s.media?.photo);
+			const learnLabel = learnPhoto ? t('s12.photo', { sign: meaning(s, l) }) : t('s13.media', { n: count.n });
 			return {
 				screen: 'learn',
 				state: {
@@ -218,14 +220,14 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 						id: s.id,
 						word: meaning(s, l),
 						others: LANGS.filter((x) => x !== l).map((x) => meaning(s, x)) as [string, string],
-						...picture(s, t('s13.media', { n: count.n }), l),
+						...picture(s, learnLabel, l, 'learn'),
 						also: s.also?.[l],
 						howTo: howTo(s, l),
 						mistake: s.mistake[l],
 						tip: s.tip?.[l],
 						video: s.media?.video
 					},
-					half,
+					half: !learnPhoto && half,
 					resumed
 				},
 				events: { onClose: close, onNext: next, onBack: back, onHalf: () => (half = !half), onPause: () => setPaused(!paused()), onTryAgain: () => {} }

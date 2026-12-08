@@ -49,8 +49,31 @@ export default defineConfig(({ mode }) => mode === 'gallery-files' ? { build: { 
 		// shared/media and shared/models into the built site (F-045).
 		sharedFiles()
 	],
-	// shared/ is read from its own folder, never copied (code-structure § 2).
-	server: { fs: { allow: ['../shared'] } },
+	// shared/ is read from its own folder, never copied (code-structure § 2). Keep Vite's default deny list and block
+	// local secrets, recordings, and skipped shared metadata from /@fs/ in dev --host (F-438, SR-17).
+	server: {
+		fs: {
+			allow: ['../shared'],
+			deny: [
+				'.env',
+				'.env.*',
+				'*.{crt,pem,key,p12,pfx,cer,der}',
+				'.npmrc',
+				'.yarnrc.yml',
+				'**/.git/**',
+				'.dev.vars',
+				'.dev.vars.*',
+				'*.[hH][cC]',
+				'**/[rR]ecordings/**',
+				'**/shared/media/list.json',
+				'**/shared/models/list.json',
+				'**/shared/media/README*',
+				'**/shared/models/README*',
+				'**/shared/media/.gitkeep',
+				'**/shared/models/.gitkeep'
+			]
+		}
+	},
 	test: {
 		expect: { requireAssertions: true },
 		include: ['src/**/*.{test,spec}.{js,ts}', 'vite-plugins/**/*.test.ts']

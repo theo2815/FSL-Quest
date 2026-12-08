@@ -1,13 +1,22 @@
 // Carries shared/media and shared/models into the built site as media/<path> and models/<path> (F-045):
 // a video or a model file is not an import, so without this it would be missing from the build.
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Plugin } from 'vite';
+import type { Connect, Plugin } from 'vite';
 
 const FOLDERS = ['media', 'models'];
 // .gitkeep and READMEs are repo notes; list.json is the size list (S2-31b), not site content.
 const skipped = (name: string) => name === '.gitkeep' || name.startsWith('README') || name === 'list.json';
+const MIME: Record<string, string> = {
+	'.webp': 'image/webp',
+	'.jpg': 'image/jpeg',
+	'.jpeg': 'image/jpeg',
+	'.json': 'application/json',
+	'.wasm': 'application/wasm',
+	'.js': 'text/javascript',
+	'.mjs': 'text/javascript'
+};
 
 /** Every file to carry, from the shared/ folder at root. Throws on a recording: personal data never enters a build (SR-17). */
 export function listShared(root: string): { from: string; to: string }[] {
@@ -29,13 +38,68 @@ export function listShared(root: string): { from: string; to: string }[] {
 	});
 }
 
-export function sharedFiles(): Plugin {
-	const root = fileURLToPath(new URL('../../shared', import.meta.url));
+/** Serves allowlisted /media/* and /models/* in dev from an exact Map built by listShared (F-412, F-438). */
+export function createSharedMiddleware(root: string): Connect.NextHandleFunction {
+	const allow = new Map(listShared(root).map((f) => [`/${f.to}`, f.from]));
+	return (req, res, next) => {
+		const raw = req.url ?? '';
+		// Inspect the raw prefix before dot-segment or percent decoding so traversal attempts never fall through to next().
+		if (!/^\/(media|models)\//i.test(raw)) {
+			next();
+			return;
+		}
+		if (req.method !== 'GET' && req.method !== 'HEAD') {
+			res.statusCode = 405;
+			res.setHeader('Allow', 'GET, HEAD');
+			res.end();
+			return;
+		}
+		const cut = raw.search(/[?#]/);
+		const rawPath = cut === -1 ? raw : raw.slice(0, cut);
+		let decoded: string;
+		try {
+			decoded = decodeURIComponent(rawPath);
+		} catch {
+			res.statusCode = 400;
+			res.end();
+			return;
+		}
+		const file = allow.get(decoded);
+		if (!file) {
+			res.statusCode = 404;
+			res.end();
+			return;
+		}
+		let body: Buffer;
+		try {
+			if (lstatSync(file).isSymbolicLink()) {
+				res.statusCode = 404;
+				res.end();
+				return;
+			}
+			body = readFileSync(file);
+		} catch {
+			res.statusCode = 404;
+			res.end();
+			return;
+		}
+		res.statusCode = 200;
+		res.setHeader('Content-Type', MIME[extname(file).toLowerCase()] ?? 'application/octet-stream');
+		res.setHeader('Content-Length', body.length);
+		res.setHeader('X-Content-Type-Options', 'nosniff');
+		res.end(req.method === 'HEAD' ? undefined : body);
+	};
+}
+
+export function sharedFiles(options?: { root?: string }): Plugin {
+	const root = options?.root ?? fileURLToPath(new URL('../../shared', import.meta.url));
 	return {
 		name: 'fsl-shared-files',
-		apply: 'build',
-		applyToEnvironment: (env) => env.name === 'client',
+		configureServer(server) {
+			server.middlewares.use(createSharedMiddleware(root));
+		},
 		generateBundle() {
+			if (this.environment.name !== 'client') return;
 			for (const f of listShared(root)) this.emitFile({ type: 'asset', fileName: f.to, source: readFileSync(f.from) });
 		}
 	};
