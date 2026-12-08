@@ -15,7 +15,9 @@ NUMBERS = {  # every key numbers.json must hold, with its type; a later task may
     'points': {'quizAnswer': int, 'cameraItem': int},
     'quizSize': {'quick': int, 'challenge': {'min': int, 'max': int}, 'finalQuest': {'min': int, 'max': int}},
     'quizBuild': {'watchPickOptions': int, 'matchPairs': int, 'matchOneIn': int}, 'challenge': {'closeCallPercent': int},
-    'limits': {'nameChars': int, 'noteChars': int, 'lastMinuteSeconds': int},
+    # syncItems, syncBytes, progressRows, personNameChars are proposed until confirmed by the owner (S4-08)
+    'limits': {'nameChars': int, 'noteChars': int, 'lastMinuteSeconds': int,
+               'syncItems': int, 'syncBytes': int, 'progressRows': int, 'personNameChars': int},
     'tries': {'base': int, 'demoReplay': bool, 'more': int}, 'practice': {'setSize': int, 'mistakesKept': int},
     'unlock': {'starsToOpenOtherCards': int}, 'badges': {'cameraProSigns': int},
     'signCheck': {'loadLimitSeconds': int, 'tryWindowSeconds': int, 'cameraOffWithinMs': int,
@@ -77,6 +79,10 @@ def order(d, bad):
             bad.append('signCheck.%s is %s, must be above 0 and under 1' % (name, sc[name]))
     if not 0 <= sc['edgeMargin'] < 0.5:
         bad.append('signCheck.edgeMargin is %s, must be from 0 up to under 0.5' % sc['edgeMargin'])
+    lim = d['limits']
+    for name in ('syncItems', 'syncBytes', 'progressRows', 'personNameChars'):
+        if lim[name] < 1:
+            bad.append('limits.%s is %d, under 1' % (name, lim[name]))
 
 
 def rule_file(f, rid, fails):

@@ -1,0 +1,41 @@
+{
+  "function": "agree_notice",
+  "kind": "rpc",
+  "method": "POST",
+  "path": "/rest/v1/rpc/agree_notice",
+  "about": "Records privacy notice agreement on the server clock and optional text language (guard without agreement).",
+  "dynamic": {
+    "$any:iso-utc": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+    "$any:uuid": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+  },
+  "examples": [
+    {
+      "name": "agree-v1",
+      "request": { "build": 1, "version": 1, "lang": "en" },
+      "status": 200,
+      "reply": {
+        "agreed": true,
+        "agreedAt": "$any:iso-utc",
+        "noticeVersion": 1,
+        "nameConfirmed": false,
+        "nameConfirmedAt": null,
+        "first": null,
+        "last": null,
+        "lang": "en",
+        "teacher": false
+      }
+    },
+    {
+      "name": "bad-version",
+      "request": { "build": 1, "version": 0, "lang": "en" },
+      "status": 400,
+      "error": "bad_input",
+      "reply": {
+        "code": "PT400",
+        "message": "bad_input",
+        "details": null,
+        "hint": null
+      }
+    }
+  ]
+}

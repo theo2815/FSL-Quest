@@ -70,9 +70,17 @@ describe('runner', () => {
 	});
 });
 
-// FR-133's name limit, the note limit and the exam's last minute (FR-98) are read by the screens from here (F-030).
-it('numbers.json limits: the name limit is 60, the note limit 500, the last minute 60', () => {
-	expect(numbers.limits).toEqual({ nameChars: 60, noteChars: 500, lastMinuteSeconds: 60 });
+// FR-133's name limit, the note limit, the exam's last minute (FR-98) and the proposed S4 sync/name limits are read from here (F-030, S4-08).
+it('numbers.json limits: the name limit is 60, the note limit 500, the last minute 60, and the S4 limits match', () => {
+	expect(numbers.limits).toEqual({
+		nameChars: 60,
+		noteChars: 500,
+		lastMinuteSeconds: 60,
+		syncItems: 100,
+		syncBytes: 65536,
+		progressRows: 500,
+		personNameChars: 40
+	});
 });
 
 it('FR-45 FR-54: numbers.signCheck keeps the load limit at 10 seconds and the camera-off limit at 1000 milliseconds', () => {

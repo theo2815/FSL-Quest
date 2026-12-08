@@ -1,0 +1,53 @@
+{
+  "function": "save_name",
+  "kind": "rpc",
+  "method": "POST",
+  "path": "/rest/v1/rpc/save_name",
+  "about": "Saves the user's trimmed first and last name and optional text language (guard with agreement).",
+  "dynamic": {
+    "$any:iso-utc": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+    "$any:uuid": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+  },
+  "examples": [
+    {
+      "name": "save-valid",
+      "request": { "build": 1, "first": "Ana", "last": "Cruz", "lang": null },
+      "status": 200,
+      "reply": {
+        "agreed": true,
+        "agreedAt": "$any:iso-utc",
+        "noticeVersion": 1,
+        "nameConfirmed": true,
+        "nameConfirmedAt": "$any:iso-utc",
+        "first": "Ana",
+        "last": "Cruz",
+        "lang": "en",
+        "teacher": false
+      }
+    },
+    {
+      "name": "not-agreed",
+      "request": { "build": 1, "first": "Ana", "last": "Cruz", "lang": null },
+      "status": 403,
+      "error": "not_agreed",
+      "reply": {
+        "code": "PT403",
+        "message": "not_agreed",
+        "details": null,
+        "hint": null
+      }
+    },
+    {
+      "name": "blank-name",
+      "request": { "build": 1, "first": "   ", "last": "Cruz", "lang": null },
+      "status": 400,
+      "error": "bad_input",
+      "reply": {
+        "code": "PT400",
+        "message": "bad_input",
+        "details": null,
+        "hint": null
+      }
+    }
+  ]
+}

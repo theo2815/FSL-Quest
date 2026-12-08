@@ -8,7 +8,8 @@ export type Numbers = {
 	quizSize: { quick: number; challenge: { min: number; max: number }; finalQuest: { min: number; max: number } };
 	quizBuild: { watchPickOptions: number; matchPairs: number; matchOneIn: number };
 	challenge: { closeCallPercent: number };
-	limits: { nameChars: number; noteChars: number; lastMinuteSeconds: number };
+	// syncItems, syncBytes, progressRows and personNameChars are proposed until confirmed by the owner (S4-08).
+	limits: { nameChars: number; noteChars: number; lastMinuteSeconds: number; syncItems: number; syncBytes: number; progressRows: number; personNameChars: number };
 	tries: { base: number; demoReplay: boolean; more: number };
 	practice: { setSize: number; mistakesKept: number };
 	unlock: { starsToOpenOtherCards: number };
