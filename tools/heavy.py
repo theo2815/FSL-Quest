@@ -61,7 +61,9 @@ def selftest():
         env = {**os.environ, 'FSLQ_HEAVY_LOCK': str(Path(tmp) / 'lock')}
         me = [sys.executable, '-X', 'utf8', __file__]
         holder = Path(tmp) / 'lock.holder'
-        first = subprocess.Popen(me + [sys.executable, '-c', 'import time; time.sleep(20)'], env=env)
+        # Its output goes nowhere: the sleep it starts outlives the kill below and would hold a caller's pipe open 20 s.
+        first = subprocess.Popen(me + [sys.executable, '-c', 'import time; time.sleep(20)'], env=env,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             if holder.exists():
                 break

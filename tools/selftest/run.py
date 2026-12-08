@@ -1,10 +1,12 @@
-"""Self-test of the shared checks (UB-02). Usage: python -X utf8 tools/selftest/run.py
+"""Self-test of the shared checks (UB-02). Usage: python -X utf8 tools/selftest/run.py [--filter <words>]
 
 `verify.py shared` must give RESULT PASS on the real files, and RESULT FAIL, with the expected FAIL line,
 on a copy that holds one planted mistake. Each plant is made in a temporary copy; the repo is never changed.
-Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL.
+Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL. --filter runs only the cases whose line holds the
+words (any case), for a quick check while working; verify.py always runs them all.
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -415,58 +417,64 @@ def copy(dest):
             shutil.copytree(ROOT / part, dest / part, ignore=shutil.ignore_patterns('__pycache__', '.temp', '.branches'))
 
 
+def planted(plant):
+    """A case's folder: a copy of the repo's checked files, then its plant."""
+    return lambda root: (copy(root), plant(root))
+
+
+def said(expect):
+    return 'RESULT PASS' if expect is None else '/%s/' % expect
+
+
+def cases():
+    """Every case in the order it prints: (its line, how to make its folder, how to check it, expect, must lines).
+    expect None is a pass: RESULT PASS, no FAIL line and every must line; otherwise RESULT FAIL and a line like expect."""
+    yield 'the real files give RESULT PASS and no FAIL line', copy, verify, None, ()
+    for what, plant, expect, *env in PLANTS:
+        yield ('planted %s: RESULT FAIL with a line like /%s/' % (what, expect), planted(plant),
+               lambda r, env=env: verify(r, *env), expect, ())
+    for what, plant, build, expect in BUILDS:
+        yield ('content.py --build %s, %s: %s' % (build, what, said(expect)), planted(plant),
+               lambda r, build=build: content_build(r, build), expect, ())
+    for what, plant, args, expect in SERVER_RULES:
+        yield ('rules.py with supabase in apps, %s: %s' % (what, said(expect)), planted(plant),
+               lambda r, args=args: rules_run(r, args), expect, ())
+    for what, files, args, expect, *must in DEPS_CASES:
+        yield ('deps.py, %s: %s' % (what, said(expect)), lambda r, files=files: [write_text(r, *f) for f in files.items()],
+               lambda r, args=args: deps_run(r, args), expect, must)
+
+
+def run_case(root, case):
+    line, make, check, expect, must = case
+    make(root)
+    code, out = check(root)
+    if expect is None:
+        ok = code == 0 and re.search(r'^RESULT PASS$', out, re.M) and not re.search(r'^FAIL', out, re.M) and all(
+            re.search(m, out, re.M) for m in must)
+    else:
+        ok = code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M)
+    return bool(ok), line, out
+
+
 def main():
-    results = []
-    with tempfile.TemporaryDirectory() as tmp:
-        good = Path(tmp) / 'good'
-        copy(good)
-        code, out = verify(good)
-        ok = code == 0 and re.search(r'^RESULT PASS$', out, re.M) and not re.search(r'^FAIL', out, re.M)
-        results.append((ok, 'the real files give RESULT PASS and no FAIL line'))
+    args = sys.argv[1:]
+    if args and (len(args) != 2 or args[0] != '--filter'):
+        sys.exit('usage: python -X utf8 tools/selftest/run.py [--filter <words in a case line>]')
+    every = list(cases())
+    chosen = [c for c in every if not args or args[1].lower() in c[0].lower()]
+    # 4 cases at a time, each in its own folder (owner, 2026-12-08); map keeps the printed order.
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(lambda ic: run_case(Path(tmp) / ('case%d' % ic[0]), ic[1]), enumerate(chosen)))
+    for ok, line, out in results:
         if not ok:
             print(out)
-        for i, (what, plant, expect, *env) in enumerate(PLANTS):
-            root = Path(tmp) / ('plant%d' % i)
-            copy(root)
-            plant(root)
-            code, out = verify(root, *env)
-            ok = code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M)
-            results.append((ok, 'planted %s: RESULT FAIL with a line like /%s/' % (what, expect)))
-            if not ok:
-                print(out)
-        for i, (what, plant, build, expect) in enumerate(BUILDS):
-            root = Path(tmp) / ('build%d' % i)
-            copy(root)
-            plant(root)
-            code, out = content_build(root, build)
-            ok = (code == 0 and re.search(r'^RESULT PASS$', out, re.M)) if expect is None else (
-                code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M))
-            results.append((ok, 'content.py --build %s, %s: %s' % (build, what, 'RESULT PASS' if expect is None else '/%s/' % expect)))
-            if not ok:
-                print(out)
-        for i, (what, plant, args, expect) in enumerate(SERVER_RULES):
-            root = Path(tmp) / ('srule%d' % i)
-            copy(root)
-            plant(root)
-            code, out = rules_run(root, args)
-            ok = (code == 0 and re.search(r'^RESULT PASS$', out, re.M)) if expect is None else (
-                code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M))
-            results.append((ok, 'rules.py with supabase in apps, %s: %s' % (what, 'RESULT PASS' if expect is None else '/%s/' % expect)))
-            if not ok:
-                print(out)
-        for i, (what, files, args, expect, *must) in enumerate(DEPS_CASES):
-            root = Path(tmp) / ('deps%d' % i)
-            for rel, text in files.items():
-                write_text(root, rel, text)
-            code, out = deps_run(root, args)
-            ok = (code == 0 and re.search(r'^RESULT PASS$', out, re.M) and all(re.search(m, out, re.M) for m in must)) if expect is None else (
-                code != 0 and re.search(r'^RESULT FAIL$', out, re.M) and re.search(expect, out, re.M))
-            results.append((ok, 'deps.py, %s: %s' % (what, 'RESULT PASS' if expect is None else '/%s/' % expect)))
-            if not ok:
-                print(out)
-    for ok, line in results:
+    for ok, line, out in results:
         print(('PASS ' if ok else 'FAIL ') + line)
-    ok = all(r[0] for r in results)
+    if args:
+        print('INFO %d of %d cases ran (--filter %s)' % (len(chosen), len(every), args[1]))
+        if not chosen:
+            print('FAIL --filter %s matches no case' % args[1])
+    ok = bool(chosen) and all(r[0] for r in results)
     print('RESULT ' + ('PASS' if ok else 'FAIL'))
     sys.exit(0 if ok else 1)
 

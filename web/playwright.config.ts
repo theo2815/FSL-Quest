@@ -10,8 +10,8 @@ export default defineConfig({
 	// Each test opens its own page, so the tests of one file may run side by side, and CI's shards split them by test,
 	// not by file (gallery.spec.ts holds almost all of them; .github/workflows/checks.yml, UB-11d).
 	fullyParallel: true,
-	// On the laptop 2 browsers at a time, as on each CI machine (checks.yml passes --workers=2): the default, half the
-	// cores, timed the gallery tests out (owner, 2026-12-08).
+	// On the laptop 2 browsers at a time: the default, half the cores, timed the gallery tests out (owner, 2026-12-08).
+	// Each CI machine sets its own (checks.yml passes --workers=4, one per core).
 	workers: process.env.CI ? undefined : 2,
 	// line for people; the JSON file is what tools/verify.py reads (one PASS or FAIL line per check).
 	reporter: [['line'], ['json', { outputFile: 'test-results/results.json' }]],

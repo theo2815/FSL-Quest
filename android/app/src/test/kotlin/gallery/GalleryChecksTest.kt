@@ -14,7 +14,8 @@ import ph.fslquest.data.Lang
 /**
  * Every gallery check on every gallery entry, in English, Filipino and Cebuano. A test is named `<entry> (<lang>)`.
  * Every other case runs in [SecondHalf], so Gradle's two test processes (maxParallelForks in build.gradle.kts) share
- * them (owner, 2026-12-08). It sits inside this class, so `--tests '...GalleryChecksTest'` still names both halves.
+ * them (owner, 2026-12-08). It sits inside this class, so `--tests '...GalleryChecksTest*'` names both halves; without
+ * the `*`, only this one.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
