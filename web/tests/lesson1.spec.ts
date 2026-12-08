@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Locator, Page, Request } from '@playwright/test';
 // Relative paths: Node refuses a package.json import target outside web/ (#shared works in Vite only).
 import common from '../../shared/text/common.json' with { type: 'json' };
@@ -26,8 +28,22 @@ test.afterEach(() => {
 	expect(otherHosts, 'other hosts: requests that left the app').toEqual([]);
 });
 
-/** The sign a stand-in box names: "Stand-in: Letter A" is Letter A. The quiz is played by reading it (S2 plan answer a). */
+type SignFile = { meaning: Record<Lang, string>; media?: { photo?: string; quizPhoto?: string } };
+const SIGNS_DIR = join(import.meta.dirname, '../../shared/content/signs');
+const PHOTO_SIGNS = new Map<string, Record<Lang, string>>();
+for (const file of readdirSync(SIGNS_DIR)) {
+	if (!file.endsWith('.json')) continue;
+	const sign = JSON.parse(readFileSync(join(SIGNS_DIR, file), 'utf8')) as SignFile;
+	for (const p of [sign.media?.quizPhoto, sign.media?.photo]) {
+		if (p) PHOTO_SIGNS.set(p.startsWith('/') ? p : `/${p}`, sign.meaning);
+	}
+}
+const SIGNER = 'img.signer-photo, .signer[role=img]';
+
+/** The sign a quiz box shows: photo `src` mapped via `shared/content/signs/*.json`, or stand-in `aria-label` fallback. */
 const signOf = (box: string, lang: Lang) => box.slice(say('s13.standin', lang, { sign: '' }).length);
+const signFromAttrs = (src: string | null, label: string | null, lang: Lang) =>
+	src ? PHOTO_SIGNS.get(src)![lang] : signOf(label!, lang);
 
 async function learnCards(page: Page, lang: Lang, from = 1) {
 	for (let n = from; n <= CARDS; n++) {
@@ -37,16 +53,22 @@ async function learnCards(page: Page, lang: Lang, from = 1) {
 }
 
 async function pick(page: Page, lang: Lang, right: boolean) {
-	const sign = signOf((await page.getByRole('img', { name: say('s13.standin', lang, { sign: '' }) }).getAttribute('aria-label'))!, lang);
+	const box = page.locator(SIGNER).first();
+	const [src, label] = await Promise.all([box.getAttribute('src'), box.getAttribute('aria-label')]);
+	const sign = signFromAttrs(src, label, lang);
 	await (right ? page.getByRole('button', { name: sign, exact: true }) : page.locator('li > button').filter({ hasNotText: sign }).first()).click();
 }
 
 /** A wrong board pairs each sign with the next sign's meaning, so every pair misses. */
 async function match(page: Page, lang: Lang, right: boolean) {
-	const boxes = await page.locator('li > button [role=img]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!));
-	for (const [k, box] of boxes.entries()) {
-		await page.locator('li > button').filter({ has: page.locator(`[role=img][aria-label="${box}"]`) }).click();
-		await page.getByRole('button', { name: signOf(boxes[right ? k : (k + 1) % boxes.length], lang), exact: true }).click();
+	const tiles = page.locator('li > button').filter({ has: page.locator(SIGNER) });
+	const attrs = await tiles.locator(SIGNER).evaluateAll((els) =>
+		els.map((e) => ({ src: e.getAttribute('src'), label: e.getAttribute('aria-label') }))
+	);
+	const signs = attrs.map(({ src, label }) => signFromAttrs(src, label, lang));
+	for (let k = 0; k < signs.length; k++) {
+		await tiles.nth(k).click();
+		await page.getByRole('button', { name: signs[right ? k : (k + 1) % signs.length], exact: true }).click();
 	}
 }
 

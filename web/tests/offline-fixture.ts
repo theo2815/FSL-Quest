@@ -1,5 +1,7 @@
 // What install.spec.ts and offline.spec.ts share (S2-29b): the words, a first run, the wait for the offline download,
 // and a quiz played by reading the stand-in boxes.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 // Relative paths: Node refuses a package.json import target outside web/ (#shared works in Vite only).
 import account from '../../shared/text/account.json' with { type: 'json' };
@@ -45,8 +47,22 @@ export const offlineReady = (page: Page) =>
 			})
 	);
 
-/** The sign a stand-in box names: "Stand-in: Letter A" is Letter A. */
+type SignFile = { meaning: { en: string }; media?: { photo?: string; quizPhoto?: string } };
+const SIGNS_DIR = join(import.meta.dirname, '../../shared/content/signs');
+const PHOTO_SIGNS = new Map<string, string>();
+for (const file of readdirSync(SIGNS_DIR)) {
+	if (!file.endsWith('.json')) continue;
+	const sign = JSON.parse(readFileSync(join(SIGNS_DIR, file), 'utf8')) as SignFile;
+	for (const p of [sign.media?.quizPhoto, sign.media?.photo]) {
+		if (p) PHOTO_SIGNS.set(p.startsWith('/') ? p : `/${p}`, sign.meaning.en);
+	}
+}
+const SIGNER = 'img.signer-photo, .signer[role=img]';
+
+/** The sign a quiz box shows: photo `src` mapped via `shared/content/signs/*.json`, or stand-in `aria-label` fallback. */
 const signOf = (box: string) => box.slice(say('s13.standin', { sign: '' }).length);
+const signFromAttrs = (src: string | null, label: string | null) =>
+	src ? PHOTO_SIGNS.get(src)! : signOf(label!);
 
 /** Answers every item on screen right, tapping Next after each, until `end` shows. */
 export async function answerAll(page: Page, end: ReturnType<Page['getByText']>) {
@@ -57,14 +73,19 @@ export async function answerAll(page: Page, end: ReturnType<Page['getByText']>) 
 		await expect(isPick.or(isMatch).or(end).first()).toBeVisible();
 		if (await end.first().isVisible()) return;
 		if (await isMatch.isVisible()) {
-			const boxes = await page.locator('li > button [role=img]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!));
-			for (const box of boxes) {
-				await page.locator('li > button').filter({ has: page.locator(`[role=img][aria-label="${box}"]`) }).click();
-				await page.getByRole('button', { name: signOf(box), exact: true }).click();
+			const tiles = page.locator('li > button').filter({ has: page.locator(SIGNER) });
+			const attrs = await tiles.locator(SIGNER).evaluateAll((els) =>
+				els.map((e) => ({ src: e.getAttribute('src'), label: e.getAttribute('aria-label') }))
+			);
+			const signs = attrs.map(({ src, label }) => signFromAttrs(src, label));
+			for (let k = 0; k < signs.length; k++) {
+				await tiles.nth(k).click();
+				await page.getByRole('button', { name: signs[k], exact: true }).click();
 			}
 		} else {
-			const box = await page.getByRole('img', { name: say('s13.standin', { sign: '' }) }).getAttribute('aria-label');
-			await page.getByRole('button', { name: signOf(box!), exact: true }).click();
+			const box = page.locator(SIGNER).first();
+			const [src, label] = await Promise.all([box.getAttribute('src'), box.getAttribute('aria-label')]);
+			await page.getByRole('button', { name: signFromAttrs(src, label), exact: true }).click();
 		}
 		await next.click();
 		await expect(next).toHaveCount(0); // the next item or the end has no Next until it is answered

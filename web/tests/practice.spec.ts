@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 // Relative paths: Node refuses a package.json import target outside web/ (#shared works in Vite only).
 import lesson1 from '../../shared/content/lessons/lesson-alphabet-1.json' with { type: 'json' };
@@ -27,12 +29,28 @@ test.afterEach(() => {
 	expect(otherHosts, 'other hosts: requests that left the app').toEqual([]);
 });
 
-/** The sign a stand-in box names: "Stand-in: Letter A" is Letter A. */
+type SignFile = { meaning: { en: string }; media?: { photo?: string; quizPhoto?: string } };
+const SIGNS_DIR = join(import.meta.dirname, '../../shared/content/signs');
+const PHOTO_SIGNS = new Map<string, string>();
+for (const file of readdirSync(SIGNS_DIR)) {
+	if (!file.endsWith('.json')) continue;
+	const sign = JSON.parse(readFileSync(join(SIGNS_DIR, file), 'utf8')) as SignFile;
+	for (const p of [sign.media?.quizPhoto, sign.media?.photo]) {
+		if (p) PHOTO_SIGNS.set(p.startsWith('/') ? p : `/${p}`, sign.meaning.en);
+	}
+}
+const SIGNER = 'img.signer-photo, .signer[role=img]';
+
+/** The sign a quiz box shows: photo `src` mapped via `shared/content/signs/*.json`, or stand-in `aria-label` fallback. */
 const signOf = (box: string) => box.slice(say('s13.standin', { sign: '' }).length);
+const signFromAttrs = (src: string | null, label: string | null) =>
+	src ? PHOTO_SIGNS.get(src)! : signOf(label!);
 
 /** Answers the question on screen right or wrong, taps Next, and gives the sign it asked. */
 async function answer(page: Page, right: boolean): Promise<string> {
-	const sign = signOf((await page.getByRole('img', { name: say('s13.standin', { sign: '' }) }).getAttribute('aria-label'))!);
+	const box = page.locator(SIGNER).first();
+	const [src, label] = await Promise.all([box.getAttribute('src'), box.getAttribute('aria-label')]);
+	const sign = signFromAttrs(src, label);
 	await (right ? page.getByRole('button', { name: sign, exact: true }) : page.locator('li > button').filter({ hasNotText: sign }).first()).click();
 	const next = page.getByRole('button', { name: say('btn.next'), exact: true });
 	await next.click();
@@ -46,7 +64,7 @@ async function play(page: Page, path: string, right: (i: number) => boolean): Pr
 	const done = page.getByRole('heading', { name: say('s37.done') });
 	const signs: string[] = [];
 	for (let i = 0; ; i++) {
-		await expect(done.or(page.getByRole('img', { name: say('s13.standin', { sign: '' }) }))).toBeVisible();
+		await expect(done.or(page.locator(SIGNER).first())).toBeVisible();
 		if (await done.isVisible()) return signs;
 		signs.push(await answer(page, right(i)));
 	}
@@ -67,7 +85,11 @@ test('practice: Review my mistakes after a wrong quiz answer lists that sign, an
 	await page.goto('/practice');
 	await expect(review(page)).toContainText(say('s36.review.text', { n: 1 }));
 	await review(page).click();
-	await expect(page.getByRole('img', { name: say('s13.standin', { sign: missed }) })).toBeVisible();
+	const missedSrc = [...PHOTO_SIGNS.entries()].find(([, name]) => name === missed)?.[0];
+	const missedCard = missedSrc
+		? page.locator(`img.signer-photo[src="${missedSrc}"]`)
+		: page.getByRole('img', { name: say('s13.standin', { sign: missed }) });
+	await expect(missedCard).toBeVisible();
 	expect(await answer(page, true)).toBe(missed);
 	await page.goto('/practice');
 	await expect(page.getByText(say('s36b.title'))).toBeVisible();
