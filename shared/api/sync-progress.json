@@ -1,0 +1,83 @@
+{
+  "function": "sync_progress",
+  "kind": "rpc",
+  "method": "POST",
+  "path": "/rest/v1/rpc/sync_progress",
+  "about": "Merges unsent best-result and badge items and returns the account's full merged progress (guard with agreement).",
+  "dynamic": {
+    "$any:iso-utc": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+    "$any:uuid": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+  },
+  "examples": [
+    {
+      "name": "sync-best-and-badge",
+      "request": {
+        "build": 1,
+        "items": [
+          {
+            "type": "best",
+            "id": "lesson-greetings-1",
+            "kind": "lesson",
+            "quiz": 80,
+            "stars": 2,
+            "points": 50,
+            "completed": true,
+            "quizPassed": true,
+            "signCheckPassed": false,
+            "passedAt": "2026-12-07T08:00:00.000Z",
+            "changedAt": "2026-12-07T08:00:00.000Z"
+          },
+          {
+            "type": "badge",
+            "id": "first-step",
+            "earnedAt": "2026-12-07T08:00:00.000Z"
+          }
+        ]
+      },
+      "status": 200,
+      "reply": {
+        "best": [
+          {
+            "id": "lesson-greetings-1",
+            "kind": "lesson",
+            "quiz": 80,
+            "stars": 2,
+            "points": 50,
+            "completed": true,
+            "quizPassed": true,
+            "signCheckPassed": false,
+            "passedAt": "2026-12-07T08:00:00.000Z",
+            "changedAt": "$any:iso-utc"
+          }
+        ],
+        "badges": [
+          {
+            "id": "first-step",
+            "earnedAt": "2026-12-07T08:00:00.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sync-empty-pull",
+      "request": { "build": 1, "items": [] },
+      "status": 200,
+      "reply": {
+        "best": [],
+        "badges": []
+      }
+    },
+    {
+      "name": "too-big",
+      "request": { "build": 1, "items": [] },
+      "status": 413,
+      "error": "too_big",
+      "reply": {
+        "code": "PT413",
+        "message": "too_big",
+        "details": null,
+        "hint": null
+      }
+    }
+  ]
+}

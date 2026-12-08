@@ -1,0 +1,26 @@
+{
+  "function": "delete-account",
+  "kind": "edge",
+  "method": "POST",
+  "path": "/functions/v1/delete-account",
+  "about": "Deletes the signed-in user's account and cascades all user rows when the token iat is within 5 minutes (proposed).",
+  "dynamic": {
+    "$any:iso-utc": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+    "$any:uuid": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+  },
+  "examples": [
+    {
+      "name": "delete-ok",
+      "request": {},
+      "status": 200,
+      "reply": { "deleted": true }
+    },
+    {
+      "name": "needs-recent-login",
+      "request": {},
+      "status": 403,
+      "error": "needs_recent_login",
+      "reply": { "error": "needs_recent_login" }
+    }
+  ]
+}

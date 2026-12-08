@@ -1,5 +1,5 @@
 {
-  "about": "The libraries an app may list (UI build plan § Tools; vault). tools/deps.py fails on any other. A new library is added here only with the owner's yes and its row in § Tools. Fallbacks there (eslint-plugin-boundaries, its resolver) are not listed until a task needs them. Android names a library as group:name and a plugin by its id; Compose's ui, the accessibility check and Roborazzi's modules are listed for UB-10.",
+  "about": "The libraries an app may list (UI build plan § Tools; vault). tools/deps.py fails on any other. A new library is added here only with the owner's yes and its row in § Tools. Fallbacks there (eslint-plugin-boundaries, its resolver) are not listed until a task needs them. Android names a library as group:name and a plugin by its id; Compose's ui, the accessibility check and Roborazzi's modules are listed for UB-10. A library on a pinned list must have an exact version (digits and dots, an optional -label); functions lists the exact import texts an Edge function may use (npm:name@x.y.z), each added only with the owner's yes (S4 plan answer 10); a later task that adds a library with a version adds its name to pinned in the same task.",
   "web": [
     "@axe-core/playwright",
     "@eslint/js",
@@ -57,5 +57,15 @@
     "org.jetbrains.kotlinx:kotlinx-coroutines-test",
     "org.jetbrains.kotlinx:kotlinx-serialization-json",
     "org.robolectric:robolectric"
-  ]
+  ],
+  "pinned": {
+    "web": [
+      "@supabase/supabase-js"
+    ],
+    "android": [
+      "io.github.jan-tennert.supabase:bom",
+      "io.ktor:ktor-client-okhttp"
+    ]
+  },
+  "functions": []
 }

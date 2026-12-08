@@ -1,8 +1,10 @@
-"""The rules check (S2-03). Usage: python -X utf8 tools/rules.py shared/rules
+"""The rules check (S2-03, S4-05). Usage: python -X utf8 tools/rules.py shared/rules [supabase/tests]
 
 Reads index.json ({ version, numbers, rules: [{ id, file, fr, apps }] }), the numbers file it names and every rule file
 it lists ({ rule, about, examples: [{ name, input, expect, why? }] }). Checks their shapes, that numbers.json holds every
-number in its order, and that every rule file in the folder is listed. It never works out an example: the two apps do.
+number in its order, and that every rule file in the folder is listed. Apps may list web, android and supabase; a rule
+run by the server (supabase in apps) must be named as rule:<id> in some *.test.sql file under the third argument folder.
+It never works out an example: the apps and server tests do.
 Prints one FAIL <file>: <problem> line per problem, one INFO line of counts, then RESULT PASS or RESULT FAIL.
 """
 import json, re, sys
@@ -13,14 +15,16 @@ NUMBERS = {  # every key numbers.json must hold, with its type; a later task may
     'points': {'quizAnswer': int, 'cameraItem': int},
     'quizSize': {'quick': int, 'challenge': {'min': int, 'max': int}, 'finalQuest': {'min': int, 'max': int}},
     'quizBuild': {'watchPickOptions': int, 'matchPairs': int, 'matchOneIn': int}, 'challenge': {'closeCallPercent': int},
-    'limits': {'nameChars': int, 'noteChars': int, 'lastMinuteSeconds': int},
+    # syncItems, syncBytes, progressRows, personNameChars are proposed until confirmed by the owner (S4-08)
+    'limits': {'nameChars': int, 'noteChars': int, 'lastMinuteSeconds': int,
+               'syncItems': int, 'syncBytes': int, 'progressRows': int, 'personNameChars': int},
     'tries': {'base': int, 'demoReplay': bool, 'more': int}, 'practice': {'setSize': int, 'mistakesKept': int},
     'unlock': {'starsToOpenOtherCards': int}, 'badges': {'cameraProSigns': int},
     'signCheck': {'loadLimitSeconds': int, 'tryWindowSeconds': int, 'cameraOffWithinMs': int,
                   'tooDarkBelow': float, 'edgeMargin': float, 'tooFarBelow': float},
 }
 NOT_RULES = {'index.json', 'text-examples.json'}  # text-examples.json has its own shape and check (verify.py)
-APPS = {'web', 'android'}
+APPS = {'web', 'android', 'supabase'}
 
 
 def read(f, fails):
@@ -75,6 +79,10 @@ def order(d, bad):
             bad.append('signCheck.%s is %s, must be above 0 and under 1' % (name, sc[name]))
     if not 0 <= sc['edgeMargin'] < 0.5:
         bad.append('signCheck.edgeMargin is %s, must be from 0 up to under 0.5' % sc['edgeMargin'])
+    lim = d['limits']
+    for name in ('syncItems', 'syncBytes', 'progressRows', 'personNameChars'):
+        if lim[name] < 1:
+            bad.append('limits.%s is %d, under 1' % (name, lim[name]))
 
 
 def rule_file(f, rid, fails):
@@ -117,9 +125,12 @@ def rule_file(f, rid, fails):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
     root = Path(sys.argv[1])
+    server_tests = Path(sys.argv[2]) if len(sys.argv) == 3 else None
+    sql_texts = ([f.read_text('utf-8') for f in sorted(server_tests.rglob('*.test.sql'))]
+                 if server_tests is not None and server_tests.is_dir() else [])
     fails, rules, examples = [], 0, 0
     index = read(root / 'index.json', fails)
     if not isinstance(index, dict):
@@ -165,8 +176,9 @@ def main():
         if not isinstance(fr, list) or not all(isinstance(x, str) and re.fullmatch(r'FR-\d+', x) for x in fr):
             fails.append(('index.json', '%s: fr is %s, a list of FR- and digits' % (rid, json.dumps(fr))))
         apps = e.get('apps')
-        if not isinstance(apps, list) or not all(isinstance(a, str) and a in APPS for a in apps) or len(set(apps)) != len(apps):
-            fails.append(('index.json', '%s: apps is %s, each once of web or android' % (rid, json.dumps(apps))))
+        valid_apps = isinstance(apps, list) and all(isinstance(a, str) and a in APPS for a in apps) and len(set(apps)) == len(apps)
+        if not valid_apps:
+            fails.append(('index.json', '%s: apps is %s, each once of web, android or supabase' % (rid, json.dumps(apps))))
         name = e.get('file')
         if not plain(name):
             fails.append(('index.json', '%s: file is %s, a .json file name in this folder' % (rid, json.dumps(name))))
@@ -177,6 +189,11 @@ def main():
             continue
         rules += 1
         examples += rule_file(root / name, rid, fails)
+        if valid_apps and 'supabase' in apps:
+            if server_tests is None:
+                fails.append(('index.json', '%s: apps lists supabase, and no folder of server tests was given' % rid))
+            elif not any(re.search(r'rule:%s(?![\w-])' % re.escape(rid), t) for t in sql_texts):
+                fails.append(('index.json', '%s: apps lists supabase, and no file in supabase/tests names rule:%s' % (rid, rid)))
     for f in sorted(root.glob('*.json')):
         if f.name not in listed and f.name not in NOT_RULES:
             fails.append((f.name, 'a rule file that index.json has not listed'))
