@@ -18,7 +18,7 @@ WEB = ROOT / 'web'
 IMP, SYN, GLB, PRP, EL = ('no-restricted-imports', 'no-restricted-syntax', 'no-restricted-globals',
                           'no-restricted-properties', 'svelte/no-restricted-html-elements')
 DATA = "import { t } from '#lib/data/text.svelte.ts';\nexport const x = t('brand');\n"
-ELEMENTS = ['button', 'a', 'dialog', 'select', 'input', 'textarea', 'table', 'progress', 'details', 'audio']
+ELEMENTS = ['button', 'a', 'dialog', 'select', 'input', 'textarea', 'table', 'progress', 'details', 'video', 'canvas', 'audio']
 LINT = [
     # A part imports only what code-structure.md § 3 allows.
     ('core uses data (.ts)', 'src/lib/core', 'ts', DATA, [IMP]),
@@ -62,6 +62,29 @@ LINT = [
     ('a raw button in a route (.svelte)', 'src/routes', 'svelte', '<button>{1}</button>\n', [EL + '.*<button>']),
     ('a raw button in the gallery (.svelte)', 'src/routes/gallery', 'svelte', '<button>{1}</button>\n', [EL + '.*<button>']),
     ('a sound in a feature (.ts)', 'src/lib/features/home', 'ts', "void new Audio('/x.mp3').play();\n", [GLB + '.*Audio']),
+    ('raw video and canvas in a feature (.svelte)', 'src/lib/features/home', 'svelte',
+     '<video></video>\n<canvas></canvas>\n', [EL + '.*<video>', EL + '.*<canvas>']),
+    # signcheck: no way out of the page, no capture APIs, no non-relative dynamic import, and fetch only in load.ts (S3-07b).
+    ('importScripts in signcheck (.ts)', 'src/lib/signcheck', 'ts', "export const w = () => importScripts('x.js');\n",
+     [GLB + ".*'importScripts'"]),
+    ('Worker in signcheck (.ts)', 'src/lib/signcheck', 'ts', "export const w = new Worker('/x.js');\n",
+     [GLB + ".*'Worker'"]),
+    ('SharedWorker in signcheck (.ts)', 'src/lib/signcheck', 'ts', "export const w = new SharedWorker('/x.js');\n",
+     [GLB + ".*'SharedWorker'"]),
+    ('RTCPeerConnection in signcheck (.ts)', 'src/lib/signcheck', 'ts', "export const p = new RTCPeerConnection();\n",
+     [GLB + ".*'RTCPeerConnection'"]),
+    ('WebTransport in signcheck (.ts)', 'src/lib/signcheck', 'ts', "export const t = new WebTransport('https://x.invalid');\n",
+     [GLB + ".*'WebTransport'"]),
+    ('MediaRecorder in signcheck (.ts)', 'src/lib/signcheck', 'ts', "export const r = new MediaRecorder(new MediaStream());\n",
+     [GLB + ".*'MediaRecorder'"]),
+    ('ImageCapture in signcheck (.ts)', 'src/lib/signcheck', 'ts', "export const c = new ImageCapture(new MediaStreamTrack());\n",
+     [GLB + ".*'ImageCapture'"]),
+    ('dynamic import of a URL in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const d = () => import('https://cdn.example/x.js');\n", [SYN]),
+    ('dynamic import of a variable in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const d = (u: string) => import(u);\n", [SYN]),
+    ('fetch in another signcheck file', 'src/lib/signcheck', 'ts',
+     "export const f = () => fetch('/models/x.json');\n", [GLB + '.*fetch']),
     # Only src/lib/remote/client.ts may import @supabase/* (S4-03, F-303, G-06).
     # The harness names every planted file __plant__NN.<ext>, so the allowed client.ts cannot be planted;
     # the real src/lib/remote/client.ts linting clean in the walls check is that proof.
@@ -84,6 +107,9 @@ LINT = [
     ('a feature may use data and ui (.svelte)', 'src/lib/features/home', 'svelte',
      "<script lang=\"ts\">\n\timport { t } from '#lib/data/text.svelte.ts';\n\timport Icon from '#lib/ui/Icon.svelte';\n"
      "</script>\n\n<Icon name=\"star\" />\n<p>{t('brand')}</p>\n", []),
+    ('a feature may draw a snippet the caller passes', 'src/lib/features/home', 'svelte',
+     "<script lang=\"ts\">\n\timport type { Snippet } from 'svelte';\n\tlet { picture }: { picture: Snippet } = $props();\n"
+     "</script>\n\n{@render picture()}\n", []),
 ]
 
 # (what is planted, file under src/, content, the FAIL line rawtext.py must print; None: it must pass)
@@ -332,11 +358,62 @@ def headers_plants(tmp):
     return results
 
 
+def _eslint_config(npx, rel_path: str):
+    p = subprocess.run([npx, 'eslint', '--print-config', rel_path],
+                       cwd=WEB, capture_output=True, text=True, encoding='utf-8')
+    if p.returncode != 0:
+        target = WEB / rel_path
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text('', 'utf-8')
+            try:
+                p = subprocess.run([npx, 'eslint', '--print-config', rel_path],
+                                   cwd=WEB, capture_output=True, text=True, encoding='utf-8')
+            finally:
+                target.unlink(missing_ok=True)
+    if p.returncode != 0:
+        return None, p.stdout + p.stderr
+    try:
+        return json.loads(p.stdout), ''
+    except ValueError:
+        return None, p.stdout + p.stderr
+
+
+def config_plants():
+    npx = shutil.which('npx.cmd') or shutil.which('npx')
+    cases = [
+        ('src/lib/signcheck/load.ts', {'XMLHttpRequest', 'WebSocket', 'importScripts'}, {'fetch', 'Worker'},
+         'eslint config for src/lib/signcheck/load.ts lacks fetch and Worker and holds XMLHttpRequest, WebSocket, importScripts'),
+        ('src/lib/signcheck/eyes.ts', {'fetch', 'XMLHttpRequest', 'Worker'}, set(),
+         'eslint config for src/lib/signcheck/eyes.ts holds fetch, XMLHttpRequest, Worker'),
+        ('src/lib/signcheck/guard.ts', {'fetch', 'XMLHttpRequest', 'Worker'}, set(),
+         'eslint config for src/lib/signcheck/guard.ts holds fetch, XMLHttpRequest, Worker'),
+        ('src/lib/signcheck/guard-install.ts', {'fetch', 'XMLHttpRequest', 'Worker'}, set(),
+         'eslint config for src/lib/signcheck/guard-install.ts holds fetch, XMLHttpRequest, Worker'),
+    ]
+    results = []
+    for rel, must_have, must_lack, label in cases:
+        cfg, err = _eslint_config(npx, rel)
+        if cfg is None:
+            print(err)
+            results.append((False, label))
+            continue
+        rule = cfg.get('rules', {}).get(GLB, [])
+        severity_ok = bool(rule) and rule[0] in (2, 'error')
+        raw = rule[1].get('globals', []) if len(rule) > 1 and isinstance(rule[1], dict) else rule[1:]
+        names = {g['name'] if isinstance(g, dict) else g for g in raw}
+        ok = severity_ok and must_have.issubset(names) and must_lack.isdisjoint(names)
+        if not ok:
+            print('  %s globals=%s' % (rel, sorted(names)))
+        results.append((ok, label))
+    return results
+
+
 def main():
     for old in [*(WEB / 'tests').glob('__plant__*'), *WEB.glob('__plant__*')]:
         old.unlink()  # a leftover of a killed run
     with tempfile.TemporaryDirectory() as tmp:
-        results = (eslint_plants() + rawtext_plants(Path(tmp)) + deps_plants(Path(tmp))
+        results = (eslint_plants() + config_plants() + rawtext_plants(Path(tmp)) + deps_plants(Path(tmp))
                    + guest_plants(Path(tmp)) + headers_plants(Path(tmp)) + build_mark_plants(Path(tmp)))
     for ok, line in results:
         print(('PASS ' if ok else 'FAIL ') + line)

@@ -48,8 +48,26 @@ const NETWORK = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map((nam
 const HANDED_IN = 'core never reads the clock or makes a random number; the clock and random numbers are handed in.';
 const SOUND_MESSAGE = 'the app never needs sound (NFR-23).';
 const SOUND = ['Audio', 'AudioContext'].map((name) => ({ name, message: `A sound: ${SOUND_MESSAGE}` }));
+const SIGNCHECK_MESSAGE = 'Inside signcheck nothing opens a way out of the page or captures the camera (code-structure.md § 7, FR-42).';
+const SIGNCHECK_BANNED = [
+	'importScripts',
+	'Worker',
+	'SharedWorker',
+	'RTCPeerConnection',
+	'WebTransport',
+	'MediaRecorder',
+	'ImageCapture'
+].map((name) => ({ name, message: SIGNCHECK_MESSAGE }));
+const SIGNCHECK_SYNTAX = [
+	{ selector: 'ImportExpression[source.value=/^#lib|\\.\\./]', message: STATIC },
+	{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message },
+	{
+		selector: 'ImportExpression:not([source.value=/^\\.\\//])',
+		message: 'Inside signcheck a dynamic import() names a file of ours that starts with ./ , never an address or a variable.'
+	}
+];
 // A feature or a route never draws these itself: the ui pieces do (code-structure.md § 3).
-const UI_ELEMENTS = ['button', 'a', 'dialog', 'select', 'input', 'textarea', 'table', 'progress', 'details'];
+const UI_ELEMENTS = ['button', 'a', 'dialog', 'select', 'input', 'textarea', 'table', 'progress', 'details', 'video', 'canvas'];
 /** @param {string[]} elements @returns {import('eslint').Linter.RuleEntry} */
 const noRawElements = (elements) => [
 	'error',
@@ -137,6 +155,33 @@ export default defineConfig(
 		rules: {
 			'no-restricted-globals': ['error', { globals: NETWORK, checkGlobalObject: true }],
 			'no-restricted-properties': ['error', { property: 'sendBeacon', message: NETWORK_MESSAGE }]
+		}
+	},
+	// signcheck: no network, worker, capture or non-relative dynamic import; only load.ts may fetch our own model files and open the tracker worker (S3-07b).
+	{
+		files: ['src/lib/signcheck/**'],
+		ignores: ['src/lib/signcheck/load.ts'],
+		rules: {
+			'no-restricted-globals': ['error', { globals: [...NETWORK, ...SIGNCHECK_BANNED], checkGlobalObject: true }],
+			'no-restricted-properties': ['error', { property: 'sendBeacon', message: NETWORK_MESSAGE }],
+			'no-restricted-syntax': ['error', ...SIGNCHECK_SYNTAX]
+		}
+	},
+	{
+		files: ['src/lib/signcheck/load.ts'],
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				{
+					globals: [
+						...NETWORK.filter((g) => g.name !== 'fetch'),
+						...SIGNCHECK_BANNED.filter((g) => g.name !== 'Worker')
+					],
+					checkGlobalObject: true
+				}
+			],
+			'no-restricted-properties': ['error', { property: 'sendBeacon', message: NETWORK_MESSAGE }],
+			'no-restricted-syntax': ['error', ...SIGNCHECK_SYNTAX]
 		}
 	},
 	// core never reads the clock or makes a random number: both are handed in (code-structure.md § 3).
