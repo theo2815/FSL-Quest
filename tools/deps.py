@@ -92,6 +92,23 @@ def resolved_names(path) -> set[str]:
             for c in root.findall('.//{*}component') if c.get('group') and c.get('name')}
 
 
+FORBIDDEN_META_TAGS = ('trusted-artifacts', 'trust', 'ignored-keys', 'trusted-key', 'trusted-keys')
+
+
+def verification_config_fails(path):
+    """Refuse disabled verification or trust-exemption elements in verification-metadata.xml (F-248, F-284)."""
+    root = ET.parse(path).getroot()
+    fails = []
+    vm = root.find('.//{*}verify-metadata')
+    if vm is None or (vm.text or '').strip().lower() != 'true':
+        fails.append('FAIL %s must set <verify-metadata>true</verify-metadata> (F-284)' % path.name)
+    for tag in FORBIDDEN_META_TAGS:
+        if root.find('.//{*}' + tag) is not None:
+            fails.append('FAIL %s must not declare <%s>: every resolved library needs a listed sha256 (F-248, F-284)'
+                         % (path.name, tag))
+    return fails
+
+
 def banned_match(lib):
     """Return the BANNED entry that matches group:name (exact group:name, or a group and its sub-groups), else None."""
     group = lib.split(':', 1)[0]
@@ -306,6 +323,7 @@ def main():
                 fails.append('FAIL %s is "%s" in %s: a pinned library needs an exact version like 2.120.0' % (n, v, sys.argv[1]))
         meta = path.parent / 'verification-metadata.xml'
         if meta.is_file():
+            fails.extend(verification_config_fails(meta))
             resolved = resolved_names(meta)
             for n in sorted(resolved):
                 hit = banned_match(n)

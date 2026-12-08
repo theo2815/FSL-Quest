@@ -124,7 +124,8 @@ def signcheck_manifests(android):
     files = sorted((android / 'signcheck/build/intermediates/merged_manifest').glob('*/process*Manifest/AndroidManifest.xml'))
     if not files:
         return ['FAIL no merged manifest for :signcheck: build one first (gradlew :app:assembleDevDebug)']
-    fails = []
+    fails = ['FAIL no merged %s manifest for :signcheck: build one first (gradlew :app:assembleDev%s)' % (end.lower(), end)
+             for end in ('Debug', 'Release') if not any(f.parent.parent.name.lower() == end.lower() for f in files)]
     for f in files:
         rel = f.relative_to(android).as_posix()
         root = ET.parse(f).getroot()

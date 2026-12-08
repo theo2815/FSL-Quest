@@ -137,6 +137,8 @@ WALLS = [
      r'^FAIL signcheck/build/.*processReleaseManifest/AndroidManifest\.xml asks for the permission android\.permission\.INTERNET'),
     ('no merged manifest for signcheck', lambda a: [(a / m).unlink() for m in SIGNCHECK_MANIFESTS],
      r'^FAIL no merged manifest for :signcheck'),
+    ('no release merged manifest for signcheck', lambda a: (a / SIGNCHECK_MANIFESTS[1]).unlink(),
+     r'^FAIL no merged release manifest for :signcheck'),
     ('a Kotlin file under app/src/main/kotlin/features/accuracytest/',
      put('app/src/main/kotlin/features/accuracytest/Run.kt', 'package ph.fslquest.app.features.accuracytest\n'),
      r'^FAIL app/src/main/kotlin/features/accuracytest/.*study'),
@@ -262,11 +264,11 @@ def deps_plants(tmp):
 VERIFICATION_XML = '''<?xml version="1.0" encoding="UTF-8"?>
 <verification-metadata xmlns="https://schema.gradle.org/dependency-verification">
    <configuration>
-      <verify-metadata>true</verify-metadata>
-      <verify-signatures>false</verify-signatures>
+      <verify-metadata>{verify}</verify-metadata>
+      <verify-signatures>false</verify-signatures>{extra_cfg}
    </configuration>
    <components>
-      %s
+      {comp}
    </components>
 </verification-metadata>
 '''
@@ -277,24 +279,45 @@ def lister_plants(tmp):
     allowed = ROOT / 'tools/deps-allowed.json'
     toml = (ANDROID / 'gradle/libs.versions.toml').read_text('utf-8')
     results = []
-    for i, (what, group, name, ver, expect) in enumerate([
-        ('datatransport transport-api in verification-metadata.xml', 'com.google.android.datatransport', 'transport-api', '3.0.0',
+    for i, (what, xml, expect) in enumerate([
+        ('datatransport transport-api in verification-metadata.xml',
+         VERIFICATION_XML.format(verify='true', extra_cfg='',
+                                 comp='<component group="com.google.android.datatransport" name="transport-api" version="3.0.0"/>'),
          r'^FAIL com\.google\.android\.datatransport:transport-api .*data sender'),
-        ('datatransport transport-runtime in verification-metadata.xml', 'com.google.android.datatransport', 'transport-runtime', '3.1.0',
+        ('datatransport transport-runtime in verification-metadata.xml',
+         VERIFICATION_XML.format(verify='true', extra_cfg='',
+                                 comp='<component group="com.google.android.datatransport" name="transport-runtime" version="3.1.0"/>'),
          r'^FAIL com\.google\.android\.datatransport:transport-runtime .*data sender'),
-        ('firebase-encoders in verification-metadata.xml', 'com.google.firebase', 'firebase-encoders', '17.0.0',
+        ('firebase-encoders in verification-metadata.xml',
+         VERIFICATION_XML.format(verify='true', extra_cfg='',
+                                 comp='<component group="com.google.firebase" name="firebase-encoders" version="17.0.0"/>'),
          r'^FAIL com\.google\.firebase:firebase-encoders .*data sender'),
-        ('firebase-encoders-proto in verification-metadata.xml', 'com.google.firebase', 'firebase-encoders-proto', '16.0.0',
+        ('firebase-encoders-proto in verification-metadata.xml',
+         VERIFICATION_XML.format(verify='true', extra_cfg='',
+                                 comp='<component group="com.google.firebase" name="firebase-encoders-proto" version="16.0.0"/>'),
          r'^FAIL com\.google\.firebase:firebase-encoders-proto .*data sender'),
-        ('firebase-encoders-json in verification-metadata.xml', 'com.google.firebase', 'firebase-encoders-json', '18.0.0',
+        ('firebase-encoders-json in verification-metadata.xml',
+         VERIFICATION_XML.format(verify='true', extra_cfg='',
+                                 comp='<component group="com.google.firebase" name="firebase-encoders-json" version="18.0.0"/>'),
          r'^FAIL com\.google\.firebase:firebase-encoders-json .*data sender'),
-        ('allowed: lookalike group com.google.android.datatransporter:other', 'com.google.android.datatransporter', 'other', '1.0.0', None),
+        ('trusted-artifacts trust bypass in verification-metadata.xml',
+         VERIFICATION_XML.format(verify='true',
+                                 extra_cfg='\n      <trusted-artifacts><trust group="com.google.android.datatransport"/></trusted-artifacts>',
+                                 comp='<component group="org.example" name="ok" version="1.0.0"/>'),
+         r'^FAIL verification-metadata\.xml must not declare <trusted-artifacts>'),
+        ('verify-metadata disabled in verification-metadata.xml',
+         VERIFICATION_XML.format(verify='false', extra_cfg='',
+                                 comp='<component group="org.example" name="ok" version="1.0.0"/>'),
+         r'^FAIL verification-metadata\.xml must set <verify-metadata>true</verify-metadata>'),
+        ('allowed: lookalike group com.google.android.datatransporter:other',
+         VERIFICATION_XML.format(verify='true', extra_cfg='',
+                                 comp='<component group="com.google.android.datatransporter" name="other" version="1.0.0"/>'),
+         None),
     ]):
         d = tmp / ('lister%d' % i)
         d.mkdir()
         (d / 'libs.versions.toml').write_text(toml, 'utf-8')
-        comp = '<component group="%s" name="%s" version="%s"/>' % (group, name, ver)
-        (d / 'verification-metadata.xml').write_text(VERIFICATION_XML % comp, 'utf-8')
+        (d / 'verification-metadata.xml').write_text(xml, 'utf-8')
         code, out = run('deps.py', d / 'libs.versions.toml', allowed)
         check(results, ('planted ' if expect else '') + what, code, out, expect)
     code, out = run('deps.py', ANDROID / 'gradle/libs.versions.toml', allowed)
@@ -366,10 +389,9 @@ def verification_plant(tmp):
         r'(<component\b[^>]*\bname="kotlinx-serialization-json"[^>]*>(?:(?!</component>).)*?<sha256\b[^>]*\bvalue=")[0-9a-fA-F]{64}(")',
         r'\g<1>' + ('0' * 64) + r'\2',
         raw,
-        count=1,
         flags=re.S,
     )
-    if count != 1:
+    if count < 1:
         return [(False, label + ' (no sha256 found for kotlinx-serialization-json)')]
     meta.write_text(tampered, 'utf-8')
     wrapper = a / ('gradlew.bat' if sys.platform == 'win32' else 'gradlew')
