@@ -53,11 +53,25 @@ export function headersFor(text: string, path: string): Record<string, string> {
 	return out;
 }
 
+const WORKER_PATTERN = '/_app/immutable/workers/*';
+
+const REQUIRED_DIRECTIVES: Record<string, string[]> = {
+	'object-src': ["'none'"],
+	'frame-src': ["'none'"],
+	'frame-ancestors': ["'none'"],
+	'base-uri': ["'self'"],
+	'form-action': ["'self'"],
+	'style-src': ["'self'"],
+};
+
 /** Checks every block of a _headers file against the project's CSP rules (F-275, F-256). */
 export function problems(text: string): string[] {
 	const parsed = blocks(text);
 	if (parsed.length === 0) return ['(file): no header blocks found'];
 	const issues: string[] = [];
+	if (!parsed.some((block) => block.pattern === '/*')) {
+		issues.push('(file): missing /* block');
+	}
 	let currentPattern = '(file)';
 	for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
 		if (!raw.trim() || raw.trimStart().startsWith('#')) continue;
@@ -88,20 +102,23 @@ export function problems(text: string): string[] {
 					return { name: rawName.toLowerCase(), sources };
 				});
 			const seen = new Set<string>();
+			const byName = new Map<string, string[]>();
 			let hasConnectSrc = false;
 			let hasScriptSrc = false;
 			let hasWorkerSrc = false;
+			const isWorkerBlock = pattern === WORKER_PATTERN;
 			for (const { name, sources } of list) {
 				if (seen.has(name)) {
 					issues.push(`${pattern}: duplicate directive ${name}`);
 				}
 				seen.add(name);
+				byName.set(name, sources);
 				if (name === 'report-uri' || name === 'report-to') {
 					issues.push(`${pattern}: ${name} is forbidden`);
 				}
 				for (const src of sources) {
 					const lower = src.toLowerCase();
-					if (!/^'[a-z-]+'$/.test(src) && src !== 'data:') {
+					if (!/^'[a-z-]+'$/.test(src) && !(src === 'data:' && name === 'img-src')) {
 						issues.push(`${pattern}: ${name} has disallowed source ${src}`);
 					}
 					if (lower === "'unsafe-eval'" || lower === "'strict-dynamic'") {
@@ -110,15 +127,25 @@ export function problems(text: string): string[] {
 					if (lower === "'unsafe-inline'" && name !== 'style-src-attr') {
 						issues.push(`${pattern}: ${name} forbids ${src}`);
 					}
-					if (lower === "'wasm-unsafe-eval'" && !(name === 'script-src' && pattern !== '/*')) {
+					if (lower === "'wasm-unsafe-eval'" && !(name === 'script-src' && isWorkerBlock)) {
 						issues.push(`${pattern}: ${name} forbids ${src}`);
 					}
 				}
 				if (name === 'script-src') {
 					hasScriptSrc = true;
-					const allowed = pattern !== '/*' ? new Set(["'self'", "'wasm-unsafe-eval'"]) : new Set(["'self'"]);
+					const allowed = isWorkerBlock ? new Set(["'self'", "'wasm-unsafe-eval'"]) : new Set(["'self'"]);
 					if (sources.length === 0 || sources.some((src) => !allowed.has(src))) {
 						issues.push(`${pattern}: script-src allows only ${[...allowed].join(' ')} (got ${sources.join(' ') || 'nothing'})`);
+					}
+				}
+				if (name === 'script-src-elem') {
+					if (sources.length === 0 || sources.some((src) => src !== "'self'" && src !== "'none'")) {
+						issues.push(`${pattern}: script-src-elem allows only 'self' or 'none' (got ${sources.join(' ') || 'nothing'})`);
+					}
+				}
+				if (name === 'script-src-attr') {
+					if (sources.length !== 1 || sources[0] !== "'none'") {
+						issues.push(`${pattern}: script-src-attr allows only 'none' (got ${sources.join(' ') || 'nothing'})`);
 					}
 				}
 				if (name === 'worker-src') {
@@ -132,6 +159,12 @@ export function problems(text: string): string[] {
 					if (sources.length !== 1 || sources[0] !== "'self'") {
 						issues.push(`${pattern}: connect-src must be exactly 'self' (got ${sources.join(' ') || 'nothing'})`);
 					}
+				}
+			}
+			for (const [reqName, reqSources] of Object.entries(REQUIRED_DIRECTIVES)) {
+				const got = byName.get(reqName);
+				if (!got || got.length !== reqSources.length || got.some((s, i) => s !== reqSources[i])) {
+					issues.push(`${pattern}: ${reqName} must be ${reqSources.join(' ')} (got ${got?.join(' ') || 'missing'})`);
 				}
 			}
 			if (!hasConnectSrc) issues.push(`${pattern}: missing connect-src 'self'`);

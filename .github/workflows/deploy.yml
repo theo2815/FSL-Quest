@@ -48,7 +48,7 @@ jobs:
         env:
           FSLQ_BUILD: dev
       # The preview asks search engines not to list it (F-057); a normal build's deploy will not have this step.
-      # The line joins the file's last block, /* (web/static/_headers): a second /* block would replace the first on the
+      # The line joins the file's /* block (web/static/_headers): a second /* block would replace the first on the
       # host, policy and all (S2-34).
       - name: Ask search engines not to list the preview
         run: |
