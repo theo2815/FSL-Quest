@@ -494,6 +494,15 @@
     "ceb": "Tan-awa ang senyas, dayon i-tap ang Sunod.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s12.photo": {
+    "screen": "SCR-12",
+    "kind": "label",
+    "icon": null,
+    "en": "Signer photo: {sign}",
+    "fil": "Larawan ng signer: {sign}",
+    "ceb": "Hulagway sa signer: {sign}",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s12a.count": {
     "screen": "SCR-12",
     "kind": "label",

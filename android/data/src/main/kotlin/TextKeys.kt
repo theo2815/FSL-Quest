@@ -291,6 +291,7 @@ object TextKeys {
     val s11_video = TextKey("s11.video")
     val s12_bubble = TextKey("s12.bubble")
     val s12_ins = TextKey("s12.ins")
+    val s12_photo = TextKey("s12.photo")
     val s12a_count = TextKey("s12a.count")
     val s12a_other1 = TextKey("s12a.other1")
     val s12a_other2 = TextKey("s12a.other2")

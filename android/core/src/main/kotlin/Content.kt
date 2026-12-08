@@ -25,7 +25,7 @@ enum class SignKind {
 }
 
 @Serializable
-data class Media(val video: String? = null, val photo: String? = null)
+data class Media(val video: String? = null, val photo: String? = null, val quizPhoto: String? = null)
 
 /** howTo is exactly three lines, each in the three languages (sign.schema.json). */
 @Serializable

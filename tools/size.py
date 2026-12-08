@@ -14,7 +14,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA_DIR = ROOT / 'shared/media'
+SIGNS_DIR = ROOT / 'shared/content/signs'
 LIST = MEDIA_DIR / 'list.json'
+MEDIA_FIELDS = ('video', 'photo', 'quizPhoto')
 SKIP = {'.git', 'node_modules', 'build', 'build-gallery', '.svelte-kit', '.gradle', '.kotlin', 'review'}
 MEDIA = {'.mp4', '.webm', '.mov', '.m4v', '.mp3', '.wav', '.ogg', '.jpg', '.jpeg', '.webp', '.heic', '.gif'}
 MODELS = {'.task', '.tflite', '.onnx'}
@@ -53,7 +55,7 @@ def check_list():
             raise ValueError('version is not 1')
         listed = {e['path']: e for e in data['files']}
     except Exception as e:  # missing, not JSON or the wrong shape: one finding, never a crash
-        return ['shared/media/list.json: does not read as {"version":1,"files":[...]}: %r' % e]
+        return ['shared/media/list.json: does not read as {"version":1,"files":[...]}: %r' % e], None
     bad, found = [], media_files()
     for name, p in found.items():
         e = listed.get(name)
@@ -64,6 +66,33 @@ def check_list():
         elif e.get('sha256') != sha(p):
             bad.append('shared/media/%s: hash differs from the list' % name)
     bad += ['shared/media/%s: in the list, no file' % name for name in sorted(listed.keys() - found.keys())]
+    return bad, set(listed.keys())
+
+
+def check_sign_media(listed_paths):
+    """Forward-reference check: every sign media.* path exists in shared/media/list.json."""
+    if not SIGNS_DIR.is_dir():
+        return []
+    bad = []
+    for p in sorted(SIGNS_DIR.glob('*.json')):
+        try:
+            data = json.loads(p.read_text('utf-8'))
+        except Exception as e:
+            bad.append('shared/content/signs/%s: cannot read JSON: %r' % (p.name, e))
+            continue
+        if not isinstance(data, dict):
+            bad.append('shared/content/signs/%s: not a JSON object' % p.name)
+            continue
+        media = data.get('media')
+        if not isinstance(media, dict):
+            continue
+        for field in MEDIA_FIELDS:
+            val = media.get(field)
+            if not isinstance(val, str):
+                continue
+            rel = val[len('media/'):] if val.startswith('media/') else None
+            if rel is None or rel not in listed_paths:
+                bad.append('shared/content/signs/%s: media.%s (%s) not in shared/media/list.json' % (p.name, field, val))
     return bad
 
 
@@ -83,7 +112,10 @@ def main():
             bad.append('%s: over 25 MiB (%d bytes)' % (rel, size))
         if rel.startswith('shared/'):
             shared_bytes += size
-    bad += check_list()
+    list_bad, listed_paths = check_list()
+    bad += list_bad
+    if listed_paths is not None:
+        bad += check_sign_media(listed_paths)
     budget = min(BUDGET, int(os.environ.get('FSLQ_SIZE_BUDGET') or BUDGET))
     if shared_bytes > budget:
         bad.append('shared files: %d bytes, over the 150 MiB budget%s' % (
