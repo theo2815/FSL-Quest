@@ -48,8 +48,55 @@ const NETWORK = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map((nam
 const HANDED_IN = 'core never reads the clock or makes a random number; the clock and random numbers are handed in.';
 const SOUND_MESSAGE = 'the app never needs sound (NFR-23).';
 const SOUND = ['Audio', 'AudioContext'].map((name) => ({ name, message: `A sound: ${SOUND_MESSAGE}` }));
+const SIGNCHECK_MESSAGE = 'Inside signcheck nothing opens a way out of the page or captures the camera (code-structure.md § 7, FR-42).';
+const SIGNCHECK_BANNED = [
+	'importScripts',
+	'Worker',
+	'SharedWorker',
+	'RTCPeerConnection',
+	'WebTransport',
+	'WebSocketStream',
+	'MediaRecorder',
+	'ImageCapture',
+	'open',
+	'Reflect'
+].map((name) => ({ name, message: SIGNCHECK_MESSAGE }));
+const SIGNCHECK_GLOBAL_OBJECTS = ['frames', 'parent', 'top'];
+const SIGNCHECK_PROPERTIES = [
+	{ property: 'sendBeacon', message: NETWORK_MESSAGE },
+	{ object: 'location', property: 'assign', message: SIGNCHECK_MESSAGE },
+	{ object: 'location', property: 'replace', message: SIGNCHECK_MESSAGE }
+];
+const WORKER_QUERY = '/\\?(?:.*&)?(?:worker|sharedworker)\\b/i';
+const GLOBAL_OBJ_RE = '/^(?:globalThis|window|self|frames|parent|top)$/';
+const SIGNCHECK_SYNTAX = [
+	{ selector: 'ImportExpression[source.value=/^#lib|\\.\\./]', message: STATIC },
+	{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message },
+	{
+		selector: 'ImportExpression:not([source.value=/^\\.\\//])',
+		message: 'Inside signcheck a dynamic import() names a file of ours that starts with ./ , never an address or a variable.'
+	},
+	{ selector: `ImportDeclaration[source.value=${WORKER_QUERY}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: `ExportNamedDeclaration[source.value=${WORKER_QUERY}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: `ExportAllDeclaration[source.value=${WORKER_QUERY}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: `ImportExpression[source.value=${WORKER_QUERY}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: `VariableDeclarator[init.name=${GLOBAL_OBJ_RE}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: `VariableDeclarator[init.expression.name=${GLOBAL_OBJ_RE}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: `AssignmentExpression[right.name=${GLOBAL_OBJ_RE}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: `AssignmentPattern[right.name=${GLOBAL_OBJ_RE}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: `MemberExpression[property.name=${GLOBAL_OBJ_RE}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: `MemberExpression[computed=true][object.name=${GLOBAL_OBJ_RE}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: `MemberExpression[computed=true][object.expression.name=${GLOBAL_OBJ_RE}]`, message: SIGNCHECK_MESSAGE },
+	{ selector: "MemberExpression[computed=true][object.name='navigator']", message: SIGNCHECK_MESSAGE },
+	{ selector: "MemberExpression[computed=true][object.property.name='navigator']", message: SIGNCHECK_MESSAGE },
+	{ selector: "MemberExpression[object.property.name='location'][property.name=/^(assign|replace)$/]", message: SIGNCHECK_MESSAGE },
+	{ selector: "AssignmentExpression[left.name='location']", message: SIGNCHECK_MESSAGE },
+	{ selector: "AssignmentExpression[left.property.name='location']", message: SIGNCHECK_MESSAGE },
+	{ selector: "AssignmentExpression[left.object.name='location'][left.property.name='href']", message: SIGNCHECK_MESSAGE },
+	{ selector: "AssignmentExpression[left.object.property.name='location'][left.property.name='href']", message: SIGNCHECK_MESSAGE }
+];
 // A feature or a route never draws these itself: the ui pieces do (code-structure.md § 3).
-const UI_ELEMENTS = ['button', 'a', 'dialog', 'select', 'input', 'textarea', 'table', 'progress', 'details'];
+const UI_ELEMENTS = ['button', 'a', 'dialog', 'select', 'input', 'textarea', 'table', 'progress', 'details', 'video', 'canvas'];
 /** @param {string[]} elements @returns {import('eslint').Linter.RuleEntry} */
 const noRawElements = (elements) => [
 	'error',
@@ -137,6 +184,39 @@ export default defineConfig(
 		rules: {
 			'no-restricted-globals': ['error', { globals: NETWORK, checkGlobalObject: true }],
 			'no-restricted-properties': ['error', { property: 'sendBeacon', message: NETWORK_MESSAGE }]
+		}
+	},
+	// signcheck: no network, worker, capture or non-relative dynamic import; only load.ts may fetch our own model files and open the tracker worker (S3-07b).
+	{
+		files: ['src/lib/signcheck/**'],
+		ignores: ['src/lib/signcheck/load.ts'],
+		linterOptions: { noInlineConfig: true },
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				{ globals: [...NETWORK, ...SIGNCHECK_BANNED], checkGlobalObject: true, globalObjects: SIGNCHECK_GLOBAL_OBJECTS }
+			],
+			'no-restricted-properties': ['error', ...SIGNCHECK_PROPERTIES],
+			'no-restricted-syntax': ['error', ...SIGNCHECK_SYNTAX]
+		}
+	},
+	{
+		files: ['src/lib/signcheck/load.ts'],
+		linterOptions: { noInlineConfig: true },
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				{
+					globals: [
+						...NETWORK.filter((g) => g.name !== 'fetch'),
+						...SIGNCHECK_BANNED.filter((g) => g.name !== 'Worker')
+					],
+					checkGlobalObject: true,
+					globalObjects: SIGNCHECK_GLOBAL_OBJECTS
+				}
+			],
+			'no-restricted-properties': ['error', ...SIGNCHECK_PROPERTIES],
+			'no-restricted-syntax': ['error', ...SIGNCHECK_SYNTAX]
 		}
 	},
 	// core never reads the clock or makes a random number: both are handed in (code-structure.md § 3).
