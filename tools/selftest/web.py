@@ -85,6 +85,35 @@ LINT = [
      "export const d = (u: string) => import(u);\n", [SYN]),
     ('fetch in another signcheck file', 'src/lib/signcheck', 'ts',
      "export const f = () => fetch('/models/x.json');\n", [GLB + '.*fetch']),
+    ('window.fetch in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const f = () => window.fetch('/models/x.json');\n", [GLB + ".*'fetch'"]),
+    ('frames.fetch in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const f = () => frames.fetch('/models/x.json');\n", [GLB + ".*'fetch'"]),
+    ('sendBeacon in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const s = () => navigator.sendBeacon('/x');\n", [PRP + '.*sendBeacon']),
+    ('Vite ?worker import in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "import W from './worker.ts?worker';\nexport const w = W;\n", [SYN]),
+    ('Vite ?sharedworker dynamic import in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const w = () => import('./worker.ts?sharedworker');\n", [SYN]),
+    ('destructuring globalThis in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "const { fetch: f } = globalThis;\nexport const x = f;\n", [SYN]),
+    ('chained globalThis.window in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const f = () => globalThis.window.fetch('/x');\n", [SYN]),
+    ('computed globalThis access in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const f = (globalThis as Record<string, unknown>)['fe' + 'tch'];\n", [SYN]),
+    ('Reflect.get in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const f = Reflect.get(globalThis, 'fetch');\n", [GLB + ".*'Reflect'"]),
+    ('WebSocketStream in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const s = new WebSocketStream('wss://x.invalid');\n", [GLB + ".*'WebSocketStream'"]),
+    ('window.open in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const o = () => window.open('https://x.invalid');\n", [GLB + ".*'open'"]),
+    ('location.assign in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const go = () => location.assign('https://x.invalid');\n", [PRP + '.*assign']),
+    ('location.href assignment in signcheck (.ts)', 'src/lib/signcheck', 'ts',
+     "export const go = () => { location.href = 'https://x.invalid'; };\n", [SYN]),
+    ('inline eslint-disable cannot bypass signcheck wall (.ts)', 'src/lib/signcheck', 'ts',
+     "// eslint-disable-next-line no-restricted-globals\nexport const p = new RTCPeerConnection();\n",
+     [GLB + ".*'RTCPeerConnection'"]),
     # Only src/lib/remote/client.ts may import @supabase/* (S4-03, F-303, G-06).
     # The harness names every planted file __plant__NN.<ext>, so the allowed client.ts cannot be planted;
     # the real src/lib/remote/client.ts linting clean in the walls check is that proof.
@@ -110,6 +139,9 @@ LINT = [
     ('a feature may draw a snippet the caller passes', 'src/lib/features/home', 'svelte',
      "<script lang=\"ts\">\n\timport type { Snippet } from 'svelte';\n\tlet { picture }: { picture: Snippet } = $props();\n"
      "</script>\n\n{@render picture()}\n", []),
+    ('signcheck may read self.location.origin and pass self to a guard (.ts)', 'src/lib/signcheck', 'ts',
+     "const g = (s: Record<string, unknown>, o: string) => [s, o];\n"
+     "export const x = g(self as unknown as Record<string, unknown>, self.location.origin);\n", []),
 ]
 
 # (what is planted, file under src/, content, the FAIL line rawtext.py must print; None: it must pass)
@@ -166,15 +198,17 @@ def eslint_plants():
         return [(False, 'ESLint ran and gave a JSON report')]
     results = []
     for i, (what, folder, ext, _, expect) in enumerate(LINT):
-        got = ['%s %s' % (m.get('ruleId'), m['message']) for m in report.get('__plant__%02d.%s' % (i, ext), [])]
+        msgs = report.get('__plant__%02d.%s' % (i, ext), [])
+        got_all = ['%s %s' % (m.get('ruleId'), m['message']) for m in msgs]
+        got_err = ['%s %s' % (m.get('ruleId'), m['message']) for m in msgs if m.get('severity') == 2]
         if expect:
-            ok = all(any(re.search(e, g) for g in got) for e in expect)
+            ok = all(any(re.search(e, g) for g in got_err) for e in expect)
             line = 'planted %s: ESLint reports %s' % (what, ', '.join('/%s/' % e for e in expect))
         else:
-            ok = not got
+            ok = not got_all
             line = 'allowed %s: ESLint reports nothing' % what
         if not ok:
-            print('  %s gave: %s' % (what, got))
+            print('  %s gave: %s' % (what, got_all))
         results.append((ok, line))
     return results
 
@@ -379,17 +413,23 @@ def _eslint_config(npx, rel_path: str):
         return None, p.stdout + p.stderr
 
 
+SIGNCHECK_ALL_GLOBALS = {
+    'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'Worker', 'SharedWorker',
+    'RTCPeerConnection', 'WebTransport', 'WebSocketStream', 'MediaRecorder', 'ImageCapture', 'open', 'Reflect',
+}
+
+
 def config_plants():
     npx = shutil.which('npx.cmd') or shutil.which('npx')
     cases = [
-        ('src/lib/signcheck/load.ts', {'XMLHttpRequest', 'WebSocket', 'importScripts'}, {'fetch', 'Worker'},
-         'eslint config for src/lib/signcheck/load.ts lacks fetch and Worker and holds XMLHttpRequest, WebSocket, importScripts'),
-        ('src/lib/signcheck/eyes.ts', {'fetch', 'XMLHttpRequest', 'Worker'}, set(),
-         'eslint config for src/lib/signcheck/eyes.ts holds fetch, XMLHttpRequest, Worker'),
-        ('src/lib/signcheck/guard.ts', {'fetch', 'XMLHttpRequest', 'Worker'}, set(),
-         'eslint config for src/lib/signcheck/guard.ts holds fetch, XMLHttpRequest, Worker'),
-        ('src/lib/signcheck/guard-install.ts', {'fetch', 'XMLHttpRequest', 'Worker'}, set(),
-         'eslint config for src/lib/signcheck/guard-install.ts holds fetch, XMLHttpRequest, Worker'),
+        ('src/lib/signcheck/load.ts', SIGNCHECK_ALL_GLOBALS - {'fetch', 'Worker'}, {'fetch', 'Worker'},
+         'eslint config for src/lib/signcheck/load.ts lacks fetch and Worker and holds all other signcheck walls'),
+        ('src/lib/signcheck/eyes.ts', SIGNCHECK_ALL_GLOBALS, set(),
+         'eslint config for src/lib/signcheck/eyes.ts holds all signcheck walls including fetch and Worker'),
+        ('src/lib/signcheck/guard.ts', SIGNCHECK_ALL_GLOBALS, set(),
+         'eslint config for src/lib/signcheck/guard.ts holds all signcheck walls including fetch and Worker'),
+        ('src/lib/signcheck/guard-install.ts', SIGNCHECK_ALL_GLOBALS, set(),
+         'eslint config for src/lib/signcheck/guard-install.ts holds all signcheck walls including fetch and Worker'),
     ]
     results = []
     for rel, must_have, must_lack, label in cases:
@@ -398,13 +438,28 @@ def config_plants():
             print(err)
             results.append((False, label))
             continue
-        rule = cfg.get('rules', {}).get(GLB, [])
-        severity_ok = bool(rule) and rule[0] in (2, 'error')
-        raw = rule[1].get('globals', []) if len(rule) > 1 and isinstance(rule[1], dict) else rule[1:]
+        rules = cfg.get('rules', {})
+        glb = rules.get(GLB, [])
+        glb_opts = glb[1] if len(glb) > 1 and isinstance(glb[1], dict) else {}
+        glb_ok = (bool(glb) and glb[0] in (2, 'error')
+                  and glb_opts.get('checkGlobalObject') is True
+                  and {'frames', 'parent', 'top'}.issubset(set(glb_opts.get('globalObjects', []))))
+        raw = glb_opts.get('globals', []) if glb_opts else glb[1:]
         names = {g['name'] if isinstance(g, dict) else g for g in raw}
-        ok = severity_ok and must_have.issubset(names) and must_lack.isdisjoint(names)
+        prp = rules.get(PRP, [])
+        prp_props = {p.get('property') for p in prp[1:] if isinstance(p, dict)}
+        prp_ok = bool(prp) and prp[0] in (2, 'error') and {'sendBeacon', 'assign', 'replace'}.issubset(prp_props)
+        syn = rules.get(SYN, [])
+        syn_sels = [s.get('selector', '') if isinstance(s, dict) else s for s in syn[1:]]
+        syn_ok = (bool(syn) and syn[0] in (2, 'error')
+                  and any('ImportExpression:not(' in s for s in syn_sels)
+                  and any('worker|sharedworker' in s for s in syn_sels))
+        no_inline_ok = cfg.get('linterOptions', {}).get('noInlineConfig') is True
+        ok = (glb_ok and must_have.issubset(names) and must_lack.isdisjoint(names)
+              and prp_ok and syn_ok and no_inline_ok)
         if not ok:
-            print('  %s globals=%s' % (rel, sorted(names)))
+            print('  %s glb_ok=%s prp_ok=%s syn_ok=%s no_inline=%s globals=%s'
+                  % (rel, glb_ok, prp_ok, syn_ok, no_inline_ok, sorted(names)))
         results.append((ok, label))
     return results
 
