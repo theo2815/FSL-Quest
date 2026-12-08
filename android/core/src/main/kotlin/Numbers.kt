@@ -26,7 +26,16 @@ data class Numbers(
     @Serializable data class QuizSize(val quick: Int, val challenge: Range, val finalQuest: Range)
     @Serializable data class QuizBuild(val watchPickOptions: Int, val matchPairs: Int, val matchOneIn: Int)
     @Serializable data class Challenge(val closeCallPercent: Int)
-    @Serializable data class Limits(val nameChars: Int, val noteChars: Int, val lastMinuteSeconds: Int)
+    // syncItems, syncBytes, progressRows and personNameChars are proposed until confirmed by the owner (S4-08).
+    @Serializable data class Limits(
+        val nameChars: Int,
+        val noteChars: Int,
+        val lastMinuteSeconds: Int,
+        val syncItems: Int,
+        val syncBytes: Int,
+        val progressRows: Int,
+        val personNameChars: Int,
+    )
     @Serializable data class Tries(val base: Int, val demoReplay: Boolean, val more: Int)
     @Serializable data class Practice(val setSize: Int, val mistakesKept: Int)
     @Serializable data class Unlock(val starsToOpenOtherCards: Int)

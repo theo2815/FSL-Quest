@@ -1,0 +1,63 @@
+{
+  "about": "Server error codes and their user-facing text keys (F-408, NFR-33). A server or library error message is never shown to the user, logged to the web console, or kept on the device; unknown codes and network failures always use err.generic.",
+  "genericTextKey": "err.generic",
+  "neverShowOrLogRawMessage": true,
+  "errors": [
+    {
+      "code": "not_signed_in",
+      "sqlstate": "PT401",
+      "http": 401,
+      "textKey": "err.not_signed_in",
+      "where": "sql",
+      "when": "The token holds no user."
+    },
+    {
+      "code": "account_gone",
+      "sqlstate": "PT410",
+      "http": 410,
+      "textKey": "err.account_gone",
+      "where": "sql",
+      "when": "Signed in, no profile row (account was deleted)."
+    },
+    {
+      "code": "build_too_old",
+      "sqlstate": "PT426",
+      "http": 426,
+      "textKey": "err.build_too_old",
+      "where": "sql",
+      "when": "App build number is below private.min_build()."
+    },
+    {
+      "code": "not_agreed",
+      "sqlstate": "PT403",
+      "http": 403,
+      "textKey": "err.not_agreed",
+      "where": "sql",
+      "when": "Signed in with a profile row, but privacy notice is not agreed yet."
+    },
+    {
+      "code": "bad_input",
+      "sqlstate": "PT400",
+      "http": 400,
+      "textKey": "err.bad_input",
+      "where": "sql",
+      "when": "A field shape, length, or value is invalid."
+    },
+    {
+      "code": "too_big",
+      "sqlstate": "PT413",
+      "http": 413,
+      "textKey": "err.too_big",
+      "where": "sql",
+      "when": "More than syncItems items, syncBytes bytes, or progressRows rows."
+    },
+    {
+      "code": "needs_recent_login",
+      "sqlstate": null,
+      "http": 403,
+      "textKey": "err.needs_recent_login",
+      "where": "delete-account",
+      "when": "Token iat is older than 5 minutes (proposed) on delete-account."
+    }
+  ]
+}

@@ -254,7 +254,7 @@ def text_keys_kt(keys, slots=()):
     names = {}
     for key in sorted(keys):
         name = key.replace('.', '_')
-        if not re.fullmatch(r'[a-z][a-z0-9_]*', name) or name in KOTLIN_KEYWORDS:
+        if not re.fullmatch(r'[a-z][A-Za-z0-9_]*', name) or name in KOTLIN_KEYWORDS:
             raise Stop('text key "%s" cannot be a Kotlin name' % key)
         if name in names:
             raise Stop('text keys "%s" and "%s" give the same Kotlin name %s' % (names[name], key, name))

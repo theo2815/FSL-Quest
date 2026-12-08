@@ -1,4 +1,112 @@
 {
+  "account.noticeVersion": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "1",
+    "fil": "1",
+    "ceb": "1",
+    "draft": "integer written as text, raised by 1 in the same commit as any notice text change"
+  },
+  "chip.paused": {
+    "screen": "SCR-41",
+    "kind": "label",
+    "icon": null,
+    "en": "Backup paused",
+    "fil": "Naka-pause ang backup",
+    "ceb": "Gi-pause ang backup",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "chip.paused.retry": {
+    "screen": "SCR-41",
+    "kind": "label",
+    "icon": null,
+    "en": "We'll try again",
+    "fil": "Susubukan ulit namin",
+    "ceb": "Mosulay mi pag-usab",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "chip.paused.update": {
+    "screen": "SCR-41",
+    "kind": "label",
+    "icon": null,
+    "en": "Update the app",
+    "fil": "I-update ang app",
+    "ceb": "I-update ang app",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "err.account_gone": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "That account was deleted. You are learning as a guest again.",
+    "fil": "Nabura ang account na iyon. Nag-aaral ka ulit bilang guest.",
+    "ceb": "Napapas na kana nga account. Nagtuon ka na usab isip guest.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "err.bad_input": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Check what you typed and try again.",
+    "fil": "Tingnan ang tinype mo at subukan ulit.",
+    "ceb": "Susiha ang imong gi-type ug sulayi pag-usab.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "err.build_too_old": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Update the app to keep backing up your progress.",
+    "fil": "I-update ang app para magpatuloy ang pag-back up ng progreso mo.",
+    "ceb": "I-update ang app aron magpadayon ang pag-back up sa imong progreso.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "err.generic": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Something went wrong. Please try again.",
+    "fil": "May nangyaring mali. Pakisubukan ulit.",
+    "ceb": "May nahitabong sayop. Palihog sulayi pag-usab.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "err.needs_recent_login": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Sign in again to delete your account.",
+    "fil": "Mag-sign in ulit para burahin ang account mo.",
+    "ceb": "Mag-sign in pag-usab aron papason ang imong account.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "err.not_agreed": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Agree to the privacy notice before using an account.",
+    "fil": "Sumang-ayon muna sa paunawa sa privacy bago gumamit ng account.",
+    "ceb": "Uyon una sa pahibalo sa privacy sa dili pa mogamit og account.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "err.not_signed_in": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Your session ended. Sign in again to continue.",
+    "fil": "Natapos ang session mo. Mag-sign in ulit para magpatuloy.",
+    "ceb": "Nahuman na ang imong session. Mag-sign in pag-usab aron mopadayon.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "err.too_big": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Too much data to send at once. Try again.",
+    "fil": "Masyadong maraming data para ipadala nang sabay. Subukan ulit.",
+    "ceb": "Sobra kadaghan ang data nga ipadala sa usa ka higayon. Sulayi pag-usab.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "s03.agree": {
     "screen": "SCR-03",
     "kind": "label",
@@ -7,6 +115,15 @@
     "fil": "Sumasang-ayon ako, mag-sign up gamit ang Google",
     "ceb": "Mouyon ko, mag-sign up gamit ang Google",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s03.busy": {
+    "screen": "SCR-03",
+    "kind": "label",
+    "icon": null,
+    "en": "Opening Google sign-in...",
+    "fil": "Binubuksan ang Google sign-in...",
+    "ceb": "Giablihan ang Google sign-in...",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
   },
   "s03.cam": {
     "screen": "SCR-03",
@@ -156,10 +273,10 @@
     "screen": "SCR-03",
     "kind": "message",
     "icon": null,
-    "en": "Your name, email, text language, progress and results, and the classes you join.",
-    "fil": "Ang pangalan, email, wika ng teksto, progreso at resulta mo, at ang mga klaseng sinalihan mo.",
-    "ceb": "Imong ngalan, email, pinulongan sa teksto, progreso ug resulta, ug ang mga klase nga imong giapilan.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+    "en": "Your name, email, text language, progress and badges, when you agreed and notice version, and your classes. No picture.",
+    "fil": "Ang pangalan, email, wika ng teksto, progreso at mga badge, kailan ka sumang-ayon at bersyon ng paunawa, at ang mga klase mo. Walang larawan.",
+    "ceb": "Imong ngalan, email, pinulongan sa teksto, progreso ug mga badge, kanus-a ka miuyon ug bersyon sa pahibalo, ug ang imong mga klase. Walay hulagway.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
   },
   "s03.what.h": {
     "screen": "SCR-03",
@@ -174,10 +291,10 @@
     "screen": "SCR-03",
     "kind": "message",
     "icon": null,
-    "en": "Only you. If you join a class, your teacher sees your class work.",
-    "fil": "Ikaw lang. Kung sasali ka sa klase, makikita ng guro mo ang gawain mo sa klase.",
-    "ceb": "Ikaw ra. Kung moapil ka og klase, makita sa imong magtutudlo ang imong buhat sa klase.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+    "en": "Only you, stored on Supabase (Singapore) with Google sign-in. If you join a class, your teacher sees your class work.",
+    "fil": "Ikaw lang, nakatago sa Supabase (Singapore) gamit ang Google sign-in. Kung sasali ka sa klase, makikita ng guro mo ang gawain mo sa klase.",
+    "ceb": "Ikaw ra, gitipigan sa Supabase (Singapore) gamit ang Google sign-in. Kung moapil ka og klase, makita sa imong magtutudlo ang imong buhat sa klase.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
   },
   "s03.who.h": {
     "screen": "SCR-03",
@@ -188,6 +305,15 @@
     "ceb": "Kinsa ang makakita",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s04.busy": {
+    "screen": "SCR-04",
+    "kind": "label",
+    "icon": null,
+    "en": "Saving your name...",
+    "fil": "Sine-save ang pangalan mo...",
+    "ceb": "Gi-save ang imong ngalan...",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "s04.err": {
     "screen": "SCR-04",
     "kind": "message",
@@ -196,6 +322,15 @@
     "fil": "Walang laman ang unang pangalan. I-type ang unang pangalan mo para magpatuloy.",
     "ceb": "Walay sulod ang unang ngalan. I-\u2060type ang imong unang ngalan aron mopadayon.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s04.err.save": {
+    "screen": "SCR-04",
+    "kind": "message",
+    "icon": null,
+    "en": "Could not save your name. Try again.",
+    "fil": "Hindi ma-save ang pangalan mo. Subukan ulit.",
+    "ceb": "Dili ma-save ang imong ngalan. Sulayi pag-usab.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
   },
   "s04.first": {
     "screen": "SCR-04",
@@ -386,6 +521,24 @@
     "ceb": "Niini ra nga browser na-save ang imong progreso isip guest. Mapapas kini kung papason ang data sa browser.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s09.gone": {
+    "screen": "SCR-09",
+    "kind": "message",
+    "icon": null,
+    "en": "Your account was deleted on another device. You are now a guest.",
+    "fil": "Nabura ang account mo sa ibang device. Guest ka na ngayon.",
+    "ceb": "Napapas ang imong account sa laing device. Guest na ka karon.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39.busy.name": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Saving your name...",
+    "fil": "Sine-save ang pangalan mo...",
+    "ceb": "Gi-save ang imong ngalan...",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "s39.delete": {
     "screen": "SCR-39",
     "kind": "label",
@@ -462,10 +615,10 @@
     "screen": "SCR-39",
     "kind": "label",
     "icon": null,
-    "en": "Everything is backed up.",
-    "fil": "Naka-back up na ang lahat.",
-    "ceb": "Na-back up na ang tanan.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+    "en": "Your results and badges are backed up. Per-sign notes stay on this device only.",
+    "fil": "Naka-back up ang mga resulta at badge mo. Sa device na ito lang mananatili ang mga tala bawat senyas.",
+    "ceb": "Na-back up ang imong mga resulta ug badge. Niini ra nga device magpabilin ang mga nota matag senyas.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
   },
   "s39b.title": {
     "screen": "SCR-39",
@@ -512,6 +665,15 @@
     "ceb": "Wala pa ma-back up ang {n} ka resulta",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s39c.title.one": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "1 result is not backed up yet",
+    "fil": "Hindi pa naka-back up ang 1 resulta",
+    "ceb": "Wala pa ma-back up ang 1 ka resulta",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29); n counts unsent best rows"
+  },
   "s39c.wait": {
     "screen": "SCR-39",
     "kind": "label",
@@ -530,6 +692,15 @@
     "ceb": "Kusa silang ma-upload inig balik sa internet.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s39d.busy": {
+    "screen": "SCR-39",
+    "kind": "label",
+    "icon": null,
+    "en": "Deleting your account...",
+    "fil": "Binubura ang account mo...",
+    "ceb": "Gipapas ang imong account...",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "s39d.class": {
     "screen": "SCR-39",
     "kind": "message",
@@ -538,6 +709,15 @@
     "fil": "Aalis ka agad sa bawat klase. Magsasara ang mga klaseng tinuturuan mo.",
     "ceb": "Mobiya ka dayon sa matag klase. Masirado ang mga klase nga imong gitudloan.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s39d.err": {
+    "screen": "SCR-39",
+    "kind": "message",
+    "icon": null,
+    "en": "Could not delete your account. Try again.",
+    "fil": "Hindi mabura ang account mo. Subukan ulit.",
+    "ceb": "Dili mapapas ang imong account. Sulayi pag-usab.",
+    "draft": "suggested: fil and ceb are the builder's draft, not yet checked by a fluent speaker (NFR-29)"
   },
   "s39d.gone": {
     "screen": "SCR-39",

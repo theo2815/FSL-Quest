@@ -1,0 +1,31 @@
+{
+  "function": "erase_unagreed",
+  "kind": "rpc",
+  "method": "POST",
+  "path": "/rest/v1/rpc/erase_unagreed",
+  "about": "Deletes the caller's auth.users row while notice_agreed_at is still null ('Not now' on privacy notice).",
+  "dynamic": {
+    "$any:iso-utc": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+    "$any:uuid": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+  },
+  "examples": [
+    {
+      "name": "erase-ok",
+      "request": { "build": 1 },
+      "status": 200,
+      "reply": { "erased": true }
+    },
+    {
+      "name": "already-agreed",
+      "request": { "build": 1 },
+      "status": 400,
+      "error": "bad_input",
+      "reply": {
+        "code": "PT400",
+        "message": "bad_input",
+        "details": null,
+        "hint": null
+      }
+    }
+  ]
+}
