@@ -114,11 +114,23 @@ LINT = [
     ('inline eslint-disable cannot bypass signcheck wall (.ts)', 'src/lib/signcheck', 'ts',
      "// eslint-disable-next-line no-restricted-globals\nexport const p = new RTCPeerConnection();\n",
      [GLB + ".*'RTCPeerConnection'"]),
-    # Study-only wall: recorder and test mode may not be imported by normal routes (S3-07c, F-252, F-281).
+    # Study-only wall: recorder and test mode may not be imported by normal routes or other parts (S3-07c, F-252, F-281).
     ('a normal route imports the recorder (.ts)', 'src/routes/home', 'ts',
      "import '#lib/features/recorder/recorder.ts';\n", [IMP]),
     ('a normal route imports test mode through ../ (.ts)', 'src/routes/home', 'ts',
      "import '../../lib/features/accuracytest/tally.ts';\n", [IMP]),
+    ('a normal route imports extensionless data/accuracy (.ts)', 'src/routes/home', 'ts',
+     "import '#lib/data/accuracy';\n", [IMP]),
+    ('a normal route imports recorder on demand (.ts)', 'src/routes/home', 'ts',
+     "export const r = () => import('#lib/features/Recorder/recorder.ts');\n", [SYN]),
+    ('a normal route uses non-literal dynamic import (.ts)', 'src/routes/home', 'ts',
+     "export const r = (p: string) => import(p);\n", [SYN]),
+    ('data imports sibling ./accuracy.ts (.ts)', 'src/lib/data', 'ts',
+     "import './accuracy.ts';\n", [IMP]),
+    ('a feature imports study file via root dynamic import (.ts)', 'src/lib/features/home', 'ts',
+     "export const r = () => import('/src/lib/data/accuracy.ts');\n", [SYN]),
+    ('a top-level file in features imports recorder (.ts)', 'src/lib/features', 'ts',
+     "import '#lib/features/recorder/recorder.ts';\n", [IMP]),
     # Only src/lib/remote/client.ts may import @supabase/* (S4-03, F-303, G-06).
     # The harness names every planted file __plant__NN.<ext>, so the allowed client.ts cannot be planted;
     # the real src/lib/remote/client.ts linting clean in the walls check is that proof.
@@ -430,7 +442,7 @@ SIGNCHECK_ALL_GLOBALS = {
     'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'Worker', 'SharedWorker',
     'RTCPeerConnection', 'WebTransport', 'WebSocketStream', 'MediaRecorder', 'ImageCapture', 'open', 'Reflect',
 }
-STUDY_ONLY_REGEX = r'(^|/)(features/(accuracytest|recorder)/|data/accuracy\.ts$)'
+STUDY_ONLY_REGEX = r'(^|/)(features/(accuracytest|recorder)(?:/|$|[?#])|data/accuracy(?:\.ts)?(?:$|[?#]))'
 
 
 def config_plants():

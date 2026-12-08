@@ -34,20 +34,30 @@ describe('study-only vite plugin', () => {
 		expect(p.plugin.enforce).toBe('pre');
 		expect(p.configResult).toEqual({ build: { rollupOptions: { shimMissingExports: true } } });
 		expect(p.resolveId('#lib/features/accuracytest/tally.ts')).toBe(STUB_ID);
+		expect(p.resolveId('#lib/features/accuracytest')).toBe(STUB_ID);
 		expect(p.resolveId('#lib/features/accuracytest/tally.ts?raw')).toBe(STUB_ID);
+		expect(p.resolveId('#lib/features/home/../accuracytest/tally.ts')).toBe(STUB_ID);
 	});
 
 	it('FR-129: a normal build stubs an import of the recorder folder', () => {
 		const p = setup('normal');
 		expect(p.configResult).toEqual({ build: { rollupOptions: { shimMissingExports: true } } });
 		expect(p.resolveId('#lib/features/recorder/recorder.ts')).toBe(STUB_ID);
+		expect(p.resolveId('#lib/features/recorder')).toBe(STUB_ID);
+		expect(p.resolveId('#lib/features/Recorder/recorder.ts')).toBe(STUB_ID);
+		expect(p.resolveId('#lib/features/home/../recorder/recorder.ts')).toBe(STUB_ID);
 		expect(p.resolveId('../../lib/features/recorder/recorder.ts', '/repo/web/src/routes/record/+page.svelte')).toBe(STUB_ID);
 	});
 
 	it('FR-129: a dev build stubs an import of the accuracy store', () => {
 		const p = setup('dev');
 		expect(p.resolveId('#lib/data/accuracy.ts')).toBe(STUB_ID);
+		expect(p.resolveId('#lib/data/accuracy')).toBe(STUB_ID);
+		expect(p.resolveId('#lib/data/Accuracy.ts')).toBe(STUB_ID);
 		expect(p.resolveId('#lib/data/accuracy.ts?url')).toBe(STUB_ID);
+		expect(p.resolveId('#lib/core/../data/accuracy.ts')).toBe(STUB_ID);
+		expect(p.resolveId('./accuracy', '/repo/web/src/lib/data/store.ts')).toBe(STUB_ID);
+		expect(p.resolveId('C:\\repo\\web\\src\\lib\\data\\accuracy.ts')).toBe(STUB_ID);
 	});
 
 	it('FR-129: a study build leaves all three alone', () => {
@@ -56,6 +66,7 @@ describe('study-only vite plugin', () => {
 		expect(p.resolveId('#lib/features/accuracytest/tally.ts')).toBeUndefined();
 		expect(p.resolveId('#lib/features/recorder/recorder.ts')).toBeUndefined();
 		expect(p.resolveId('#lib/data/accuracy.ts')).toBeUndefined();
+		expect(p.load('/repo/web/src/lib/data/accuracy.ts')).toBeUndefined();
 	});
 
 	it('FR-129: an import outside the study files is never stubbed in any build', () => {
@@ -77,6 +88,8 @@ describe('study-only vite plugin', () => {
 		const p = setup('dev');
 		expect(p.load(STUB_ID)).toBe('export default function StudyOnlyStub() {}');
 		expect(p.load('#lib/data/store.ts')).toBeUndefined();
+		expect(() => p.load('/repo/web/src/lib/data/accuracy.ts')).toThrow(/^study-only:/);
+		expect(() => p.load('C:\\repo\\web\\src\\lib\\features\\recorder\\RecorderScreen.svelte')).toThrow(/^study-only:/);
 	});
 
 	it('FR-129: the gallery build counts as dev', () => {

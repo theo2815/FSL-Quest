@@ -20,16 +20,20 @@ const features = readdirSync(new URL('src/lib/features/', import.meta.url), { wi
 const STATIC = 'Import our own code with a static import, so the walls can check it.';
 const NO_SUPABASE = { group: ['@supabase/*'], message: 'Only #lib/remote/client.ts may import @supabase/* (F-303, G-06).' };
 // Test mode and the recorder exist only in a study build: only their own folders, src/routes/record and src/routes/accuracy-test may import them (F-252, F-281). One regex; S3-20a changes nothing here.
-const STUDY_ONLY = '(^|/)(features/(accuracytest|recorder)/|data/accuracy\\.ts$)';
+const STUDY_ONLY = '(^|/)(features/(accuracytest|recorder)(?:/|$|[?#])|data/accuracy(?:\\.ts)?(?:$|[?#]))';
 const NO_STUDY = { regex: STUDY_ONLY, message: 'Test mode and the recorder exist only in a study build (F-252, F-281).' };
+const SIBLING_ACCURACY = '(^|/)accuracy(?:\\.ts)?(?:$|[?#])';
+const NO_SIBLING_ACCURACY = { regex: SIBLING_ACCURACY, message: NO_STUDY.message };
+const STUDY_DYNAMIC = { selector: `ImportExpression[source.value=/${STUDY_ONLY.replaceAll('/', '\\/')}/i]`, message: NO_STUDY.message };
+const LITERAL_DYNAMIC = { selector: 'ImportExpression:not([source.type="Literal"])', message: STATIC };
 
 /**
  * The import wall of one folder. A `..` or a root path would hide which part an import reaches.
  * @param {string} files @param {string} who @param {string} forbidden a regex on the import string
- * @param {boolean} [blockSupabase=true] @param {boolean} [study=false]
+ * @param {boolean} [blockSupabase=true] @param {boolean} [study=false] @param {object[]} [extra=[]]
  * @returns {import('eslint').Linter.Config}
  */
-const imports = (files, who, forbidden, blockSupabase = true, study = false) => ({
+const imports = (files, who, forbidden, blockSupabase = true, study = false, extra = []) => ({
 	files: [files],
 	rules: {
 		'no-restricted-imports': [
@@ -39,7 +43,8 @@ const imports = (files, who, forbidden, blockSupabase = true, study = false) => 
 					{ regex: '^/|(^|/)\\.\\.(/|$)', message: 'Import another folder as #lib/<part>/..., so the walls can see the part.' },
 					{ regex: forbidden, caseSensitive: true, message: `${who} may not use this part (code-structure.md § 3).` },
 					...(study ? [] : [NO_STUDY]),
-					...(blockSupabase ? [NO_SUPABASE] : [])
+					...(blockSupabase ? [NO_SUPABASE] : []),
+					...extra
 				]
 			}
 		]
@@ -153,8 +158,10 @@ export default defineConfig(
 			// The walls below read the import string, so an import on demand would slip past them.
 			'no-restricted-syntax': [
 				'error',
-				{ selector: 'ImportExpression[source.value=/^#lib|\\.\\./]', message: STATIC },
-				{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message }
+				{ selector: 'ImportExpression[source.value=/^#lib|\\.\\.|^\\//]', message: STATIC },
+				{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message },
+				STUDY_DYNAMIC,
+				LITERAL_DYNAMIC
 			]
 		}
 	},
@@ -166,12 +173,29 @@ export default defineConfig(
 	},
 	...Object.entries(FORBIDDEN).map(([part, parts]) => imports(`src/lib/${part}/**`, part, `^#lib/(${parts.join('|')})/`)),
 	{
+		...imports('src/lib/data/**', 'data', `^#lib/(${FORBIDDEN.data.join('|')})/`, true, false, [NO_SIBLING_ACCURACY]),
+		ignores: ['src/lib/data/accuracy.ts'],
+		rules: {
+			...imports('src/lib/data/**', 'data', `^#lib/(${FORBIDDEN.data.join('|')})/`, true, false, [NO_SIBLING_ACCURACY]).rules,
+			'no-restricted-syntax': [
+				'error',
+				{ selector: 'ImportExpression[source.value=/^#lib|\\.\\.|^\\//]', message: STATIC },
+				{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message },
+				STUDY_DYNAMIC,
+				{ selector: `ImportExpression[source.value=/${SIBLING_ACCURACY.replaceAll('/', '\\/')}/i]`, message: NO_STUDY.message },
+				LITERAL_DYNAMIC
+			]
+		}
+	},
+	{
 		...imports('src/lib/remote/client.ts', 'remote', `^#lib/(${FORBIDDEN.remote.join('|')})/`, false),
 		rules: {
 			...imports('src/lib/remote/client.ts', 'remote', `^#lib/(${FORBIDDEN.remote.join('|')})/`, false).rules,
 			'no-restricted-syntax': [
 				'error',
-				{ selector: 'ImportExpression[source.value=/^#lib|\\.\\./]', message: STATIC },
+				{ selector: 'ImportExpression[source.value=/^#lib|\\.\\.|^\\//]', message: STATIC },
+				STUDY_DYNAMIC,
+				LITERAL_DYNAMIC,
 				{
 					selector: "ImportDeclaration[source.value=/^@supabase\\//][importKind!='type']",
 					message: 'Load the Supabase client on demand: import() it inside makeClient'
@@ -185,14 +209,15 @@ export default defineConfig(
 		imports(`src/lib/features/${f}/**`, `the ${f} feature`, `^#lib/features/(?!${f}/)`, true, f === 'accuracytest' || f === 'recorder')
 	),
 	{
-		files: ['src/*', 'src/lib/*', 'src/routes/**', 'src/service-worker/**'],
+		files: ['src/*', 'src/lib/*', 'src/lib/features/*', 'src/routes/**', 'src/service-worker/**'],
 		ignores: ['src/routes/record/**', 'src/routes/accuracy-test/**'],
 		rules: {
 			'no-restricted-imports': ['error', { patterns: [NO_SUPABASE, NO_STUDY] }],
 			'no-restricted-syntax': [
 				'error',
 				{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message },
-				{ selector: `ImportExpression[source.value=/${STUDY_ONLY.replaceAll('/', '\\/')}/]`, message: NO_STUDY.message }
+				STUDY_DYNAMIC,
+				LITERAL_DYNAMIC
 			]
 		}
 	},
