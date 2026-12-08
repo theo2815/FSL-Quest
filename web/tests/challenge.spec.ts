@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 // Relative paths: Node refuses a package.json import target outside web/ (#shared works in Vite only).
 import lesson4 from '../../shared/content/lessons/lesson-alphabet-4.json' with { type: 'json' };
@@ -27,20 +29,40 @@ test.afterEach(() => {
 	expect(otherHosts, 'other hosts: requests that left the app').toEqual([]);
 });
 
-/** The sign a stand-in box names: "Stand-in: Letter A" is Letter A. The items are played by reading it. */
+type SignFile = { meaning: { en: string }; media?: { photo?: string; quizPhoto?: string } };
+const SIGNS_DIR = join(import.meta.dirname, '../../shared/content/signs');
+const PHOTO_SIGNS = new Map<string, string>();
+for (const file of readdirSync(SIGNS_DIR)) {
+	if (!file.endsWith('.json')) continue;
+	const sign = JSON.parse(readFileSync(join(SIGNS_DIR, file), 'utf8')) as SignFile;
+	for (const p of [sign.media?.quizPhoto, sign.media?.photo]) {
+		if (p) PHOTO_SIGNS.set(p.startsWith('/') ? p : `/${p}`, sign.meaning.en);
+	}
+}
+const SIGNER = 'img.signer-photo, .signer[role=img]';
+
+/** The sign a quiz box shows: photo `src` mapped via `shared/content/signs/*.json`, or stand-in `aria-label` fallback. */
 const signOf = (box: string) => box.slice(say('s13.standin', { sign: '' }).length);
+const signFromAttrs = (src: string | null, label: string | null) =>
+	src ? PHOTO_SIGNS.get(src)! : signOf(label!);
 
 async function pick(page: Page, right: boolean) {
-	const sign = signOf((await page.getByRole('img', { name: say('s13.standin', { sign: '' }) }).getAttribute('aria-label'))!);
+	const box = page.locator(SIGNER).first();
+	const [src, label] = await Promise.all([box.getAttribute('src'), box.getAttribute('aria-label')]);
+	const sign = signFromAttrs(src, label);
 	await (right ? page.getByRole('button', { name: sign, exact: true }) : page.locator('li > button').filter({ hasNotText: sign }).first()).click();
 }
 
 /** A wrong board pairs each sign with the next sign's meaning, so every pair misses. */
 async function match(page: Page, right: boolean) {
-	const boxes = await page.locator('li > button [role=img]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!));
-	for (const [k, box] of boxes.entries()) {
-		await page.locator('li > button').filter({ has: page.locator(`[role=img][aria-label="${box}"]`) }).click();
-		await page.getByRole('button', { name: signOf(boxes[right ? k : (k + 1) % boxes.length]), exact: true }).click();
+	const tiles = page.locator('li > button').filter({ has: page.locator(SIGNER) });
+	const attrs = await tiles.locator(SIGNER).evaluateAll((els) =>
+		els.map((e) => ({ src: e.getAttribute('src'), label: e.getAttribute('aria-label') }))
+	);
+	const signs = attrs.map(({ src, label }) => signFromAttrs(src, label));
+	for (let k = 0; k < signs.length; k++) {
+		await tiles.nth(k).click();
+		await page.getByRole('button', { name: signs[right ? k : (k + 1) % signs.length], exact: true }).click();
 	}
 }
 

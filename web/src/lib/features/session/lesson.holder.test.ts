@@ -204,29 +204,51 @@ it('lesson: a match board is one question and is right only when every pair is r
 });
 
 it('lesson: the quiz box names a draft sign without a picture', async () => {
-	const d = deps();
+	expect(content.signs.get('sign-standin-1')!.media).toBeUndefined();
+	const d = deps({ content: withMedia(() => undefined) });
 	const h = await started(d);
 	await toQuiz(h);
 	const q1 = await item(d);
 	expect(viewOf(h, 'watch-pick').state.box).toBe(`Stand-in: ${content.signs.get(q1.sign)!.meaning.en}`);
 });
 
-it('lesson: a draft still-letter with no photo gets the stand-in box and photo true', async () => {
+it('lesson: a draft still-letter with stand-in photos gets s12.photo on Learn and neutral quizPhoto labels on quizzes', async () => {
 	const d = deps();
 	const h = await started(d);
 	await tap(viewOf(h, 'intro').events.onStart);
 	const { sign } = viewOf(h, 'learn').state;
-	expect(content.signs.get('sign-a')).toMatchObject({ kind: 'still-letter', draft: true });
-	expect(content.signs.get('sign-a')!.media?.photo).toBeUndefined();
-	expect(sign).toMatchObject({ id: 'sign-a', word: 'Letter A', others: ['Letrang A', 'Letra A'], box: 'Stand-in: Letter A', photo: true });
+	expect(content.signs.get('sign-a')).toMatchObject({
+		kind: 'still-letter',
+		draft: true,
+		media: { photo: 'media/alphabet/a.webp', quizPhoto: 'media/alphabet/a-quiz.webp' }
+	});
+	expect(sign).toMatchObject({
+		id: 'sign-a',
+		word: 'Letter A',
+		others: ['Letrang A', 'Letra A'],
+		box: 'Signer photo: Letter A',
+		photo: true,
+		photoSrc: 'media/alphabet/a.webp'
+	});
 	expect(sign.howTo).toEqual(['Draft line 1, not reviewed yet', 'Draft line 2, not reviewed yet', 'Draft line 3, not reviewed yet']);
-	await tap(viewOf(h, 'learn').events.onNext);
-	for (let i = 0; i < 4; i++) await tap(viewOf(h, 'learn').events.onNext);
-	expect(viewOf(h, 'watch-pick').state.photo).toBe(true);
+	for (let i = 0; i < 5; i++) await tap(viewOf(h, 'learn').events.onNext);
+	const q1 = await item(d);
+	expect(viewOf(h, 'watch-pick').state).toMatchObject({
+		photo: true,
+		box: 'Signer photo for question 1',
+		photoSrc: content.signs.get(q1.sign)!.media!.quizPhoto
+	});
+	await quiz(h, d, [true, true, true, true]);
+	const matchSigns = viewOf(h, 'match').state.signs;
+	expect(matchSigns[0].label).toBe('Sign 1');
+	expect(matchSigns.every((s) => s.photo && s.photoSrc?.endsWith('-quiz.webp'))).toBe(true);
 });
 
 it('lesson: a sign that is not draft gets no stand-in label', async () => {
-	const reviewed: Content = { ...content, signs: new Map([...content.signs].map(([id, s]) => [id, { ...s, draft: false }])) };
+	const reviewed: Content = {
+		...content,
+		signs: new Map([...content.signs].map(([id, s]) => [id, { ...s, draft: false, media: undefined }]))
+	};
 	const d = deps({ content: reviewed });
 	const h = await started(d);
 	await toQuiz(h);
@@ -416,8 +438,11 @@ it('lesson: the words follow the text language', async () => {
 	setLang('fil');
 	const { state } = viewOf(h, 'learn');
 	expect(state.header.title).toEqual({ typed: 'Aralin 1 · A hanggang E' });
-	expect(state.sign).toMatchObject({ word: 'Letrang A', others: ['Letter A', 'Letra A'], box: 'Pamalit: Letrang A' });
+	expect(state.sign).toMatchObject({ word: 'Letrang A', others: ['Letter A', 'Letra A'], box: 'Larawan ng signer: Letrang A' });
 	expect(state.sign.howTo[0]).toBe('Draft na linya 1, hindi pa nasusuri');
+	const hNoMedia = await started(deps({ content: withMedia(() => undefined) }));
+	await tap(viewOf(hNoMedia, 'intro').events.onStart);
+	expect(viewOf(hNoMedia, 'learn').state.sign.box).toBe('Pamalit: Letrang A');
 });
 
 it('lesson: an unknown lesson id gives the missing view and writes no row', async () => {
@@ -573,7 +598,7 @@ it('lesson: a sign with media.video and media.photo keeps photo false and omits 
 });
 
 it('lesson: a draft moving-letter without photo or video falls back to stand-in with photo false and no photoSrc', async () => {
-	const h = await started(deps(), 'lesson-alphabet-2');
+	const h = await started(deps({ content: withMedia(() => undefined) }), 'lesson-alphabet-2');
 	for (let i = 0; i < 4; i++) await tap(viewOf(h, 'learn').events.onNext);
 	const learnJ = viewOf(h, 'learn').state.sign;
 	expect(learnJ).toMatchObject({ id: 'sign-j', photo: false, box: 'Stand-in: Letter J' });

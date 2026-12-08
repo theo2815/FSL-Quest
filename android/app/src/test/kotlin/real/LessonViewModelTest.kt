@@ -281,32 +281,36 @@ class LessonViewModelTest {
 
     @Test
     fun `a stand in sign gets a stand in box label`() {
-        val c = testContainer()
+        val real = realContent()
+        assertNull(real.signs.getValue(SignId("sign-standin-1")).media)
+        val c = testContainer(content = real.copy(signs = real.signs.mapValues { it.value.copy(media = null) }))
         val vm = started(c).apply { toQuiz() }
         assertEquals("Stand-in: ${label(c, item(c).sign)}", vm.at<LessonView.WatchPick>().state.box)
     }
 
     @Test
-    fun `a draft still letter with no photo gets the stand in box and photo true`() {
+    fun `a draft still letter with stand in photos gets neutral boxes and photo true`() {
         val c = testContainer()
         val a = c.content.signs.getValue(SignId("sign-a"))
-        assertTrue(a.draft && a.media?.photo == null)
+        assertTrue(a.draft && a.media?.photo == "media/alphabet/a.webp" && a.media?.quizPhoto == "media/alphabet/a-quiz.webp")
         val vm = started(c).apply { tap { next() } }
         val sign = vm.at<LessonView.Learn>().state.sign
         assertEquals(SignId("sign-a"), sign.id)
         assertEquals("Letter A", sign.word)
         assertEquals("Letrang A" to "Letra A", sign.others)
-        assertEquals("Stand-in: Letter A", sign.box)
+        assertEquals("Signer photo for question 1", sign.box)
         assertTrue(sign.photo)
         assertEquals(Triple("Draft line 1, not reviewed yet", "Draft line 2, not reviewed yet", "Draft line 3, not reviewed yet"), sign.howTo)
         repeat(5) { vm.tap { next() } }
-        assertTrue(vm.at<LessonView.WatchPick>().state.photo)
+        val pick = vm.at<LessonView.WatchPick>().state
+        assertTrue(pick.photo)
+        assertNull(pick.box)
     }
 
     @Test
     fun `a sign that is not draft gets no stand in label`() {
         val real = realContent()
-        val c = testContainer(content = real.copy(signs = real.signs.mapValues { it.value.copy(draft = false) }))
+        val c = testContainer(content = real.copy(signs = real.signs.mapValues { it.value.copy(draft = false, media = null) }))
         val vm = started(c).apply { toQuiz() }
         assertNull(vm.at<LessonView.WatchPick>().state.box)
         vm.quiz(c, listOf(true, true, true, true))
@@ -380,8 +384,12 @@ class LessonViewModelTest {
         assertNull(state.header.title)
         assertEquals("Letrang A", state.sign.word)
         assertEquals("Letter A" to "Letra A", state.sign.others)
-        assertEquals("Pamalit: Letrang A", state.sign.box)
+        assertEquals("Larawan ng signer para sa tanong 1", state.sign.box)
         assertEquals("Draft na linya 1, hindi pa nasusuri", state.sign.howTo.first)
+        val real = realContent()
+        val noMedia = testContainer(content = real.copy(signs = real.signs.mapValues { it.value.copy(media = null) }))
+        val vmNoMedia = started(noMedia, lang = Lang.FIL).apply { tap { next() } }
+        assertEquals("Pamalit: Letrang A", vmNoMedia.at<LessonView.Learn>().state.sign.box)
     }
 
     @Test

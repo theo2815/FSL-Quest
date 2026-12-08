@@ -29,5 +29,9 @@
     "fil": "Draft na linya ng pagkakamali, hindi pa nasusuri",
     "ceb": "Draft nga linya sa sayop, wala pa masusi"
   },
+  "media": {
+    "photo": "media/alphabet/w.webp",
+    "quizPhoto": "media/alphabet/w-quiz.webp"
+  },
   "draft": true
 }
