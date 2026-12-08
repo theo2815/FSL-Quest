@@ -37,11 +37,14 @@ export const sameRun = (row: SavedRun | undefined, plan: Plan, c: Content): row 
 	row.plan.steps.every((s, i) => sameShape(s, plan.steps[i])) &&
 	signsOf(row.plan).every((s) => findSign(c, s));
 
-/** A quiz picture is a still letter's photo or another sign's video; a draft sign without one shows a stand-in. */
-export function picture(s: Sign, other: string, l: LangCode) {
-	const photo = s.kind === 'still-letter';
-	const has = photo ? s.media?.photo : s.media?.video;
-	return { photo, box: s.draft && !has ? t('s13.standin', { sign: meaning(s, l) }) : other };
+/** A sign's picture: a photo when it has no video and is a still letter or has a photo; a draft sign without media shows a stand-in. */
+export function picture(s: Sign, other: string, l: LangCode, mode: 'learn' | 'quiz' = 'quiz') {
+	const hasVideo = !!s.media?.video;
+	const chosenPhoto = mode === 'learn' ? s.media?.photo : (s.media?.quizPhoto ?? s.media?.photo);
+	const photo = !hasVideo && (s.kind === 'still-letter' || !!chosenPhoto);
+	const has = photo ? chosenPhoto : s.media?.video;
+	const photoSrc = photo ? chosenPhoto : undefined;
+	return { photo, ...(photoSrc ? { photoSrc } : {}), box: s.draft && !has ? t('s13.standin', { sign: meaning(s, l) }) : other };
 }
 
 export type QuizView = { screen: 'watch-pick'; state: WatchPickState } | { screen: 'match'; state: MatchState };
@@ -65,7 +68,7 @@ export function quizView(a: { c: Content; plan: Plan; state: RunState; board: Bo
 			state: {
 				header: a.header,
 				count,
-				...picture(sign(at.sign), t('s13.media', { n: count.n }), l),
+				...picture(sign(at.sign), t('s13.media', { n: count.n }), l, 'quiz'),
 				options: at.options.map((o, i) => ({ id: o, label: label(o), mark: mark(i) })),
 				result: answer && { right: answer.right, answer: label(at.sign) }
 			}
@@ -87,7 +90,10 @@ export function quizView(a: { c: Content; plan: Plan; state: RunState; board: Bo
 			header: a.header,
 			count,
 			// shortcut: numbers.json matchPairs is 3 and the text has match.s1 to match.s3; add keys if it grows.
-			signs: at.options.map((s, i) => ({ ...item(s, 'sign', picture(sign(s), t(`match.s${i + 1}` as TextKey), l).box), photo: sign(s).kind === 'still-letter' })),
+			signs: at.options.map((s, i) => {
+				const pic = picture(sign(s), t(`match.s${i + 1}` as TextKey), l, 'quiz');
+				return { ...item(s, 'sign', pic.box), photo: pic.photo, ...(pic.photoSrc ? { photoSrc: pic.photoSrc } : {}) };
+			}),
 			meanings: [...at.options].sort().map((s) => item(s, 'meaning', label(s)))
 		}
 	};

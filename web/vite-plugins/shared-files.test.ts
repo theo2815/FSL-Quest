@@ -1,8 +1,41 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import type { Connect, ViteDevServer } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { listShared } from './shared-files.ts';
+import { createSharedMiddleware, listShared, sharedFiles } from './shared-files.ts';
+
+// Minimal mock HTTP call against the Connect middleware so traversal and header checks run directly.
+function callMiddleware(mw: Connect.NextHandleFunction, url: string, method = 'GET') {
+	let statusCode = 0;
+	const headers: Record<string, string | number | string[]> = {};
+	let body: Buffer | string | undefined;
+	let ended = false;
+	let nextCalled = false;
+	const req = { url, method } as IncomingMessage;
+	const res = {
+		get statusCode() {
+			return statusCode;
+		},
+		set statusCode(code: number) {
+			statusCode = code;
+		},
+		setHeader(name: string, value: string | number | string[]) {
+			headers[name.toLowerCase()] = value;
+			return this;
+		},
+		end(chunk?: Buffer | string) {
+			ended = true;
+			body = chunk;
+			return this;
+		}
+	} as unknown as ServerResponse;
+	mw(req, res, () => {
+		nextCalled = true;
+	});
+	return { statusCode, headers, body, ended, nextCalled };
+}
 
 // A throw-away shared/ folder holding the given files.
 function shared(...files: string[]): string {
@@ -48,5 +81,93 @@ describe('shared-files', () => {
 		const linked = shared('media/a.mp4');
 		symlinkSync(outside, join(linked, 'media/link'), 'junction');
 		expect(() => listShared(linked)).toThrow(/link/);
+	});
+
+	it('shared-files: dev middleware serves allowlisted /media and /models files with MIME types', () => {
+		const root = shared(
+			'media/alphabet/a.webp',
+			'media/photo.jpg',
+			'models/checker.json',
+			'models/hand.wasm',
+			'models/worker.js',
+			'models/hands.task'
+		);
+		const mw = createSharedMiddleware(root);
+		const cases: [string, string][] = [
+			['/media/alphabet/a.webp', 'image/webp'],
+			['/media/alphabet/a.webp?v=1', 'image/webp'],
+			['/media/photo.jpg', 'image/jpeg'],
+			['/models/checker.json', 'application/json'],
+			['/models/hand.wasm', 'application/wasm'],
+			['/models/worker.js', 'text/javascript'],
+			['/models/hands.task', 'application/octet-stream']
+		];
+		for (const [url, mime] of cases) {
+			const res = callMiddleware(mw, url);
+			expect(res.statusCode).toBe(200);
+			expect(res.headers['content-type']).toBe(mime);
+			expect(res.headers['x-content-type-options']).toBe('nosniff');
+			expect(res.body).toEqual(Buffer.from('x'));
+			expect(res.nextCalled).toBe(false);
+		}
+		const head = callMiddleware(mw, '/media/alphabet/a.webp', 'HEAD');
+		expect(head.statusCode).toBe(200);
+		expect(head.headers['content-type']).toBe('image/webp');
+		expect(head.body).toBeUndefined();
+		expect(head.nextCalled).toBe(false);
+
+		const passthrough = callMiddleware(mw, '/lesson/lesson-alphabet-1');
+		expect(passthrough.nextCalled).toBe(true);
+		expect(passthrough.ended).toBe(false);
+	});
+
+	it('shared-files: dev middleware refuses traversal, hidden files, non-GET/HEAD, and bad encoding', () => {
+		const root = shared('media/alphabet/a.webp', 'media/list.json', 'media/.gitkeep', 'media/README.md', 'models/README');
+		writeFileSync(join(root, '.dev.vars'), 'SECRET=1');
+		const mw = createSharedMiddleware(root);
+		const blocked = [
+			'/media/../../.dev.vars',
+			'/media/%2e%2e/list.json',
+			'/media/..\\package.json',
+			'/media/list.json',
+			'/media/.gitkeep',
+			'/media/README.md',
+			'/models/README',
+			'/media/alphabet/../alphabet/a.webp',
+			'/media/missing.webp',
+			'/MEDIA/../../.dev.vars'
+		];
+		for (const url of blocked) {
+			const res = callMiddleware(mw, url);
+			expect(res.statusCode, url).toBe(404);
+			expect(res.nextCalled, url).toBe(false);
+			expect(res.body, url).toBeUndefined();
+		}
+		const post = callMiddleware(mw, '/media/alphabet/a.webp', 'POST');
+		expect(post.statusCode).toBe(405);
+		expect(post.nextCalled).toBe(false);
+		const badUri = callMiddleware(mw, '/media/%E0%A4%A');
+		expect(badUri.statusCode).toBe(400);
+		expect(badUri.nextCalled).toBe(false);
+	});
+
+	it('shared-files: plugin wires configureServer and rejects .hc and symlink fixtures', async () => {
+		const root = shared('media/alphabet/a.webp');
+		const plugin = sharedFiles({ root });
+		expect(plugin.apply).toBeUndefined();
+		const used: Connect.NextHandleFunction[] = [];
+		const hook = plugin.configureServer;
+		const fn = typeof hook === 'function' ? hook : hook?.handler;
+		expect(fn).toBeTypeOf('function');
+		await fn!.call({} as never, { middlewares: { use: (mw: Connect.NextHandleFunction) => used.push(mw) } } as unknown as ViteDevServer);
+		expect(used).toHaveLength(1);
+		expect(callMiddleware(used[0], '/media/alphabet/a.webp').statusCode).toBe(200);
+		expect(callMiddleware(used[0], '/media/../../.dev.vars').statusCode).toBe(404);
+
+		expect(() => createSharedMiddleware(shared('media/take.hc'))).toThrow(/take\.hc/);
+		const outside = shared('secret.txt');
+		const linked = shared('media/a.webp');
+		symlinkSync(outside, join(linked, 'media/link'), 'junction');
+		expect(() => createSharedMiddleware(linked)).toThrow(/link/);
 	});
 });

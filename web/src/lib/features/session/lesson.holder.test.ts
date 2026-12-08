@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Clock } from '#lib/core/clock.ts';
-import type { Content, Topic } from '#lib/core/content.ts';
+import type { Content, Sign, Topic } from '#lib/core/content.ts';
 import { buildPlan } from '#lib/core/engine/plan.ts';
 import type { RunState, SavedRun } from '#lib/core/engine/state.ts';
 import type { SignNote } from '#lib/core/notes.ts';
@@ -459,4 +459,144 @@ it('lesson: an edited run row that does not fit the lesson is ignored and the le
 		const h = await started(d);
 		expect(viewOf(h, 'intro').state.note).toBe(content.lessons.get(L1)!.intro!.note.en);
 	}
+});
+
+/** Copy of content with per-sign media patched in memory (keeps shared/content/signs untouched). */
+function withMedia(patch: (s: Sign) => Sign['media']): Content {
+	return { ...content, signs: new Map([...content.signs].map(([id, s]) => [id, { ...s, media: patch(s) }])) };
+}
+
+it('lesson: still-letter with photo and quizPhoto uses s12.photo on Learn and quizPhoto with neutral labels on quizzes', async () => {
+	const photos = withMedia((s) => {
+		const letter = s.id.replace('sign-', '');
+		return s.id.length === 6 ? { photo: `media/alphabet/${letter}.webp`, quizPhoto: `media/alphabet/${letter}-quiz.webp` } : s.media;
+	});
+	const d = deps({ content: photos });
+	const h = await started(d);
+	await tap(viewOf(h, 'intro').events.onStart);
+	const learn = viewOf(h, 'learn').state.sign;
+	expect(learn).toMatchObject({ id: 'sign-a', photo: true, photoSrc: 'media/alphabet/a.webp', box: 'Signer photo: Letter A' });
+
+	for (let i = 0; i < 5; i++) await tap(viewOf(h, 'learn').events.onNext);
+	const q1 = await item(d);
+	const letter1 = q1.sign.replace('sign-', '');
+	const wp = viewOf(h, 'watch-pick').state;
+	expect(wp.photo).toBe(true);
+	expect(wp.photoSrc).toBe(`media/alphabet/${letter1}-quiz.webp`);
+	expect(wp.box).toBe('Signer photo for question 1');
+
+	await quiz(h, d, [true, true, true, true]);
+	const match = viewOf(h, 'match').state;
+	expect(match.signs.map((s) => s.label)).toEqual(['Sign 1', 'Sign 2', 'Sign 3']);
+	for (const s of match.signs) {
+		const letter = s.id.replace('sign-', '');
+		expect(s.photo).toBe(true);
+		expect(s.photoSrc).toBe(`media/alphabet/${letter}-quiz.webp`);
+	}
+
+	// Without quizPhoto, quizzes fall back to media.photo with neutral labels.
+	const photoOnly = withMedia((s) => (s.id.length === 6 ? { photo: `media/alphabet/${s.id.replace('sign-', '')}.webp` } : s.media));
+	const d2 = deps({ content: photoOnly });
+	const h2 = await started(d2);
+	await toQuiz(h2);
+	const q2 = await item(d2);
+	expect(viewOf(h2, 'watch-pick').state).toMatchObject({
+		photo: true,
+		photoSrc: `media/alphabet/${q2.sign.replace('sign-', '')}.webp`,
+		box: 'Signer photo for question 1'
+	});
+});
+
+it('lesson: moving-letter with photo/quizPhoto and no video sets photo true and photoSrc on Learn and quizzes', async () => {
+	const L2 = 'lesson-alphabet-2';
+	const photos = withMedia((s) => {
+		const letter = s.id.replace('sign-', '');
+		return s.id.length === 6 ? { photo: `media/alphabet/${letter}.webp`, quizPhoto: `media/alphabet/${letter}-quiz.webp` } : s.media;
+	});
+	const d = deps({ content: photos });
+	const h = await started(d, L2);
+	// Lesson 2 has no intro note; advance 4 cards (F, G, H, I) to reach moving-letter J.
+	for (let i = 0; i < 4; i++) await tap(viewOf(h, 'learn').events.onNext);
+	const learnJ = viewOf(h, 'learn').state.sign;
+	expect(photos.signs.get('sign-j')!.kind).toBe('moving-letter');
+	expect(learnJ).toMatchObject({ id: 'sign-j', photo: true, photoSrc: 'media/alphabet/j.webp', box: 'Signer photo: Letter J' });
+
+	// Step through quiz items until sign-j appears in WatchPick or Match.
+	await tap(viewOf(h, 'learn').events.onNext);
+	let sawJ = false;
+	for (let i = 0; i < 5; i++) {
+		const v = h.view;
+		if (v.screen === 'watch-pick') {
+			const q = await item(d, L2);
+			if (q.sign === 'sign-j') {
+				expect(v.state).toMatchObject({ photo: true, photoSrc: 'media/alphabet/j-quiz.webp' });
+				expect(v.state.box).not.toContain('Letter J');
+				sawJ = true;
+			}
+		} else if (v.screen === 'match') {
+			const mj = v.state.signs.find((s) => s.id === 'sign-j');
+			if (mj) {
+				expect(mj).toMatchObject({ photo: true, photoSrc: 'media/alphabet/j-quiz.webp' });
+				expect(mj.label).toMatch(/^Sign [1-3]$/);
+				sawJ = true;
+			}
+		}
+		await answer(h, d, true, L2);
+		const cur = h.view;
+		if (cur.screen === 'watch-pick' || cur.screen === 'match') await tap(cur.events.onNext);
+	}
+	expect(sawJ).toBe(true);
+});
+
+it('lesson: a sign with media.video and media.photo keeps photo false and omits photoSrc', async () => {
+	const withVideo = withMedia((s) =>
+		s.id.length === 6 ? { video: `media/alphabet/${s.id.replace('sign-', '')}.mp4`, photo: 'media/alphabet/a.webp', quizPhoto: 'media/alphabet/a-quiz.webp' } : s.media
+	);
+	const d = deps({ content: withVideo });
+	const h = await started(d);
+	await tap(viewOf(h, 'intro').events.onStart);
+	const learn = viewOf(h, 'learn').state.sign;
+	expect(learn.photo).toBe(false);
+	expect('photoSrc' in learn).toBe(false);
+	expect(learn.video).toBe('media/alphabet/a.mp4');
+
+	for (let i = 0; i < 5; i++) await tap(viewOf(h, 'learn').events.onNext);
+	const wp = viewOf(h, 'watch-pick').state;
+	expect(wp.photo).toBe(false);
+	expect('photoSrc' in wp).toBe(false);
+
+	await quiz(h, d, [true, true, true, true]);
+	for (const s of viewOf(h, 'match').state.signs) {
+		expect(s.photo).toBe(false);
+		expect('photoSrc' in s).toBe(false);
+	}
+});
+
+it('lesson: a draft moving-letter without photo or video falls back to stand-in with photo false and no photoSrc', async () => {
+	const h = await started(deps(), 'lesson-alphabet-2');
+	for (let i = 0; i < 4; i++) await tap(viewOf(h, 'learn').events.onNext);
+	const learnJ = viewOf(h, 'learn').state.sign;
+	expect(learnJ).toMatchObject({ id: 'sign-j', photo: false, box: 'Stand-in: Letter J' });
+	expect('photoSrc' in learnJ).toBe(false);
+});
+
+it('lesson: toggling half speed on a video sign does not carry half true onto a photo sign', async () => {
+	const mixed = withMedia((s) =>
+		s.id === 'sign-a'
+			? { video: 'media/alphabet/a.mp4' }
+			: s.id === 'sign-b'
+				? { photo: 'media/alphabet/b.webp' }
+				: s.media
+	);
+	const h = await started(deps({ content: mixed }));
+	await tap(viewOf(h, 'intro').events.onStart);
+	expect(viewOf(h, 'learn').state.sign.photo).toBe(false);
+	await tap(viewOf(h, 'learn').events.onHalf);
+	expect(viewOf(h, 'learn').state.half).toBe(true);
+	await tap(viewOf(h, 'learn').events.onNext);
+	const photoCard = viewOf(h, 'learn').state;
+	expect(photoCard.sign).toMatchObject({ id: 'sign-b', photo: true, photoSrc: 'media/alphabet/b.webp' });
+	expect(photoCard.half).toBe(false);
+	await tap(viewOf(h, 'learn').events.onBack);
+	expect(viewOf(h, 'learn').state.half).toBe(true);
 });

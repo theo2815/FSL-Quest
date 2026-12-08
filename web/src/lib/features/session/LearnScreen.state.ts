@@ -12,8 +12,10 @@ export type LearnState = {
 		others: readonly [string, string];
 		/** What the signer box stands for ("Signer video: Thank you"). */
 		box: string;
-		/** A letter that holds still is a photo: no half speed (FR-53). */
+		/** A letter that holds still (or a sign with only a photo) shows no half speed (FR-53, FR-132). */
 		photo?: boolean;
+		/** The photo's path when one exists (e.g. "media/alphabet/a.webp"). */
+		photoSrc?: string;
 		/** "Also signed as", only where the FSL reviewer recorded a variant. */
 		also?: string;
 		/** The how-to lines: the handshape, where, and the movement. */

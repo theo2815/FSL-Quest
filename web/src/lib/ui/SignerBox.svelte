@@ -9,6 +9,8 @@
 		/** What the box stands for ("Signer video: Thank you"), or the words of a loading or missing state. */
 		text: string;
 		kind?: 'video' | 'photo' | 'demo';
+		/** Relative or root-relative image path for a photo or Sign Check demo; absent shows the placeholder. */
+		photoSrc?: string;
 		/** half: half speed is on. missing: the video needs the internet once (the words say what to do). */
 		state?: 'rest' | 'half' | 'loading' | 'missing';
 		/** The small box inside a Match option. */
@@ -17,7 +19,18 @@
 		retryLabel?: string;
 		onretry?: () => void;
 	};
-	let { text, kind = 'video', state = 'rest', small = false, retryLabel, onretry }: Props = $props();
+	let { text, kind = 'video', photoSrc, state = 'rest', small = false, retryLabel, onretry }: Props = $props();
+	const photoUrl = $derived(
+		photoSrc &&
+			(kind === 'photo' || kind === 'demo') &&
+			state === 'rest' &&
+			!photoSrc.startsWith('//') &&
+			!/^[a-z][a-z0-9+.-]*:/i.test(photoSrc)
+			? photoSrc.startsWith('/')
+				? photoSrc
+				: `/${photoSrc}`
+			: undefined
+	);
 </script>
 
 {#if state === 'loading'}
@@ -26,6 +39,8 @@
 	<div class="signer locked missing" class:small data-status="missing"><Icon name="wifi-off" /><span>{text}</span>
 		{#if retryLabel}<Button kind="second" icon="refresh-cw" label={retryLabel} onclick={onretry} />{/if}
 	</div>
+{:else if photoUrl}
+	<img class="signer signer-photo" class:small src={photoUrl} alt={text} />
 {:else}
 	<div
 		class="signer"
@@ -80,5 +95,12 @@
 	.small > :global(.icon svg) {
 		inline-size: 1.5rem;
 		block-size: 1.5rem;
+	}
+	.signer-photo {
+		display: block;
+		background: var(--c-surface);
+		color: var(--c-text);
+		padding: 0;
+		object-fit: contain;
 	}
 </style>

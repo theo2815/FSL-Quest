@@ -4,7 +4,7 @@
 	import QuizOption, { type OptionState } from './QuizOption.svelte';
 	import SignerBox from './SignerBox.svelte';
 
-	type Item = { text: string; state?: OptionState; mark?: string; chosen?: boolean; kind?: 'photo' | 'video' };
+	type Item = { text: string; state?: OptionState; mark?: string; chosen?: boolean; kind?: 'photo' | 'video'; photoSrc?: string };
 	type Props = {
 		/** Each sign: `text` names its small signer box ("Sign 1"); `kind` is its picture, a photo unless set. */
 		signs: Item[];
@@ -20,7 +20,7 @@
 		{#each signs as sign, i (sign.text)}
 			<li>
 				<QuizOption state={sign.state} mark={sign.mark} chosen={sign.chosen} onpick={() => onpick?.('sign', i)}>
-					<SignerBox small kind={sign.kind ?? 'photo'} text={sign.text} />
+					<SignerBox small kind={sign.kind ?? 'photo'} text={sign.text} photoSrc={sign.photoSrc} />
 				</QuizOption>
 			</li>
 		{/each}

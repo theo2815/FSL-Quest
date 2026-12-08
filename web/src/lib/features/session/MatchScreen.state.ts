@@ -3,7 +3,7 @@ import type { Count, Header } from './main.ts';
 
 /** A sign or a meaning: a right pair, not a pair, or the first tap of a pair waiting for the second. A sign's `photo`:
  * its picture is a photo (a still letter), not a video. */
-export type MatchItem = { id: SignId; label: string; mark?: 'right' | 'miss'; chosen?: boolean; photo?: boolean };
+export type MatchItem = { id: SignId; label: string; mark?: 'right' | 'miss'; chosen?: boolean; photo?: boolean; photoSrc?: string };
 
 export type MatchState = {
 	header: Header;
