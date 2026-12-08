@@ -1,6 +1,6 @@
 // Study-only wall (S3-07c, FR-129, F-252, F-281): outside FSLQ_BUILD=study, imports of the recorder, test mode
 // and the accuracy store are replaced by an empty component stub so none of their code enters dev, gallery or normal builds.
-import { dirname, isAbsolute, posix, resolve } from 'node:path';
+import { dirname, posix, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { buildKind } from '../src/lib/data/buildKind.ts';
 
@@ -21,7 +21,7 @@ function isStudyTarget(source: string, importer?: string): boolean {
 		const norm = '#lib/' + posix.normalize(clean.slice('#lib/'.length));
 		return STUDY_IMPORT.test(norm);
 	}
-	if (clean.startsWith('/') || isAbsolute(clean)) {
+	if (clean.startsWith('/') || /^[a-z]:\//i.test(clean)) {
 		return STUDY_PATH.test(posix.normalize(clean));
 	}
 	if (importer && clean.startsWith('.')) {
