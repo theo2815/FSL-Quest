@@ -18,7 +18,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import { skipWords, withBao } from './main.ts';
-	import type { CheckerLoadingEvents, CheckerLoadingState } from './CheckerLoadingScreen.state.ts';
+	import { failedKey, type CheckerLoadingEvents, type CheckerLoadingState } from './CheckerLoadingScreen.state.ts';
 
 	let { state, onClose, onTryAgain, onSkip }: { state: CheckerLoadingState } & CheckerLoadingEvents = $props();
 </script>
@@ -30,9 +30,12 @@
 	{#if state.failed}
 		<CardScreen mascot={withBao(state.header) ? bao : undefined}>
 			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} main onskip={onSkip}>
-				<ErrorState title={t('s18b.title')} text={t(state.header.run === 'exam' ? 's56f.msg' : 's18b.msg')} />
-				<Instruction icon="skip-forward" text={t('s18b.ins')} />
-				<ActionRow><Button kind="second" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
+				<ErrorState title={t('s18b.title')} text={t(failedKey[state.failed])} />
+				<p>{t(state.header.run === 'exam' ? 's56f.msg' : 's18b.msg')}</p>
+				<Instruction icon="skip-forward" text={t(state.failed === 'too-old' ? 'cam.skiponly' : 's18b.ins')} />
+				{#if state.failed !== 'too-old'}
+					<ActionRow><Button kind="second" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
+				{/if}
 			</CameraStep>
 		</CardScreen>
 	{:else}
@@ -51,8 +54,11 @@
 </AppFrame>
 
 <style>
-	h2 {
+	h2,
+	p {
 		margin: 0;
+	}
+	h2 {
 		font: var(--weight-body) var(--text-2xl) / var(--leading-tight) var(--font-display);
 	}
 </style>

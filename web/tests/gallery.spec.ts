@@ -487,6 +487,47 @@ test('camera missed: after the sixth miss only Skip is drawn', async ({ page }) 
 	await expect(entry.getByText(sayCamera('cam.skiponly'), { exact: true }), 'scr-22e: skip-only instruction').toBeVisible();
 });
 
+test('camera problem: in use, blocked and the phone line each show their own words', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	await page.goto('/gallery/screen/scr-17c');
+	await expect(entry.getByText(sayCamera('s17b.msg.inuse'), { exact: true }), 'scr-17c: in-use message').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.tryagain'), exact: true }), 'scr-17c: Try again button').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.skip'), exact: true }), 'scr-17c: Skip button').toBeVisible();
+
+	await page.goto('/gallery/screen/scr-17d');
+	await expect(entry.getByText(sayCamera('s17b.msg.blocked'), { exact: true }), 'scr-17d: blocked message').toBeVisible();
+	await expect(entry.getByText(sayCamera('cam.skiponly'), { exact: true }), 'scr-17d: skip-only instruction').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.skip'), exact: true }), 'scr-17d: Skip button').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.tryagain'), exact: true }), 'scr-17d: no Try again button').toHaveCount(0);
+
+	await page.goto('/gallery/screen/scr-17e');
+	await expect(entry.getByText(sayCamera('s17b.msg.phone'), { exact: true }), 'scr-17e: phone message').toBeVisible();
+	await expect(entry.getByText(sayCamera('s17b.msg'), { exact: true }), 'scr-17e: no webcam message').toHaveCount(0);
+
+	await page.goto('/gallery/screen/scr-17b');
+	await expect(entry.getByText(sayCamera('s17b.msg'), { exact: true }), 'scr-17b: webcam message').toBeVisible();
+	await expect(entry.getByText(sayCamera('s17b.msg.phone'), { exact: true }), 'scr-17b: no phone message').toHaveCount(0);
+});
+
+test('camera loading: load, too-old and stopped each show their own line, and too-old has Skip and no Try again', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	await page.goto('/gallery/screen/scr-18b');
+	await expect(entry.getByText(sayCamera('s18b.failed.load'), { exact: true }), 'scr-18b: load failure line').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.tryagain'), exact: true }), 'scr-18b: Try again button').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.skip'), exact: true }), 'scr-18b: Skip button').toBeVisible();
+
+	await page.goto('/gallery/screen/scr-18c');
+	await expect(entry.getByText(sayCamera('s18b.failed.tooold'), { exact: true }), 'scr-18c: too-old failure line').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.skip'), exact: true }), 'scr-18c: Skip button').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.tryagain'), exact: true }), 'scr-18c: no Try again button').toHaveCount(0);
+	await expect(entry.getByText(sayCamera('cam.skiponly'), { exact: true }), 'scr-18c: skip-only instruction').toBeVisible();
+
+	await page.goto('/gallery/screen/scr-18d');
+	await expect(entry.getByText(sayCamera('s18b.failed.stopped'), { exact: true }), 'scr-18d: stopped failure line').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.tryagain'), exact: true }), 'scr-18d: Try again button').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.skip'), exact: true }), 'scr-18d: Skip button').toBeVisible();
+});
+
 // Quiz options and Match (AF-13, audit L366 to L369, L379, L380; AF-28b, L569): a miss has a dashed edge and right a solid one, so the
 // two differ in grey; a status line never changes a row's height or moves its words; the Match tile is big, the board capped.
 test('quiz option and match: a dashed miss, steady rows, a big tile, a capped board', async ({ page }) => {
