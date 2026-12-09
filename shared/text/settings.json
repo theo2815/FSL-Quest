@@ -134,6 +134,15 @@
     "ceb": "Para lang sa study build. Mga ihap ra ang gi-save, sa kompyuter nga kini. Walay hulagway ug walay puntos sa kamot.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s43.ins": {
+    "screen": "SCR-43",
+    "kind": "instruction",
+    "icon": "camera",
+    "en": "Pick a sign and a mark, then run one try.",
+    "fil": "Pumili ng senyas at tanda, saka magsimula ng isang pagsubok.",
+    "ceb": "Pilia ang senyas ug timaan, dayon sugdi ang usa ka pagsulay.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s43.sign": {
     "screen": "SCR-43",
     "kind": "label",
@@ -276,6 +285,15 @@
     "en": "The camera did not start. Check it and try again. Nothing was counted.",
     "fil": "Hindi nagsimula ang camera. Suriin ito at subukan ulit. Walang nabilang.",
     "ceb": "Wala magsugod ang camera. Susiha kini ug sulayi pag-usab. Wala'y naihap.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.problem.ins": {
+    "screen": "SCR-43",
+    "kind": "instruction",
+    "icon": "arrow-left",
+    "en": "Check the camera, then tap Back.",
+    "fil": "Suriin ang camera, saka i-tap ang Bumalik.",
+    "ceb": "Susiha ang camera, dayon i-tap ang Balik.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s70.both": {

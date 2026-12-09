@@ -10,6 +10,7 @@
 	import ErrorState from '#lib/ui/ErrorState.svelte';
 	import Group from '#lib/ui/Group.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
+	import Instruction from '#lib/ui/Instruction.svelte';
 	import ListRow from '#lib/ui/ListRow.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
 	import type { Mark } from '#lib/ui/mark.ts';
@@ -33,10 +34,12 @@
 	<div class="column">
 		<InlineStatus icon="shield-check" status="study-only" text={t('s43.note')} />
 		{#if state.view === 'problem'}
+			<Instruction icon="arrow-left" text={t('s43.problem.ins')} />
 			<ErrorState icon="camera-off" title={t('s43.title')} text={t('s43.problem')}>
 				<ActionRow><Button kind="second" icon="arrow-left" label={t('btn.back')} onclick={onBack} /></ActionRow>
 			</ErrorState>
 		{:else}
+			<Instruction icon="camera" text={t(state.view === 'trying' ? 's43.trying' : 's43.ins')} />
 			<Group fieldset title={t('s43.sign')} icon="type">
 				{#each state.signs as sign (sign.id)}
 					<ChoiceRow label={sign.label} name="sign" chosen={sign.chosen} onchange={() => onPickSign(sign.id)} />
@@ -47,7 +50,6 @@
 				<ChoiceRow label={t('s43.intent.wrong')} name="intent" chosen={state.intent === 'wrong'} onchange={() => onIntent('wrong')} />
 			</Group>
 			<ActionRow><Button kind="go" icon="camera" label={t('s43.try')} off={!canTry} onclick={onTry} /></ActionRow>
-			{#if state.view === 'trying'}<InlineStatus icon="camera" status="trying" text={t('s43.trying')} />{/if}
 			{#if state.view === 'result' && state.outcome}<InlineStatus {...OUT[state.outcome]} />{/if}
 		{/if}
 		<Group title={t('s43.tally')} icon="list-checks">
