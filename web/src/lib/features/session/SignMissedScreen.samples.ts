@@ -16,7 +16,7 @@ export const samples = {
 					count,
 					sign: { id: 'sign-a', word: t('letter.a') },
 					tries: { n: 2, total: 3 },
-					hint: 's22.hint'
+					hint: 'slower'
 				} satisfies SignMissedState;
 			},
 			leads: { ...leads, onTryAgain: 'scr-20a' }
@@ -32,6 +32,46 @@ export const samples = {
 				} satisfies SignMissedState;
 			},
 			leads: { ...leads, onTryAgain: 'scr-19' }
+		},
+		{
+			mockup: 'scr-22c',
+			get state() {
+				return {
+					header: { title: 's10.l1', part: 2 },
+					count,
+					sign: { id: 'sign-a', word: t('letter.a') },
+					tries: { n: 2, total: 3 },
+					hint: 'light'
+				} satisfies SignMissedState;
+			},
+			leads: { ...leads, onTryAgain: 'scr-20a' }
+		},
+		{
+			mockup: 'scr-22d',
+			get state() {
+				return {
+					header: { title: 's10.l1', part: 2 },
+					count,
+					sign: { id: 'sign-a', word: t('letter.a') },
+					tries: { n: 2, total: 3 },
+					hint: 'distance'
+				} satisfies SignMissedState;
+			},
+			leads: { ...leads, onTryAgain: 'scr-20a' }
+		},
+		{
+			mockup: 'scr-22e',
+			get state() {
+				return {
+					header: { title: 's10.l1', part: 2 },
+					count,
+					sign: { id: 'sign-a', word: t('letter.a') },
+					tries: { n: 3, total: 3 },
+					hint: 'slower',
+					only: 'skip'
+				} satisfies SignMissedState;
+			},
+			leads: { ...leads, onTryAgain: null }
 		}
 	]
 } as const;

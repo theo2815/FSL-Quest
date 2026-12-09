@@ -1,6 +1,7 @@
 // The gallery's sample states of SCR-20 (never imported by the app). The sign, the counts and the seconds are
 // samples. Once the window ends the app moves on to SCR-21 or SCR-22 by itself; the gallery opens those from its list.
 import { t } from '#lib/data/text.svelte.ts';
+import { numbers } from '#lib/data/rules.ts';
 import type { SigningState } from './SigningScreen.state.ts';
 
 const base = () => ({
@@ -8,7 +9,8 @@ const base = () => ({
 	count: { n: 1, total: 3 },
 	sign: { id: 'sign-a', word: t('letter.a') },
 	tries: { n: 1, total: 3 },
-	hold: { left: 2, window: 3 }
+	camera: 'on',
+	hold: { left: numbers.signCheck.tryWindowSeconds / 2, window: numbers.signCheck.tryWindowSeconds }
 }) as const;
 const leads = { onClose: 'scr-10a', onSkip: 'scr-23' } as const;
 
@@ -25,7 +27,35 @@ export const samples = {
 		{
 			mockup: 'scr-20b',
 			get state() {
-				return { ...base(), noHands: true } satisfies SigningState;
+				return { ...base(), cantSee: 'no-hand' } satisfies SigningState;
+			},
+			leads
+		},
+		{
+			mockup: 'scr-20c',
+			get state() {
+				return { ...base(), cantSee: 'partly-out' } satisfies SigningState;
+			},
+			leads
+		},
+		{
+			mockup: 'scr-20d',
+			get state() {
+				return { ...base(), cantSee: 'too-dark' } satisfies SigningState;
+			},
+			leads
+		},
+		{
+			mockup: 'scr-20e',
+			get state() {
+				return { ...base(), cantSee: 'too-far' } satisfies SigningState;
+			},
+			leads
+		},
+		{
+			mockup: 'scr-20f',
+			get state() {
+				return { ...base(), camera: 'off' } satisfies SigningState;
 			},
 			leads
 		},

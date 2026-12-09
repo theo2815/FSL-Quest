@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { globSync, readFileSync } from 'node:fs';
 import classes from '../../shared/text/classes.json' with { type: 'json' };
+import common from '../../shared/text/common.json' with { type: 'json' };
 import home from '../../shared/text/home.json' with { type: 'json' };
+import session from '../../shared/text/session.json' with { type: 'json' };
 import { blockOtherHosts, CHECKS, FIXTURES, galleryEntries, LANGS, phoneScreens, runChecks } from './gallery-checks.ts';
 
 // Runs against the gallery build (playwright.config.ts, project gallery). Every test fails if a request left the app.
@@ -422,6 +424,67 @@ test('camera trouble: the website fix only, Skip first in an exam, the device li
 	await expect.soft(entry.getByRole('button', { name: 'Try again' }), 'scr-56d: Try again is the second button').toHaveClass(/\bsecond\b/);
 	await page.goto('/gallery/screen/scr-18a');
 	await expect.soft(entry.getByText('Stays on this device'), 'scr-18a: the device line').toBeVisible();
+});
+
+const CAMERA_TEXT = { ...common, ...session } as Record<string, { en: string }>;
+const sayCamera = (key: string, slots: Record<string, string | number> = {}) =>
+	CAMERA_TEXT[key].en.replace(/\{(\w+)\}/g, (_, k: string) => String(slots[k]));
+
+test("camera signing: each can't-see reason shows its own line and uses no try", async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	const cases = [
+		['scr-20b', 's20b.alert.nohand'],
+		['scr-20c', 's20b.alert.partlyout'],
+		['scr-20d', 's20b.alert.toodark'],
+		['scr-20e', 's20b.alert.toofar']
+	] as const;
+	const seen = new Set<string>();
+	for (const [id, key] of cases) {
+		await page.goto(`/gallery/screen/${id}`);
+		const cam = entry.locator('[data-camera="no-hands"]');
+		await expect(cam, `${id}: no-hands camera frame`).toHaveCount(1);
+		const line = sayCamera(key);
+		seen.add(line);
+		await expect(cam.getByText(line, { exact: true }), `${id}: reason text`).toBeVisible();
+		await expect(cam.locator('.tag', { hasText: sayCamera('cam.notry') }), `${id}: no try used tag`).toHaveCount(1);
+	}
+	expect(seen.size, 'four distinct can\'t-see texts').toBe(4);
+});
+
+test('camera signing: with the camera off the tag reads Camera off and no hold ring is drawn', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	await page.goto('/gallery/screen/scr-20f');
+	const cam = entry.locator('[data-camera="off"]');
+	await expect(cam, 'scr-20f: off camera frame').toHaveCount(1);
+	await expect(cam.getByText(sayCamera('cam.off'), { exact: true }), 'scr-20f: Camera off tag').toBeVisible();
+	await expect(entry.locator('.ring'), 'scr-20f: no hold ring').toHaveCount(0);
+});
+
+test('camera missed: each hint shows its own line', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	const cases = [
+		['scr-22a', 's22.hint.slower'],
+		['scr-22c', 's22.hint.light'],
+		['scr-22d', 's22.hint.distance']
+	] as const;
+	for (const [id, key] of cases) {
+		await page.goto(`/gallery/screen/${id}`);
+		const note = entry.locator('.note', { hasText: sayCamera('s22.hint.label') });
+		await expect(note, `${id}: hint note`).toBeVisible();
+		await expect(note.getByText(sayCamera(key)), `${id}: hint text`).toBeVisible();
+		await expect(entry.getByText(sayCamera('s22.miss', { sign: sayCamera('letter.a') }), { exact: true }), `${id}: miss line`).toBeVisible();
+	}
+});
+
+test('camera missed: after the sixth miss only Skip is drawn', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	await page.goto('/gallery/screen/scr-22e');
+	await expect(entry.getByRole('button', { name: sayCamera('btn.skip'), exact: true }), 'scr-22e: Skip button').toBeVisible();
+	await expect(entry.getByRole('button', { name: sayCamera('btn.tryagain'), exact: true }), 'scr-22e: no Try again button').toHaveCount(0);
+	const tags = entry.locator('[data-camera] .tag');
+	await expect(tags, 'scr-22e: only Mirror view tag').toHaveCount(1);
+	await expect(tags.first(), 'scr-22e: Mirror view tag text').toHaveText(sayCamera('cam.mirror'));
+	await expect(entry.getByText(sayCamera('cam.skiponly'), { exact: true }), 'scr-22e: skip-only instruction').toBeVisible();
 });
 
 // Quiz options and Match (AF-13, audit L366 to L369, L379, L380; AF-28b, L569): a miss has a dashed edge and right a solid one, so the
