@@ -261,6 +261,9 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      '      - run: npm ci --ignore-scripts\n        working-directory: web\n      # The preview is a dev build',
      '      - run: npm ci\n        working-directory: web\n      # The preview is a dev build'),
      r'^FAIL deploy\.yml:\d+: npm ci without --ignore-scripts$'),
+    # S3-06a (F-240, F-263): verify.py shared runs tools/rules.py on shared/rules/signcheck/.
+    ('a signcheck file with no hands claim', lambda r: signcheck_write(r, lambda d: d.pop('hands')),
+     r'^FAIL signcheck/planted\.json: hands is missing'),
 ]
 
 
@@ -326,6 +329,125 @@ def rules_run(root, args):
     p = subprocess.run([sys.executable, '-X', 'utf8', str(root / 'tools/rules.py'), *(str(root / a) for a in args)],
                        capture_output=True, text=True, encoding='utf-8')
     return p.returncode, p.stdout + p.stderr
+
+
+def signcheck_file(root, name, data):
+    folder = root / R / 'signcheck'
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_text(json.dumps(data, indent=2) + '\n', 'utf-8')
+
+
+def signcheck_good():
+    return {
+        'version': 1, 'rule': 'signcheck', 'about': 'A planted file', 'hands': 'owner',
+        'examples': [{
+            'name': 'a held A matches',
+            'input': {
+                'sign': 'sign-a',
+                'checker': {
+                    'kind': 'hold', 'passLine': 0.2, 'gap': 0.05, 'holdMs': 500, 'lookAlikes': [], 'examples': [[0.0]],
+                },
+                'frames': [{
+                    't': 0, 'light': 0.5,
+                    'hands': [{'side': 'right', 'points': [[0.5, 0.5, 0.0] for _ in range(21)]}],
+                }],
+            },
+            'expect': {'answer': 'matched'},
+        }],
+    }
+
+
+def signcheck_write(root, change=None, name='planted.json'):
+    d = signcheck_good()
+    if change:
+        change(d)
+    signcheck_file(root, name, d)
+
+
+def signcheck_recording(root):
+    frames = signcheck_good()['examples'][0]['input']['frames']
+    signcheck_file(root, 'planted.hands.json', {
+        'version': 1, 'hands': 'synthetic', 'sign': 'sign-a', 'take': 1, 'fps': 15, 'frames': frames,
+    })
+
+
+def signcheck_missed(d):
+    ex = d['examples'][0]
+    other = signcheck_good()['examples'][0]['input']['checker']
+    ex['input']['frames'] = []
+    ex['input']['checker']['lookAlikes'] = ['sign-b']
+    ex['input']['others'] = {'sign-b': other}
+    ex['expect'] = {'answer': 'not-matched', 'hint': 'slower'}
+
+
+SIGNCHECK = [  # S3-06a (F-240, F-263, F-428): (what, how, FAIL regex or None for pass)
+    ('an example file by the owner', lambda r: signcheck_write(r), None),
+    ('a synthetic features example', lambda r: signcheck_write(r, lambda d: (
+        d.update(hands='synthetic'), d['examples'][0]['input'].update(op='features'),
+        d['examples'][0].update(expect={'features': [0.0, 0.1]}))), None),
+    ('a file with no hands claim', lambda r: signcheck_write(r, lambda d: d.pop('hands')),
+     r'^FAIL signcheck/planted\.json: hands is missing'),
+    ('hands by someone else', lambda r: signcheck_write(r, lambda d: d.update(hands='someone')),
+     r'^FAIL signcheck/planted\.json: hands is "someone", not owner or synthetic'),
+    ('an example with no expect', lambda r: signcheck_write(r, lambda d: d['examples'][0].pop('expect')),
+     r'^FAIL signcheck/planted\.json: a held A matches has no expect object'),
+    ('an unknown reason', lambda r: signcheck_write(r, lambda d: d['examples'][0].update(
+        expect={'answer': 'cant-see', 'reason': 'too-bright'})),
+     r'^FAIL signcheck/planted\.json: a held A matches: reason "too-bright" is not one of no-hand, partly-out, too-dark, too-far'),
+    ("a can't-see answer with no reason", lambda r: signcheck_write(r, lambda d: d['examples'][0].update(
+        expect={'answer': 'cant-see'})),
+     r'^FAIL signcheck/planted\.json: a held A matches: cant-see needs a reason'),
+    ('a hand with 20 points', lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['frames'][0]['hands'][0]['points'].pop()),
+     r'^FAIL signcheck/planted\.json: a held A matches: frames\[0\]\.hands\[0\]\.points has 20 points, needs 21'),
+    ('a recording that claims synthetic hands', signcheck_recording,
+     r'^FAIL signcheck/planted\.hands\.json: a recording must say hands owner'),
+    ('a missed try with a hint, an empty run and a look-alike entry', lambda r: signcheck_write(r, signcheck_missed), None),
+    ('a not-matched answer with no hint', lambda r: signcheck_write(r, lambda d: d['examples'][0].update(
+        expect={'answer': 'not-matched'})),
+     r'^FAIL signcheck/planted\.json: a held A matches: not-matched needs a hint'),
+    ('an unknown hint', lambda r: signcheck_write(r, lambda d: d['examples'][0].update(
+        expect={'answer': 'not-matched', 'hint': 'louder'})),
+     r'^FAIL signcheck/planted\.json: a held A matches: hint "louder" is not one of light, distance, slower'),
+    ('a hint on a matched answer', lambda r: signcheck_write(r, lambda d: d['examples'][0].update(
+        expect={'answer': 'matched', 'hint': 'light'})),
+     r'^FAIL signcheck/planted\.json: a held A matches: hint is only for not-matched'),
+    ('a look-alike with no others entry', lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['checker'].update(
+        lookAlikes=['sign-b'])),
+     r'^FAIL signcheck/planted\.json: a held A matches: others has no entry for look-alike sign-b'),
+    ('an unnamed field in the checker', lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['checker'].update(
+        color=1)),
+     r'^FAIL signcheck/planted\.json: a held A matches: checker\.color is not a field of a checker entry'),
+    ('a move checker entry with pathExamples and minMove', lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['checker'].update(
+        kind='move', holdMs=0, minMove=0.12, pathExamples=[[[0.0, 0.0] for _ in range(16)]])), None),
+    ('a hold checker entry with pathExamples', lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['checker'].update(
+        pathExamples=[[[0.0, 0.0] for _ in range(16)]])),
+     r'^FAIL signcheck/planted\.json: a held A matches: checker\.pathExamples is only for kind move'),
+    ('a move checker entry missing minMove or pathExamples', lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['checker'].update(
+        kind='move', holdMs=0)),
+     r'^FAIL signcheck/planted\.json: a held A matches: checker\.minMove is required for kind move'),
+    ('a move pathExample with 15 points instead of 16', lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['checker'].update(
+        kind='move', holdMs=0, minMove=0.12, pathExamples=[[[0.0, 0.0] for _ in range(15)]])),
+     r'^FAIL signcheck/planted\.json: a held A matches: checker\.pathExamples\[0\] has 15 points, needs 16'),
+    # S3-06a review/security hardening cases
+    ('a signcheck file containing null', lambda r: write_text(r, R + 'signcheck/planted.json', 'null\n'),
+     r'^FAIL signcheck/planted\.json: is not an object'),
+    ('a non-JSON file in signcheck/', lambda r: write_text(r, R + 'signcheck/planted.csv', 'a,b\n'),
+     r'^FAIL signcheck/planted\.csv: only lowercase \.json files'),
+    ('an uppercase .HANDS.json recording', lambda r: signcheck_file(r, 'planted.HANDS.json', {
+        'version': 1, 'hands': 'synthetic', 'sign': 'sign-a', 'take': 1, 'fps': 15,
+        'frames': signcheck_good()['examples'][0]['input']['frames']}),
+     r'^FAIL signcheck/planted\.HANDS\.json: recording file name must end with lowercase \.hands\.json'),
+    ('a file with duplicate hands keys', lambda r: write_text(
+        r, R + 'signcheck/planted.json', '{"hands": "someone", ' + json.dumps(signcheck_good())[1:]),
+     r'^FAIL signcheck/planted\.json: cannot be read as JSON: duplicate key "hands"'),
+    ('a look-alike naming the sign itself', lambda r: signcheck_write(r, lambda d: (
+        d['examples'][0]['input']['checker'].update(lookAlikes=['sign-a']),
+        d['examples'][0]['input'].update(others={'sign-a': signcheck_good()['examples'][0]['input']['checker']}))),
+     r'^FAIL signcheck/planted\.json: a held A matches: checker\.lookAlikes must not name sign-a itself'),
+    ('an example name with a newline', lambda r: signcheck_write(r, lambda d: d['examples'][0].update(
+        name='bad\nFAIL fake: spoof')),
+     r'^FAIL signcheck/planted\.json: examples\[0\] has invalid name'),
+]
 
 
 def deps_allowed(web=(), android=(), pinned_web=(), pinned_android=(), functions=()):
@@ -439,6 +561,9 @@ def cases():
     for what, plant, args, expect in SERVER_RULES:
         yield ('rules.py with supabase in apps, %s: %s' % (what, said(expect)), planted(plant),
                lambda r, args=args: rules_run(r, args), expect, ())
+    for what, plant, expect in SIGNCHECK:
+        yield ('rules.py signcheck, %s: %s' % (what, said(expect)), planted(plant),
+               lambda r: rules_run(r, ['shared/rules', 'supabase/tests']), expect, ())
     for what, files, args, expect, *must in DEPS_CASES:
         yield ('deps.py, %s: %s' % (what, said(expect)), lambda r, files=files: [write_text(r, *f) for f in files.items()],
                lambda r, args=args: deps_run(r, args), expect, must)
