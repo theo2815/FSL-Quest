@@ -1,0 +1,71 @@
+import type { HandFrame } from './judge.ts';
+export type { HandFrame };
+import { openTrackerWorker, type ModelBundle } from './load.ts';
+import type { WorkerIn, WorkerOut } from './tracker.worker.ts';
+
+// The eyes turn the camera's picture into hand points: each video frame goes to the tracker worker as a bitmap and
+// comes back as numbers only (FR-42). They never stop the camera's tracks: the camera owns them (S3-15d).
+export type Eyes = { start(stream: MediaStream): Promise<void>; onFrame(cb: (f: HandFrame) => void): () => void; stop(): void };
+
+export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes {
+	const callbacks = new Set<(f: HandFrame) => void>();
+	let video: HTMLVideoElement | null = null;
+	let worker: ReturnType<typeof openTrackerWorker> | null = null;
+	let handle = 0;
+	let busy = false;
+	let stopped = false;
+
+	const send = (message: WorkerIn, transfer: Transferable[] = []) => worker?.postMessage(message, transfer);
+
+	// One frame at a time: a frame is skipped while the worker has not answered the last one (NFR-07).
+	function next() {
+		if (stopped || !video) return;
+		const v = video;
+		handle = v.requestVideoFrameCallback(() => {
+			next();
+			if (busy) return;
+			busy = true;
+			createImageBitmap(v).then(
+				(bitmap) => (stopped ? bitmap.close() : send({ type: 'frame', bitmap, t: performance.now() }, [bitmap])),
+				() => (busy = false)
+			);
+		});
+	}
+
+	return {
+		async start(stream) {
+			video = document.createElement('video');
+			video.muted = true;
+			video.playsInline = true;
+			video.srcObject = stream;
+			await video.play();
+			const w = (worker = openTrackerWorker());
+			await new Promise<void>((resolve, reject) => {
+				w.onerror = () => reject(new Error('load'));
+				w.onmessage = ({ data }: MessageEvent<WorkerOut>) => {
+					if (data.type === 'ready') return resolve();
+					busy = false;
+					if (data.type === 'error') reject(new Error(data.reason));
+					else callbacks.forEach((cb) => cb(data.frame));
+				};
+				send({ type: 'init', wasmDir: models.wasmDir, hand: models.hand });
+			});
+			next();
+		},
+		onFrame(cb) {
+			callbacks.add(cb);
+			return () => void callbacks.delete(cb);
+		},
+		stop() {
+			if (stopped) return;
+			stopped = true;
+			if (video) {
+				video.cancelVideoFrameCallback(handle);
+				video.pause();
+				video.srcObject = null;
+			}
+			send({ type: 'close' });
+			worker?.terminate();
+		}
+	};
+}

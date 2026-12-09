@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page, type Response } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { blockOtherHosts } from './gallery-checks.ts';
+import { sendPolicy, violations } from './headers-fixture.ts';
 import { blocks, headersFor, problems } from './headers-policy.ts';
 
 // An address that carries an ID has no built page of its own: 200.html opens it, online and offline (S2-09, NFR-35).
@@ -102,32 +103,11 @@ function directives(): Record<string, string[]> {
 	return Object.fromEntries(policy.split(';').map((d) => d.trim().split(/\s+/)).filter(([name]) => name).map(([name, ...sources]) => [name, sources]));
 }
 
-// Every own-address response gets the headers matching its request path from static/_headers (S2-32, S3-07a, F-289):
-// the service worker's own fetches too, so the pages it saves carry the header offline. Then the page collects violations.
-async function sendPolicy(context: BrowserContext, baseURL: string) {
-	const own = new URL(baseURL).host;
-	await context.route('**/*', async (route) => {
-		const url = new URL(route.request().url());
-		if (url.host !== own) return route.fallback();
-		try {
-			const response = await route.fetch();
-			await route.fulfill({ response, headers: { ...response.headers(), ...headersFor(headersText, url.pathname) } });
-		} catch (e) {
-			if (String(e).includes('Test ended') || String(e).includes('has been closed')) return;
-			throw e;
-		}
-	});
-	await context.addInitScript(() => {
-		const seen: { directive: string; blocked: string }[] = ((window as unknown as { cspSeen: unknown }).cspSeen = []);
-		document.addEventListener('securitypolicyviolation', (e) => seen.push({ directive: e.effectiveDirective, blocked: e.blockedURI }));
-	});
-}
+// sendPolicy and violations live in headers-fixture.ts, shared with the tracker worker's tests (S3-15c).
 
 // A page checked against the header must have been sent it, whether by the network or by the service worker.
 const sent = (response: Response | null, what: string) =>
 	expect(response?.headers()['content-security-policy'], `the header reached ${what}`).toBe(headers()['Content-Security-Policy']);
-
-const violations = (page: Page) => page.evaluate(() => (window as unknown as { cspSeen: { directive: string; blocked: string }[] }).cspSeen);
 
 test('NFR-20 csp: the headers file holds the policy', () => {
 	const policy = directives();
