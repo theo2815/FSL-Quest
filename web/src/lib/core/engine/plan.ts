@@ -30,6 +30,7 @@ function sample<T>(list: readonly T[], k: number, rng?: Rng): T[] {
  * with fewer than 2 (FR-34).
  * FR-53, F-423: camera steps go still letters, then moving letters, then words; Challenge (3 signs) and Final Quest
  * (up to finalQuestCamera = 5) sample via rng before sorting easiest-first.
+ * FR-134: cameraOnly (Sign Check later) is a lesson's camera steps alone: no Learn step, no quiz and no gateAfter.
  */
 export function assemblePlan(a: {
 	activity: Activity;
@@ -41,8 +42,10 @@ export function assemblePlan(a: {
 	kinds?: Readonly<Record<SignId, Sign['kind']>>;
 	rng?: Rng;
 	maxCamera?: number;
+	cameraOnly?: boolean;
 }): Plan {
-	const learn: Step[] = a.activity !== 'lesson' ? [] : [...(a.intro ? [{ kind: 'note' as const }] : []), ...a.signs.map((sign) => ({ kind: 'sign' as const, sign }))];
+	const quizItems = a.cameraOnly ? [] : a.quizItems;
+	const learn: Step[] = a.activity !== 'lesson' || a.cameraOnly ? [] : [...(a.intro ? [{ kind: 'note' as const }] : []), ...a.signs.map((sign) => ({ kind: 'sign' as const, sign }))];
 	const onCamera = a.signs.filter((s) => a.camera.has(s));
 	const camera: Step[] =
 		a.activity === 'challenge'
@@ -52,15 +55,15 @@ export function assemblePlan(a: {
 			: a.activity === 'final'
 				? sortCamera(sample(onCamera, a.maxCamera ?? onCamera.length, a.rng), a.kinds).map((s) => ({ kind: 'camera', signs: [s] }))
 				: sortCamera(onCamera, a.kinds).map((s) => ({ kind: 'camera', signs: [s] }));
-	const steps = [...learn, ...a.quizItems, ...camera];
-	return a.quizItems.length === 0
+	const steps = [...learn, ...quizItems, ...camera];
+	return quizItems.length === 0
 		? { id: a.id, activity: a.activity, steps }
-		: { id: a.id, activity: a.activity, steps, gateAfter: learn.length + a.quizItems.length - 1 };
+		: { id: a.id, activity: a.activity, steps, gateAfter: learn.length + quizItems.length - 1 };
 }
 
 /** The plan of a lesson, Challenge or Final Quest from its ID. It is saved with the run, so a resume never builds it again.
  * A practice set (FR-66 to FR-68) is one Watch and Pick question per sign of `signs`, in that order; its id is its kind. */
-export function buildPlan(a: { activity: Activity; id: string; c: Content; n: Numbers; camera: ReadonlySet<SignId>; rng: Rng; signs?: readonly SignId[] }): Plan {
+export function buildPlan(a: { activity: Activity; id: string; c: Content; n: Numbers; camera: ReadonlySet<SignId>; rng: Rng; signs?: readonly SignId[]; cameraOnly?: boolean }): Plan {
 	const { c } = a;
 	const kinds = Object.fromEntries([...c.signs].map(([id, s]) => [id, s.kind]));
 	const lessonSigns = (id: LessonId) => c.lessons.get(id)?.signs ?? [];
@@ -86,7 +89,8 @@ export function buildPlan(a: { activity: Activity; id: string; c: Content; n: Nu
 	const signs = a.activity === 'lesson' ? quiz.lesson : a.activity === 'challenge' ? quiz.topic : quiz.card;
 	const onCameraPool = signs.filter((s) => a.camera.has(s));
 	const camCount = a.activity === 'final' ? Math.min(a.n.quizSize.finalQuestCamera, onCameraPool.length) : undefined;
-	const quizItems = buildQuiz(camCount !== undefined ? { ...quiz, cameraCount: camCount } : quiz, a.n, a.rng);
+	const cameraOnly = a.activity === 'lesson' && a.cameraOnly === true;
+	const quizItems = cameraOnly ? [] : buildQuiz(camCount !== undefined ? { ...quiz, cameraCount: camCount } : quiz, a.n, a.rng);
 	return assemblePlan({
 		activity: a.activity,
 		id: a.id,
@@ -96,6 +100,7 @@ export function buildPlan(a: { activity: Activity; id: string; c: Content; n: Nu
 		camera: a.camera,
 		kinds,
 		rng: a.rng,
-		maxCamera: a.activity === 'final' ? a.n.quizSize.finalQuestCamera : undefined
+		maxCamera: a.activity === 'final' ? a.n.quizSize.finalQuestCamera : undefined,
+		cameraOnly
 	});
 }

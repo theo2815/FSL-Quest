@@ -55,7 +55,8 @@ function score(p: Plan, s: RunState, n: Numbers) {
 	const total = p.steps.filter((_, i) => isQuiz(p, i)).length;
 	const correct = quizAnswers(p, s).filter((a) => a.right).length;
 	const pass = policyFor(p.activity, n).passPercent;
-	return { correct, total, passes: pass !== null && correct * 100 >= pass * total }; // no pass mark (practice): never passed
+	// No pass mark (practice) or no quiz step (a camera-only run, F-268): never passed.
+	return { correct, total, passes: pass !== null && total > 0 && correct * 100 >= pass * total };
 }
 
 export function startRun(p: Plan, now: string): RunState {

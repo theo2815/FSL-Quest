@@ -25,6 +25,8 @@ export type Nav = {
 	tab(to: 'home' | 'practice' | 'progress' | 'settings'): void;
 	course(card: CardId): void;
 	lesson(id: LessonId): void;
+	/** Sign Check later: the camera-only run of a lesson (FR-134). */
+	signCheck(id: LessonId): void;
 	challenge(id: ChallengeId): void;
 	finalQuest(id: FinalQuestId): void;
 	/** The certificate of a course whose Final Quest is passed; left out, the one passed most recently. */
@@ -66,6 +68,7 @@ export function getDeps(): Deps {
 			tab: (to) => void goto(resolve(`/${to}`), { replaceState: true }),
 			course: (card) => void goto(resolve('/course/[card]', { card })),
 			lesson: (id) => void goto(resolve('/lesson/[id]', { id })),
+			signCheck: (id) => void goto(resolve('/lesson/[id]/sign-check', { id })),
 			challenge: (id) => void goto(resolve('/challenge/[id]', { id })),
 			finalQuest: (id) => void goto(resolve('/final-quest/[id]', { id })),
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- a resolved path with its query added
