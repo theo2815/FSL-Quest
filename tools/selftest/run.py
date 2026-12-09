@@ -59,7 +59,7 @@ def standin(root):
     (root / 'shared/content/signs/sign-standin-1.json').write_text(json.dumps(data, indent=2), 'utf-8')
 
 
-C, R, M = 'shared/content/', 'shared/rules/', 'shared/media/'
+C, R, M, MO = 'shared/content/', 'shared/rules/', 'shared/media/', 'shared/models/'
 
 
 def noscreen(root, en):
@@ -72,11 +72,11 @@ def entry(name, data, sha=None):
     return {'path': name, 'bytes': len(data), 'sha256': sha or hashlib.sha256(data).hexdigest()}
 
 
-def media(root, files, listed):
-    """Write files (name under shared/media: bytes) and a list.json that holds the entries listed (S2-31b)."""
+def media(root, files, listed, folder=M):
+    """Write files (name under the folder: bytes) and a list.json that holds the entries listed (S2-31b, S3-15a)."""
     for name, data in files.items():
-        (root / M / name).write_bytes(data)
-    (root / M / 'list.json').write_text(json.dumps({'version': 1, 'files': listed}), 'utf-8')
+        (root / folder / name).write_bytes(data)
+    (root / folder / 'list.json').write_text(json.dumps({'version': 1, 'files': listed}), 'utf-8')
 
 
 def drop_line(root, line):
@@ -196,6 +196,15 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL shared/media/gone\.webm: in the list, no file'),
     ('shared files over the size budget', lambda r: media(r, {'a.webm': bytes(2000)}, [entry('a.webm', bytes(2000))]),
      r'^FAIL shared files: .* over the 150 MiB budget', {'FSLQ_SIZE_BUDGET': '1000'}),
+    # S3-15a: shared/models has its own hash list, and a wasm file never enters the repo (F-249, F-284).
+    ('a model file not in the models list', lambda r: media(r, {'hand.task': b'hand'}, [], MO),
+     r'^FAIL shared/models/hand\.task: not in shared/models/list\.json'),
+    ('a models list entry with a wrong hash', lambda r: media(r, {'hand.task': b'hand'}, [entry('hand.task', b'swap')], MO),
+     r'^FAIL shared/models/hand\.task: hash differs from the list'),
+    ('a models list entry with no file', lambda r: media(r, {}, [entry('gone.task', b'gone')], MO),
+     r'^FAIL shared/models/gone\.task: in the list, no file'),
+    ('a wasm file in the repo', lambda r: (r / MO / 'x.wasm').write_bytes(b'wasm'),
+     r'^FAIL shared/models/x\.wasm: a wasm file never enters the repo'),
     ('.dev.vars not ignored', lambda r: drop_line(r, '.dev.vars'), r'^FAIL \.gitignore: no line \.dev\.vars'),
     # S2-33: the workflow rules of tools/workflows.py (F-017).
     ('an unpinned action in checks.yml', lambda r: workflow(r, 'checks.yml', re.search(

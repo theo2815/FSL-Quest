@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Connect, ViteDevServer } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { createSharedMiddleware, listShared, savedFiles, sharedFiles } from './shared-files.ts';
+import { createSharedMiddleware, hashedName, listShared, modelFiles, modelUrls, savedFiles, sharedFiles } from './shared-files.ts';
 
 // Minimal mock HTTP call against the Connect middleware so traversal and header checks run directly.
 function callMiddleware(mw: Connect.NextHandleFunction, url: string, method = 'GET') {
@@ -49,6 +50,9 @@ function shared(...files: string[]): string {
 }
 
 const targets = (root: string) => listShared(root).map((f) => f.to).sort();
+// The first 12 hex of the sha256, computed here and never by the code under test.
+const hex12 = (bytes: string) => createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+const X = hex12('x');
 
 describe('shared-files', () => {
 	it('shared-files: lists a file under shared/media and shared/models', () => {
@@ -98,10 +102,10 @@ describe('shared-files', () => {
 			['/media/alphabet/a.webp', 'image/webp'],
 			['/media/alphabet/a.webp?v=1', 'image/webp'],
 			['/media/photo.jpg', 'image/jpeg'],
-			['/models/checker.json', 'application/json'],
-			['/models/hand.wasm', 'application/wasm'],
-			['/models/worker.js', 'text/javascript'],
-			['/models/hands.task', 'application/octet-stream']
+			[`/models/checker.${X}.json`, 'application/json'],
+			[`/models/hand.${X}.wasm`, 'application/wasm'],
+			[`/models/worker.${X}.js`, 'text/javascript'],
+			[`/models/hands.${X}.task`, 'application/octet-stream']
 		];
 		for (const [url, mime] of cases) {
 			const res = callMiddleware(mw, url);
@@ -116,6 +120,9 @@ describe('shared-files', () => {
 		expect(head.headers['content-type']).toBe('image/webp');
 		expect(head.body).toBeUndefined();
 		expect(head.nextCalled).toBe(false);
+
+		// A models file answers only under its hashed name, as the build saves it.
+		expect(callMiddleware(mw, '/models/checker.json').statusCode).toBe(404);
 
 		const passthrough = callMiddleware(mw, '/lesson/lesson-alphabet-1');
 		expect(passthrough.nextCalled).toBe(true);
@@ -179,12 +186,11 @@ describe('shared-files', () => {
 
 		const listed = savedFiles(realShared);
 		expect(listed).toEqual(expect.arrayContaining(expected52));
-		expect(listed.every((p) => p.startsWith('media/') && !p.startsWith('/'))).toBe(true);
+		expect(listed.every((p) => /^(media|models)\//.test(p))).toBe(true);
 		expect(listed.some((p) => p.endsWith('list.json') || p.endsWith('.gitkeep') || /README/i.test(p) || p.endsWith('.hc'))).toBe(false);
 
 		const temp = shared('media/alphabet/a.webp', 'media/list.json', 'media/.gitkeep', 'media/README.md', 'models/checker.json');
-		expect(savedFiles(temp)).toEqual(['media/alphabet/a.webp']);
-		expect(savedFiles(temp, ['models/checker.json'])).toEqual(['media/alphabet/a.webp', 'models/checker.json']);
+		expect(savedFiles(temp)).toEqual(['media/alphabet/a.webp', `models/checker.${X}.json`]);
 		expect(() => savedFiles(shared('media/take.hc'))).toThrow(/take\.hc/);
 
 		const plugin = sharedFiles({ root: realShared });
@@ -206,5 +212,72 @@ describe('shared-files', () => {
 		const exported = JSON.parse(match![1]) as string[];
 		expect(exported).toEqual(listed);
 		expect(loadFn!.call({} as never, 'other-id')).toBeUndefined();
+	});
+
+	it('shared-files: a models file is saved as models/<name>.<first 12 hex of its sha256>.<ext>', () => {
+		expect(hashedName('models/hand_landmarker.task', 'abc')).toBe(`models/hand_landmarker.${hex12('abc')}.task`);
+		expect(hashedName('models/sub/checker.json', new TextEncoder().encode('abc'))).toBe(`models/sub/checker.${hex12('abc')}.json`);
+		expect(hashedName('models/plain', 'abc')).toBe(`models/plain.${hex12('abc')}`);
+	});
+
+	it('shared-files: the same bytes give the same saved name and other bytes give another', () => {
+		expect(hashedName('models/m.task', 'one')).toBe(hashedName('models/m.task', 'one'));
+		expect(hashedName('models/m.task', 'one')).not.toBe(hashedName('models/m.task', 'two'));
+	});
+
+	it('shared-files: a media file keeps its name', () => {
+		expect(hashedName('media/alphabet/a.webp', 'abc')).toBe('media/alphabet/a.webp');
+	});
+
+	it('shared-files: modelFiles gives the hashed address and the file of each models file and never list.json', () => {
+		const root = shared('models/list.json', 'models/.gitkeep', 'media/a.webp');
+		writeFileSync(join(root, 'models/hand_landmarker.task'), 'hand');
+		writeFileSync(join(root, 'models/checker.json'), '{}');
+		const files = modelFiles(root).sort((a, b) => a.url.localeCompare(b.url));
+		expect(files).toEqual([
+			{ url: `/models/checker.${hex12('{}')}.json`, from: join(root, 'models/checker.json') },
+			{ url: `/models/hand_landmarker.${hex12('hand')}.task`, from: join(root, 'models/hand_landmarker.task') }
+		]);
+	});
+
+	it('shared-files: modelUrls gives the hand model and the checker file, an empty text for a file that is not there, and the wasm folder it is given', () => {
+		const root = shared('media/a.webp');
+		mkdirSync(join(root, 'models'));
+		writeFileSync(join(root, 'models/hand_landmarker.task'), 'hand');
+		writeFileSync(join(root, 'models/checker.json'), '{}');
+		const urls = { checker: `/models/checker.${hex12('{}')}.json`, hand: `/models/hand_landmarker.${hex12('hand')}.task` };
+		expect(modelUrls(root)).toEqual({ ...urls, wasmDir: '' });
+		expect(modelUrls(root, '/models/wasm/1.2.3/')).toEqual({ ...urls, wasmDir: '/models/wasm/1.2.3/' });
+		expect(modelUrls(shared('media/a.webp'))).toEqual({ checker: '', hand: '', wasmDir: '' });
+
+		// virtual:fslq-models carries the same object.
+		const plugin = sharedFiles({ root, wasmDir: '/models/wasm/1.2.3/' });
+		const resolveHook = plugin.resolveId;
+		const resolveFn = typeof resolveHook === 'function' ? resolveHook : resolveHook?.handler;
+		const loadHook = plugin.load;
+		const loadFn = typeof loadHook === 'function' ? loadHook : loadHook?.handler;
+		const resolved = resolveFn!.call({} as never, 'virtual:fslq-models', undefined, { attributes: {}, isEntry: false });
+		const match = /^export default (\{[\s\S]*\});$/.exec(loadFn!.call({} as never, resolved as string) as string);
+		expect(JSON.parse(match![1])).toEqual({ ...urls, wasmDir: '/models/wasm/1.2.3/' });
+	});
+
+	it('shared-files: savedFiles lists every carried file with no leading slash, hashed for models, then the extra files', () => {
+		const root = shared('media/alphabet/b.webp', 'media/alphabet/a.webp', 'media/list.json', 'models/list.json');
+		writeFileSync(join(root, 'models/checker.json'), '{}');
+		const wasm = 'models/wasm/1.2.3/vision_wasm_internal.wasm';
+		expect(savedFiles(root, [wasm])).toEqual([
+			'media/alphabet/a.webp',
+			'media/alphabet/b.webp',
+			`models/checker.${hex12('{}')}.json`,
+			wasm
+		]);
+
+		// The dev server answers the extra files it is given, with their own type, and nothing else under them.
+		const mw = createSharedMiddleware(root, [{ url: `/${wasm}`, from: join(root, 'models/checker.json'), contentType: 'application/wasm' }]);
+		const res = callMiddleware(mw, `/${wasm}`);
+		expect(res.statusCode).toBe(200);
+		expect(res.headers['content-type']).toBe('application/wasm');
+		expect(callMiddleware(mw, '/models/wasm/1.2.3/other.wasm').statusCode).toBe(404);
+		expect(callMiddleware(mw, '/models/wasm/1.2.3/../../checker.json').statusCode).toBe(404);
 	});
 });
