@@ -13,7 +13,7 @@ const files = vi.hoisted(() => {
 });
 vi.mock('virtual:fslq-models', () => ({ default: files.models }));
 
-import { loadModels } from './load.ts';
+import { loadHand, loadModels } from './load.ts';
 
 type Answer = { status?: number; type?: string; body?: Uint8Array<ArrayBuffer> } | 'network';
 let answers: Record<string, Answer>;
@@ -85,5 +85,16 @@ describe('loadModels', () => {
 			expect(init?.body).toBeUndefined();
 			expect(init?.headers).toBeUndefined();
 		}
+	});
+});
+
+describe('loadHand', () => {
+	it('FR-49 loadHand: loads the hand model by its hashed address with no checker address, and checks its hash', async () => {
+		files.models.checker = '';
+		const bundle = await loadHand();
+		expect(get.mock.calls.map((c) => c[0])).toEqual([files.models.hand]);
+		expect(bundle).toEqual({ hand: files.hand, wasmDir: '/models/wasm/1.2.3' });
+		answers[files.models.hand] = { body: new Uint8Array([9, 9, 9]) };
+		await expect(loadHand()).rejects.toThrow(/hand_landmarker/);
 	});
 });
