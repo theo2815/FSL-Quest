@@ -8,6 +8,9 @@ import type { HandFrame } from '#lib/signcheck/eyes.ts';
 export const STUDY_ONLY = 'FSLQ-STUDY-ONLY';
 // The builder's number: 10 takes with the right hand, then 10 with the left, per letter. S3-17 says if more are needed.
 export const TAKES_PER_HAND = 10;
+// A take that gets no frame for its window plus this (a camera taken away, a hidden tab, a video that ends) finishes
+// with the frames it has, so the page is never stuck.
+export const TAKE_GRACE_MS = 5000;
 
 const LESSONS: [string, string][] = [
 	['a', 'e'],
@@ -48,7 +51,7 @@ function checkFrame(f: HandFrame): void {
 		throw new Error('recorder: a frame holds only t, light and hands');
 	if (!finite(f.t)) throw new Error('recorder: t is not a number');
 	if (!finite(f.light) || f.light < 0 || f.light > 1) throw new Error('recorder: light is not from 0 to 1');
-	if (!Array.isArray(f.hands)) throw new Error('recorder: hands is not a list');
+	if (!Array.isArray(f.hands) || f.hands.length > 2) throw new Error('recorder: hands is a list of at most 2');
 	for (const h of f.hands) {
 		if (typeof h !== 'object' || h === null || !exactKeys(h, ['points', 'side'])) throw new Error('recorder: a hand holds only side and points');
 		if (h.side !== 'left' && h.side !== 'right') throw new Error('recorder: a hand side is left or right');
@@ -81,7 +84,9 @@ export function createRecorder(
 }
 
 export function recordingFile(r: Recording): { name: string; text: string } {
-	return { name: `${r.sign}.${r.take}.hands.json`, text: JSON.stringify(r) };
+	// A video take says so in its name too, so it never takes the name of the owner's own take.
+	const source = r.hands === 'owner' ? '' : `${r.hands}.`;
+	return { name: `${r.sign}.${r.take}.${source}hands.json`, text: JSON.stringify(r) };
 }
 
 export function framesWithHand(r: Recording): number {

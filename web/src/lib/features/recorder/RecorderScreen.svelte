@@ -12,7 +12,7 @@
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import SignerBox from '#lib/ui/SignerBox.svelte';
-	import { createRecorder, framesWithHand, LETTER_GROUPS, recordingFile, STUDY_ONLY, TAKES_PER_HAND, type Recording } from './recorder.ts';
+	import { createRecorder, framesWithHand, LETTER_GROUPS, recordingFile, STUDY_ONLY, TAKES_PER_HAND, TAKE_GRACE_MS, type Recording } from './recorder.ts';
 
 	let { onClose }: { onClose: () => void } = $props();
 
@@ -34,6 +34,7 @@
 		saved: (n: number) => `Saved this session: ${n}`,
 		failed: 'The camera or the model did not start. Nothing was saved.',
 		openVideo: 'Open video file',
+		useCamera: 'Use the camera',
 		startAt: 'Start at (seconds)',
 		close: 'Close'
 	};
@@ -67,51 +68,73 @@
 		input.click();
 	}
 
-	// A video that is never attached to the page: muted, at the start second, its frames handed on as a stream.
-	async function videoStream(f: File, url: string, at: number): Promise<{ video: HTMLVideoElement; source: MediaStream }> {
-		const video = document.createElement('video');
-		video.muted = true;
-		const event = (name: string) =>
-			new Promise<void>((resolve, reject) => {
-				video.addEventListener(name, () => resolve(), { once: true });
-				video.addEventListener('error', () => reject(new Error(`video: ${f.type || 'unknown type'}`)), { once: true });
-			});
-		const loaded = event('loadedmetadata');
-		video.src = url;
-		await loaded;
-		const seeked = event('seeked');
-		video.currentTime = at;
-		await seeked;
-		await video.play();
-		// captureStream is in Chrome but not yet in TypeScript's DOM types.
-		return { video, source: (video as HTMLVideoElement & { captureStream(): MediaStream }).captureStream() };
+	// One event of the video, or its error; both listeners go once it settles.
+	function videoEvent(video: HTMLVideoElement, name: string): Promise<void> {
+		const listening = new AbortController();
+		return new Promise<void>((resolve, reject) => {
+			video.addEventListener(name, () => resolve(), { signal: listening.signal });
+			video.addEventListener('error', () => reject(new Error('video')), { signal: listening.signal });
+		}).finally(() => listening.abort());
 	}
+
+	// Ends the take that is running (the page closes mid-take): the camera and the eyes stop at once.
+	let cancel: (() => void) | null = null;
+	$effect(() => () => cancel?.());
 
 	async function startTake() {
 		phase = 'running';
 		last = null;
 		recording = null;
-		const recorder = createRecorder(sign, take, seconds * 1000, file ? 'internet-temp' : 'owner');
+		const chosen = file;
+		const recorder = createRecorder(sign, take, seconds * 1000, chosen ? 'internet-temp' : 'owner');
+		const taking = new AbortController();
+		cancel = () => taking.abort();
 		let camera: Camera | null = null;
 		let eyes: Eyes | null = null;
 		let video: HTMLVideoElement | null = null;
 		let url = '';
+		let timer = 0;
+		taking.signal.addEventListener('abort', () => {
+			eyes?.stop();
+			camera?.stop();
+		});
 		try {
 			const models = await (hand ??= loadHand());
+			taking.signal.throwIfAborted();
 			let source: MediaStream;
-			if (file) {
-				url = URL.createObjectURL(file);
-				({ video, source } = await videoStream(file, url, startSecond));
+			if (chosen) {
+				// A video that is never attached to the page: muted, its frames handed on as a stream.
+				url = URL.createObjectURL(chosen);
+				const v = (video = document.createElement('video'));
+				v.muted = true;
+				const loaded = videoEvent(v, 'loadedmetadata');
+				v.src = url;
+				await loaded;
+				await v.play();
+				// captureStream is in Chrome but not yet in TypeScript's DOM types.
+				source = (v as HTMLVideoElement & { captureStream(): MediaStream }).captureStream();
 			} else {
 				camera = createCamera();
 				source = stream = await camera.open();
 			}
+			taking.signal.throwIfAborted();
 			const e = (eyes = createEyes(models));
+			await e.start(source);
+			// The eyes took seconds to load while the video played: the take starts at the start second only now.
+			if (video) {
+				const seeked = videoEvent(video, 'seeked');
+				video.currentTime = startSecond;
+				await seeked;
+				await video.play();
+			}
+			taking.signal.throwIfAborted();
 			const ended = video;
-			// shortcut: a camera taken away mid-take leaves the take waiting; reload the page. Fine for this owner-only tool.
 			await new Promise<void>((resolve, reject) => {
+				taking.signal.addEventListener('abort', () => reject(new Error('closed')));
+				timer = window.setTimeout(resolve, seconds * 1000 + TAKE_GRACE_MS);
 				// A video that ends before the window is full finishes the take with the frames it gave.
-				ended?.addEventListener('ended', () => resolve(), { once: true });
+				if (ended?.ended) resolve();
+				ended?.addEventListener('ended', () => resolve());
 				e.onFrame((f) => {
 					try {
 						last = f;
@@ -120,17 +143,24 @@
 						reject(error instanceof Error ? error : new Error(String(error)));
 					}
 				});
-				e.start(source).catch(reject);
 			});
 			recording = recorder.finish();
 			phase = 'done';
 		} catch {
 			hand = null;
+			// A video that failed is dropped, so the next take can use the camera.
+			if (chosen) file = null;
 			phase = 'failed';
 		} finally {
+			clearTimeout(timer);
+			cancel = null;
 			eyes?.stop();
 			camera?.stop();
-			video?.pause();
+			if (video) {
+				video.pause();
+				video.removeAttribute('src');
+				video.load();
+			}
 			if (url) URL.revokeObjectURL(url);
 			stream = null;
 		}
@@ -144,8 +174,10 @@
 		link.href = url;
 		link.download = name;
 		link.click();
-		URL.revokeObjectURL(url);
-		takes[sign] = take + 1;
+		// Later, not at once: some browsers read the file after click() returns.
+		setTimeout(() => URL.revokeObjectURL(url));
+		// The take of the recording, not of the letter chosen since.
+		takes[recording.sign] = recording.take + 1;
 		saved += 1;
 		discard();
 	}
@@ -186,6 +218,7 @@
 	<p>{takeLine}</p>
 	<div class="row">
 		<Button label={WORDS.openVideo} kind="second" off={phase === 'running'} onclick={openVideo} />
+		{#if file}<Button label={WORDS.useCamera} kind="second" off={phase === 'running'} onclick={() => (file = null)} />{/if}
 	</div>
 	{#if file}<Field label={WORDS.startAt} kind="number" min={0} bind:value={startAt} />{/if}
 

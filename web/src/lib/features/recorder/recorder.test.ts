@@ -88,6 +88,7 @@ describe('recorder', () => {
 				hands: [{ side: 'up' as 'left', points: points() }]
 			})
 		).toThrow(/^recorder:/);
+		expect(() => r.add({ t: 0, light: 0.5, hands: [0, 1, 2].map(() => ({ side: 'right' as const, points: points() })) })).toThrow(/^recorder:/);
 		expect(() => r.add({ t: Infinity, light: 0.5, hands: [] })).toThrow(/^recorder:/);
 	});
 
@@ -133,6 +134,7 @@ describe('recorder', () => {
 		r.add(frame(0));
 		const rec = r.finish();
 		expect(rec.hands).toBe('internet-temp');
+		expect(recordingFile(rec).name).toBe('sign-b.1.internet-temp.hands.json');
 		expect((JSON.parse(recordingFile(rec).text) as Recording).hands).toBe('internet-temp');
 		expect(() => createRecorder('sign-b', 1, 3000, 'someone' as 'owner')).toThrow(/^recorder:/);
 	});
