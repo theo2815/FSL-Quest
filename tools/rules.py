@@ -7,7 +7,7 @@ run by the server (supabase in apps) must be named as rule:<id> in some *.test.s
 It never works out an example: the apps and server tests do.
 Prints one FAIL <file>: <problem> line per problem, one INFO line of counts, then RESULT PASS or RESULT FAIL.
 """
-import json, re, sys
+import json, math, re, sys
 from pathlib import Path
 
 NUMBERS = {  # every key numbers.json must hold, with its type; a later task may add keys
@@ -25,13 +25,48 @@ NUMBERS = {  # every key numbers.json must hold, with its type; a later task may
 }
 NOT_RULES = {'index.json', 'text-examples.json'}  # text-examples.json has its own shape and check (verify.py)
 APPS = {'web', 'android', 'supabase'}
+SIGN_ID = re.compile(r'^sign-[a-z0-9-]+$')
+REASONS = ('no-hand', 'partly-out', 'too-dark', 'too-far')
+HINTS = ('light', 'distance', 'slower')
+ANSWERS = ('matched', 'not-matched', 'cant-see')
+CHECKER_FIELDS = {'kind', 'passLine', 'gap', 'holdMs', 'lookAlikes', 'examples', 'pathExamples', 'minMove'}
 
 
-def read(f, fails):
+def is_num(v):
+    return type(v) in (int, float) and math.isfinite(v)
+
+
+def _bad_text(s):
+    return any(0xD800 <= ord(c) <= 0xDFFF or ord(c) < 0x20 or ord(c) == 0x7F for c in s)
+
+
+def _has_surrogate(v):
+    if isinstance(v, str):
+        return any(0xD800 <= ord(c) <= 0xDFFF for c in v)
+    if isinstance(v, list):
+        return any(_has_surrogate(x) for x in v)
+    if isinstance(v, dict):
+        return any(_has_surrogate(k) or _has_surrogate(val) for k, val in v.items())
+    return False
+
+
+def _no_dup_keys(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError('duplicate key %s' % json.dumps(k))
+        if _bad_text(k):
+            raise ValueError('key contains control characters or surrogates')
+        out[k] = v
+    return out
+
+
+def read(f, fails, shown=None, strict=False):
     try:
-        return json.loads(f.read_text('utf-8'))
-    except (OSError, ValueError) as e:
-        fails.append((f.name, 'cannot be read as JSON: %s' % e))
+        text = f.read_text('utf-8')
+        return json.loads(text, object_pairs_hook=_no_dup_keys) if strict else json.loads(text)
+    except (OSError, ValueError, RecursionError) as e:
+        fails.append((shown or f.name, 'cannot be read as JSON: %s' % e))
 
 
 def plain(name):
@@ -124,6 +159,269 @@ def rule_file(f, rid, fails):
     return len(examples)
 
 
+def _check_frames(frames, shown, prefix, fails):
+    for fi, fr in enumerate(frames):
+        if not isinstance(fr, dict):
+            fails.append((shown, prefix + 'frames[%d] is not an object' % fi))
+            continue
+        for field in sorted(set(fr) - {'t', 'light', 'hands'}):
+            fails.append((shown, prefix + 'frames[%d].%s is a field the shape does not name' % (fi, field)))
+        if not is_num(fr.get('t')):
+            fails.append((shown, prefix + 'frames[%d].t must be a number' % fi))
+        light = fr.get('light')
+        if not is_num(light) or not 0 <= light <= 1:
+            fails.append((shown, prefix + 'frames[%d].light must be a number from 0 to 1' % fi))
+        hands = fr.get('hands')
+        if not isinstance(hands, list):
+            fails.append((shown, prefix + 'frames[%d].hands is not a list' % fi))
+            continue
+        for hi, h in enumerate(hands):
+            if not isinstance(h, dict):
+                fails.append((shown, prefix + 'frames[%d].hands[%d] is not an object' % (fi, hi)))
+                continue
+            for field in sorted(set(h) - {'side', 'points'}):
+                fails.append((shown, prefix + 'frames[%d].hands[%d].%s is a field the shape does not name' % (fi, hi, field)))
+            if h.get('side') not in ('left', 'right'):
+                fails.append((shown, prefix + 'frames[%d].hands[%d].side is %s, not left or right' % (
+                    fi, hi, json.dumps(h.get('side')))))
+            pts = h.get('points')
+            if not isinstance(pts, list):
+                fails.append((shown, prefix + 'frames[%d].hands[%d].points is not a list' % (fi, hi)))
+            elif len(pts) != 21:
+                fails.append((shown, prefix + 'frames[%d].hands[%d].points has %d points, needs 21' % (fi, hi, len(pts))))
+            elif not all(isinstance(p, list) and len(p) == 3 and all(is_num(c) for c in p) for p in pts):
+                fails.append((shown, prefix + 'frames[%d].hands[%d].points must hold 21 [x, y, z] number triples' % (fi, hi)))
+
+
+def _check_entry(entry, label, shown, prefix, fails):
+    if not isinstance(entry, dict):
+        fails.append((shown, prefix + '%s is not an object' % label))
+        return
+    for field in sorted(set(entry) - CHECKER_FIELDS):
+        fails.append((shown, prefix + '%s.%s is not a field of a checker entry' % (label, field)))
+    kind = entry.get('kind')
+    if kind not in ('hold', 'move'):
+        fails.append((shown, prefix + '%s.kind is %s, not hold or move' % (label, json.dumps(kind))))
+    for field in ('passLine', 'gap'):
+        val = entry.get(field)
+        if not is_num(val) or val <= 0:
+            fails.append((shown, prefix + '%s.%s must be a number above 0' % (label, field)))
+    la = entry.get('lookAlikes')
+    if not isinstance(la, list) or not all(isinstance(s, str) and SIGN_ID.fullmatch(s) for s in la):
+        fails.append((shown, prefix + '%s.lookAlikes must be a list of sign IDs' % label))
+    ex = entry.get('examples')
+    if not isinstance(ex, list) or not ex or not all(
+            isinstance(row, list) and row and all(is_num(v) for v in row) for row in ex):
+        fails.append((shown, prefix + '%s.examples must be a non-empty list of non-empty lists of numbers' % label))
+    if kind == 'hold':
+        if not is_num(entry.get('holdMs')) or entry['holdMs'] <= 0:
+            fails.append((shown, prefix + '%s.holdMs must be a number above 0' % label))
+        for field in ('pathExamples', 'minMove'):
+            if field in entry:
+                fails.append((shown, prefix + '%s.%s is only for kind move' % (label, field)))
+    elif kind == 'move':
+        if not is_num(entry.get('holdMs')) or entry['holdMs'] < 0:
+            fails.append((shown, prefix + '%s.holdMs must be 0 or above' % label))
+        if 'minMove' not in entry:
+            fails.append((shown, prefix + '%s.minMove is required for kind move' % label))
+        elif not is_num(entry['minMove']) or entry['minMove'] <= 0:
+            fails.append((shown, prefix + '%s.minMove must be a number above 0' % label))
+        if 'pathExamples' not in entry:
+            fails.append((shown, prefix + '%s.pathExamples is required for kind move' % label))
+        else:
+            paths = entry['pathExamples']
+            if not isinstance(paths, list) or not paths:
+                fails.append((shown, prefix + '%s.pathExamples must be a non-empty list of 16-point paths' % label))
+            else:
+                for pi, path in enumerate(paths):
+                    if not isinstance(path, list):
+                        fails.append((shown, prefix + '%s.pathExamples[%d] is not a list' % (label, pi)))
+                    elif len(path) != 16:
+                        fails.append((shown, prefix + '%s.pathExamples[%d] has %d points, needs 16' % (label, pi, len(path))))
+                    elif not all(isinstance(p, list) and len(p) == 2 and all(is_num(c) for c in p) for p in path):
+                        fails.append((shown, prefix + '%s.pathExamples[%d] must hold 16 [dx, dy] number pairs' % (label, pi)))
+
+
+def _signcheck_recording(d, shown, fails):
+    for field in sorted(set(d) - {'version', 'hands', 'sign', 'take', 'fps', 'frames'}):
+        fails.append((shown, '%s is a field the shape does not name' % field))
+    if type(d.get('version')) is not int or d['version'] != 1:
+        fails.append((shown, 'version is %s, not 1' % json.dumps(d.get('version'))))
+    if d.get('hands') != 'owner':
+        fails.append((shown, 'a recording must say hands owner'))
+    if not isinstance(d.get('sign'), str) or not SIGN_ID.fullmatch(d['sign']):
+        fails.append((shown, 'sign is %s, not a sign ID' % json.dumps(d.get('sign'))))
+    if type(d.get('take')) is not int or d['take'] < 1:
+        fails.append((shown, 'take must be a whole number, 1 or more'))
+    if not is_num(d.get('fps')) or d['fps'] <= 0:
+        fails.append((shown, 'fps must be a number above 0'))
+    frames = d.get('frames')
+    if not isinstance(frames, list) or not frames:
+        fails.append((shown, 'frames must be a non-empty list'))
+    else:
+        _check_frames(frames, shown, '', fails)
+
+
+def _signcheck_examples(d, shown, fails):
+    for field in sorted(set(d) - {'version', 'rule', 'about', 'hands', 'examples'}):
+        fails.append((shown, '%s is a field the shape does not name' % field))
+    if type(d.get('version')) is not int or d['version'] != 1:
+        fails.append((shown, 'version is %s, not 1' % json.dumps(d.get('version'))))
+    if d.get('rule') != 'signcheck':
+        fails.append((shown, 'rule is %s, not "signcheck"' % json.dumps(d.get('rule'))))
+    about = d.get('about')
+    if not isinstance(about, str) or not about.strip():
+        fails.append((shown, 'about is missing'))
+    elif _bad_text(about):
+        fails.append((shown, 'about must be one line with no control characters or surrogates'))
+    if 'hands' not in d:
+        fails.append((shown, 'hands is missing'))
+    elif d['hands'] not in ('owner', 'synthetic'):
+        fails.append((shown, 'hands is %s, not owner or synthetic' % json.dumps(d['hands'])))
+    examples = d.get('examples')
+    if not isinstance(examples, list) or not examples:
+        fails.append((shown, 'has no example'))
+        return 0
+    names = set()
+    for i, x in enumerate(examples):
+        if not isinstance(x, dict):
+            fails.append((shown, 'examples[%d] is not an object' % i))
+            continue
+        raw_name = x.get('name')
+        has_name = isinstance(raw_name, str) and bool(raw_name.strip())
+        bad_name = has_name and _bad_text(raw_name)
+        ex_name = raw_name if (has_name and not bad_name) else 'examples[%d]' % i
+        if not has_name:
+            fails.append((shown, '%s has no name' % ex_name))
+        elif bad_name:
+            fails.append((shown, '%s has invalid name (control characters or surrogates)' % ex_name))
+        for field in ('input', 'expect'):
+            if not isinstance(x.get(field), dict):
+                fails.append((shown, '%s has no %s object' % (ex_name, field)))
+        for field in sorted(set(x) - {'name', 'input', 'expect', 'why'}):
+            fails.append((shown, '%s has %s, a field the shape does not name' % (ex_name, field)))
+        if 'why' in x and (not isinstance(x['why'], str) or not x['why'].strip() or _bad_text(x['why'])):
+            fails.append((shown, '%s: why is one line of text' % ex_name))
+        if ex_name in names:
+            fails.append((shown, 'the example name %s is there twice' % ex_name))
+        names.add(ex_name)
+        prefix = ex_name + ': '
+        inp = x.get('input')
+        op = 'judge'
+        if isinstance(inp, dict):
+            for field in sorted(set(inp) - {'sign', 'checker', 'others', 'frames', 'op'}):
+                fails.append((shown, prefix + 'input.%s is a field the shape does not name' % field))
+            if 'op' in inp:
+                op = inp['op']
+                if op not in ('judge', 'features'):
+                    fails.append((shown, prefix + 'op is %s, not judge or features' % json.dumps(op)))
+            if not isinstance(inp.get('sign'), str) or not SIGN_ID.fullmatch(inp['sign']):
+                fails.append((shown, prefix + 'sign is %s, not a sign ID' % json.dumps(inp.get('sign'))))
+            if 'checker' in inp:
+                _check_entry(inp['checker'], 'checker', shown, prefix, fails)
+            elif op == 'judge':
+                fails.append((shown, prefix + 'checker is missing'))
+            others = inp.get('others')
+            sign_id = inp.get('sign')
+            if 'others' in inp:
+                if not isinstance(others, dict):
+                    fails.append((shown, prefix + 'others is not an object'))
+                else:
+                    if isinstance(sign_id, str) and sign_id in others:
+                        fails.append((shown, prefix + 'others must not name %s itself' % sign_id))
+                    for oid, oentry in sorted(others.items()):
+                        if not isinstance(oid, str) or not SIGN_ID.fullmatch(oid):
+                            fails.append((shown, prefix + 'others.%s is not a sign ID' % oid))
+                        _check_entry(oentry, 'others.%s' % oid, shown, prefix, fails)
+                        if isinstance(oentry, dict) and isinstance(oentry.get('lookAlikes'), list) and oid in oentry['lookAlikes']:
+                            fails.append((shown, prefix + 'others.%s.lookAlikes must not name %s itself' % (oid, oid)))
+            if isinstance(inp.get('checker'), dict) and isinstance(inp['checker'].get('lookAlikes'), list):
+                if isinstance(sign_id, str) and sign_id in inp['checker']['lookAlikes']:
+                    fails.append((shown, prefix + 'checker.lookAlikes must not name %s itself' % sign_id))
+                if op == 'judge':
+                    others_map = others if isinstance(others, dict) else {}
+                    for la in inp['checker']['lookAlikes']:
+                        if isinstance(la, str) and la != sign_id and la not in others_map:
+                            fails.append((shown, prefix + 'others has no entry for look-alike %s' % la))
+            if not isinstance(inp.get('frames'), list):
+                fails.append((shown, prefix + 'frames is not a list'))
+            else:
+                _check_frames(inp['frames'], shown, prefix, fails)
+        exp = x.get('expect')
+        if isinstance(exp, dict):
+            if op == 'judge':
+                for field in sorted(set(exp) - {'answer', 'reason', 'hint'}):
+                    fails.append((shown, prefix + 'expect.%s is a field the shape does not name' % field))
+                ans = exp.get('answer')
+                if ans not in ANSWERS:
+                    fails.append((shown, prefix + 'answer is %s, not matched, not-matched or cant-see' % json.dumps(ans)))
+                if ans == 'cant-see':
+                    if 'reason' not in exp:
+                        fails.append((shown, prefix + 'cant-see needs a reason'))
+                    elif exp['reason'] not in REASONS:
+                        fails.append((shown, prefix + 'reason %s is not one of %s' % (
+                            json.dumps(exp['reason']), ', '.join(REASONS))))
+                elif 'reason' in exp:
+                    fails.append((shown, prefix + 'reason is only for cant-see'))
+                if ans == 'not-matched':
+                    if 'hint' not in exp:
+                        fails.append((shown, prefix + 'not-matched needs a hint'))
+                    elif exp['hint'] not in HINTS:
+                        fails.append((shown, prefix + 'hint %s is not one of %s' % (
+                            json.dumps(exp['hint']), ', '.join(HINTS))))
+                elif 'hint' in exp:
+                    fails.append((shown, prefix + 'hint is only for not-matched'))
+            elif op == 'features':
+                for field in sorted(set(exp) - {'features'}):
+                    fails.append((shown, prefix + 'expect.%s is a field the shape does not name' % field))
+                feats = exp.get('features')
+                if not isinstance(feats, list) or not feats or not all(is_num(v) for v in feats):
+                    fails.append((shown, prefix + 'expect.features must be a non-empty list of numbers'))
+    return len(examples)
+
+
+def signcheck(root, fails) -> int:
+    """Check every *.json directly inside <root>/signcheck/ (S3-06a, F-240, F-263, F-428)."""
+    folder = root / 'signcheck'
+    if folder.is_symlink():
+        fails.append(('signcheck', 'signcheck must not be a symlink'))
+        return 0
+    if not folder.is_dir():
+        return 0
+    total = 0
+    for f in sorted(folder.iterdir()):
+        shown = 'signcheck/' + f.name
+        if f.is_symlink():
+            fails.append((shown, 'symlink is not allowed in signcheck/'))
+            continue
+        if f.is_dir():
+            fails.append((shown, 'sub-folder is not allowed in signcheck/'))
+            continue
+        if f.name in ('README.md', '.gitkeep'):
+            continue
+        if not f.name.endswith('.json'):
+            fails.append((shown, 'only lowercase .json files, README.md or .gitkeep are allowed in signcheck/'))
+            continue
+        is_recording = f.name.lower().endswith('.hands.json')
+        if is_recording and not f.name.endswith('.hands.json'):
+            fails.append((shown, 'recording file name must end with lowercase .hands.json'))
+        before = len(fails)
+        d = read(f, fails, shown, strict=True)
+        if len(fails) > before:
+            continue
+        if not isinstance(d, dict):
+            fails.append((shown, 'is not an object'))
+            continue
+        if _has_surrogate(d):
+            fails.append((shown, 'contains an unpaired UTF-16 surrogate'))
+            continue
+        if is_recording:
+            _signcheck_recording(d, shown, fails)
+        else:
+            total += _signcheck_examples(d, shown, fails)
+    return total
+
+
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
@@ -197,9 +495,10 @@ def main():
     for f in sorted(root.glob('*.json')):
         if f.name not in listed and f.name not in NOT_RULES:
             fails.append((f.name, 'a rule file that index.json has not listed'))
+    examples_signcheck = signcheck(root, fails)
     for shown, problem in fails:
         print('FAIL %s: %s' % (shown, problem))
-    print('INFO rules: %d rules, %d examples' % (rules, examples))
+    print('INFO rules: %d rules, %d examples, %d signcheck examples' % (rules, examples, examples_signcheck))
     print('RESULT ' + ('FAIL' if fails else 'PASS'))
     sys.exit(1 if fails else 0)
 

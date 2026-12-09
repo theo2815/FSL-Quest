@@ -21,6 +21,19 @@ supabase/.branches/
 recordings/
 /ml/data/
 *.hc
+# The builder's leftovers (S3-06a, F-263): ml/ keeps code only; hand points never enter the repo
+/ml/**
+!/ml/**/
+!/ml/**/*.py
+!/ml/README.md
+!/ml/requirements.txt
+!/ml/.gitkeep
+/ml/data/
+/ml/recordings/
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+*.npy
 
 # Claude Code local permission state (per-developer)
 .claude/settings.local.json
