@@ -12,6 +12,7 @@ import { loadContent } from '#lib/data/content.ts';
 import { online } from '#lib/data/online.svelte.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { store, type Store } from '#lib/data/store.ts';
+import { createUnavailableChecker, type SignCheckerFactory } from '#lib/signcheck/index.ts';
 
 declare const __FSLQ_TESTLOGIN__: boolean;
 if (__FSLQ_TESTLOGIN__ && typeof window !== 'undefined') void import('#lib/remote/testlogin.ts').then((m) => m.install(window));
@@ -36,7 +37,16 @@ export type Nav = {
 	/** A practice set: Review my mistakes, a shuffle, or the replay of one lesson. */
 	practiceRun(kind: PracticeKind, lessonId?: LessonId): void;
 };
-export type Deps = { content: Content; numbers: Numbers; store: Store; clock: Clock; rng: Rng; online: () => boolean; nav: Nav };
+export type Deps = {
+	content: Content;
+	numbers: Numbers;
+	store: Store;
+	clock: Clock;
+	rng: Rng;
+	online: () => boolean;
+	nav: Nav;
+	checker: SignCheckerFactory;
+};
 
 let deps: Deps | undefined;
 
@@ -67,6 +77,7 @@ export function getDeps(): Deps {
 			progress: () => void goto(resolve('/progress')),
 			practiceRun: (kind, lessonId) =>
 				void goto(kind === 'lesson' ? resolve('/practice/lesson/[id]', { id: lessonId ?? '' }) : resolve('/practice/[kind]', { kind }))
-		}
+		},
+		checker: createUnavailableChecker
 	});
 }
