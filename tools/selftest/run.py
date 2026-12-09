@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons', 'shared/rules', 'shared/animations',
-        'shared/content', 'shared/media', '.gitignore',  # S2-31b: the size check and the ignored-secrets check
+        'shared/content', 'shared/models', 'shared/media', '.gitignore',  # S2-31b: the size check and the ignored-secrets check
         '.github/workflows',  # S2-33: tools/workflows.py
         'supabase',  # S4-05/S4-06: rules.py, reqtrace.py --part server, supabase_keys and deps.py (functions)
         # what tools/gen_android.py writes (UB-08, CH-11G)
@@ -264,6 +264,10 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     # S3-06a (F-240, F-263): verify.py shared runs tools/rules.py on shared/rules/signcheck/.
     ('a signcheck file with no hands claim', lambda r: signcheck_write(r, lambda d: d.pop('hands')),
      r'^FAIL signcheck/planted\.json: hands is missing'),
+    # S3-06b (F-259, F-435): workflows.py R10 checks checks.yml's all-jobs pattern.
+    ('the all-jobs pattern without ml/ and supabase/',
+     lambda r: workflow(r, 'checks.yml', r'shared/|tools/|\.github/|supabase/|ml/', r'shared/|tools/|\.github/'),
+     r'^FAIL checks\.yml:\d+: the all-jobs pattern lacks ml/ and supabase/'),
 ]
 
 
@@ -277,6 +281,23 @@ def reviewed(root):
             'source': 'Self-test source', 'licence': 'Self-test licence', 'reviewer': 'Self-test reviewer', 'approved': '2026-12-06'}))
 
 
+def checker_file(root, signs):
+    f = root / 'shared/models/checker.json'
+    if signs is None:
+        f.unlink(missing_ok=True)
+        return
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({'version': 1, 'signs': signs}, indent=2) + '\n', 'utf-8')
+
+
+def camera(root, signs):
+    (root / C / 'camera-list.json').write_text(json.dumps({'version': 1, 'signs': signs}, indent=2) + '\n', 'utf-8')
+
+
+OK = {'kind': 'hold', 'passLine': 0.2, 'gap': 0.05, 'holdMs': 500, 'lookAlikes': ['sign-b'], 'examples': [[0.0, 0.1]]}
+OK_MOVE = {**OK, 'kind': 'move', 'holdMs': 0, 'pathExamples': [[[0.0, 0.0] for _ in range(16)]], 'minMove': 0.12}
+
+
 # S2-16: tools/content.py --build on a copy of shared/content. (what, how, build, the FAIL line or None for a pass)
 BUILDS = [
     ('a draft sign in a normal build', lambda r: None, 'normal', r'^FAIL sign-a: draft sign in a normal build'),
@@ -287,6 +308,48 @@ BUILDS = [
     ('a draft camera-list entry in a normal build', lambda r: edit_json(r, C + 'camera-list.json',
      lambda d: d.update(signs=[{'sign': 'sign-a', 'state': 'draft'}])), 'normal',
      r'^FAIL sign-a: camera list entry is draft in a normal build'),
+    # S3-06b (F-241, F-428): shared/models/checker.json shape and camera-list cross-check.
+    ('a passed sign with its checker entry',
+     lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'passed'}]), checker_file(r, {'sign-a': OK})), 'dev', None),
+    ('a draft camera-list sign with no checker file',
+     lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'draft'}]), checker_file(r, None)), 'dev', None),
+    ('a passed sign with no checker file',
+     lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'passed'}]), checker_file(r, None)), 'dev',
+     r'^FAIL sign-a: passed on the camera list and has no checker entry'),
+    ('a checker entry for a sign that is not on the camera list',
+     lambda r: (camera(r, []), checker_file(r, {'sign-a': OK})), 'dev',
+     r'^FAIL sign-a: has a checker entry but is not on the camera list'),
+    ('a gap of 0',
+     lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'passed'}]), checker_file(r, {'sign-a': {**OK, 'gap': 0}})), 'dev',
+     r'^FAIL checker\.json: signs\.sign-a\.gap is 0, not above 0'),
+    ('a look-alike that is the sign itself',
+     lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'passed'}]),
+                checker_file(r, {'sign-a': {**OK, 'lookAlikes': ['sign-a']}})), 'dev',
+     r'^FAIL sign-a: lists itself as a look-alike'),
+    ('an unknown kind',
+     lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'passed'}]), checker_file(r, {'sign-a': {**OK, 'kind': 'wave'}})), 'dev',
+     r'^FAIL checker\.json: signs\.sign-a\.kind is "wave", not one of hold, move'),
+    ('a passed move sign with pathExamples and minMove',
+     lambda r: (camera(r, [{'sign': 'sign-j', 'state': 'passed'}]), checker_file(r, {'sign-j': OK_MOVE})), 'dev', None),
+    ('a move entry missing pathExamples',
+     lambda r: (camera(r, [{'sign': 'sign-j', 'state': 'passed'}]),
+                checker_file(r, {'sign-j': {k: v for k, v in OK_MOVE.items() if k != 'pathExamples'}})), 'dev',
+     r'^FAIL checker\.json: signs\.sign-j\.pathExamples is missing'),
+    ('a hold entry with minMove',
+     lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'passed'}]), checker_file(r, {'sign-a': {**OK, 'minMove': 0.1}})), 'dev',
+     r'^FAIL checker\.json: signs\.sign-a\.minMove is not allowed for kind hold'),
+    # S3-06b review hardening cases
+    ('a move entry with negative holdMs',
+     lambda r: (camera(r, [{'sign': 'sign-j', 'state': 'passed'}]), checker_file(r, {'sign-j': {**OK_MOVE, 'holdMs': -1}})), 'dev',
+     r'^FAIL checker\.json: signs\.sign-j\.holdMs is -1, under 0'),
+    ('a hold entry with holdMs 0',
+     lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'passed'}]), checker_file(r, {'sign-a': {**OK, 'holdMs': 0}})), 'dev',
+     r'^FAIL checker\.json: signs\.sign-a\.holdMs is 0, not above 0'),
+    ('a checker entry with non-finite passLine',
+     lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'passed'}]),
+                write_text(r, 'shared/models/checker.json',
+                           json.dumps({'version': 1, 'signs': {'sign-a': {**OK, 'passLine': float('inf')}}}))), 'dev',
+     r'^FAIL checker\.json: cannot be read as JSON'),
 ]
 
 

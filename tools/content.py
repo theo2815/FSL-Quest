@@ -9,7 +9,7 @@ The draft mark of a content file is not the draft note inside shared/text, which
 list entry that has not passed (FR-21, SR-17, FR-47); dev and study allow all three. Those lines name the sign ID only.
 Prints one FAIL <file>: <problem> line per problem, one INFO line of counts, then RESULT PASS or RESULT FAIL.
 """
-import json, re, sys
+import json, math, re, sys
 from pathlib import Path
 
 KINDS = {'signs': 'sign', 'lessons': 'lesson', 'topics': 'topic', 'cards': 'card'}  # folder: shape
@@ -18,8 +18,8 @@ SR17 = ['source', 'licence', 'reviewer', 'approved']
 
 
 def check(value, shape, defs, at, bad):
-    """The JSON Schema words the shapes use: $ref, const, enum, type, pattern, items, minItems, maxItems, required,
-    properties. An object whose shape names its properties allows no other field."""
+    """The JSON Schema words the shapes use: $ref, const, enum, type, pattern, minimum, exclusiveMinimum, items,
+    minItems, maxItems, required, properties. An object whose shape names its properties allows no other field."""
     if '$ref' in shape:
         shape = defs[shape['$ref'].split('/')[-1]]
     where = at or 'the file'
@@ -29,9 +29,16 @@ def check(value, shape, defs, at, bad):
         return bad.append('%s is %s, not one of %s' % (where, json.dumps(value), ', '.join(shape['enum'])))
     kind = shape.get('type')
     is_type = {'object': lambda v: isinstance(v, dict), 'array': lambda v: isinstance(v, list),
-               'string': lambda v: isinstance(v, str), 'boolean': lambda v: isinstance(v, bool), None: lambda v: True}
+               'string': lambda v: isinstance(v, str), 'boolean': lambda v: isinstance(v, bool),
+               'number': lambda v: type(v) in (int, float) and math.isfinite(v),
+               'integer': lambda v: type(v) is int, None: lambda v: True}
     if not is_type[kind](value):
         return bad.append('%s is not of type %s' % (where, kind))
+    if kind in ('number', 'integer'):
+        if 'minimum' in shape and not (value >= shape['minimum']):
+            bad.append('%s is %s, under %s' % (where, value, shape['minimum']))
+        if 'exclusiveMinimum' in shape and not (value > shape['exclusiveMinimum']):
+            bad.append('%s is %s, not above %s' % (where, value, shape['exclusiveMinimum']))
     if kind == 'string' and 'pattern' in shape and not re.search(shape['pattern'], value):
         bad.append('%s is "%s", which does not match %s' % (where, value, shape['pattern']))
     if kind == 'array':
@@ -52,6 +59,10 @@ def check(value, shape, defs, at, bad):
                 check(item, props[name], defs, path, bad)
             elif props and not shape.get('additionalProperties'):
                 bad.append('%s is a field the shape does not name' % path)
+
+
+def no_nonfinite(tok):
+    raise ValueError('non-finite JSON number %s' % tok)
 
 
 def listed(camera):
@@ -134,6 +145,52 @@ def main():
             if build == 'normal':
                 fails += [(e.get('sign'), 'camera list entry is draft in a normal build (FR-47)')
                           for e in listed(d) if isinstance(e, dict) and e.get('state') != 'passed']
+    # S3-06b (F-241, F-428): shared/models/checker.json shape and camera-list cross-check (every build kind).
+    checker_path = root.resolve().parent / 'models' / 'checker.json'
+    entries = {}
+    if checker_path.exists():
+        if 'checker' not in shapes:
+            fails.append(('checker.json', 'no shape schemas/checker.schema.json'))
+        else:
+            try:
+                cd = json.loads(checker_path.read_text('utf-8'), parse_constant=no_nonfinite)
+            except (OSError, ValueError) as e:
+                fails.append(('checker.json', 'cannot be read as JSON: %s' % e))
+            else:
+                bad, defs = [], shapes['checker'].get('$defs', {})
+                check(cd, shapes['checker'], defs, '', bad)
+                fails += [('checker.json', b) for b in bad]
+                if isinstance(cd, dict) and isinstance(cd.get('signs'), dict):
+                    entries = cd['signs']
+                    for sign, entry in entries.items():
+                        if not re.fullmatch(r'sign-[a-z0-9-]+', sign):
+                            fails.append(('checker.json', 'signs.%s is not a sign id' % sign))
+                        ebad = []
+                        check(entry, {'$ref': '#/$defs/entry'}, defs, 'signs.' + sign, ebad)
+                        fails += [('checker.json', b) for b in ebad]
+                        if isinstance(entry, dict):
+                            ekind = entry.get('kind')
+                            if ekind == 'hold':
+                                for field in ('pathExamples', 'minMove'):
+                                    if field in entry:
+                                        fails.append(('checker.json', 'signs.%s.%s is not allowed for kind hold' % (sign, field)))
+                                hms = entry.get('holdMs')
+                                if type(hms) in (int, float) and math.isfinite(hms) and not (hms > 0):
+                                    fails.append(('checker.json', 'signs.%s.holdMs is %s, not above 0' % (sign, hms)))
+                            elif ekind == 'move':
+                                for field in ('pathExamples', 'minMove'):
+                                    if field not in entry:
+                                        fails.append(('checker.json', 'signs.%s.%s is missing' % (sign, field)))
+                            if isinstance(entry.get('lookAlikes'), list) and sign in entry['lookAlikes']:
+                                fails.append((sign, 'lists itself as a look-alike'))
+    cam_entries = [e for e in listed(data.get('camera-list.json', ('', {}))[1]) if isinstance(e, dict)]
+    cam_signs = {e.get('sign') for e in cam_entries if isinstance(e.get('sign'), str)}
+    for e in cam_entries:
+        if e.get('state') == 'passed' and isinstance(e.get('sign'), str) and e['sign'] not in entries:
+            fails.append((e['sign'], 'passed on the camera list and has no checker entry'))
+    for sign in entries:
+        if sign not in cam_signs:
+            fails.append((sign, 'has a checker entry but is not on the camera list'))
     # S2-18 (F-183, FR-22): the Alphabet card holds sign-a to sign-z, each once, in A to Z order across its lessons.
     by = {(s, d['id']): d for s, d in data.values() if isinstance(d.get('id'), str)}
     strs = lambda v: [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
