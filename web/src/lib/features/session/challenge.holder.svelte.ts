@@ -1,5 +1,6 @@
-// The Challenge state holder (S2-23; F-022, F-059, F-010, F-181; FR-31, FR-34, FR-35, FR-48, FR-128, NFR-40): it plays a
-// Challenge's saved run with core's engine, as the lesson holder does, and saves the run after every answer.
+// The Challenge state holder (S2-23, S3-13a; F-022, F-059, F-010, F-181, F-191, F-192, F-193; FR-31, FR-34, FR-35, FR-45,
+// FR-48, FR-128, NFR-40): it plays a Challenge's saved run with core's engine, as the lesson holder does, and saves the run
+// after every answer. Its camera item follows a passed quiz, before the result.
 import { challengeStatus, closeCall } from '#lib/core/challenge.ts';
 import type { Clock, Rng } from '#lib/core/clock.ts';
 import { cameraSigns, type Content, type Topic } from '#lib/core/content.ts';
@@ -13,11 +14,13 @@ import { cardStops } from '#lib/core/unlock.ts';
 import { buildKind } from '#lib/data/buildKind.ts';
 import type { Store } from '#lib/data/store.ts';
 import { lang, t } from '#lib/data/text.svelte.ts';
+import type { SignCheckerFactory } from '#lib/signcheck/index.ts';
+import { afterOutcome, cameraView, createCameraRun, outcomeNote, type CameraOutcome, type CameraView } from './camerarun.ts';
 import type { ChallengeResultEvents, ChallengeResultState } from './ChallengeResultScreen.state.ts';
 import type { ChallengeStartEvents, ChallengeStartState } from './ChallengeStartScreen.state.ts';
 import type { Header } from './main.ts';
 import type { MatchEvents } from './MatchScreen.state.ts';
-import { answerPair, answerPick, noteSigns, quizView, sameRun, type Answered, type Board, type QuizView } from './quizview.ts';
+import { answerPair, answerPick, cameraAfterQuiz, cameraItems, noteCameraSign, noteSigns, quizView, sameRun, type Answered, type Board, type QuizView } from './quizview.ts';
 import type { WatchPickEvents } from './WatchPickScreen.state.ts';
 
 /** What the holder needs of the app's wiring (routes/wiring.ts gives it; a feature cannot import a route). */
@@ -29,15 +32,17 @@ export type ChallengeDeps = {
 	rng: Rng;
 	online: () => boolean;
 	nav: { course(card: CardId): void; lesson(id: LessonId): void; challenge(id: ChallengeId): void; finalQuest(id: FinalQuestId): void };
+	checker: SignCheckerFactory;
 };
 export type ChallengeView =
 	| { screen: 'start'; state: ChallengeStartState; events: ChallengeStartEvents }
 	| (Extract<QuizView, { screen: 'watch-pick' }> & { events: WatchPickEvents })
 	| (Extract<QuizView, { screen: 'match' }> & { events: MatchEvents })
+	| Exclude<CameraView, { screen: 'item-not-passed' }>
 	| { screen: 'result'; state: ChallengeResultState; events: ChallengeResultEvents }
 	| { screen: 'missing' }
 	| { screen: 'loading' };
-export type ChallengeHolder = { readonly view: ChallengeView; start(): Promise<void> };
+export type ChallengeHolder = { readonly view: ChallengeView; start(): Promise<void>; stop(): void };
 
 const findTopic = (c: Content, id: ChallengeId): Topic | undefined => [...c.topics.values()].find((tp) => tp.challenge.id === id);
 
@@ -48,7 +53,40 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 	let begun = $state(false); // past the start screen
 	let run = $state.raw<SavedRun>();
 	let board = $state.raw<Board>({ step: -1, pairs: [] });
+	let camTick = $state(0);
 	let busy = false; // one event at a time: a second tap while a step saves is dropped
+	let stopped = false;
+
+	function beginCamera(plan: Plan, state: RunState) {
+		if (stopped || state.phase !== 'camera') return;
+		const s = plan.steps[state.index];
+		if (s?.kind === 'camera') cameraRun.begin([...s.signs]);
+	}
+
+	/** From the settled result straight to the camera item (F-193): the run is saved at it first. */
+	async function toCamera(plan: Plan, settled: RunState) {
+		const moved = advance(plan, settled, { t: 'next' }, d.clock());
+		await save(plan, moved);
+		beginCamera(plan, moved);
+	}
+
+	// As the lesson holder's (S3-12a, S3-12b): each camera answer is saved, then the sign's note, then the best row.
+	async function onOutcome(o: CameraOutcome) {
+		if (stopped || !run) return;
+		const { plan, state } = run;
+		const after = afterOutcome(plan, state, o, d.clock());
+		await save(plan, after);
+		if (stopped) return;
+		const note = outcomeNote(o);
+		if (note && 'sign' in o) await noteCameraSign(d.store, o.sign, note, d.clock());
+		await d.store.best.save(id, bestOf(plan, after, n));
+		if (o.t === 'item-over') beginCamera(plan, after);
+	}
+
+	const cameraRun = createCameraRun({ checker: d.checker, numbers: n, clock: d.clock, activity: 'challenge', onOutcome });
+	cameraRun.onChange(() => {
+		camTick += 1;
+	});
 
 	const fresh = (): SavedRun => {
 		const plan = buildPlan({ activity: 'challenge', id, c: d.content, n, camera, rng: d.rng });
@@ -67,8 +105,18 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 		if (!sameRun(row, made.plan, d.content) || ((phase === 'result' || phase === 'done') && !result)) return void (run = made);
 		// At its result the run was saved; its best may not have been (F-188). The merge is repeat-safe.
 		if (phase === 'result' || phase === 'done') await d.store.best.save(id, bestOf(row.plan, row.state, n));
-		run = phase === 'result' || phase === 'done' ? row : { plan: row.plan, state: resumeRun(row.plan, row.state, d.clock()) };
+		if (stopped) return;
+		let state = phase === 'result' || phase === 'done' ? row.state : resumeRun(row.plan, row.state, d.clock());
+		// Closed on the passed screen of the item's last sign: the item is over, so the run moves past it.
+		while (state.phase === 'camera') {
+			const moved = advance(row.plan, state, { t: 'next' }, d.clock());
+			if (moved === state) break;
+			state = moved;
+		}
+		run = { plan: row.plan, state };
 		begun = true;
+		if (cameraAfterQuiz(row.plan, state)) await toCamera(row.plan, state);
+		else beginCamera(row.plan, state); // the permission screen shows again
 	}
 
 	function step(f: (r: SavedRun) => Promise<void>): void {
@@ -102,6 +150,7 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 			if (settled === state) return save(plan, advance(plan, state, { t: 'next' }, now));
 			await save(plan, settled);
 			await d.store.best.save(id, bestOf(plan, settled, n));
+			if (cameraAfterQuiz(plan, settled)) await toCamera(plan, settled);
 		});
 	const pick = (index: number) =>
 		step(async ({ plan, state }) => {
@@ -117,18 +166,26 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 	/** Leaving the result clears the run; Try again starts the same Challenge from its start screen (the best stays). */
 	const leave = (go: () => void) =>
 		step(async () => {
+			cameraRun.stop();
 			await d.store.run.clear(id);
 			go();
 		});
 	const again = () =>
 		step(async () => {
+			cameraRun.stop();
 			await d.store.run.clear(id);
 			run = fresh();
 			board = { step: -1, pairs: [] };
 			begun = false;
 		});
 
+	const stop = () => {
+		stopped = true;
+		cameraRun.stop();
+	};
+
 	function view(): ChallengeView {
+		void camTick;
 		if (missing) return { screen: 'missing' };
 		const topic = findTopic(d.content, id);
 		if (!run || !topic) return { screen: 'loading' };
@@ -145,17 +202,27 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 		const quizSteps = plan.steps.filter((s) => s.kind === 'watch-pick' || s.kind === 'match').length;
 		if (!begun) return { screen: 'start', state: { header, items: quizSteps }, events: { onClose: course, onStart: begin } };
 
-		if ((state.phase === 'result' || state.phase === 'done') && state.result) {
+		if (cameraRun.screen) {
+			const onClose = () => {
+				cameraRun.stop();
+				course();
+			};
+			const cam = cameraView({ run: cameraRun, c: d.content, plan, state, header: { ...header, cameraOff: !cameraRun.cameraOn }, l, n, onClose });
+			if (cam && cam.screen !== 'item-not-passed') return cam;
+		}
+
+		if (state.result && (state.phase === 'done' || (state.phase === 'result' && !cameraAfterQuiz(plan, state)))) {
 			const r = runResult(plan, state, n);
-			const cams = plan.steps.flatMap((s, i) => (s.kind === 'camera' ? [state.answers.find((a) => a.step === i)] : []));
-			const passed = cams.filter((a) => a?.right).length;
+			const items = cameraItems(plan, state);
+			const passed = items.filter((i) => i.passed).length;
+			// FR-35: completed at the pass mark with every camera item passed or skipped; mastered only when all are passed.
 			const status = challengeStatus({
 				locked: false,
 				started: true,
 				quizPassed: gateOpen(r.correct, r.total, n),
-				signCheckPassed: cams.length > 0 && passed === cams.length,
-				completed: gateOpen(r.correct, r.total, n) && cams.every((a) => a),
-				cameraSigns: cams.length
+				signCheckPassed: items.length > 0 && passed === items.length,
+				completed: gateOpen(r.correct, r.total, n) && items.every((i) => i.passed || i.skipped),
+				cameraSigns: items.length
 			});
 			const stops = cardStops(d.content, topic.card);
 			const after = stops[stops.findIndex((s) => s.id === id) + 1];
@@ -171,7 +238,7 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 					quiz: { n: r.correct, total: r.total },
 					need: Array.from({ length: r.total + 1 }, (_, k) => k).find((k) => gateOpen(k, r.total, n)) ?? r.total,
 					close: closeCall(r.correct, r.total, n),
-					camera: { passed, skipped: cams.filter((a) => a?.skipped).length, total: cams.length },
+					camera: { passed, skipped: items.filter((i) => i.skipped).length, total: items.length },
 					...(state.result.pointsAdded > 0 ? { points: state.result.pointsAdded } : {}),
 					// A first completion opened the next stop (FR-25); a replay opened nothing new.
 					...(done && !state.result.again && name ? { opened: name } : {})
@@ -180,7 +247,7 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 			};
 		}
 		const q = quizView({ c: d.content, plan, state, board, header, l });
-		if (!q) return { screen: 'loading' }; // a camera step: S3 adds its view
+		if (!q) return { screen: 'loading' };
 		return q.screen === 'watch-pick'
 			? { ...q, events: { onClose: course, onPick: pick, onNext: next } }
 			: { ...q, events: { onClose: course, onPick: pair, onNext: next } };
@@ -190,6 +257,7 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 		get view() {
 			return view();
 		},
-		start
+		start,
+		stop
 	};
 }

@@ -1,3 +1,4 @@
+import { finalQuestPassed } from '#lib/core/finalQuest.ts';
 import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import { lessonStatus, type Status } from '#lib/core/rules/lessonStatus.ts';
@@ -26,6 +27,17 @@ function itemOf(p: Plan, s: RunState, i: number): 'open' | 'passed' | 'skipped' 
 	const passed = passedSigns(s, i);
 	return step.signs.every((sign) => passed.includes(sign)) ? 'passed' : 'open';
 }
+
+/** A camera item passed: every sign right (an answer with no sign stands for the step's first) and none skipped or not
+ * passed (F-426). */
+export function cameraItemPassed(p: Plan, s: RunState, i: number): boolean {
+	const x = p.steps[i];
+	if (x?.kind !== 'camera') return false;
+	const of = s.answers.filter((a) => a.step === i);
+	const right = of.filter((a) => a.right).map((a) => a.sign ?? x.signs[0]);
+	return !of.some((a) => a.skipped || a.notPassed) && x.signs.every((sign) => right.includes(sign));
+}
+const finalCamPassed = (p: Plan, s: RunState) => p.steps.filter((_, i) => cameraItemPassed(p, s, i)).length;
 
 const done = (p: Plan, s: RunState, i: number): boolean => (p.steps[i]?.kind === 'camera' ? itemOf(p, s, i) !== 'open' : answered(s, i));
 
@@ -134,6 +146,20 @@ export function bestOf(p: Plan, s: RunState, n: Numbers): Best {
 	const { correct, total, passes } = score(p, s, n);
 	const items = p.steps.flatMap((x, i) => (x.kind === 'camera' ? [itemOf(p, s, i)] : []));
 	const cameraItems = items.filter((x) => x === 'passed').length;
+	if (p.activity === 'final' && items.length > 0) {
+		// FR-37, FR-38, F-426: a camera item is one more item of the pass mark, so the row is worked out again after each.
+		const camPassed = finalCamPassed(p, s);
+		const ok = finalQuestPassed(correct + camPassed, total + items.length, n);
+		return {
+			quiz: correct,
+			stars: starsFor(correct, total, n),
+			points: pointsFor({ quizCorrect: correct, cameraItems: camPassed }, n),
+			completed: ok,
+			quizPassed: ok,
+			signCheckPassed: camPassed === items.length,
+			passedAt: ok ? s.savedAt : null
+		};
+	}
 	return {
 		quiz: correct,
 		stars: starsFor(correct, total, n),
@@ -148,9 +174,11 @@ export function bestOf(p: Plan, s: RunState, n: Numbers): Best {
 /** FR-32, FR-48, FR-55: what the run shows. passed only once the quiz is settled; camera steps add their points. */
 export function runResult(p: Plan, s: RunState, n: Numbers): { correct: number; total: number; stars: 0 | 1 | 2 | 3; passed: boolean; points: number; status: Status } {
 	const { correct, total, passes } = score(p, s, n);
-	const passed = passes && (s.phase === 'result' || s.phase === 'camera' || s.phase === 'done');
+	const settled = s.phase === 'result' || s.phase === 'camera' || s.phase === 'done';
 	const camera = p.steps.flatMap((x, i) => (x.kind === 'camera' ? [{ state: itemOf(p, s, i), signs: x.signs.length }] : []));
 	const cameraRight = camera.filter((c) => c.state === 'passed').length;
+	// F-426: a Final Quest passes as bestOf says, its camera items counted with its quiz.
+	const passed = p.activity === 'final' && camera.length > 0 ? settled && finalQuestPassed(correct + finalCamPassed(p, s), total + camera.length, n) : passes && settled;
 	return {
 		correct,
 		total,

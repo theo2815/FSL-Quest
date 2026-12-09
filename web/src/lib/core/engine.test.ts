@@ -261,7 +261,9 @@ describe('engine', () => {
 			{ t: 'not-passed' as const, at: at(7) }
 		];
 		const { state } = playRun(fq, startRun(fq, at(0)), events, noBest, n);
-		expect(bestOf(fq, state, n)).toMatchObject({ completed: true, signCheckPassed: false });
+		// FR-38, F-426: the run is finished, and 1 of 2 items is under the Final Quest's pass mark.
+		expect(state.phase).toBe('done');
+		expect(bestOf(fq, state, n)).toMatchObject({ completed: false, signCheckPassed: false });
 		expect(runResult(fq, state, n).points).toBe(n.points.quizAnswer);
 	});
 
@@ -418,5 +420,25 @@ describe('FR-28 FR-128 quizBuild', () => {
 		expect(matches).toHaveLength(1);
 		expect(matches[0].kind === 'match' && matches[0].options).toHaveLength(n.quizBuild.matchPairs);
 		expect(runResult(p, toResult(p, 5).state, n)).toMatchObject({ correct: n.quizSize.quick, total: n.quizSize.quick });
+	});
+});
+
+describe('FR-38 F-426 Final Quest', () => {
+	it('engine: F-426 runResult().passed aligns with bestOf on a 15+5 Final Quest at 11/15 quiz + 5/5 camera', () => {
+		const letters = 'abcdefghijklmno'.split('');
+		const steps: Plan['steps'] = [
+			...letters.map((s, i) => ({ id: `q${i + 1}`, kind: 'watch-pick' as const, sign: s, options: [s, 'x', 'y'] })),
+			...letters.slice(0, 5).map((s) => ({ kind: 'camera' as const, signs: [s] }))
+		];
+		const p: Plan = { id: 'fq1', activity: 'final', gateAfter: 14, steps };
+		const events: Parameters<typeof playRun>[2][number][] = [];
+		let t = 0;
+		letters.forEach((_, q) => events.push({ t: 'answer', right: q < 11, at: at(t++) }, { t: 'next', at: at(t++) }));
+		events.push({ t: 'next', at: at(t++) });
+		for (let k = 0; k < 5; k++) events.push({ t: 'answer', right: true, at: at(t++) }, { t: 'next', at: at(t++) });
+		const { state } = playRun(p, startRun(p, at(0)), events, noBest, n);
+		expect(state.phase).toBe('done');
+		expect(bestOf(p, state, n).completed).toBe(true);
+		expect(runResult(p, state, n).passed).toBe(true);
 	});
 });
