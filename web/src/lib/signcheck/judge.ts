@@ -26,7 +26,7 @@
  *
  * Hold. own = the distance of a frame's 63 numbers to the nearest of entry.examples. A usable frame is good when
  * own <= passLine and, for every look-alike, (its nearest-example distance) - own >= gap. A run is good frames next to
- * each other in the list; matched when some run lasts t(last) - t(first) >= holdMs. One frame that is not good splits a run.
+ * each other in the list of all frames (an unusable frame breaks it too); matched when some run lasts t(last) - t(first) >= holdMs. One frame that is not good splits a run.
  *
  * Move (J, Z). Fewer than 2 usable frames: not-matched. Over the usable frames: bestOwnShape = the smallest own (bestFrame
  * gives it), path = pathFromFrames(usable), len = pathLength(path), ownPath = the smallest pathDistance(path, ref) over
