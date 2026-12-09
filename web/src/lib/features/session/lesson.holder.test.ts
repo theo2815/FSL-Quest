@@ -5,7 +5,7 @@ import { buildPlan } from '#lib/core/engine/plan.ts';
 import type { RunState, SavedRun } from '#lib/core/engine/state.ts';
 import type { SignNote } from '#lib/core/notes.ts';
 import type { QuizItem } from '#lib/core/quizBuild.ts';
-import { replayRng } from '#lib/core/testkit.ts';
+import { emptyCameraList, oneSignCameraList, replayRng } from '#lib/core/testkit.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { createStore, type Store } from '#lib/data/store.ts';
@@ -17,7 +17,7 @@ import { createLessonHolder, type LessonDeps, type LessonHolder, type LessonView
 const L1 = 'lesson-alphabet-1';
 const NOW = '2026-12-05T09:00:00.000Z';
 const clock: Clock = () => NOW;
-const content = loadContent('dev');
+const content: Content = { ...loadContent('dev'), camera: [...emptyCameraList] };
 
 // The memory store only chains promises, so one macrotask lets an event's saves finish.
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -291,6 +291,29 @@ it('lesson: a passed quiz in a lesson with no camera step completes the lesson a
 	expect(summary).toMatchObject({ lesson: 1, stars: 3, points: 50, mastered: true, opened: true, again: false });
 	expect(summary.header).toMatchObject({ part: 1, noCamera: true });
 	expect(await d.store.best.get(L1)).toMatchObject({ quiz: 5, stars: 3, points: 50, completed: true, quizPassed: true });
+});
+
+it('lesson: with a one-sign camera list the plan ends with a camera step for that sign and the header drops noCamera', async () => {
+	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') } });
+	const h = await started(d);
+	const intro = viewOf(h, 'intro');
+	expect(intro.state.header.noCamera).toBeUndefined();
+	await tap(intro.events.onStart);
+	expect((await d.store.run.get(L1))!.plan.steps.at(-1)).toEqual({ kind: 'camera', signs: ['sign-a'] });
+});
+
+it('lesson: a normal build ignores draft camera entries even when passed in content', async () => {
+	vi.stubGlobal('__FSLQ_BUILD__', 'normal');
+	try {
+		const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') } });
+		const h = await started(d);
+		const intro = viewOf(h, 'intro');
+		expect(intro.state.header.noCamera).toBe(true);
+		await tap(intro.events.onStart);
+		expect((await d.store.run.get(L1))!.plan.steps.some((s) => s.kind === 'camera')).toBe(false);
+	} finally {
+		vi.unstubAllGlobals();
+	}
 });
 
 it('lesson: a replay with fewer right answers keeps the higher stars', async () => {

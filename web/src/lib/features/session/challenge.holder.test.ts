@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Clock } from '#lib/core/clock.ts';
+import type { Content } from '#lib/core/content.ts';
 import type { QuizItem } from '#lib/core/quizBuild.ts';
-import { replayRng } from '#lib/core/testkit.ts';
+import { emptyCameraList, oneSignCameraList, replayRng, twoSignCameraList } from '#lib/core/testkit.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { createStore } from '#lib/data/store.ts';
@@ -14,7 +15,7 @@ const C1 = 'challenge-alphabet-1'; // 15 signs: 10 items
 const SHORT = 'challenge-standin-everyday-1'; // 3 signs
 const NOW = '2026-12-06T09:00:00.000Z';
 const clock: Clock = () => NOW;
-const content = loadContent('dev');
+const content: Content = { ...loadContent('dev'), camera: [...emptyCameraList] };
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const tap = async (f: () => void) => {
@@ -79,6 +80,20 @@ it('challenge: runs on quiz items alone when the camera list is empty, with Head
 
 it('challenge: FR-128 a sign may repeat when the topic is short (a 3-sign topic still builds 8 items)', async () => {
 	expect(viewOf(await started(deps(), SHORT), 'start').state.items).toBe(8);
+});
+
+it('challenge: FR-34 one camera sign gives no camera item', async () => {
+	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') } });
+	const h = await started(d);
+	await tap(viewOf(h, 'start').events.onStart);
+	expect((await d.store.run.get(C1))!.plan.steps.some((s) => s.kind === 'camera')).toBe(false);
+});
+
+it('challenge: FR-34 two camera signs give one row item at the end', async () => {
+	const d = deps({ content: { ...content, camera: [...twoSignCameraList] } });
+	const h = await started(d);
+	await tap(viewOf(h, 'start').events.onStart);
+	expect((await d.store.run.get(C1))!.plan.steps.at(-1)).toEqual({ kind: 'camera', signs: ['sign-a', 'sign-b'] });
 });
 
 it('challenge: FR-35 the result is completed at 60% and mastered with no camera item', async () => {

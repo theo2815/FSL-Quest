@@ -10,6 +10,7 @@ import type { Numbers } from '#lib/core/numbers.ts';
 import type { Best } from '#lib/core/rules/merge.ts';
 import { gateOpen } from '#lib/core/rules/quizGate.ts';
 import { CARDS, cardUnlocked } from '#lib/core/unlock.ts';
+import { buildKind } from '#lib/data/buildKind.ts';
 import { findLesson, findSign, howTo, meaning } from '#lib/data/content.ts';
 import { paused, setPaused } from '#lib/data/motion.svelte.ts';
 import type { Store } from '#lib/data/store.ts';
@@ -47,7 +48,7 @@ export type LessonHolder = { readonly view: LessonView; start(): Promise<void> }
 
 export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 	const n = d.numbers;
-	const camera = cameraSigns(d.content, 'dev');
+	const camera = cameraSigns(d.content, buildKind());
 	let missing = $state(false);
 	let run = $state.raw<SavedRun>();
 	let best = $state.raw<Best>(); // the merged best, from the quiz result on

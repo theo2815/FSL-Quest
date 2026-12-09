@@ -1,8 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Clock } from '#lib/core/clock.ts';
+import type { Content } from '#lib/core/content.ts';
 import type { QuizItem } from '#lib/core/quizBuild.ts';
 import type { Best } from '#lib/core/rules/merge.ts';
-import { replayRng } from '#lib/core/testkit.ts';
+import { emptyCameraList, replayRng } from '#lib/core/testkit.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { createStore } from '#lib/data/store.ts';
@@ -14,7 +15,7 @@ import { createFinalQuestHolder, type FinalQuestDeps, type FinalQuestHolder, typ
 const FQ = 'final-alphabet'; // 26 signs: 20 items
 const NOW = '2026-12-06T09:00:00.000Z';
 const clock: Clock = () => NOW;
-const content = loadContent('dev');
+const content: Content = { ...loadContent('dev'), camera: [...emptyCameraList] };
 const PASSED: Best = { quiz: 15, stars: 2, points: 150, completed: true, quizPassed: true, signCheckPassed: false, passedAt: NOW };
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
