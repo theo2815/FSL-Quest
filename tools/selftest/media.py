@@ -25,6 +25,7 @@ def copy_fixture(tmp):
     shutil.copytree(ROOT / 'tools', tmp / 'tools', ignore=shutil.ignore_patterns('__pycache__'))
     shutil.copytree(ROOT / 'shared' / 'content', tmp / 'shared' / 'content')
     shutil.copytree(ROOT / 'shared' / 'media', tmp / 'shared' / 'media')
+    shutil.copytree(ROOT / 'shared' / 'models', tmp / 'shared' / 'models')  # size.py checks its list too (S3-15a)
 
 
 def plant_sign_media(tmp, field, value):

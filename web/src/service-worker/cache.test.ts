@@ -56,6 +56,14 @@ describe('splitFiles', () => {
 		});
 	});
 
+	test('splitFiles keeps hashed models files and the wasm folder in rest, never in first', () => {
+		const files = ['/', '/models/checker.aaaaaaaaaaaa.json', '/models/wasm/1.2.3/vision_wasm_internal.wasm', '/media/a.mp4'];
+		expect(splitFiles(files)).toEqual({
+			first: ['/'],
+			rest: ['/models/checker.aaaaaaaaaaaa.json', '/models/wasm/1.2.3/vision_wasm_internal.wasm', '/media/a.mp4']
+		});
+	});
+
 	test('splitFiles leaves out _headers and _redirects', () => {
 		const { first, rest } = splitFiles(['/_headers', '/_redirects', '/index.html']);
 		expect([...first, ...rest]).toEqual(['/index.html']);
@@ -73,6 +81,23 @@ describe('installAll', () => {
 			[1, 2],
 			[2, 2]
 		]);
+	});
+
+	test('installAll saves a new hashed name and a second run fetches nothing again', async () => {
+		const cache = fake();
+		await cache.put('/models/checker.aaaaaaaaaaaa.json', new Response('old'));
+		const fetched: string[] = [];
+		const net = network((f) => {
+			fetched.push(f);
+			return response(`body of ${f}`, {}, ORIGIN + f);
+		});
+		const files = ['/models/checker.bbbbbbbbbbbb.json', '/models/wasm/1.2.3/vision_wasm_internal.wasm', '/media/a.mp4'];
+		await installAll(asCache(cache), files, net, () => {});
+		expect(fetched).toEqual(files);
+		expect(await (await cache.match('/models/checker.bbbbbbbbbbbb.json'))!.text()).toBe('body of /models/checker.bbbbbbbbbbbb.json');
+		fetched.length = 0;
+		await installAll(asCache(cache), files, net, () => {});
+		expect(fetched).toEqual([]);
 	});
 
 	test('installAll goes on after one file fails and lists it as failed', async () => {
@@ -172,6 +197,14 @@ describe('the worker', () => {
 		expect(one.media).toBe(two.media);
 		expect(one.shell).not.toBe(two.shell);
 		expect(one.shell.startsWith('shell-')).toBe(true);
+	});
+
+	test('pruneMedia drops the copy under the old hashed name when the build lists the new one', async () => {
+		const cache = fake();
+		const keep = ['/models/checker.bbbbbbbbbbbb.json', '/models/wasm/1.2.3/vision_wasm_internal.wasm', '/media/a.mp4'];
+		for (const path of ['/models/checker.aaaaaaaaaaaa.json', ...keep]) await cache.put(path, new Response('x'));
+		await pruneMedia(asCache(cache), keep);
+		expect([...cache.map.keys()]).toEqual(keep);
 	});
 
 	test('pruneMedia keeps listed files and removes the others', async () => {

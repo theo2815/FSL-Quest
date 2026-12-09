@@ -3,6 +3,7 @@
 
 export type Progress = { done: number; total: number; failed: readonly string[]; stopped: boolean };
 
+// A /models/ name carries its content hash, so changed bytes are a new name; pruneMedia drops the old copy at the next activate.
 const isRest = (file: string) => file.startsWith('/media/') || file.startsWith('/models/');
 // The host reads these itself and never serves them to the worker, so cache.addAll would fail on them.
 const HOST_FILES = ['/_headers', '/_redirects'];

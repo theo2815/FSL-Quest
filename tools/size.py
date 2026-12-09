@@ -4,18 +4,21 @@ Usage: python -X utf8 tools/size.py [--write-list]
 Walks the code folder (not .git, node_modules, build output or review). A video, sound or photo file outside
 shared/media/, or a model outside shared/models/, fails. A file over 25 MiB fails. shared/media/list.json is
 {"version":1,"files":[{"path":"<under shared/media>","bytes":n,"sha256":"..."}]}: every file in that folder is in it
-with the right size and hash, and every entry has its file (N-5). The files under shared/ together stay under 150 MiB
+with the right size and hash, and every entry has its file (N-5). shared/models/list.json has the same shape as the
+media list, for the files under shared/models (S3-15a). A wasm file never enters the repo: the build emits it (F-249).
+The files under shared/ together stay under 150 MiB
 (NFR-12; SR-04's 200 MiB adds the saved progress and class work, which no source check can measure).
-FSLQ_SIZE_BUDGET (bytes) sets a lower budget, for the self-test only. --write-list rewrites list.json from the folder.
+FSLQ_SIZE_BUDGET (bytes) sets a lower budget, for the self-test only. --write-list rewrites both lists from their folders,
+keeping any other field an entry already has (source, licence).
 Prints FAIL and INFO lines, then RESULT PASS or RESULT FAIL.
 """
-import hashlib, json, os, sys
+import hashlib, json, os, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA_DIR = ROOT / 'shared/media'
+MODELS_DIR = ROOT / 'shared/models'
 SIGNS_DIR = ROOT / 'shared/content/signs'
-LIST = MEDIA_DIR / 'list.json'
 MEDIA_FIELDS = ('video', 'photo', 'quizPhoto')
 SKIP = {'.git', 'node_modules', 'build', 'build-gallery', 'build-camera', '.svelte-kit', '.gradle', '.kotlin', 'review'}
 MEDIA = {'.mp4', '.webm', '.mov', '.m4v', '.mp3', '.wav', '.ogg', '.jpg', '.jpeg', '.webp', '.heic', '.gif'}
@@ -33,39 +36,62 @@ def walk():
             yield Path(top) / name
 
 
+WASM_BAD = '%s: a wasm file never enters the repo; the build emits it (F-249)'
+
+
+def is_wasm(path):
+    """A .wasm name, or wasm bytes under any name (they start with the 4 bytes 0 a s m)."""
+    if path.suffix.lower() == '.wasm':
+        return True
+    with path.open('rb') as f:
+        return f.read(4) == b'\x00asm'
+
+
+def tracked():
+    """Every file git holds; none outside a git checkout (the self-tests' copies), where the walk alone checks."""
+    p = subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, capture_output=True)
+    return set(p.stdout.decode('utf-8').split('\x00')) - {''} if p.returncode == 0 else set()
+
+
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def media_files():
-    """name under shared/media: path, for every file there but the list and .gitkeep."""
-    return {p.relative_to(MEDIA_DIR).as_posix(): p for p in sorted(MEDIA_DIR.rglob('*'))
+def listed_files(folder):
+    """name under the folder: path, for every file there but the list and .gitkeep."""
+    return {p.relative_to(folder).as_posix(): p for p in sorted(folder.rglob('*'))
             if p.is_file() and p.name not in ('list.json', '.gitkeep')}
 
 
-def write_list():
-    files = [{'path': name, 'bytes': p.stat().st_size, 'sha256': sha(p)} for name, p in media_files().items()]
-    LIST.write_text(json.dumps({'version': 1, 'files': files}, indent=2) + '\n', 'utf-8')
-
-
-def check_list():
+def write_list(folder):
     try:
-        data = json.loads(LIST.read_text('utf-8'))
+        old = {e['path']: e for e in json.loads((folder / 'list.json').read_text('utf-8'))['files']}
+    except Exception:  # no list yet, or one that does not read: start a new one
+        old = {}
+    files = [{**old.get(name, {}), 'path': name, 'bytes': p.stat().st_size, 'sha256': sha(p)}
+             for name, p in listed_files(folder).items()]
+    (folder / 'list.json').write_text(json.dumps({'version': 1, 'files': files}, indent=2) + '\n', 'utf-8')
+
+
+def check_list(folder):
+    at = 'shared/%s' % folder.name
+    try:
+        data = json.loads((folder / 'list.json').read_text('utf-8'))
         if data['version'] != 1:
             raise ValueError('version is not 1')
         listed = {e['path']: e for e in data['files']}
     except Exception as e:  # missing, not JSON or the wrong shape: one finding, never a crash
-        return ['shared/media/list.json: does not read as {"version":1,"files":[...]}: %r' % e], None
-    bad, found = [], media_files()
+        return ['%s/list.json: does not read as {"version":1,"files":[...]}: %r' % (at, e)], None
+    bad, found = [], listed_files(folder)
     for name, p in found.items():
         e = listed.get(name)
         if e is None:
-            bad.append('shared/media/%s: not in shared/media/list.json' % name)
+            bad.append('%s/%s: not in %s/list.json' % (at, name, at))
         elif e.get('bytes') != p.stat().st_size:
-            bad.append('shared/media/%s: size differs from the list' % name)
+            bad.append('%s/%s: size differs from the list' % (at, name))
         elif e.get('sha256') != sha(p):
-            bad.append('shared/media/%s: hash differs from the list' % name)
-    bad += ['shared/media/%s: in the list, no file' % name for name in sorted(listed.keys() - found.keys())]
+            bad.append('%s/%s: hash differs from the list' % (at, name))
+    bad += ['%s/%s: in the list, no file' % (at, name) for name in sorted(listed.keys() - found.keys())]
     return bad, set(listed.keys())
 
 
@@ -98,22 +124,28 @@ def check_sign_media(listed_paths):
 
 def main():
     if sys.argv[1:] == ['--write-list']:
-        write_list()
+        write_list(MEDIA_DIR)
+        write_list(MODELS_DIR)
     elif sys.argv[1:]:
         sys.exit(__doc__)
-    bad, shared_bytes = [], 0
+    bad, shared_bytes, walked = [], 0, set()
     for p in walk():
         rel, size, ext = p.relative_to(ROOT).as_posix(), p.stat().st_size, p.suffix.lower()
         if ext in MEDIA and not rel.startswith('shared/media/'):
             bad.append('%s: media outside shared/media/' % rel)
         if ext in MODELS and not rel.startswith('shared/models/'):
             bad.append('%s: model outside shared/models/' % rel)
+        walked.add(rel)
+        if is_wasm(p):
+            bad.append(WASM_BAD % rel)
         if size > MAX_FILE:
             bad.append('%s: over 25 MiB (%d bytes)' % (rel, size))
         if rel.startswith('shared/'):
             shared_bytes += size
-    list_bad, listed_paths = check_list()
-    bad += list_bad
+    # A file git holds in a folder the walk skips (a build or node_modules folder) is checked for wasm too.
+    bad += [WASM_BAD % rel for rel in sorted(tracked() - walked) if (ROOT / rel).is_file() and is_wasm(ROOT / rel)]
+    list_bad, listed_paths = check_list(MEDIA_DIR)
+    bad += list_bad + check_list(MODELS_DIR)[0]
     if listed_paths is not None:
         bad += check_sign_media(listed_paths)
     budget = min(BUDGET, int(os.environ.get('FSLQ_SIZE_BUDGET') or BUDGET))

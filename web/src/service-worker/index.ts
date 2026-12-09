@@ -105,8 +105,8 @@ self.addEventListener('fetch', (event) => {
 		const cache = await caches.open(NAMES.shell);
 		const copy = (await cache.match(url.pathname)) ?? (await (await caches.open(NAMES.media)).match(url.pathname));
 
-		// Our own built files, media and models always come from the cache; a part of one comes from the saved
-		// copy, also offline (F-051).
+		// Our own built files, media and models (a part of one from the saved copy, also offline, F-051) always come
+		// from the cache; a models file carries its hash in its name, so a retrained file is a new address (F-255).
 		const listed = first.includes(url.pathname) || rest.includes(url.pathname);
 		const range = event.request.headers.get('Range');
 		if (listed && copy) return range ? rangeResponse(copy, range) : copy;
