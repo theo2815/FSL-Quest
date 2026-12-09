@@ -19,7 +19,7 @@ const features = readdirSync(new URL('src/lib/features/', import.meta.url), { wi
 	.map((d) => d.name);
 const STATIC = 'Import our own code with a static import, so the walls can check it.';
 const NO_SUPABASE = { group: ['@supabase/*'], message: 'Only #lib/remote/client.ts may import @supabase/* (F-303, G-06).' };
-// Test mode and the recorder exist only in a study build: only their own folders, src/routes/record and src/routes/accuracy-test may import them (F-252, F-281). One regex; S3-20a changes nothing here.
+// Test mode and the recorder exist only in a study build: only their own folders, src/routes/record and src/routes/accuracy-test may import them (F-252, F-281). One regex; S3-20a only lets data/accuracy.test.ts import its sibling (data wall ignores).
 const STUDY_ONLY = '(^|/)(features/(accuracytest|recorder)(?:/|$|[?#])|data/accuracy(?:\\.ts)?(?:$|[?#]))';
 const NO_STUDY = { regex: STUDY_ONLY, message: 'Test mode and the recorder exist only in a study build (F-252, F-281).' };
 const SIBLING_ACCURACY = '(^|/)accuracy(?:\\.ts)?(?:$|[?#])';
@@ -174,7 +174,7 @@ export default defineConfig(
 	...Object.entries(FORBIDDEN).map(([part, parts]) => imports(`src/lib/${part}/**`, part, `^#lib/(${parts.join('|')})/`)),
 	{
 		...imports('src/lib/data/**', 'data', `^#lib/(${FORBIDDEN.data.join('|')})/`, true, false, [NO_SIBLING_ACCURACY]),
-		ignores: ['src/lib/data/accuracy.ts'],
+		ignores: ['src/lib/data/accuracy.ts', 'src/lib/data/accuracy.test.ts'],
 		rules: {
 			...imports('src/lib/data/**', 'data', `^#lib/(${FORBIDDEN.data.join('|')})/`, true, false, [NO_SIBLING_ACCURACY]).rules,
 			'no-restricted-syntax': [

@@ -37,8 +37,10 @@ export function studyOnlyPlugin(): Plugin {
 		name: 'study-only',
 		// Run before Vite's resolver so #lib/... imports of existing study files are stubbed before resolving to disk.
 		enforce: 'pre',
-		config(_, { mode }) {
-			kind = mode === 'gallery' ? 'dev' : buildKind(process.env.FSLQ_BUILD ?? 'dev');
+		config(_, { command, mode }) {
+			// A Vitest run ships nothing, so the study files' own unit tests see them (S3-20a). VITEST keeps `vite dev --mode test` walled.
+			if (command === 'serve' && mode === 'test' && process.env.VITEST) kind = 'study';
+			else kind = mode === 'gallery' ? 'dev' : buildKind(process.env.FSLQ_BUILD ?? 'dev');
 			if (kind === 'study') return;
 			return { build: { rollupOptions: { shimMissingExports: true } } };
 		},

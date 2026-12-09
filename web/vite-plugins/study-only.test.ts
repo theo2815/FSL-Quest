@@ -10,14 +10,14 @@ afterEach(() => {
 	else process.env.FSLQ_BUILD = origBuild;
 });
 
-function setup(build: string | undefined, mode = 'production') {
+function setup(build: string | undefined, mode = 'production', command: ConfigEnv['command'] = 'build') {
 	if (build === undefined) delete process.env.FSLQ_BUILD;
 	else process.env.FSLQ_BUILD = build;
 	const plugin: Plugin = studyOnlyPlugin();
 	const cfgHook = typeof plugin.config === 'function' ? plugin.config : plugin.config?.handler;
 	const resolveHook = typeof plugin.resolveId === 'function' ? plugin.resolveId : plugin.resolveId?.handler;
 	const loadHook = typeof plugin.load === 'function' ? plugin.load : plugin.load?.handler;
-	const env: ConfigEnv = { command: 'build', mode };
+	const env: ConfigEnv = { command, mode };
 	const configResult = cfgHook?.call({} as never, {}, env);
 	return {
 		plugin,
@@ -90,6 +90,24 @@ describe('study-only vite plugin', () => {
 		expect(p.load('#lib/data/store.ts')).toBeUndefined();
 		expect(() => p.load('/repo/web/src/lib/data/accuracy.ts')).toThrow(/^study-only:/);
 		expect(() => p.load('C:\\repo\\web\\src\\lib\\features\\recorder\\RecorderScreen.svelte')).toThrow(/^study-only:/);
+	});
+
+	it('FR-129: a Vitest run keeps the study files so their own tests run; a build in test mode still stubs them', () => {
+		const vitest = setup('dev', 'test', 'serve');
+		expect(vitest.configResult).toBeUndefined();
+		expect(vitest.resolveId('#lib/data/accuracy.ts')).toBeUndefined();
+		expect(vitest.resolveId('#lib/features/accuracytest/tally.ts')).toBeUndefined();
+		expect(vitest.load('/repo/web/src/lib/data/accuracy.ts')).toBeUndefined();
+		const vitestFlag = process.env.VITEST;
+		delete process.env.VITEST; // a dev server started with --mode test is not a Vitest run
+		try {
+			expect(setup('dev', 'test', 'serve').resolveId('#lib/data/accuracy.ts')).toBe(STUB_ID);
+		} finally {
+			process.env.VITEST = vitestFlag;
+		}
+		const built = setup('normal', 'test');
+		expect(built.resolveId('#lib/data/accuracy.ts')).toBe(STUB_ID);
+		expect(() => built.load('/repo/web/src/lib/data/accuracy.ts')).toThrow(/^study-only:/);
 	});
 
 	it('FR-129: the gallery build counts as dev', () => {
