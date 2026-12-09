@@ -223,3 +223,19 @@ it('practice: with the camera list empty the set ends at the last question as be
 	expect(viewOf(h, 'end').state).toMatchObject({ right: 5, total: 5, practice: { cleared: 0, left: 0 } });
 	expect(viewOf(h, 'end').state.header.noCamera).toBe(true);
 });
+
+it('practice: a failed read at the end of the camera item opens the item again, with Skip for now', async () => {
+	const store = createStore();
+	let fail = false;
+	const flaky: Store = { ...store, notes: { ...store.notes, all: () => (fail ? Promise.reject(new Error('read failed')) : store.notes.all()) } };
+	const d = { ...deps(flaky), content: camContent, checker: () => createStandInChecker([{ kind: 'matched' }, { kind: 'matched' }]) };
+	const h = await replayToCamera(d);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h, 'sign-check-ready').events.onStart);
+	fail = true;
+	await tap(viewOf(h, 'sign-passed').events.onNext);
+	await tick();
+	expect(['camera-permission', 'sign-check-ready', 'checker-loading']).toContain(h.view.screen);
+	fail = false;
+	h.stop();
+});

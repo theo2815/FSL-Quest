@@ -69,16 +69,26 @@ export function createPracticeRunHolder(d: PracticeRunDeps, kind: PracticeKind, 
 		const s = plan.steps[state.index];
 		if (!stopped && state.phase === 'camera' && s?.kind === 'camera') cameraRun.begin([...s.signs]);
 	}
+	// The note and the end are read before the run moves, so a failed store call leaves the item where it was.
 	async function onOutcome(o: CameraOutcome) {
+		try {
+			await outcome(o);
+		} catch (e) {
+			// camerarun drops an item-over error: the item opens again, so Close and Skip for now stay on screen.
+			if (o.t !== 'item-over' || stopped || !run) throw e;
+			beginCamera(run.plan, run.state);
+		}
+	}
+	async function outcome(o: CameraOutcome) {
 		if (stopped || !run) return;
 		const { plan } = run;
 		const state = afterOutcome(plan, run.state, o, d.clock());
-		run = { plan, state }; // nothing is saved: a set is never saved and never writes a best row (F-187)
 		const note = outcomeNote(o);
 		if (note && 'sign' in o) await noteCameraSign(d.store, o.sign, note, d.clock());
-		if (o.t !== 'item-over') return;
-		if (state.phase === 'done') await setEnd();
-		else beginCamera(plan, state);
+		if (o.t === 'item-over' && state.phase === 'done') await setEnd();
+		if (stopped) return;
+		run = { plan, state }; // nothing is saved: a set is never saved and never writes a best row (F-187)
+		if (o.t === 'item-over') beginCamera(plan, state);
 	}
 	const cameraRun = createCameraRun({ checker: d.checker, numbers: n, clock: d.clock, activity: 'practice', onOutcome });
 	cameraRun.onChange(() => (camTick += 1));
