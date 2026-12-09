@@ -71,6 +71,7 @@ object TextKeys {
     val cam_notry = TextKey("cam.notry")
     val cam_off = TextKey("cam.off")
     val cam_on = TextKey("cam.on")
+    val cam_skiponly = TextKey("cam.skiponly")
     val cam_try1 = TextKey("cam.try1")
     val cert_covered = TextKey("cert.covered")
     val cert_datelabel = TextKey("cert.datelabel")

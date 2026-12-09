@@ -17,12 +17,14 @@
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import { countKey, skipWords } from './main.ts';
-	import type { SignMissedEvents, SignMissedState } from './SignMissedScreen.state.ts';
+	import { hintKey, type SignMissedEvents, type SignMissedState } from './SignMissedScreen.state.ts';
 
 	let { state, onClose, onTryAgain, onSkip }: { state: SignMissedState } & SignMissedEvents = $props();
 
 	const sign = $derived({ sign: state.sign.word });
 </script>
+
+{#snippet tryAgain()}<Button kind="go" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} />{/snippet}
 
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
@@ -33,18 +35,18 @@
 		{#snippet media()}
 			{#if state.replay}
 				<p class="word">{t('s19.word', sign)}</p>
-				<SignerBox kind="demo" text={t('s19.demo', sign)} />
+				<SignerBox kind="demo" text={t('s19.demo', sign)} photoSrc={state.photoSrc} />
 			{:else}
 				<CameraFrame
 					state="ready"
 					text={t('cam.guide')}
 					camera={t('cam.on')}
 					mirror={t('cam.mirror')}
-					tries={t('cam.try1', state.tries)}
+					tries={state.only ? undefined : t('cam.try1', state.tries)}
 				/>
 			{/if}
 		{/snippet}
-		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
+		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip} actions={!state.replay && state.only ? undefined : tryAgain}>
 			{#if state.replay}
 				<h2>{t('s22b.title')}</h2>
 				<p>{t('s22b.msg', { n: numbers.tries.more })}</p>
@@ -53,11 +55,10 @@
 			{:else}
 				<InlineStatus icon="x" tone="miss" text={t('s22.miss', sign)} />
 				{#if state.tip}<Note kind="mistake" head={t('s22.tip')} text={state.tip} />{/if}
-				<Note head={t('s22.hint.label')} text={t(state.hint)} />
+				<Note head={t('s22.hint.label')} text={t(hintKey[state.hint])} />
 				<Mascot use="check-retry" line={t('bao.s22a')} />
-				<Instruction icon="refresh-cw" text={t('s22.ins')} />
+				<Instruction icon={state.only ? 'skip-forward' : 'refresh-cw'} text={t(state.only ? 'cam.skiponly' : 's22.ins')} />
 			{/if}
-			{#snippet actions()}<Button kind="go" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} />{/snippet}
 		</CameraStep>
 	</FocusScreen>
 </AppFrame>

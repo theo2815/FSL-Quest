@@ -62,6 +62,15 @@
     "ceb": "Walay nagamit nga sulay",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "cam.skiponly": {
+    "screen": "SCR-22",
+    "kind": "instruction",
+    "icon": "skip-forward",
+    "en": "Tap Skip for now to keep going.",
+    "fil": "I-tap ang Laktawan muna para magpatuloy.",
+    "ceb": "I-tap ang Laktawi una aron magpadayon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "cam.off": {
     "screen": "SCR-17",
     "kind": "label",
