@@ -110,11 +110,22 @@ describe('study-only vite plugin', () => {
 		expect(() => built.load('/repo/web/src/lib/data/accuracy.ts')).toThrow(/^study-only:/);
 	});
 
-	it('FR-129: the gallery build counts as dev', () => {
+	it('FR-129: a gallery build with FSLQ_BUILD=study lets the study files in', () => {
 		const p = setup('study', 'gallery');
-		expect(p.configResult).toEqual({ build: { rollupOptions: { shimMissingExports: true } } });
-		expect(p.resolveId('#lib/features/accuracytest/tally.ts')).toBe(STUB_ID);
-		expect(p.resolveId('#lib/features/recorder/recorder.ts')).toBe(STUB_ID);
-		expect(p.resolveId('#lib/data/accuracy.ts')).toBe(STUB_ID);
+		expect(p.configResult).toBeUndefined();
+		expect(p.resolveId('#lib/features/accuracytest/AccuracyTestScreen.samples.ts')).toBeUndefined();
+		expect(p.resolveId('#lib/features/recorder/recorder.ts')).toBeUndefined();
+		expect(p.load('/repo/web/src/lib/features/accuracytest/AccuracyTestScreen.samples.ts')).toBeUndefined();
+	});
+
+	it('FR-129: a gallery build with FSLQ_BUILD dev or unset stubs the study files', () => {
+		for (const build of ['dev', undefined]) {
+			const p = setup(build, 'gallery');
+			expect(p.configResult).toEqual({ build: { rollupOptions: { shimMissingExports: true } } });
+			expect(p.resolveId('#lib/features/accuracytest/AccuracyTestScreen.samples.ts')).toBe(STUB_ID);
+			expect(p.resolveId('#lib/features/recorder/recorder.ts')).toBe(STUB_ID);
+			expect(p.resolveId('#lib/data/accuracy.ts')).toBe(STUB_ID);
+			expect(() => p.load('/repo/web/src/lib/features/accuracytest/AccuracyTestScreen.samples.ts')).toThrow(/^study-only:/);
+		}
 	});
 });
