@@ -12,7 +12,7 @@ import { loadContent } from '#lib/data/content.ts';
 import { online } from '#lib/data/online.svelte.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { store, type Store } from '#lib/data/store.ts';
-import { createUnavailableChecker, type SignCheckerFactory } from '#lib/signcheck/index.ts';
+import { createWebChecker, type SignCheckerFactory } from '#lib/signcheck/index.ts';
 import { standInFromStorage } from '#lib/signcheck/standin.ts';
 
 declare const __FSLQ_TESTLOGIN__: boolean;
@@ -83,6 +83,6 @@ export function getDeps(): Deps {
 			practiceRun: (kind, lessonId) =>
 				void goto(kind === 'lesson' ? resolve('/practice/lesson/[id]', { id: lessonId ?? '' }) : resolve('/practice/[kind]', { kind }))
 		},
-		checker: __FSLQ_CHECKER__ === 'standin' ? standInFromStorage : createUnavailableChecker
+		checker: __FSLQ_CHECKER__ === 'standin' ? standInFromStorage : () => createWebChecker()
 	});
 }
