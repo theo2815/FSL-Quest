@@ -103,6 +103,7 @@ export const registry: Registry = {
 		return { notes: note && !i.notes.some((x) => x.sign === sign) ? [...rest, note] : rest };
 	},
 	engine,
+	'engine-camera': engine,
 	unlock: (i: { steps?: Stop[]; alphabetLessons?: string[]; best: Record<string, Best>; ask: string }, n) => {
 		const best = new Map(Object.entries(i.best));
 		return { open: i.steps ? unlockedStep(i.steps, best, i.ask) : unlockedCard(i.alphabetLessons ?? [], best, i.ask as CardId, n) };
@@ -143,10 +144,10 @@ export const registry: Registry = {
 	}
 };
 
-/** engine.json and practice-sets.json compare only the keys their expect lists (their about lines); every other rule
+/** engine.json and engine-camera.json and practice-sets.json compare only the keys their expect lists (their about lines); every other rule
  * compares the whole answer. */
 export function compared(id: string, got: unknown, expect: unknown): unknown {
-	if ((id !== 'engine' && id !== 'practice-sets') || !got || typeof got !== 'object' || !expect || typeof expect !== 'object') return got;
+	if ((id !== 'engine' && id !== 'engine-camera' && id !== 'practice-sets') || !got || typeof got !== 'object' || !expect || typeof expect !== 'object') return got;
 	return Object.fromEntries(Object.keys(expect).map((k) => [k, (got as Record<string, unknown>)[k]]));
 }
 

@@ -97,6 +97,64 @@ describe('engine', () => {
 		const practice = { ...plan(), activity: 'practice' as const };
 		expect(bestOf(practice, toResult(practice, 0).state, n)).toMatchObject({ quizPassed: false, completed: false });
 	});
+
+	const finalCamera: Plan = {
+		id: 'fq-1',
+		activity: 'final',
+		steps: [
+			{ kind: 'camera', signs: ['sign-a'] },
+			{ kind: 'camera', signs: ['sign-b'] }
+		]
+	};
+	const lessonCamera: Plan = {
+		id: 'l-1',
+		activity: 'lesson',
+		steps: [
+			{ kind: 'camera', signs: ['sign-a'] },
+			{ kind: 'camera', signs: ['sign-b'] }
+		]
+	};
+
+	it('engine: FR-44 a Final Quest camera item ends not passed after 3 misses and the run moves on', () => {
+		const events = [
+			{ t: 'answer' as const, right: false, at: at(1) },
+			{ t: 'answer' as const, right: false, at: at(2) },
+			{ t: 'answer' as const, right: false, at: at(3) },
+			{ t: 'not-passed' as const, at: at(4) }
+		];
+		const { state } = playRun(finalCamera, startRun(finalCamera, at(0)), events, noBest, n);
+		expect(state).toMatchObject({ index: 1, phase: 'camera', tries: 0, answers: [{ step: 0, right: false, notPassed: true }] });
+	});
+
+	it('engine: a not-passed event on a lesson camera step changes nothing', () => {
+		const start = startRun(lessonCamera, at(0));
+		const { state } = playRun(lessonCamera, start, [{ t: 'not-passed', at: at(1) }], noBest, n);
+		expect(state).toEqual(start);
+		expect(state).toMatchObject({ index: 0, answers: [] });
+	});
+
+	it('engine: a not-passed event on a quiz step of a Final Quest changes nothing', () => {
+		const quizThenCamera: Plan = {
+			id: 'fq-2',
+			activity: 'final',
+			steps: [
+				{ id: 'q1', kind: 'watch-pick', sign: 'sign-a', options: ['sign-a', 'sign-b', 'sign-c'] },
+				{ kind: 'camera', signs: ['sign-a'] }
+			],
+			gateAfter: 0
+		};
+		const start = startRun(quizThenCamera, at(0));
+		const { state } = playRun(quizThenCamera, start, [{ t: 'not-passed', at: at(1) }], noBest, n);
+		expect(state).toEqual(start);
+	});
+
+	it('engine: a wrong camera answer adds one try and records no answer; six of them keep the step open', () => {
+		const one = playRun(lessonCamera, startRun(lessonCamera, at(0)), [{ t: 'answer', right: false, at: at(1) }], noBest, n).state;
+		expect(one).toMatchObject({ index: 0, tries: 1, answers: [] });
+		const sixEvents = Array.from({ length: 6 }, (_, k) => ({ t: 'answer' as const, right: false, at: at(k + 1) }));
+		const six = playRun(lessonCamera, startRun(lessonCamera, at(0)), sixEvents, noBest, n).state;
+		expect(six).toMatchObject({ index: 0, tries: 6, answers: [] });
+	});
 });
 
 describe('notes', () => {
