@@ -37,6 +37,11 @@ export async function loadModels(): Promise<ModelBundle> {
 	return { hand: handBytes, checker: parsed, wasmDir };
 }
 
+// The hand model alone, for the study build's recorder (S3-16): it needs no checker, which S3-17 builds from its takes.
+export async function loadHand(): Promise<Pick<ModelBundle, 'hand' | 'wasmDir'>> {
+	return { hand: await loadFile(models.hand), wasmDir: models.wasmDir };
+}
+
 export function openTrackerWorker(): Worker {
 	return new Worker(new URL('./tracker.worker.ts', import.meta.url), { type: 'module' });
 }
