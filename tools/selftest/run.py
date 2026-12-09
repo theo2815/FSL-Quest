@@ -205,6 +205,9 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
      r'^FAIL shared/models/gone\.task: in the list, no file'),
     ('a wasm file in the repo', lambda r: (r / MO / 'x.wasm').write_bytes(b'wasm'),
      r'^FAIL shared/models/x\.wasm: a wasm file never enters the repo'),
+    ('a wasm file under another name', lambda r: media(r, {'x.bin': b'\x00asm\x01\x00\x00\x00'},
+                                                       [entry('x.bin', b'\x00asm\x01\x00\x00\x00')], MO),
+     r'^FAIL shared/models/x\.bin: a wasm file never enters the repo'),
     ('.dev.vars not ignored', lambda r: drop_line(r, '.dev.vars'), r'^FAIL \.gitignore: no line \.dev\.vars'),
     # S2-33: the workflow rules of tools/workflows.py (F-017).
     ('an unpinned action in checks.yml', lambda r: workflow(r, 'checks.yml', re.search(

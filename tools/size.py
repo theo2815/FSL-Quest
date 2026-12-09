@@ -12,7 +12,7 @@ FSLQ_SIZE_BUDGET (bytes) sets a lower budget, for the self-test only. --write-li
 keeping any other field an entry already has (source, licence).
 Prints FAIL and INFO lines, then RESULT PASS or RESULT FAIL.
 """
-import hashlib, json, os, sys
+import hashlib, json, os, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +34,23 @@ def walk():
             dirs[:] = [d for d in dirs if d not in SKIP]
         for name in names:
             yield Path(top) / name
+
+
+WASM_BAD = '%s: a wasm file never enters the repo; the build emits it (F-249)'
+
+
+def is_wasm(path):
+    """A .wasm name, or wasm bytes under any name (they start with the 4 bytes 0 a s m)."""
+    if path.suffix.lower() == '.wasm':
+        return True
+    with path.open('rb') as f:
+        return f.read(4) == b'\x00asm'
+
+
+def tracked():
+    """Every file git holds; none outside a git checkout (the self-tests' copies), where the walk alone checks."""
+    p = subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, capture_output=True)
+    return set(p.stdout.decode('utf-8').split('\x00')) - {''} if p.returncode == 0 else set()
 
 
 def sha(path):
@@ -111,19 +128,22 @@ def main():
         write_list(MODELS_DIR)
     elif sys.argv[1:]:
         sys.exit(__doc__)
-    bad, shared_bytes = [], 0
+    bad, shared_bytes, walked = [], 0, set()
     for p in walk():
         rel, size, ext = p.relative_to(ROOT).as_posix(), p.stat().st_size, p.suffix.lower()
         if ext in MEDIA and not rel.startswith('shared/media/'):
             bad.append('%s: media outside shared/media/' % rel)
         if ext in MODELS and not rel.startswith('shared/models/'):
             bad.append('%s: model outside shared/models/' % rel)
-        if ext == '.wasm':
-            bad.append('%s: a wasm file never enters the repo; the build emits it (F-249)' % rel)
+        walked.add(rel)
+        if is_wasm(p):
+            bad.append(WASM_BAD % rel)
         if size > MAX_FILE:
             bad.append('%s: over 25 MiB (%d bytes)' % (rel, size))
         if rel.startswith('shared/'):
             shared_bytes += size
+    # A file git holds in a folder the walk skips (a build or node_modules folder) is checked for wasm too.
+    bad += [WASM_BAD % rel for rel in sorted(tracked() - walked) if (ROOT / rel).is_file() and is_wasm(ROOT / rel)]
     list_bad, listed_paths = check_list(MEDIA_DIR)
     bad += list_bad + check_list(MODELS_DIR)[0]
     if listed_paths is not None:

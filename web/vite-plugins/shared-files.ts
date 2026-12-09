@@ -71,13 +71,15 @@ export function modelUrls(root: string, wasmDir = ''): { checker: string; hand: 
 /** Serves allowlisted /media/*, hashed /models/* and the given extra files in dev from an exact Map (F-412, F-438). */
 export function createSharedMiddleware(root: string, extraAssets: readonly ExtraAsset[] = []): Connect.NextHandleFunction {
 	const typeOf = (file: string) => MIME[extname(file).toLowerCase()] ?? 'application/octet-stream';
-	const allow = new Map<string, { from: string; contentType: string }>([
-		...listShared(root)
-			.filter((f) => f.to.startsWith('media/'))
-			.map((f) => [`/${f.to}`, { from: f.from, contentType: typeOf(f.from) }] as const),
-		...modelFiles(root).map((f) => [f.url, { from: f.from, contentType: typeOf(f.from) }] as const),
-		...extraAssets.map((a) => [a.url, { from: a.from, contentType: a.contentType }] as const)
-	]);
+	const build = () =>
+		new Map<string, { from: string; contentType: string }>([
+			...listShared(root)
+				.filter((f) => f.to.startsWith('media/'))
+				.map((f) => [`/${f.to}`, { from: f.from, contentType: typeOf(f.from) }] as const),
+			...modelFiles(root).map((f) => [f.url, { from: f.from, contentType: typeOf(f.from) }] as const),
+			...extraAssets.map((a) => [a.url, { from: a.from, contentType: a.contentType }] as const)
+		]);
+	let allow = build();
 	return (req, res, next) => {
 		const raw = req.url ?? '';
 		// Inspect the raw prefix before dot-segment or percent decoding so traversal attempts never fall through to next().
@@ -101,7 +103,12 @@ export function createSharedMiddleware(root: string, extraAssets: readonly Extra
 			res.end();
 			return;
 		}
-		const hit = allow.get(decoded);
+		let hit = allow.get(decoded);
+		// A models file changed while the server runs has a new hashed name: build the Map again, so the old name stops answering.
+		if (!hit && decoded.startsWith('/models/')) {
+			allow = build();
+			hit = allow.get(decoded);
+		}
 		if (!hit) {
 			res.statusCode = 404;
 			res.end();
@@ -144,6 +151,9 @@ export function sharedFiles(
 			if (id === MODELS_ID) return RESOLVED_MODELS_ID;
 		},
 		load(id) {
+			// Both lists name models by their hash, so a changed models file loads them again in dev.
+			// shortcut: a models file added while npm run dev runs is seen after a restart; watch the folder if that gets in the way.
+			if (id === RESOLVED_SAVED_FILES_ID || id === RESOLVED_MODELS_ID) for (const f of modelFiles(root)) this.addWatchFile(f.from);
 			if (id === RESOLVED_SAVED_FILES_ID) return `export default ${JSON.stringify(savedFiles(root, options.extraFiles))};`;
 			if (id === RESOLVED_MODELS_ID) return `export default ${JSON.stringify(modelUrls(root, options.wasmDir))};`;
 		},

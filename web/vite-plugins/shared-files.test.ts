@@ -123,6 +123,10 @@ describe('shared-files', () => {
 
 		// A models file answers only under its hashed name, as the build saves it.
 		expect(callMiddleware(mw, '/models/checker.json').statusCode).toBe(404);
+		// Changed while the server runs: the new hashed name answers and the old one stops.
+		writeFileSync(join(root, 'models/checker.json'), 'y');
+		expect(callMiddleware(mw, `/models/checker.${hex12('y')}.json`).statusCode).toBe(200);
+		expect(callMiddleware(mw, `/models/checker.${X}.json`).statusCode).toBe(404);
 
 		const passthrough = callMiddleware(mw, '/lesson/lesson-alphabet-1');
 		expect(passthrough.nextCalled).toBe(true);
@@ -257,8 +261,12 @@ describe('shared-files', () => {
 		const loadHook = plugin.load;
 		const loadFn = typeof loadHook === 'function' ? loadHook : loadHook?.handler;
 		const resolved = resolveFn!.call({} as never, 'virtual:fslq-models', undefined, { attributes: {}, isEntry: false });
-		const match = /^export default (\{[\s\S]*\});$/.exec(loadFn!.call({} as never, resolved as string) as string);
+		const watched: string[] = [];
+		const context = { addWatchFile: (file: string) => watched.push(file) } as never;
+		const match = /^export default (\{[\s\S]*\});$/.exec(loadFn!.call(context, resolved as string) as string);
 		expect(JSON.parse(match![1])).toEqual({ ...urls, wasmDir: '/models/wasm/1.2.3/' });
+		// A changed models file loads the module again in dev.
+		expect(watched.sort()).toEqual([join(root, 'models/checker.json'), join(root, 'models/hand_landmarker.task')]);
 	});
 
 	it('shared-files: savedFiles lists every carried file with no leading slash, hashed for models, then the extra files', () => {
