@@ -100,18 +100,24 @@ test('NFR-04 deployed: the hand model, the wasm files and the worker script load
 		const response = await request.get(wasm);
 		expect(response.status(), wasm).toBe(200);
 		expect(response.headers()['content-type'], wasm).toBe('application/wasm');
-		expect(WebAssembly.validate(await response.body()), wasm).toBe(true);
+		expect(WebAssembly.validate(new Uint8Array(await response.body())), wasm).toBe(true);
 	}
 
-	// toContain, not equality: the host may join the /* block and the worker block, and the browser enforces both (F-440).
+	// The host may join the /* block and the worker block (F-440), and the browser enforces both: so each script-src and
+	// connect-src it sends must equal the worker block's, whole directive for whole directive, and at least one must come.
 	const script = await request.get(worker);
 	expect(script.status()).toBe(200);
 	const csp = script.headers()['content-security-policy'] ?? '';
 	const headersFile = readFileSync(new URL('../static/_headers', import.meta.url), 'utf8');
-	const scriptSrc = /script-src [^;\r\n]+/.exec(headersFile.slice(headersFile.indexOf('/_app/immutable/workers/*')))![0];
+	const workerBlock = headersFile.slice(headersFile.indexOf('/_app/immutable/workers/*'));
 	console.log(`Result 18b header: ${csp}`);
-	expect(csp).toContain(scriptSrc);
-	expect(csp).toContain("connect-src 'self'");
+	const sent = csp.split(/[;,]/).map((d) => d.trim().replace(/\s+/g, ' '));
+	for (const name of ['script-src', 'connect-src']) {
+		const want = new RegExp(`${name} [^;\\r\\n]+`).exec(workerBlock)![0].trim();
+		const got = sent.filter((d) => d.startsWith(`${name} `));
+		expect(got.length, `the live worker header sends no ${name}`).toBeGreaterThan(0);
+		for (const d of got) expect(d).toBe(want);
+	}
 
 	// The worker, the wasm and the model load on the real host, with no camera.
 	const violations: string[] = [];
@@ -130,9 +136,9 @@ test('NFR-04 deployed: the hand model, the wasm files and the worker script load
 			const type = await new Promise<string>((resolve) => {
 				const timer = setTimeout(() => resolve('timeout'), 30_000);
 				w.onerror = () => resolve('worker error');
-				w.onmessage = ({ data }) => {
+				w.onmessage = ({ data }: MessageEvent<{ type: string; reason?: string }>) => {
 					clearTimeout(timer);
-					resolve(data.type === 'error' ? `error ${data.reason}` : data.type);
+					resolve(data.type === 'error' ? `error ${data.reason ?? ''}` : data.type);
 				};
 				w.postMessage({ type: 'init', wasmDir, hand: bytes });
 			});
