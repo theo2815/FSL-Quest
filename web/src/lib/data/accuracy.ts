@@ -32,11 +32,13 @@ export class AccuracyDb extends Dexie {
 
 const FIELD: Record<Outcome, 'matched' | 'notMatched' | 'cantSee'> = { matched: 'matched', 'not-matched': 'notMatched', 'cant-see': 'cantSee' };
 const INTENTS: readonly Intent[] = ['correct', 'wrong'];
+// The content's sign ID shape (tools/content.py), with a cap so nothing long is stored.
+const SIGN_ID = /^sign-[a-z0-9-]{1,40}$/;
 const count = (v: unknown) => (Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : 0);
 
 /** A row as IndexedDB gives it back can be edited in the browser's tools: keep only the six fields, or drop it. */
 function clean(r: Partial<TryRow>): TryRow | null {
-	if (typeof r.sign !== 'string' || !INTENTS.includes(r.intent as Intent) || r.key !== `${r.sign}|${r.intent}`) return null;
+	if (typeof r.sign !== 'string' || !SIGN_ID.test(r.sign) || !INTENTS.includes(r.intent as Intent) || r.key !== `${r.sign}|${r.intent}`) return null;
 	return { key: r.key, sign: r.sign, intent: r.intent as Intent, matched: count(r.matched), notMatched: count(r.notMatched), cantSee: count(r.cantSee) };
 }
 
@@ -53,8 +55,10 @@ export function createAccuracy(db?: AccuracyDb): AccuracyStore {
 
 	return {
 		async addTry(sign, intent, outcome) {
+			if (typeof sign !== 'string' || !SIGN_ID.test(sign) || !INTENTS.includes(intent) || !Object.hasOwn(FIELD, outcome)) {
+				throw new Error('accuracy: not a sign, mark and outcome');
+			}
 			const field = FIELD[outcome];
-			if (typeof sign !== 'string' || !INTENTS.includes(intent) || !field) throw new Error('accuracy: not a sign, mark and outcome');
 			const d = get();
 			const key = `${sign}|${intent}`;
 			await d.transaction('rw', d.tries, async () => {
