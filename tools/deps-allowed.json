@@ -3,6 +3,7 @@
   "web": [
     "@axe-core/playwright",
     "@eslint/js",
+    "@mediapipe/tasks-vision",
     "@playwright/test",
     "@sveltejs/adapter-static",
     "@sveltejs/kit",
@@ -60,6 +61,7 @@
   ],
   "pinned": {
     "web": [
+      "@mediapipe/tasks-vision",
       "@supabase/supabase-js"
     ],
     "android": [

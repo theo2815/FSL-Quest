@@ -209,7 +209,8 @@ describe('shared-files', () => {
 		expect(resolved).toBeTypeOf('string');
 		expect(resolveFn!.call({} as never, 'virtual:other', undefined, { attributes: {}, isEntry: false })).toBeUndefined();
 
-		const code = loadFn!.call({} as never, resolved as string);
+		// The real shared/models holds the hand model, so load watches it.
+		const code = loadFn!.call({ addWatchFile() {} } as never, resolved as string);
 		expect(code).toBeTypeOf('string');
 		const match = /^export default (\[[\s\S]*\]);$/.exec(code as string);
 		expect(match).not.toBeNull();
