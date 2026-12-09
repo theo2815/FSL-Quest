@@ -1,0 +1,89 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { Numbers } from '#lib/core/numbers.ts';
+import { judge, normalize, pathFromFrames, type HandFrame, type Others, type SignEntry } from './judge.ts';
+
+type Example = {
+	name: string;
+	input: { op?: 'judge' | 'features'; sign: string; checker?: SignEntry; others?: Others; frames: HandFrame[] };
+	expect: { answer?: string; reason?: string; hint?: string; features?: number[] };
+};
+
+const folder = new URL('../../../../shared/rules/signcheck/', import.meta.url);
+const n = (JSON.parse(readFileSync(new URL('../../../../shared/rules/numbers.json', import.meta.url), 'utf8')) as Numbers).signCheck;
+const files = readdirSync(folder)
+	.filter((f) => f.endsWith('.json') && !f.endsWith('.hands.json'))
+	.sort()
+	.map((f) => ({ file: f, examples: (JSON.parse(readFileSync(new URL(f, folder), 'utf8')) as { examples: Example[] }).examples }));
+const judged = files.flatMap(({ examples }) => examples.filter((x) => x.input.op !== 'features'));
+const find = (name: string) => judged.find((x) => x.name === name)!;
+
+describe('signcheck examples', () => {
+	for (const { file, examples } of files) {
+		for (const x of examples) {
+			it(`${file}: ${x.name}`, () => {
+				const { op, checker, others, frames } = x.input;
+				if (op === 'features') {
+					const got = normalize(frames);
+					expect(got.length).toBe(x.expect.features!.length);
+					got.forEach((v, i) => expect(Math.abs(v - x.expect.features![i])).toBeLessThanOrEqual(1e-9));
+					return;
+				}
+				const a = judge(checker!, frames, n, others);
+				expect(a.kind).toBe(x.expect.answer);
+				if (a.kind === 'cant-see') expect(a.reason).toBe(x.expect.reason);
+				if (a.kind === 'not-matched') expect(a.hint).toBe(x.expect.hint);
+			});
+		}
+	}
+});
+
+describe('judge', () => {
+	it('judge: the source of judge.ts names no browser, node or android thing', () => {
+		for (const f of ['judge.ts', 'features.ts']) {
+			let src: string;
+			try {
+				src = readFileSync(new URL(f, import.meta.url), 'utf8');
+			} catch {
+				continue;
+			}
+			const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+			for (const word of ['window', 'document', 'navigator', 'fetch', 'postMessage', 'node:', 'android']) {
+				expect(code, `${f} names ${word}`).not.toContain(word);
+			}
+			for (const line of code.split('\n').filter((l) => /^\s*import\b/.test(l))) {
+				const ok = /^\s*import type\b/.test(line) || /from '(\.\/features\.ts|\.\/signchecker\.ts|#lib\/core\/ids\.ts)'/.test(line);
+				expect(ok, `${f}: ${line}`).toBe(true);
+			}
+		}
+	});
+
+	it('judge: every answer is only a kind, a hint or a reason from the closed lists (FR-41)', () => {
+		expect(judged.length).toBeGreaterThan(0);
+		for (const { input } of judged) {
+			const { checker, others, frames } = input;
+			const a = judge(checker!, frames, n, others) as Record<string, unknown>;
+			for (const k of Object.keys(a)) expect(['kind', 'hint', 'reason']).toContain(k);
+			expect(['matched', 'not-matched', 'cant-see']).toContain(a.kind);
+			if ('hint' in a) expect(['light', 'distance', 'slower']).toContain(a.hint);
+			if ('reason' in a) expect(['no-hand', 'partly-out', 'too-dark', 'too-far']).toContain(a.reason);
+		}
+	});
+
+	it('judge: a look-alike with no entry throws', () => {
+		const { checker, others: all, frames } = find('hold-matches-inside-line-for-hold-time').input;
+		const others = { ...all };
+		delete others['sign-b'];
+		expect(() => judge(checker!, frames, n, others)).toThrow('no entry for look-alike sign-b');
+	});
+
+	it('pathFromFrames: left-hand J path matches mirrored right-hand J path', () => {
+		const { frames: rightFrames } = find('move-j-matches').input;
+		const { frames: leftFrames } = find('move-j-left-hand-matches').input;
+		const right = pathFromFrames(rightFrames);
+		const left = pathFromFrames(leftFrames);
+		expect(right.length).toBe(16);
+		expect(left.length).toBe(16);
+		right.forEach((p, i) => p.forEach((v, j) => expect(Math.abs(v - left[i][j])).toBeLessThanOrEqual(1e-9)));
+	});
+});
