@@ -4,6 +4,8 @@
 	// saved, so nothing is asked (F-186).
 	import { page } from '$app/state';
 	import { t } from '#lib/data/text.svelte.ts';
+	import { isCameraView } from '#lib/features/session/camerarun.ts';
+	import CameraScreens from '#lib/features/session/CameraScreens.svelte';
 	import { createLessonHolder } from '#lib/features/session/lesson.holder.svelte.ts';
 	import LearnScreen from '#lib/features/session/LearnScreen.svelte';
 	import LessonIntroScreen from '#lib/features/session/LessonIntroScreen.svelte';
@@ -11,6 +13,7 @@
 	import MatchScreen from '#lib/features/session/MatchScreen.svelte';
 	import NewBadgeSheet from '#lib/features/session/NewBadgeSheet.svelte';
 	import QuizResultScreen from '#lib/features/session/QuizResultScreen.svelte';
+	import SkippedScreen from '#lib/features/session/SkippedScreen.svelte';
 	import WatchPickScreen from '#lib/features/session/WatchPickScreen.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import ErrorState from '#lib/ui/ErrorState.svelte';
@@ -18,7 +21,10 @@
 
 	const d = getDeps();
 	const holder = $derived(createLessonHolder(d, page.params.id ?? ''));
-	$effect(() => void holder.start());
+	$effect(() => {
+		void holder.start();
+		return () => holder.stop();
+	});
 	const view = $derived(holder.view);
 </script>
 
@@ -32,6 +38,10 @@
 	<MatchScreen state={view.state} {...view.events} />
 {:else if view.screen === 'quiz-result'}
 	<QuizResultScreen state={view.state} {...view.events} />
+{:else if isCameraView(view)}
+	<CameraScreens {view} />
+{:else if view.screen === 'skipped'}
+	<SkippedScreen state={view.state} {...view.events} />
 {:else if view.screen === 'summary'}
 	<LessonSummaryScreen state={view.state} {...view.events} />
 	{#if view.sheet}<NewBadgeSheet state={view.sheet.state} {...view.sheet.events} />{/if}
