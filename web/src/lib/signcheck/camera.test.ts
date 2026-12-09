@@ -17,12 +17,14 @@ function fakeStream(n = 2) {
 
 let getUserMedia: ReturnType<typeof vi.fn>;
 let query: ReturnType<typeof vi.fn>;
+let status: EventTarget & { state: string };
 let current: ReturnType<typeof fakeStream>;
 
 beforeEach(() => {
 	current = fakeStream();
 	getUserMedia = vi.fn(() => Promise.resolve(current.stream));
-	query = vi.fn(() => Promise.resolve({ state: 'prompt' }));
+	status = Object.assign(new EventTarget(), { state: 'prompt' });
+	query = vi.fn(() => Promise.resolve(status));
 	vi.stubGlobal('navigator', { mediaDevices: { getUserMedia }, permissions: { query } });
 	// Vitest runs in Node, which has no window: a plain event target stands in for it.
 	vi.stubGlobal('window', new EventTarget());
@@ -119,6 +121,28 @@ describe('camera', () => {
 		const opening = camera.open();
 		await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
 		camera.stop();
+		answer(current.stream);
+		await expect(opening).rejects.toSatisfy(failure('stopped'));
+		for (const track of current.tracks) expect(track.stop).toHaveBeenCalled();
+		expect(camera.stream).toBeNull();
+	});
+
+	it('camera: a permission that turns denied stops the camera', async () => {
+		const camera = createCamera();
+		await camera.open();
+		status.state = 'denied';
+		status.dispatchEvent(new Event('change'));
+		for (const track of current.tracks) expect(track.stop).toHaveBeenCalled();
+		expect(camera.stream).toBeNull();
+	});
+
+	it('camera: a pagehide while the browser is still asking ends the stream that comes after', async () => {
+		let answer!: (s: MediaStream) => void;
+		getUserMedia.mockReturnValueOnce(new Promise<MediaStream>((done) => (answer = done)));
+		const camera = createCamera();
+		const opening = camera.open();
+		await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+		window.dispatchEvent(new Event('pagehide'));
 		answer(current.stream);
 		await expect(opening).rejects.toSatisfy(failure('stopped'));
 		for (const track of current.tracks) expect(track.stop).toHaveBeenCalled();
