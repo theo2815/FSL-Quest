@@ -56,14 +56,20 @@ export function createSignCheckLaterHolder(d: SignCheckLaterDeps, lessonId: Less
 		const { plan } = run;
 		const after = afterOutcome(plan, run.state, o, d.clock());
 		run = { plan, state: after };
-		const note = outcomeNote(o);
-		if (note && 'sign' in o) await noteCameraSign(d.store, o.sign, note, d.clock());
-		// The store merges field by field, so the run's zero quiz fields never lower the row (FR-31).
-		await d.store.best.save(lessonId, bestOf(plan, after, n));
-		if (stopped || o.t !== 'item-over') return;
-		if (after.phase === 'camera') return beginStep(plan, after);
-		await awardBadges(d, camera, after.savedAt);
-		if (!stopped && card) d.nav.course(card);
+		const last = o.t === 'item-over' && after.phase === 'done';
+		try {
+			const note = outcomeNote(o);
+			if (note && 'sign' in o) await noteCameraSign(d.store, o.sign, note, d.clock());
+			// The store merges field by field, so the run's zero quiz fields never lower the row (FR-31).
+			await d.store.best.save(lessonId, bestOf(plan, after, n));
+			if (last && !stopped) await awardBadges(d, camera, after.savedAt);
+		} finally {
+			// Even when a write failed, the run moves on: the camera screen is gone and nothing else offers a way out.
+			if (!stopped && o.t === 'item-over') {
+				if (after.phase === 'camera') beginStep(plan, after);
+				else if (card) d.nav.course(card);
+			}
+		}
 	}
 
 	const cameraRun = createCameraRun({

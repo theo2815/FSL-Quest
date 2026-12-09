@@ -155,6 +155,14 @@ it('signcheck: after the last sign the course map opens', async () => {
 	await tap(viewOf(h, 'sign-passed').events.onNext);
 	expect(d.course).toHaveBeenCalledWith('alphabet');
 	h.stop();
+	// A save that fails as the last item ends still leaves the run: no screen is left without a way out.
+	const d2 = deps();
+	const h2 = await started(d2);
+	await signOnce(h2);
+	d2.store = { ...d2.store, best: { ...d2.store.best, save: () => Promise.reject(new Error('quota')) } };
+	await tap(viewOf(h2, 'sign-passed').events.onNext);
+	expect(d2.course).toHaveBeenCalledWith('alphabet');
+	h2.stop();
 });
 
 it('signcheck: a pass lowers neither the stars, the points nor quizPassed of the best row', async () => {

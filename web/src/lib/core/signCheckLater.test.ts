@@ -20,6 +20,9 @@ it('signCheckLater: FR-134 offered when the quiz is passed, Sign Check is not an
 });
 
 it('signCheckLater: not offered with no best row, a quiz not passed, a Sign Check passed or no camera sign', () => {
+	// Quiz passed but left at its camera step: the lesson's own saved run resumes there, and a camera-only pass could never
+	// complete it (F-268).
+	expect(signCheckLater({ best: row({ completed: false }), cameraSigns: 3 })).toBe(false);
 	expect(signCheckLater({ best: undefined, cameraSigns: 3 })).toBe(false);
 	expect(
 		signCheckLater({
