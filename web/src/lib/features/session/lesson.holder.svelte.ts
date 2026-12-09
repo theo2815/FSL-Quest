@@ -16,7 +16,7 @@ import { paused, setPaused } from '#lib/data/motion.svelte.ts';
 import type { Store } from '#lib/data/store.ts';
 import { LANGS, lang, t } from '#lib/data/text.svelte.ts';
 import type { SignCheckerFactory } from '#lib/signcheck/index.ts';
-import { afterOutcome, cameraView, createCameraRun, type CameraOutcome, type CameraView } from './camerarun.ts';
+import { afterOutcome, cameraView, createCameraRun, outcomeNote, type CameraOutcome, type CameraView } from './camerarun.ts';
 import type { LearnEvents, LearnState } from './LearnScreen.state.ts';
 import type { LessonIntroEvents, LessonIntroState } from './LessonIntroScreen.state.ts';
 import type { LessonSummaryEvents, LessonSummaryState } from './LessonSummaryScreen.state.ts';
@@ -24,7 +24,7 @@ import { lessonHeader } from './main.ts';
 import type { MatchEvents, MatchState } from './MatchScreen.state.ts';
 import type { NewBadgeEvents, NewBadgeState } from './NewBadgeSheet.state.ts';
 import type { QuizResultEvents, QuizResultState } from './QuizResultScreen.state.ts';
-import { answerPair, answerPick, awardBadges, badgeWords, noteSigns, picture, quizView, sameRun, type Answered, type Board } from './quizview.ts';
+import { answerPair, answerPick, awardBadges, badgeWords, noteCameraSign, noteSigns, picture, quizView, sameRun, type Answered, type Board } from './quizview.ts';
 import type { SkippedEvents, SkippedState } from './SkippedScreen.state.ts';
 import type { WatchPickEvents, WatchPickState } from './WatchPickScreen.state.ts';
 
@@ -80,11 +80,21 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		const after = afterOutcome(plan, state, o, d.clock());
 		await save(plan, after);
 		if (stopped) return;
+		// Set before the awaits below, so the summary never shows ahead of the skipped screen.
+		if (o.t === 'item-over' && after.phase === 'done' && after.answers.some((a) => a.skipped)) skippedShown = true;
+		const note = outcomeNote(o);
+		if (note && 'sign' in o) await noteCameraSign(d.store, o.sign, note, d.clock());
+		// The best row after every camera answer: a skip or a pass completes the lesson even if the tab closes next (F-194).
+		best = await d.store.best.save(id, bestOf(plan, after, n));
+		if (stopped) return;
 		if (o.t === 'item-over') {
 			if (after.phase === 'camera') {
 				beginCameraIfNeeded(plan, after);
-			} else if (after.phase === 'done' && after.answers.some((a) => a.skipped)) {
-				skippedShown = true;
+			} else if (after.phase === 'done') {
+				// A lesson with a camera step is completed only now: keep the badges of the quiz result, add the new ones (F-200).
+				const earlier = rewards;
+				await reward(after, false);
+				rewards = { badges: [...earlier.badges, ...rewards.badges], cards: rewards.cards };
 			}
 		}
 	}
@@ -225,8 +235,14 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		const l = lang();
 		const sign = (s: SignId) => findSign(d.content, s) as Sign; // the row was checked against the content at start
 		const at = plan.steps[state.index];
-		const header = (part: 0 | 1) =>
-			lessonHeader({ name: lesson.name[l], part, noCamera: !plan.steps.some((s) => s.kind === 'camera'), offline: !d.online() });
+		const header = (part: 0 | 1 | 2) =>
+			lessonHeader({
+				name: lesson.name[l],
+				part,
+				noCamera: !plan.steps.some((s) => s.kind === 'camera'),
+				offline: !d.online(),
+				...(part === 2 ? { cameraOff: !cameraRun.cameraOn } : {})
+			});
 		const result = state.result;
 
 		if (cameraRun.screen) {
@@ -235,7 +251,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 				c: d.content,
 				plan,
 				state,
-				header: { ...header(1), part: 2 },
+				header: header(2),
 				l,
 				n,
 				onClose: closeCamera
@@ -247,7 +263,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 			const place = topic?.lessons.indexOf(id) ?? -1;
 			return {
 				screen: 'skipped',
-				state: { header: header(1), lesson: place + 1 },
+				state: { header: header(2), lesson: place + 1 },
 				events: { onClose: closeCamera, onContinue: () => (skippedShown = false) }
 			};
 		}

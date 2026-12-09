@@ -14,7 +14,7 @@ export type Header = {
 	noCamera?: true;
 	/** The offline chip (FR-125). */
 	offline?: boolean;
-	/** The "Camera off" chip, when a camera step cannot use the camera or the demo plays (FR-54). */
+	/** The "Camera off" chip while a camera step has no live camera (FR-54). */
 	cameraOff?: boolean;
 	/** A Challenge or a Final Quest run of these screens (SCR-27, SCR-30): it names the close button and counts items.
 	 * A practice set (SCR-37, FR-69): "Practice: no points", and it counts signs. An exam (SCR-56): no close button
@@ -27,13 +27,14 @@ export type Header = {
 	timer?: { left: number; limit: number };
 };
 
-/** A lesson's header from the lesson holder: its name from the content, the part now (0 Learn, 1 the quiz and after),
- * and a guest's results stay on this phone (FR-126). */
-export const lessonHeader = (a: { name: string; part: 0 | 1; noCamera: boolean; offline: boolean }): Header => ({
+/** A lesson's header from the lesson holder: its name from the content, the part now (0 Learn, 1 the quiz and after,
+ * 2 Sign Check), the camera chip, and a guest's results stay on this phone (FR-126). */
+export const lessonHeader = (a: { name: string; part: 0 | 1 | 2; noCamera: boolean; offline: boolean; cameraOff?: boolean }): Header => ({
 	title: { typed: a.name },
 	part: a.part,
 	noCamera: a.noCamera ? true : undefined,
 	offline: a.offline,
+	cameraOff: a.cameraOff,
 	backup: 'on-phone'
 });
 

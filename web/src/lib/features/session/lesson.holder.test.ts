@@ -6,6 +6,7 @@ import type { RunState, SavedRun } from '#lib/core/engine/state.ts';
 import type { SignNote } from '#lib/core/notes.ts';
 import type { QuizItem } from '#lib/core/quizBuild.ts';
 import { emptyCameraList, oneSignCameraList, replayRng } from '#lib/core/testkit.ts';
+import { stopUnlocked } from '#lib/core/unlock.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { createStore, type Store } from '#lib/data/store.ts';
@@ -13,6 +14,7 @@ import { setLang } from '#lib/data/text.svelte.ts';
 import type { SignChecker, TryAnswer } from '#lib/signcheck/index.ts';
 import { createStandInChecker } from '#lib/signcheck/standin.ts';
 import { createLessonHolder, type LessonDeps, type LessonHolder, type LessonView } from './lesson.holder.svelte.ts';
+import { badgeWords } from './quizview.ts';
 
 // The lesson state holder (S2-10; F-010, F-187, F-188; FR-29 to FR-31, FR-56, FR-67, NFR-40) over the real Lesson 1
 // content, the real numbers and a store in memory.
@@ -832,4 +834,118 @@ it('lesson: a resumed run at a camera step shows the permission screen again', a
 	viewOf(h2, 'camera-permission');
 	expect(fresh.starts).toBe(0);
 	h2.stop();
+});
+
+// S3-12b (F-194, F-200, F-204): the best row, the notes and the rewards of a lesson's camera step, and the camera chip.
+const camDeps = (script: TryAnswer[], over: Partial<LessonDeps> = {}) =>
+	deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => createStandInChecker(script), ...over });
+
+/** From the camera permission to the first try's answer. */
+async function signOnce(h: LessonHolder) {
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h, 'sign-check-ready').events.onStart);
+}
+
+const noteOf = async (d: LessonDeps, sign: string) => (await d.store.notes.all()).find((x) => x.sign === sign);
+
+it('lesson: quiz passed plus Skip for now is completed, not mastered, and the next stop opens', async () => {
+	const d = camDeps([{ kind: 'matched' }]);
+	const h = await toCameraStep(d);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h, 'sign-check-ready').events.onSkip);
+	expect(await d.store.best.get(L1)).toMatchObject({ completed: true, quizPassed: true, signCheckPassed: false });
+	await tap(viewOf(h, 'skipped').events.onContinue);
+	expect(viewOf(h, 'summary').state.mastered).toBe(false);
+	expect(stopUnlocked('lesson-alphabet-2', await d.store.best.all(), d.content, numbers)).toBe(true);
+	h.stop();
+});
+
+it('lesson: a camera pass sets signCheckPassed and the summary reads mastered', async () => {
+	const d = camDeps([{ kind: 'matched' }]);
+	const h = await toCameraStep(d);
+	await signOnce(h);
+	expect(await d.store.best.get(L1)).toMatchObject({ completed: true, quizPassed: true, signCheckPassed: true });
+	await tap(viewOf(h, 'sign-passed').events.onNext);
+	expect(viewOf(h, 'summary').state.mastered).toBe(true);
+	h.stop();
+});
+
+it('lesson: a camera pass on try 1 writes firstTryPass for the sign', async () => {
+	const d = camDeps([{ kind: 'matched' }]);
+	const h = await toCameraStep(d);
+	await signOnce(h);
+	expect(await noteOf(d, 'sign-a')).toEqual({ sign: 'sign-a', missed: false, missedAt: null, firstTryPass: true });
+	h.stop();
+});
+
+it('lesson: a camera pass on try 2 writes no firstTryPass', async () => {
+	const d = camDeps([{ kind: 'not-matched', hint: 'light' }, { kind: 'matched' }]);
+	const h = await toCameraStep(d);
+	await signOnce(h);
+	await tap(viewOf(h, 'sign-missed').events.onTryAgain);
+	viewOf(h, 'sign-passed');
+	expect(await noteOf(d, 'sign-a')).toEqual({ sign: 'sign-a', missed: false, missedAt: null, firstTryPass: false });
+	h.stop();
+});
+
+it('lesson: a camera miss writes a missed note for the sign', async () => {
+	const d = camDeps([{ kind: 'not-matched', hint: 'light' }]);
+	const h = await toCameraStep(d);
+	await signOnce(h);
+	viewOf(h, 'sign-missed');
+	expect(await noteOf(d, 'sign-a')).toEqual({ sign: 'sign-a', missed: true, missedAt: NOW, firstTryPass: false });
+	h.stop();
+});
+
+it('lesson: the tenth first-try camera pass earns the Camera badge and the summary shows it', async () => {
+	const d = camDeps([{ kind: 'matched' }]);
+	for (let i = 0; i < numbers.badges.cameraProSigns - 1; i++) await d.store.notes.save({ sign: `sign-x${i}`, missed: false, missedAt: null, firstTryPass: true });
+	const h = await toCameraStep(d);
+	expect((await d.store.badges.all()).map((b) => b.id)).not.toContain('camera');
+	await signOnce(h);
+	await tap(viewOf(h, 'sign-passed').events.onNext);
+	expect((await d.store.badges.all()).map((b) => b.id)).toContain('camera');
+	expect(viewOf(h, 'summary').state.badges).toContainEqual(badgeWords('camera'));
+	h.stop();
+});
+
+it('lesson: the best row is saved after each camera answer, before the next screen shows', async () => {
+	const d = camDeps([{ kind: 'not-matched', hint: 'light' }, { kind: 'matched' }]);
+	const h = await toCameraStep(d);
+	const real = d.store;
+	const seen: string[] = [];
+	d.store = { ...real, best: { ...real.best, save: (id, b) => (seen.push(`${h.view.screen} at best save, signCheckPassed ${b.signCheckPassed}`), real.best.save(id, b)) } };
+	await signOnce(h);
+	expect(seen).toEqual(['signing at best save, signCheckPassed false']);
+	viewOf(h, 'sign-missed');
+	await tap(viewOf(h, 'sign-missed').events.onTryAgain);
+	expect(seen).toEqual(['signing at best save, signCheckPassed false', 'signing at best save, signCheckPassed true']);
+	viewOf(h, 'sign-passed');
+	h.stop();
+});
+
+it('lesson: the header and the Signing state say camera off once the camera stopped', async () => {
+	const track = Object.assign(new EventTarget(), { readyState: 'live' });
+	const stream = { getTracks: () => [track] } as unknown as MediaStream;
+	const checker: SignChecker = {
+		state: 'ready',
+		stream,
+		onState: () => () => {},
+		start: () => Promise.resolve(),
+		tryOnce: () => new Promise<TryAnswer>(() => {}),
+		stop: vi.fn()
+	};
+	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => checker });
+	const h = await toCameraStep(d);
+	expect(viewOf(h, 'camera-permission').state.header).toMatchObject({ part: 2, cameraOff: true });
+	await signOnce(h);
+	const on = viewOf(h, 'signing').state;
+	expect(on.camera).toBe('on');
+	expect(on.header.cameraOff).toBe(false);
+	track.readyState = 'ended';
+	track.dispatchEvent(new Event('ended'));
+	const off = viewOf(h, 'signing').state;
+	expect(off.camera).toBe('off');
+	expect(off.header).toMatchObject({ part: 2, cameraOff: true });
+	h.stop();
 });
