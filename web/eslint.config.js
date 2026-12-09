@@ -71,7 +71,11 @@ const SIGNCHECK_BANNED = [
 	'Reflect'
 ].map((name) => ({ name, message: SIGNCHECK_MESSAGE }));
 const SIGNCHECK_GLOBAL_OBJECTS = ['frames', 'parent', 'top'];
+// Only signcheck/camera.ts opens the camera, so one object ends it (FR-54, S3-15d); no code captures the screen.
+const CAMERA_MESSAGE = 'Only #lib/signcheck/camera.ts opens the camera (FR-54); no code captures the screen.';
+const CAMERA_PROPERTIES = ['getUserMedia', 'getDisplayMedia'].map((property) => ({ property, message: CAMERA_MESSAGE }));
 const SIGNCHECK_PROPERTIES = [
+	...CAMERA_PROPERTIES,
 	{ property: 'sendBeacon', message: NETWORK_MESSAGE },
 	{ object: 'location', property: 'assign', message: SIGNCHECK_MESSAGE },
 	{ object: 'location', property: 'replace', message: SIGNCHECK_MESSAGE }
@@ -226,8 +230,12 @@ export default defineConfig(
 		ignores: ['src/lib/remote/**', 'src/service-worker/**'],
 		rules: {
 			'no-restricted-globals': ['error', { globals: NETWORK, checkGlobalObject: true }],
-			'no-restricted-properties': ['error', { property: 'sendBeacon', message: NETWORK_MESSAGE }]
+			'no-restricted-properties': ['error', { property: 'sendBeacon', message: NETWORK_MESSAGE }, ...CAMERA_PROPERTIES]
 		}
+	},
+	{
+		files: ['src/lib/remote/**', 'src/service-worker/**'],
+		rules: { 'no-restricted-properties': ['error', ...CAMERA_PROPERTIES] }
 	},
 	// signcheck: no network, worker, capture or non-relative dynamic import; only load.ts may fetch our own model files and open the tracker worker (S3-07b).
 	{
@@ -262,6 +270,12 @@ export default defineConfig(
 			'no-restricted-syntax': ['error', ...SIGNCHECK_SYNTAX]
 		}
 	},
+	// camera.ts is the one file that may open the camera (S3-15d).
+	{
+		files: ['src/lib/signcheck/camera.ts'],
+		linterOptions: { noInlineConfig: true },
+		rules: { 'no-restricted-properties': ['error', ...SIGNCHECK_PROPERTIES.filter((p) => p.property !== 'getUserMedia')] }
+	},
 	// core never reads the clock or makes a random number: both are handed in (code-structure.md § 3).
 	{
 		files: ['src/lib/core/**'],
@@ -276,7 +290,8 @@ export default defineConfig(
 			'no-restricted-properties': [
 				'error',
 				{ property: 'sendBeacon', message: NETWORK_MESSAGE },
-				{ object: 'Math', property: 'random', message: `Math.random: ${HANDED_IN}` }
+				{ object: 'Math', property: 'random', message: `Math.random: ${HANDED_IN}` },
+				...CAMERA_PROPERTIES
 			]
 		}
 	},
