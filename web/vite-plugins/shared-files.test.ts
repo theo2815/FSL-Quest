@@ -2,9 +2,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Connect, ViteDevServer } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { createSharedMiddleware, listShared, sharedFiles } from './shared-files.ts';
+import { createSharedMiddleware, listShared, savedFiles, sharedFiles } from './shared-files.ts';
 
 // Minimal mock HTTP call against the Connect middleware so traversal and header checks run directly.
 function callMiddleware(mw: Connect.NextHandleFunction, url: string, method = 'GET') {
@@ -169,5 +170,41 @@ describe('shared-files', () => {
 		const linked = shared('media/a.webp');
 		symlinkSync(outside, join(linked, 'media/link'), 'junction');
 		expect(() => createSharedMiddleware(linked)).toThrow(/link/);
+	});
+
+	it('shared-files: savedFiles and virtual:fslq-saved-files export all 52 alphabet media paths and skip metadata', () => {
+		const realShared = fileURLToPath(new URL('../../shared', import.meta.url));
+		const letters = Array.from({ length: 26 }, (_, i) => String.fromCharCode(97 + i));
+		const expected52 = letters.flatMap((l) => [`media/alphabet/${l}.webp`, `media/alphabet/${l}-quiz.webp`]).sort();
+
+		const listed = savedFiles(realShared);
+		expect(listed).toEqual(expect.arrayContaining(expected52));
+		expect(listed.every((p) => p.startsWith('media/') && !p.startsWith('/'))).toBe(true);
+		expect(listed.some((p) => p.endsWith('list.json') || p.endsWith('.gitkeep') || /README/i.test(p) || p.endsWith('.hc'))).toBe(false);
+
+		const temp = shared('media/alphabet/a.webp', 'media/list.json', 'media/.gitkeep', 'media/README.md', 'models/checker.json');
+		expect(savedFiles(temp)).toEqual(['media/alphabet/a.webp']);
+		expect(savedFiles(temp, ['models/checker.json'])).toEqual(['media/alphabet/a.webp', 'models/checker.json']);
+		expect(() => savedFiles(shared('media/take.hc'))).toThrow(/take\.hc/);
+
+		const plugin = sharedFiles({ root: realShared });
+		const resolveHook = plugin.resolveId;
+		const resolveFn = typeof resolveHook === 'function' ? resolveHook : resolveHook?.handler;
+		const loadHook = plugin.load;
+		const loadFn = typeof loadHook === 'function' ? loadHook : loadHook?.handler;
+		expect(resolveFn).toBeTypeOf('function');
+		expect(loadFn).toBeTypeOf('function');
+
+		const resolved = resolveFn!.call({} as never, 'virtual:fslq-saved-files', undefined, { attributes: {}, isEntry: false });
+		expect(resolved).toBeTypeOf('string');
+		expect(resolveFn!.call({} as never, 'virtual:other', undefined, { attributes: {}, isEntry: false })).toBeUndefined();
+
+		const code = loadFn!.call({} as never, resolved as string);
+		expect(code).toBeTypeOf('string');
+		const match = /^export default (\[[\s\S]*\]);$/.exec(code as string);
+		expect(match).not.toBeNull();
+		const exported = JSON.parse(match![1]) as string[];
+		expect(exported).toEqual(listed);
+		expect(loadFn!.call({} as never, 'other-id')).toBeUndefined();
 	});
 });
