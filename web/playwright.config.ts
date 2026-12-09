@@ -18,8 +18,9 @@ export default defineConfig({
 	// The Chrome already on the laptop: no browser is downloaded. A failed test leaves a picture in test-results/,
 	// which CI keeps (.github/workflows/checks.yml).
 	use: { channel: 'chrome', screenshot: 'only-on-failure' },
-	// Started one after the other, in this order: the two builds share .svelte-kit, so the gallery is built first and
-	// served from its finished files, then the release site is built and previewed.
+	// Started one after the other, in this order: three builds share .svelte-kit, so gallery and camera are built first
+	// and served from their finished static folders, then app is built last so SvelteKit's preview serves .svelte-kit
+	// intact.
 	webServer: pilot
 		? { command: 'npm run build && npm run preview', port: 4173 }
 		: deployUrl
@@ -27,6 +28,12 @@ export default defineConfig({
 			: [
 					// The gallery build (UB-05).
 					{ command: 'npm run build:gallery && npm run preview:gallery', port: 4174 },
+					// The camera test build (S3-09c): stand-in checker and draft camera-list fixture.
+					{
+						command: 'npm run build:camera && npm run preview:camera',
+						port: 4175,
+						env: { FSLQ_CHECKER: 'standin', FSLQ_CAMERA_LIST: 'tests/fixtures/camera-list.json' }
+					},
 					// The built site, served as static files the way it ships.
 					{ command: 'npm run build && npm run preview', port: 4173 }
 				],
@@ -37,6 +44,15 @@ export default defineConfig({
 				// The real app, played as a guest (S2-10b).
 				{ name: 'app', testMatch: ['lesson1.spec.ts', 'first-open.spec.ts', 'home.spec.ts', 'challenge.spec.ts', 'practice.spec.ts', 'install.spec.ts', 'offline.spec.ts', 'guest-run.spec.ts'], use: { baseURL: 'http://localhost:4173' } },
 				{ name: 'gallery', testMatch: ['gallery.spec.ts', 'bao-lesson.spec.ts', 'bao-screens.spec.ts', 'island-map.spec.ts', 'flows.spec.ts'], use: { baseURL: 'http://localhost:4174' } },
+				{
+					name: 'camera',
+					testMatch: 'camera*.spec.ts',
+					use: {
+						baseURL: 'http://localhost:4175',
+						permissions: ['camera'],
+						launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }
+					}
+				},
 				// The live site (S2-34): over the internet, so a slow answer gets two more tries.
 				...(deployUrl ? [{ name: 'deployed', testMatch: 'deployed.spec.ts', retries: 2, use: { baseURL: deployUrl } }] : [])
 			]

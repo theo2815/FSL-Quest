@@ -118,7 +118,7 @@ const noRawElements = (elements) => [
 
 export default defineConfig(
 	// The website's build and test output (ignored for git in the root .gitignore).
-	globalIgnores(['.svelte-kit/', 'build/', 'build-gallery/', 'test-results/', 'playwright-report/']),
+	globalIgnores(['.svelte-kit/', 'build/', 'build-gallery/', 'build-camera/', 'test-results/', 'playwright-report/']),
 	js.configs.recommended,
 	ts.configs.recommendedTypeChecked,
 	svelte.configs.recommended,

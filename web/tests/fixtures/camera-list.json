@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "signs": [
+    {
+      "sign": "sign-a",
+      "state": "draft"
+    }
+  ]
+}

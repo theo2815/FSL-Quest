@@ -1,6 +1,8 @@
 // What a test of the real app starts from (S2-10b, F-016): stored rows put on the device, a fixed clock, a lesson
 // opened at its address. The database and store names are the ones of vault _project/architecture/data-model.md.
 import type { Page } from '@playwright/test';
+import type { CheckerFailure } from '../src/lib/signcheck/signchecker.ts';
+import { STANDIN_KEY, type StandInStep } from '../src/lib/signcheck/standin.ts';
 
 export { expect, test } from '@playwright/test';
 
@@ -50,4 +52,16 @@ export const at = (page: Page, iso: string): Promise<void> => page.clock.install
 export async function openLesson(page: Page, id: string): Promise<void> {
 	await page.goto(`/lesson/${id}`);
 	await page.getByRole('button').first().waitFor();
+}
+
+/** Puts a scripted stand-in answer list into sessionStorage before the page loads (S3-09c). */
+export async function setStandIn(
+	page: Page,
+	script: StandInStep[],
+	opts: { failStart?: CheckerFailure; loadMs?: number } = {}
+): Promise<void> {
+	await page.addInitScript(
+		([key, value]) => sessionStorage.setItem(key, value),
+		[STANDIN_KEY, JSON.stringify({ script, ...opts })] as const
+	);
 }

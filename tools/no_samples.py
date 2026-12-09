@@ -2,10 +2,10 @@
 Usage: python -X utf8 tools/no_samples.py web/build | android/app/build/outputs/apk/<kind>/release/app-<kind>-release-unsigned.apk [--normal]
 
 Every sample file holds the string FSLQ-SAMPLE in its data and the gallery holds FSLQ-GALLERY, so either one survives
-into any built file that took them in; a study-only file holds FSLQ-STUDY-ONLY, so a dev, normal or Android build that
-took one in fails. An Android release file (.apk) is a zip whose code is compressed, so each file
-inside it is read unpacked. Fails on a file that holds one, or when the build is missing or empty (a check of nothing
-is no check).
+into any built file that took them in; a study-only file holds FSLQ-STUDY-ONLY and the camera stand-in holds
+FSLQ-STANDIN, so a dev, normal or Android build that took either one in fails. An Android release file (.apk) is a zip
+whose code is compressed, so each file inside it is read unpacked. Fails on a file that holds one, or when the build is
+missing or empty (a check of nothing is no check).
 --normal (S2-16, a normal build): also fails on a JSON file holding an object with "draft": true (a draft sign shipped
 as a file) and on the test-only login's mark FSLQ-TESTLOGIN (F-085, F-014).
 Prints FAIL lines, then RESULT PASS or RESULT FAIL.
@@ -13,7 +13,7 @@ Prints FAIL lines, then RESULT PASS or RESULT FAIL.
 import json, sys, zipfile
 from pathlib import Path
 
-MARKS = [b'FSLQ-SAMPLE', b'FSLQ-GALLERY', b'FSLQ-STUDY-ONLY']
+MARKS = [b'FSLQ-SAMPLE', b'FSLQ-GALLERY', b'FSLQ-STUDY-ONLY', b'FSLQ-STANDIN']
 NORMAL_MARKS = [b'FSLQ-TESTLOGIN']
 
 

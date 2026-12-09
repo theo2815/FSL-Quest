@@ -10,7 +10,7 @@ import {
 	type CheckerState,
 	type TryAnswer
 } from './signchecker.ts';
-import { createStandInChecker, STANDIN_MARK, type StandInStep } from './standin.ts';
+import { createStandInChecker, STANDIN_KEY, STANDIN_MARK, standInFromStorage, type StandInStep } from './standin.ts';
 
 describe('signcheck plug and stand-in', () => {
 	it('unavailable: start() rejects with failure load, tryOnce() rejects and never gives matched, stop() is safe to call twice', async () => {
@@ -205,5 +205,61 @@ describe('signcheck plug and stand-in', () => {
 		}
 
 		expect(offenders).toEqual([]);
+	});
+
+	it('standin: standInFromStorage plays the script it finds', async () => {
+		const stored = JSON.stringify({
+			script: [
+				{ kind: 'not-matched', hint: 'distance' },
+				{ kind: 'cant-see', reason: 'too-dark' },
+				{ kind: 'matched' }
+			],
+			loadMs: 0
+		});
+		const storage = { getItem: (key: string) => (key === STANDIN_KEY ? stored : null) };
+
+		const first = standInFromStorage(storage);
+		await first.start();
+		await expect(first.tryOnce('sign-a', 3000)).resolves.toEqual({ kind: 'not-matched', hint: 'distance' });
+		await expect(first.tryOnce('sign-a', 3000)).resolves.toEqual({ kind: 'cant-see', reason: 'too-dark' });
+		await expect(first.tryOnce('sign-a', 3000)).resolves.toEqual({ kind: 'matched' });
+
+		// Each call starts the script again from its first answer.
+		const second = standInFromStorage(storage);
+		await second.start();
+		await expect(second.tryOnce('sign-a', 3000)).resolves.toEqual({ kind: 'not-matched', hint: 'distance' });
+
+		const failing = standInFromStorage({
+			getItem: (key: string) => (key === STANDIN_KEY ? JSON.stringify({ script: [], failStart: 'refused' }) : null)
+		});
+		await expect(failing.start()).rejects.toSatisfy(
+			(err: unknown) => err instanceof CheckerError && err.failure === 'refused'
+		);
+	});
+
+	it('standin: standInFromStorage throws FSLQ-STANDIN when the key is missing', () => {
+		const empty = { getItem: () => null };
+		expect(() => standInFromStorage(empty)).toThrow(STANDIN_MARK);
+	});
+
+	it('standin: standInFromStorage refuses an unknown reason, hint or failStart', () => {
+		const from = (raw: string) => standInFromStorage({ getItem: (key) => (key === STANDIN_KEY ? raw : null) });
+		const badPayloads = [
+			'not-json',
+			JSON.stringify(null),
+			JSON.stringify({ script: 'not-an-array' }),
+			JSON.stringify({ script: [{ kind: 'bogus' }] }),
+			JSON.stringify({ script: [{ kind: 'not-matched', hint: 'unknown-hint' }] }),
+			JSON.stringify({ script: [{ kind: 'cant-see', reason: 'unknown-reason' }] }),
+			JSON.stringify({ script: [{ kind: 'matched', sign: 'sign-b' }] }),
+			JSON.stringify({ script: [], fail: 'refused' }),
+			JSON.stringify({ script: [], failStart: 'unknown-failure' }),
+			JSON.stringify({ script: [], loadMs: -1 }),
+			JSON.stringify({ script: [], loadMs: 2_147_483_648 }),
+			JSON.stringify({ script: [], loadMs: 'fast' })
+		];
+		for (const payload of badPayloads) {
+			expect(() => from(payload)).toThrow(STANDIN_MARK);
+		}
 	});
 });

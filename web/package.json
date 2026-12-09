@@ -14,6 +14,8 @@
 		"gallery": "vite dev --mode gallery",
 		"build:gallery": "vite build --mode gallery",
 		"preview:gallery": "vite preview --mode gallery-files --port 4174 --strictPort",
+		"build:camera": "vite build --mode camera",
+		"preview:camera": "vite preview --mode camera-files --port 4175 --strictPort",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker",
 		"lint": "eslint .",

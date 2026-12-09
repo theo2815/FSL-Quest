@@ -10,7 +10,35 @@ import { studyOnlyPlugin } from './vite-plugins/study-only.ts';
 // `vite --mode gallery` builds the gallery (UB-05); every other mode leaves it out (src/routes/gallery/).
 // `vite preview --mode gallery-files` serves the built gallery as plain files, so the release build can reuse
 // .svelte-kit afterwards (a per-mode SvelteKit outDir does not work: prerendering still writes to .svelte-kit).
-export default defineConfig(({ mode }) => mode === 'gallery-files' ? { build: { outDir: 'build-gallery' } } : ({
+// `vite preview --mode camera-files` serves the camera test build from build-camera/ with 200.html as its SPA fallback
+// for non-prerendered ID routes (such as /lesson/lesson-alphabet-1).
+export default defineConfig(({ mode }) =>
+	mode === 'gallery-files'
+		? { build: { outDir: 'build-gallery' } }
+		: mode === 'camera-files'
+			? {
+					build: { outDir: 'build-camera' },
+					appType: 'mpa',
+					plugins: [
+						{
+							name: 'camera-fallback-page',
+							configurePreviewServer(server) {
+								const fallback = readFileSync(resolve(server.config.root, 'build-camera/200.html'));
+								return () => {
+									server.middlewares.use((req, res, next) => {
+										if (req.method === 'GET' && req.headers.accept?.includes('text/html')) {
+											res.setHeader('Content-Type', 'text/html');
+											res.end(fallback);
+											return;
+										}
+										next();
+									});
+								};
+							}
+						}
+					]
+				}
+			: ({
 	plugins: [
 		// FSLQ_BUILD: dev, study or normal; a normal build fails on content that is not reviewed (S2-16).
 		buildKindPlugin(),
@@ -36,7 +64,7 @@ export default defineConfig(({ mode }) => mode === 'gallery-files' ? { build: { 
 			// Static files only, no server at request time (web/AGENTS.md). The gallery build has its own folder.
 			// 200.html opens an address that carries an ID, which has no page of its own (S2-09). The gallery gets one too:
 			// its service worker installs 200.html, and without it adapter-static refuses the ID route.
-			adapter: adapter({ pages: mode === 'gallery' ? 'build-gallery' : 'build', fallback: '200.html' }),
+			adapter: adapter({ pages: mode === 'gallery' ? 'build-gallery' : mode === 'camera' ? 'build-camera' : 'build', fallback: '200.html' }),
 			// The page's own scripts only, by hash; every other directive is in static/_headers, which the host sends (S2-32).
 			csp: { mode: 'hash', directives: { 'script-src': ['self'] } },
 			prerender: {
@@ -78,4 +106,5 @@ export default defineConfig(({ mode }) => mode === 'gallery-files' ? { build: { 
 		expect: { requireAssertions: true },
 		include: ['src/**/*.{test,spec}.{js,ts}', 'vite-plugins/**/*.test.ts']
 	}
-}));
+	})
+);

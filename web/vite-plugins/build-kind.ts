@@ -1,9 +1,13 @@
-// The kind of build (S2-16, FR-21, F-014) and remote constants (S4-03, F-318, F-379, G-12): FSLQ_BUILD is dev (the
-// default), study or normal, compiled in as __FSLQ_BUILD__ alongside __FSLQ_SUPABASE_URL__, __FSLQ_SUPABASE_KEY__,
-// __FSLQ_BUILD_NO__ and __FSLQ_TESTLOGIN__. A normal build first runs the content check, so it fails while any sign is
-// draft, lacks its SR-17 record or has a camera-list entry that has not passed. The gallery build is always dev with
-// test-only login off and checks nothing.
+// The kind of build (S2-16, FR-21, F-014), remote constants (S4-03, F-318, F-379, G-12), and camera build switches
+// (S3-09c, F-213, F-270, F-432, F-439): FSLQ_BUILD is dev (the default), study or normal, compiled in as __FSLQ_BUILD__
+// alongside __FSLQ_SUPABASE_URL__, __FSLQ_SUPABASE_KEY__, __FSLQ_BUILD_NO__, __FSLQ_TESTLOGIN__ and __FSLQ_CHECKER__.
+// FSLQ_CHECKER is real (default) or standin, and FSLQ_CAMERA_LIST replaces shared/content/camera-list.json for dev and
+// study builds; both stop a normal build unconditionally. A normal build first runs the content check, so it fails while
+// any sign is draft, lacks its SR-17 record or has a camera-list entry that has not passed. The gallery build is always
+// dev with test-only login and camera overrides off and checks nothing.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import type { BuildKind } from '../src/lib/core/content.ts';
 import { buildKind } from '../src/lib/data/buildKind.ts';
@@ -59,22 +63,56 @@ export function remoteConstants(kind: BuildKind, env: Record<string, string | un
 	return { url, key, buildNo, testLogin };
 }
 
+export type CameraPluginConfig = { checker: 'real' | 'standin'; cameraList: string | undefined };
+
+/** Pure validation of build-time camera stand-in and camera-list override settings (S3-09c). */
+export function cameraPluginConfig(kind: BuildKind, env: Record<string, string | undefined>): CameraPluginConfig {
+	const checker = env.FSLQ_CHECKER ?? 'real';
+	if (checker !== 'real' && checker !== 'standin') {
+		throw new Error(`build-kind: unknown FSLQ_CHECKER "${checker}": use real or standin`);
+	}
+	if (checker === 'standin' && kind === 'normal') {
+		throw new Error('build-kind: the stand-in checker cannot be built into a normal build');
+	}
+	const cameraList = (env.FSLQ_CAMERA_LIST ?? '').trim() || undefined;
+	if (cameraList && kind === 'normal') {
+		throw new Error('build-kind: FSLQ_CAMERA_LIST cannot be set in a normal build');
+	}
+	return { checker, cameraList };
+}
+
 export function buildKindPlugin(): Plugin {
 	let kind = buildKind('dev');
+	let cameraList: string | undefined;
 	return {
 		name: 'build-kind',
+		enforce: 'pre',
 		config(_, { mode }) {
 			kind = mode === 'gallery' ? 'dev' : buildKind(process.env.FSLQ_BUILD ?? 'dev');
-			const remote = remoteConstants(kind, mode === 'gallery' ? { ...process.env, FSLQ_TESTLOGIN: undefined } : process.env);
+			const env =
+				mode === 'gallery'
+					? { ...process.env, FSLQ_TESTLOGIN: undefined, FSLQ_CHECKER: undefined, FSLQ_CAMERA_LIST: undefined }
+					: process.env;
+			const remote = remoteConstants(kind, env);
+			const camera = cameraPluginConfig(kind, env);
+			cameraList = camera.cameraList;
 			return {
 				define: {
 					__FSLQ_BUILD__: JSON.stringify(kind),
 					__FSLQ_SUPABASE_URL__: JSON.stringify(remote.url),
 					__FSLQ_SUPABASE_KEY__: JSON.stringify(remote.key),
 					__FSLQ_BUILD_NO__: JSON.stringify(remote.buildNo),
-					__FSLQ_TESTLOGIN__: JSON.stringify(remote.testLogin)
+					__FSLQ_TESTLOGIN__: JSON.stringify(remote.testLogin),
+					__FSLQ_CHECKER__: JSON.stringify(camera.checker)
 				}
 			};
+		},
+		load(id) {
+			if (kind === 'normal' || !cameraList) return;
+			const clean = id.split(/[?#]/, 1)[0].replaceAll('\\', '/');
+			if (clean.endsWith('/shared/content/camera-list.json')) {
+				return readFileSync(resolve(process.cwd(), cameraList), 'utf-8');
+			}
 		},
 		buildStart() {
 			if (kind !== 'normal') return;
