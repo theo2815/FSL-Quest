@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, expect, it, vi } from 'vitest';
+import { oneSignCameraList } from '#lib/core/testkit.ts';
 import { cardStops } from '#lib/core/unlock.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { paused, setPaused } from '#lib/data/motion.svelte.ts';
@@ -14,7 +15,7 @@ import { createQuestMapHolder, type QuestMapDeps } from './questmap.holder.svelt
 const content = loadContent('dev');
 const done: Best = { quiz: 4, stars: 2, points: 40, completed: true, quizPassed: true, signCheckPassed: false, passedAt: '2026-12-06T09:00:00.000Z' };
 const alphabetLessons = cardStops(content, 'alphabet').filter((s) => s.kind === 'lesson').map((s) => s.id);
-const deps = () => ({ content, numbers, store: createStore(), online: () => true, nav: { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), tab: vi.fn() } }) satisfies QuestMapDeps;
+const deps = () => ({ content, numbers, store: createStore(), online: () => true, nav: { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), tab: vi.fn(), signCheck: vi.fn() } }) satisfies QuestMapDeps;
 
 async function loaded(d = deps(), card: Parameters<typeof createQuestMapHolder>[1] = 'alphabet') {
 	const h = createQuestMapHolder(d, card);
@@ -54,7 +55,7 @@ it('a stop is locked until the stop before it is completed (FR-25)', async () =>
 });
 
 it('an open Challenge and an open Final Quest open at their own addresses (S2-23)', async () => {
-	const nav = { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), tab: vi.fn() };
+	const nav = { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), tab: vi.fn(), signCheck: vi.fn() };
 	const d = { ...deps(), nav };
 	for (const s of cardStops(content, 'alphabet').filter((x) => x.kind !== 'final')) await d.store.best.save(s.id, done);
 	const h = await loaded(d);
@@ -71,4 +72,34 @@ it('Pause motion stores the choice', async () => {
 	expect(paused()).toBe(true);
 	expect(h.state!.paused).toBe(true);
 	await vi.waitFor(async () => expect((await store.settings.get())?.paused).toBe(true));
+});
+
+// Sign Check later (S3-14b; FR-134, F-198): the stand-in content with sign-a, a sign of Lesson 1, on the camera list.
+const withCamera = () => ({ ...deps(), content: { ...content, camera: oneSignCameraList('sign-a') } });
+
+it('questmap: FR-134 a lesson with a passed quiz and no Sign Check carries signCheck true', async () => {
+	const d = withCamera();
+	await d.store.best.save(alphabetLessons[0], done);
+	const stops = (await loaded(d)).state!.stops;
+	expect(stops[0]).toMatchObject({ id: alphabetLessons[0], status: 'completed', signCheck: true });
+	expect(stops.filter((s) => s.signCheck).length).toBe(1);
+});
+
+it('questmap: a lesson with Sign Check passed, no quiz pass or no camera sign carries no signCheck', async () => {
+	const d = withCamera();
+	await d.store.best.save(alphabetLessons[0], { ...done, signCheckPassed: true });
+	expect((await loaded(d)).state!.stops[0].signCheck).toBeUndefined();
+	const d2 = withCamera();
+	await d2.store.best.save(alphabetLessons[0], { ...done, completed: false, quizPassed: false });
+	expect((await loaded(d2)).state!.stops[0].signCheck).toBeUndefined();
+	const d3 = deps(); // no sign of this build on the camera list
+	await d3.store.best.save(alphabetLessons[0], done);
+	expect((await loaded(d3)).state!.stops[0].signCheck).toBeUndefined();
+});
+
+it('questmap: onSignCheckLater opens the Sign Check later route of that lesson', async () => {
+	const d = withCamera();
+	await d.store.best.save(alphabetLessons[0], done);
+	(await loaded(d)).events.onSignCheckLater(alphabetLessons[0]);
+	expect(d.nav.signCheck).toHaveBeenCalledExactlyOnceWith(alphabetLessons[0]);
 });

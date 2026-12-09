@@ -46,7 +46,7 @@ export const samples = {
 					]
 				} satisfies QuestMapState;
 			},
-			leads: { onBack: 'scr-09a', onNext: 'scr-11', onOpenStop: 'scr-11', onPractice: 'scr-36b', onProgress: 'scr-35b', onSettings: 'scr-38b', onTogglePause: null }
+			leads: { onBack: 'scr-09a', onNext: 'scr-11', onOpenStop: 'scr-11', onPractice: 'scr-36b', onProgress: 'scr-35b', onSettings: 'scr-38b', onTogglePause: null, onSignCheckLater: null }
 		},
 		{
 			mockup: 'scr-10b',
@@ -66,21 +66,21 @@ export const samples = {
 					]
 				} satisfies QuestMapState;
 			},
-			leads: { onBack: 'scr-09b', onNext: 'scr-12a', onOpenStop: 'scr-12a', ...tabs, onTogglePause: null }
+			leads: { onBack: 'scr-09b', onNext: 'scr-12a', onOpenStop: 'scr-12a', ...tabs, onTogglePause: null, onSignCheckLater: null }
 		},
 		{
 			mockup: 'scr-10-playing',
 			get state() {
 				return { ...midway(), paused: false } satisfies QuestMapState;
 			},
-			leads: { ...midwayLeads, onTogglePause: 'scr-10-paused' }
+			leads: { ...midwayLeads, onTogglePause: 'scr-10-paused', onSignCheckLater: null }
 		},
 		{
 			mockup: 'scr-10-paused',
 			get state() {
 				return { ...midway(), paused: true } satisfies QuestMapState;
 			},
-			leads: { ...midwayLeads, onTogglePause: 'scr-10-playing' }
+			leads: { ...midwayLeads, onTogglePause: 'scr-10-playing', onSignCheckLater: null }
 		},
 		{
 			// F-067: every step of the course is done, so there is no next step and the map says what to do instead.
@@ -100,7 +100,16 @@ export const samples = {
 					]
 				} satisfies QuestMapState;
 			},
-			leads: { onBack: 'scr-09-done', onNext: null, onOpenStop: 'scr-11', onPractice: 'scr-36b', onProgress: 'scr-35-done', onSettings: 'scr-38b', onTogglePause: null }
+			leads: { onBack: 'scr-09-done', onNext: null, onOpenStop: 'scr-11', onPractice: 'scr-36b', onProgress: 'scr-35-done', onSettings: 'scr-38b', onTogglePause: null, onSignCheckLater: null }
+		},
+		{
+			// FR-134 (S3-14b): Lesson 1's quiz is passed and its Sign Check is not, so "Do Sign Check" shows under the map.
+			mockup: 'scr-10-later',
+			get state() {
+				const m = midway();
+				return { ...m, stops: [{ ...l1({ status: 'completed' }), signCheck: true }, ...m.stops.slice(1)] } satisfies QuestMapState;
+			},
+			leads: { ...midwayLeads, onSignCheckLater: 'scr-19', onTogglePause: null }
 		}
 	]
 } as const;

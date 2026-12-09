@@ -22,6 +22,8 @@ export type QuestMapState = {
 		opens?: string;
 		/** Not on this phone yet: "Needs internet once". */
 		needsInternet?: boolean;
+		/** On a lesson whose quiz is passed and whose Sign Check is not: "Do Sign Check" is offered under the map (FR-134). */
+		signCheck?: true;
 	}[];
 	/** "Pause motion" was pressed (S3): the water and the palms stand still. Left out: false. The app hands in
 	 *  `paused()` of `#lib/data/motion.svelte.ts`, which starts still on a device set to reduce motion. */
@@ -34,6 +36,8 @@ export type QuestMapEvents = {
 	onNext: () => void;
 	/** A stop that is not locked. */
 	onOpenStop: (id: string) => void;
+	/** "Do Sign Check" on a lesson that has it offered (FR-134). */
+	onSignCheckLater: (id: string) => void;
 	/** The "Pause motion" / "Play motion" button (S3); the app calls `setPaused` of the motion setting. */
 	onTogglePause?: () => void;
 } & Pick<HomeEvents, 'onPractice' | 'onProgress' | 'onSettings'>;

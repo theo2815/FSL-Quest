@@ -13,11 +13,12 @@
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import IslandMap from '#lib/ui/IslandMap.svelte';
+	import ListRow from '#lib/ui/ListRow.svelte';
 	import PathStop from '#lib/ui/PathStop.svelte';
 	import { chips, mark, tabs } from './main.ts';
 	import type { QuestMapEvents, QuestMapState } from './QuestMapScreen.state.ts';
 
-	let { state, onBack, onNext, onOpenStop, onPractice, onProgress, onSettings, onTogglePause }: { state: QuestMapState } & QuestMapEvents =
+	let { state, onBack, onNext, onOpenStop, onSignCheckLater, onPractice, onProgress, onSettings, onTogglePause }: { state: QuestMapState } & QuestMapEvents =
 		$props();
 
 	// Each course's folder in the map set (D17-3).
@@ -36,6 +37,8 @@
 		onTogglePause?.();
 	}
 
+	// FR-134: "Do Sign Check" for a lesson whose quiz is passed; a list under the map, so the islands do not move.
+	const later = $derived(state.stops.filter((s) => s.signCheck));
 	// Your next island is in view when the map opens, once the island pictures have their size.
 	let map: HTMLElement;
 	onMount(() => {
@@ -90,4 +93,27 @@
 			{/each}
 		</IslandMap>
 	</div>
+	{#if later.length}
+		<h3>{t('s10.later')}</h3>
+		<ul>
+			{#each later as stop (stop.id)}
+				<li><ListRow icon="camera" title={stop.name} text={t('s10.later.text')} onopen={() => onSignCheckLater(stop.id)} /></li>
+			{/each}
+		</ul>
+	{/if}
 </AppFrame>
+
+<style>
+	h3 {
+		margin: var(--space-2) 0 0;
+		font: var(--weight-strong) var(--text-lg) / var(--leading-tight) var(--font-body);
+	}
+	ul {
+		display: grid;
+		gap: var(--space-3);
+		max-inline-size: 40em;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+</style>

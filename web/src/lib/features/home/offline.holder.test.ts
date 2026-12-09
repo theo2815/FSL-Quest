@@ -41,7 +41,7 @@ it('with the network off and the download not finished, every stop except Lesson
 it('tapping such a stop opens the needs-internet sheet and does not leave the map', async () => {
 	const store = createStore();
 	await store.best.save(lesson1, done);
-	const d = { content, numbers, store, online: () => false, nav: { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), tab: vi.fn() } } satisfies QuestMapDeps;
+	const d = { content, numbers, store, online: () => false, nav: { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), tab: vi.fn(), signCheck: vi.fn() } } satisfies QuestMapDeps;
 	const h = createQuestMapHolder(d, 'alphabet');
 	h.start();
 	await h.load();
@@ -51,6 +51,10 @@ it('tapping such a stop opens the needs-internet sheet and does not leave the ma
 	expect(h.offline.sheet).toBeNull();
 	h.events.onOpenStop(lesson2);
 	expect(d.nav.lesson).not.toHaveBeenCalled();
+	expect(h.offline.sheet).toEqual({ what: 'lesson' });
+	h.offline.events.onOk();
+	h.events.onSignCheckLater(lesson2); // S3-14b: "Do Sign Check" for a stop not yet on this device opens the same sheet
+	expect(d.nav.signCheck).not.toHaveBeenCalled();
 	expect(h.offline.sheet).toEqual({ what: 'lesson' });
 	h.offline.events.onOk();
 	expect(h.offline.sheet).toBeNull();

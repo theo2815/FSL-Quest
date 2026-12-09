@@ -12,6 +12,8 @@ export type PracticeState = {
 	lessons: { id: LessonId; name: string; stars?: 1 | 2 | 3 }[];
 	/** Some lessons are still locked: a line says they show here once they open. */
 	someLocked: boolean;
+	/** Lessons whose quiz is passed and whose Sign Check is not: "Do Sign Check" is offered (FR-134). Empty: the section is not drawn. */
+	signCheck: { id: LessonId; name: string }[];
 };
 
 export type PracticeEvents = {
@@ -21,6 +23,8 @@ export type PracticeEvents = {
 	onShuffle: () => void;
 	/** Replay one lesson, by its ID. */
 	onReplay: (id: LessonId) => void;
+	/** "Do Sign Check" on a lesson of the Sign Check later list (FR-134). */
+	onSignCheckLater: (id: LessonId) => void;
 	onHome: () => void;
 	onProgress: () => void;
 	onSettings: () => void;
