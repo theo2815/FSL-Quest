@@ -138,6 +138,13 @@ export async function noteSigns(store: Store, notes: readonly [SignId, boolean][
 	}
 }
 
+/** A sign's note after a camera answer (FR-58, FR-67): a pass on the first try, a later pass, or a miss. */
+export async function noteCameraSign(store: Store, sign: SignId, outcome: 'first-try-pass' | 'missed' | 'right', at: string): Promise<void> {
+	const old = (await store.notes.all()).find((x) => x.sign === sign);
+	const next = applyNote(old, sign, outcome, at);
+	if (next) await store.notes.save(next);
+}
+
 /**
  * FR-58, F-022: the badges the stored rows earn that are not stored yet, written once each. A best row's kind and its
  * camera signs come from the content and the camera list; a row whose ID the content no longer has is ignored.
