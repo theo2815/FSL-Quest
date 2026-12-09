@@ -1,0 +1,106 @@
+{
+  "rule": "engine-camera",
+  "about": "FR-32, FR-34, FR-35, FR-44, FR-51, FR-53: the camera rules of the session engine, run like engine.json (same input.op and the same keys of expect, only the keys expect lists are compared); web only until the Android engine learns the same rules (S3-22).",
+  "examples": [
+    {
+      "name": "camera-pass-records-a-right-answer-then-next-moves-on",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "lesson-alphabet-1",
+          "activity": "lesson",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a"] },
+            { "kind": "camera", "signs": ["sign-b"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:01Z" },
+          { "t": "next", "at": "2026-12-05T09:00:02Z" }
+        ]
+      },
+      "expect": {
+        "index": 1,
+        "phase": "camera",
+        "answers": [{ "step": 0, "right": true }],
+        "tries": 0
+      }
+    },
+    {
+      "name": "camera-miss-adds-one-try-and-records-no-answer",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "lesson-alphabet-1",
+          "activity": "lesson",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a"] },
+            { "kind": "camera", "signs": ["sign-b"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": false, "at": "2026-12-05T09:00:01Z" }
+        ]
+      },
+      "expect": {
+        "index": 0,
+        "tries": 1,
+        "answers": []
+      }
+    },
+    {
+      "name": "camera-final-3-misses-then-not-passed-moves-on",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "final-alphabet",
+          "activity": "final",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a"] },
+            { "kind": "camera", "signs": ["sign-b"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": false, "at": "2026-12-05T09:00:01Z" },
+          { "t": "answer", "right": false, "at": "2026-12-05T09:00:02Z" },
+          { "t": "answer", "right": false, "at": "2026-12-05T09:00:03Z" },
+          { "t": "not-passed", "at": "2026-12-05T09:00:04Z" }
+        ]
+      },
+      "expect": {
+        "index": 1,
+        "tries": 0,
+        "answers": [{ "step": 0, "right": false, "notPassed": true }]
+      },
+      "why": "FR-44"
+    },
+    {
+      "name": "camera-not-passed-is-ignored-in-a-lesson",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "lesson-alphabet-1",
+          "activity": "lesson",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a"] },
+            { "kind": "camera", "signs": ["sign-b"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": false, "at": "2026-12-05T09:00:01Z" },
+          { "t": "not-passed", "at": "2026-12-05T09:00:02Z" }
+        ]
+      },
+      "expect": {
+        "index": 0,
+        "tries": 1,
+        "answers": []
+      },
+      "why": "FR-44: only a Final Quest ends an item after 3 misses"
+    }
+  ]
+}

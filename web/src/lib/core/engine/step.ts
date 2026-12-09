@@ -8,7 +8,7 @@ import { policyFor } from '#lib/core/engine/policy.ts';
 import type { RunOutcome, RunState } from '#lib/core/engine/state.ts';
 
 // The session engine (F-008; FR-26, FR-30, FR-31, FR-48, NFR-39, NFR-40), as shared/rules/engine.json says.
-export type RunEvent = { t: 'next' } | { t: 'back' } | { t: 'answer'; right: boolean } | { t: 'skip' };
+export type RunEvent = { t: 'next' } | { t: 'back' } | { t: 'answer'; right: boolean } | { t: 'skip' } | { t: 'not-passed' };
 
 const isQuiz = (p: Plan, i: number) => ['watch-pick', 'match'].includes(p.steps[i]?.kind);
 const firstQuiz = (p: Plan) => p.steps.findIndex((s) => s.kind === 'watch-pick' || s.kind === 'match');
@@ -75,6 +75,7 @@ export function advance(p: Plan, s: RunState, ev: RunEvent, now: string): RunSta
 	}
 	if ((s.phase !== 'quiz' && s.phase !== 'camera') || answered(s, i)) return s;
 	if (ev.t === 'skip') return step.kind === 'camera' ? moveTo(p, { ...s, answers: [...s.answers, { step: i, right: false, skipped: true }] }, i + 1, now) : s;
+	if (ev.t === 'not-passed') return step.kind === 'camera' && p.activity === 'final' ? moveTo(p, { ...s, answers: [...s.answers, { step: i, right: false, notPassed: true }] }, i + 1, now) : s;
 	if (ev.t !== 'answer') return s;
 	const tries = s.tries + 1;
 	if (step.kind === 'watch-pick') return { ...s, tries, answers: [...s.answers, { step: i, right: ev.right }], savedAt: now };
@@ -84,7 +85,7 @@ export function advance(p: Plan, s: RunState, ev: RunEvent, now: string): RunSta
 		const done = matched === step.options.length ? [{ step: i, right: tries === matched }] : [];
 		return { ...s, tries, matched, answers: [...s.answers, ...done], savedAt: now };
 	}
-	// shortcut: a wrong camera answer only counts a try; what a run of misses leads to is the tries rule, S2-18.
+	// A wrong camera answer counts one try; before advancing, the holder asks triesAction(misses = s.tries, canSee = true) what follows (FR-44, FR-51). A hand the camera cannot see sends no event, so it uses no try.
 	return { ...s, tries, answers: ev.right ? [...s.answers, { step: i, right: true }] : s.answers, savedAt: now };
 }
 
