@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { buildKindPlugin } from './vite-plugins/build-kind.ts';
 import { sharedFiles } from './vite-plugins/shared-files.ts';
 import { studyOnlyPlugin } from './vite-plugins/study-only.ts';
+import { trackerFiles, wasmDir, wasmFiles, wasmServerEntries } from './vite-plugins/tracker-files.ts';
 
 // `vite --mode gallery` builds the gallery (UB-05); every other mode leaves it out (src/routes/gallery/).
 // `vite preview --mode gallery-files` serves the built gallery as plain files, so the release build can reuse
@@ -74,8 +75,9 @@ export default defineConfig(({ mode }) =>
 				}
 			}
 		}),
-		// shared/media and shared/models into the built site (F-045).
-		sharedFiles()
+		// shared/media and shared/models, and the tracker's wasm files, into the built site (F-045, F-272).
+		sharedFiles({ wasmDir: wasmDir(), extraFiles: wasmFiles(), extraAssets: wasmServerEntries() }),
+		trackerFiles()
 	],
 	// shared/ is read from its own folder, never copied (code-structure § 2). Keep Vite's default deny list and block
 	// local secrets, recordings, and skipped shared metadata from /@fs/ in dev --host (F-438, SR-17).
