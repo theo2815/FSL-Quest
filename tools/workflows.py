@@ -10,6 +10,7 @@ R6 no `run:` line reads a branch name or a commit message (text anyone can type 
 R7 any `secrets` reference (`secrets.NAME`, `secrets['NAME']`, `${{ toJSON(secrets) }}`, case-insensitive) appears only in deploy.yml, and only in a job that has `environment:`.
 R8 any workflow whose `on:` block has a `push:` trigger must filter it with `branches:` and must have no `tags:` or `tags-ignore:` filter.
 R9 any `run:` command invoking `npm ci` / `npm install` / `npm i` must include `--ignore-scripts` in that command segment and never re-enable scripts.
+R10 checks.yml's all-jobs pattern names ml/ and supabase/, so a change there runs every job (F-259, F-435).
 R2, R5 and R8 leave comments out before they match; R7 and R9 also inspect shell strings inside `run:`. tools/selftest/run.py plants a mistake for each rule.
 Prints FAIL lines, then RESULT PASS or RESULT FAIL.
 """
@@ -160,6 +161,15 @@ def check(f, lines):
             text = ' '.join(code(lines[i]).strip() for i in value(lines, cond))
             if re.sub(r'^if:\s*(>-?\s*)?', '', text) != ' && '.join(DEPLOY_IF):  # exact, so no || or ! slips in
                 fail(cond, "the deploy job's if: is not exactly the four conditions joined by &&")
+    if name == 'checks.yml':
+        all_line = next((i for i, l in enumerate(lines) if "grep -qE '^(all$|" in code(l)), None)
+        if all_line is None:
+            out.append('FAIL checks.yml: no all-jobs pattern line')
+        else:
+            m = re.search(r"grep -qE '([^']+)'", code(lines[all_line]))
+            pat = m[1] if m else ''
+            if not (re.search(r'(?:^|[|(])ml/', pat) and re.search(r'(?:^|[|(])supabase/', pat)):
+                fail(all_line, 'the all-jobs pattern lacks ml/ and supabase/')
     return out
 
 
