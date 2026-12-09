@@ -62,6 +62,9 @@ type EngineInput = {
 	signs: SignId[];
 	quizItems: QuizItem[];
 	camera: SignId[];
+	kinds?: Record<string, 'still-letter' | 'moving-letter' | 'word'>;
+	randoms?: number[];
+	maxCamera?: number;
 	plan: Plan;
 	saved?: SavedRun;
 	now: string;
@@ -71,13 +74,23 @@ type EngineInput = {
 };
 
 function engine(i: EngineInput, n: Numbers): unknown {
-	if (i.op === 'plan') return { plan: assemblePlan({ ...i, camera: new Set(i.camera) }) };
+	if (i.op === 'plan')
+		return {
+			plan: assemblePlan({
+				...i,
+				camera: new Set(i.camera),
+				kinds: i.kinds,
+				maxCamera: i.maxCamera,
+				rng: i.randoms ? replayRng(i.randoms) : undefined
+			})
+		};
 	if (i.op === 'policy') return policyFor(i.activity, n);
 	if (i.op === 'latest') return { planId: latestRun(i.runs)?.planId ?? null };
 	const p: Plan = i.saved ? i.saved.plan : i.plan;
 	const start = i.saved ? resumeRun(p, i.saved.state, i.now) : startRun(p, i.now);
 	const { state, best } = playRun(p, start, i.events, i.best ?? noBest, n);
-	return { ...state, runResult: runResult(p, state, n), plan: p, best };
+	const { completed, quizPassed, signCheckPassed } = bestOf(p, state, n);
+	return { ...state, runResult: runResult(p, state, n), plan: p, best, bestFlags: { completed, quizPassed, signCheckPassed } };
 }
 
 /** Each rule id of index.json that the website runs, wrapped to give the shape of its examples' expect. */

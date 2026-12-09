@@ -23,7 +23,7 @@ data class Numbers(
     @Serializable data class Stars(val one: Int, val two: Int, val three: Int)
     @Serializable data class Points(val quizAnswer: Int, val cameraItem: Int)
     @Serializable data class Range(val min: Int, val max: Int)
-    @Serializable data class QuizSize(val quick: Int, val challenge: Range, val finalQuest: Range)
+    @Serializable data class QuizSize(val quick: Int, val challenge: Range, val finalQuest: Range, val finalQuestCamera: Int)
     @Serializable data class QuizBuild(val watchPickOptions: Int, val matchPairs: Int, val matchOneIn: Int)
     @Serializable data class Challenge(val closeCallPercent: Int)
     // syncItems, syncBytes, progressRows and personNameChars are proposed until confirmed by the owner (S4-08).

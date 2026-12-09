@@ -4,7 +4,13 @@ import type { Numbers } from '#lib/core/numbers.ts';
 
 /** One question. For a Match board, options are its pair signs and sign is the first of them. */
 export type QuizItem = { id: string; kind: 'watch-pick' | 'match'; sign: SignId; options: SignId[] };
-export type QuizInput = { activity: 'quick' | 'challenge' | 'final'; lesson: readonly SignId[]; topic: readonly SignId[]; card: readonly SignId[] };
+export type QuizInput = {
+	activity: 'quick' | 'challenge' | 'final';
+	lesson: readonly SignId[];
+	topic: readonly SignId[];
+	card: readonly SignId[];
+	cameraCount?: number;
+};
 
 const clamp = (x: number, r: { min: number; max: number }) => Math.min(r.max, Math.max(r.min, x));
 
@@ -19,7 +25,9 @@ export function buildQuiz(i: QuizInput, n: Numbers, rng: Rng): QuizItem[] {
 			? n.quizSize.quick
 			: i.activity === 'challenge'
 				? clamp(i.topic.length, n.quizSize.challenge)
-				: clamp(i.card.length, n.quizSize.finalQuest);
+				: (i.cameraCount ?? 0) > 0
+					? Math.max(0, n.quizSize.finalQuest.max - i.cameraCount!)
+					: clamp(i.card.length, n.quizSize.finalQuest);
 	// k signs from the lists in order, never `not` or one already picked.
 	const pick = (k: number, lists: readonly (readonly SignId[])[], not: SignId) => {
 		const picked: SignId[] = [];

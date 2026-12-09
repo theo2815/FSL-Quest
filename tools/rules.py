@@ -13,7 +13,7 @@ from pathlib import Path
 NUMBERS = {  # every key numbers.json must hold, with its type; a later task may add keys
     'version': int, 'stars': {'one': int, 'two': int, 'three': int}, 'quizGate': int, 'finalQuestPass': int,
     'points': {'quizAnswer': int, 'cameraItem': int},
-    'quizSize': {'quick': int, 'challenge': {'min': int, 'max': int}, 'finalQuest': {'min': int, 'max': int}},
+    'quizSize': {'quick': int, 'challenge': {'min': int, 'max': int}, 'finalQuest': {'min': int, 'max': int}, 'finalQuestCamera': int},
     'quizBuild': {'watchPickOptions': int, 'matchPairs': int, 'matchOneIn': int}, 'challenge': {'closeCallPercent': int},
     # syncItems, syncBytes, progressRows, personNameChars are proposed until confirmed by the owner (S4-08)
     'limits': {'nameChars': int, 'noteChars': int, 'lastMinuteSeconds': int,
@@ -101,6 +101,8 @@ def order(d, bad):
         size = d['quizSize'][name]
         if size['min'] > size['max']:
             bad.append('quizSize.%s.min %d is over its max %d' % (name, size['min'], size['max']))
+    if d['quizSize']['finalQuestCamera'] < 1:
+        bad.append('quizSize.finalQuestCamera is %d, under 1' % d['quizSize']['finalQuestCamera'])
     sc = d['signCheck']
     for name in ('loadLimitSeconds', 'tryWindowSeconds'):
         if sc[name] < 1:

@@ -80,8 +80,15 @@ function planOf(p: unknown): Plan | undefined {
 }
 
 function answerOf(a: unknown): Answer | undefined {
-	if (!obj(a) || !count(a.step) || !bool(a.right) || !(a.skipped === undefined || a.skipped === true)) return undefined;
-	return a.skipped ? { step: a.step, right: a.right, skipped: true } : { step: a.step, right: a.right };
+	if (!obj(a) || !count(a.step) || !bool(a.right)) return undefined;
+	if (!(a.sign === undefined || str(a.sign))) return undefined;
+	if (!(a.skipped === undefined || a.skipped === true)) return undefined;
+	if (!(a.notPassed === undefined || a.notPassed === true)) return undefined;
+	const out: Answer = { step: a.step, right: a.right };
+	if (a.sign !== undefined) out.sign = a.sign;
+	if (a.skipped) out.skipped = true;
+	if (a.notPassed) out.notPassed = true;
+	return out;
 }
 
 function outcomeOf(o: unknown): RunOutcome | undefined {
