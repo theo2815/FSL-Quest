@@ -151,6 +151,8 @@ def shared():
         ('content', lambda: script('content.py', SHARED / 'content')),
         # S2-03: the rule files, their index and the numbers file (shared/rules); tools/selftest/run.py plants its mistakes.
         ('rules', lambda: script('rules.py', SHARED / 'rules', ROOT / 'supabase/tests')),
+        # S3-17: the Python judge passes the same examples as the website's; a change under ml/ runs all three jobs (F-259)
+        ('ml examples', lambda: script('../ml/test_examples.py')),
         # S4-05 (NFR-53): the server's tests are traced like the apps' tests
         ('requirements (server)', lambda: script('reqtrace.py', '--list', TOOLS / 'mvp-requirements.json',
                                                  '--sql', ROOT / 'supabase/tests', '--part', 'server')),

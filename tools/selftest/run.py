@@ -14,6 +14,8 @@ COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons',
         'shared/content', 'shared/models', 'shared/media', '.gitignore',  # S2-31b: the size check and the ignored-secrets check
         '.github/workflows',  # S2-33: tools/workflows.py
         'supabase',  # S4-05/S4-06: rules.py, reqtrace.py --part server, supabase_keys and deps.py (functions)
+        # S3-17: the ml examples check; the code files only, so ml/data/ (hand points) is never copied
+        'ml/features.py', 'ml/judge.py', 'ml/build_checker.py', 'ml/test_examples.py',
         # what tools/gen_android.py writes (UB-08, CH-11G)
         'android/ui/src/main/kotlin/theme', 'android/ui/src/main/res/drawable', 'android/data/src/main/kotlin',
         'android/ui/src/main/kotlin/BaoKeys.kt']

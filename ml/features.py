@@ -1,0 +1,95 @@
+"""Features and paths of hand points: a line-by-line copy of web/src/lib/signcheck/judge.ts (its header comment has
+the maths). Frames are plain dicts as in the JSON: t, light, hands (side, points of 21 [x, y, z])."""
+import math
+
+PATH_POINTS = 16
+
+
+def size(h):
+    xs = [p[0] for p in h['points']]
+    ys = [p[1] for p in h['points']]
+    return max(max(xs) - min(xs), max(ys) - min(ys))
+
+
+def main_hand(f):
+    best = None
+    for h in f['hands']:
+        if best is None or size(h) > size(best):
+            best = h
+    return best
+
+
+def scale(h):
+    return math.hypot(h['points'][9][0] - h['points'][0][0], h['points'][9][1] - h['points'][0][1])
+
+
+def frame_features(f):
+    h = main_hand(f)
+    if h is None:
+        return None
+    s = scale(h)
+    if s == 0:
+        return None
+    x0, y0, z0 = h['points'][0]
+    mirror = -1 if h['side'] == 'left' else 1
+    return [v for p in h['points'] for v in ((mirror * (p[0] - x0)) / s, (p[1] - y0) / s, (p[2] - z0) / s)]
+
+
+def normalize(frames):
+    return [v for f in frames for v in (frame_features(f) or [])]
+
+
+def distance(a, b):
+    total = 0.0
+    for i in range(len(a)):
+        total += (a[i] - b[i]) ** 2
+    return math.sqrt(total)
+
+
+def nearest(feats, examples):
+    return min((distance(feats, e) for e in examples), default=float('inf'))  # Math.min() of nothing
+
+
+def median(values):
+    v = sorted(values)
+    mid = len(v) // 2
+    return v[mid] if len(v) % 2 else (v[mid - 1] + v[mid]) / 2
+
+
+def path_from_frames(frames):
+    hands = [h for h in map(main_hand, frames) if h is not None and scale(h) > 0]
+    if len(hands) < 2:
+        return []
+    m = median([scale(h) for h in hands])
+    x0, y0 = hands[0]['points'][0][0], hands[0]['points'][0][1]
+    pts = [[((-1 if h['side'] == 'left' else 1) * (h['points'][0][0] - x0)) / m, (h['points'][0][1] - y0) / m] for h in hands]
+    along = [0.0]
+    for i in range(1, len(pts)):
+        along.append(along[i - 1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+    total = along[-1]
+    if total == 0:
+        return [[0, 0] for _ in range(PATH_POINTS)]
+    out = []
+    j = 0
+    for k in range(PATH_POINTS):
+        target = (total * k) / (PATH_POINTS - 1)
+        while j < len(pts) - 2 and along[j + 1] < target:
+            j += 1
+        seg = along[j + 1] - along[j]
+        u = (target - along[j]) / seg if seg > 0 else 0
+        out.append([pts[j][0] + u * (pts[j + 1][0] - pts[j][0]), pts[j][1] + u * (pts[j + 1][1] - pts[j][1])])
+    return out
+
+
+def path_length(path):
+    total = 0.0
+    for i in range(1, len(path)):
+        total += math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
+    return total
+
+
+def path_distance(a, b):
+    total = 0.0
+    for i in range(len(a)):
+        total += math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1])
+    return total / len(a)
