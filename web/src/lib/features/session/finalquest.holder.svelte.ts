@@ -86,6 +86,15 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 	// As the lesson holder's (S3-12a, S3-12b): each camera answer is saved, then the sign's note, then the best row. A third
 	// miss ends the item not passed and the quest moves on (FR-44).
 	async function onOutcome(o: CameraOutcome) {
+		try {
+			await outcome(o);
+		} catch (e) {
+			// camerarun drops an item-over error: the item opens again, so Close and Skip for now stay on screen.
+			if (o.t !== 'item-over' || stopped || !run) throw e;
+			beginCamera(run.plan, run.state);
+		}
+	}
+	async function outcome(o: CameraOutcome) {
 		if (stopped || !run) return;
 		const { plan, state } = run;
 		const after = afterOutcome(plan, state, o, d.clock());
@@ -104,10 +113,15 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 		}
 	}
 
-	const cameraRun = createCameraRun({ checker: d.checker, numbers: n, clock: d.clock, activity: 'final', onOutcome });
-	cameraRun.onChange(() => {
-		camTick += 1;
-	});
+	// One camera run per run: Try again asks for the permission again (it never reuses the earlier yes).
+	function newCameraRun() {
+		const r = createCameraRun({ checker: d.checker, numbers: n, clock: d.clock, activity: 'final', onOutcome });
+		r.onChange(() => {
+			camTick += 1;
+		});
+		return r;
+	}
+	let cameraRun = newCameraRun();
 
 	const fresh = (): SavedRun => {
 		const plan = buildPlan({ activity: 'final', id, c: d.content, n, camera, rng: d.rng });
@@ -144,7 +158,12 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 			if (moved === state) break;
 			state = moved;
 		}
-		if (phase === 'camera' && state.phase === 'done') await reward(state, false); // its last item had passed
+		if (phase === 'camera' && state.phase === 'done') {
+			// Its last item had passed: the run is saved as done, then its best row and its badges.
+			await d.store.run.save(id, { plan: row.plan, state });
+			await d.store.best.save(id, bestOf(row.plan, state, n));
+			await reward(state, false);
+		}
 		run = { plan: row.plan, state };
 		begun = true;
 		if (cameraAfterQuiz(row.plan, state)) await toCamera(row.plan, state);
@@ -206,6 +225,7 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 	const again = () =>
 		step(async () => {
 			cameraRun.stop();
+			cameraRun = newCameraRun();
 			await d.store.run.clear(id);
 			run = fresh();
 			board = { step: -1, pairs: [] };
@@ -248,7 +268,8 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 				cameraRun.stop();
 				course();
 			};
-			const cam = cameraView({ run: cameraRun, c: d.content, plan, state, header: { ...header, cameraOff: !cameraRun.cameraOn }, l, n, onClose });
+			const shown = cameraRun.screen.kind === 'not-passed' ? { ...state, index: state.index - 1 } : state;
+			const cam = cameraView({ run: cameraRun, c: d.content, plan, state: shown, header: { ...header, cameraOff: !cameraRun.cameraOn }, l, n, onClose });
 			if (cam) return cam;
 		}
 
@@ -280,6 +301,7 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 				}
 			};
 		}
+		if (state.phase === 'result') return { screen: 'loading' }; // on its way to the camera item
 		const q = quizView({ c: d.content, plan, state, board, header, l });
 		if (!q) return { screen: 'loading' };
 		return q.screen === 'watch-pick'

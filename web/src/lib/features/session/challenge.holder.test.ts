@@ -183,7 +183,7 @@ it('challenge: the camera item shows after the last quiz item and before any res
 	d.store = { ...real, best: { ...real.best, save: (id, b) => (seen.push(h.view.screen), real.best.save(id, b)) } };
 	await playQuiz(h, d, 10);
 	expect(seen.length).toBeGreaterThan(0);
-	expect(seen).not.toContain('result');
+	expect(seen.every((x) => x === 'loading')).toBe(true); // never the result, never the last item again
 	expect(h.view.screen).toBe('camera-permission');
 	h.stop();
 });
@@ -266,4 +266,42 @@ it('challenge: Close on a camera screen stops the camera and goes to the course'
 	ready.events.onClose();
 	expect(checker.stops).toBe(1);
 	expect(nav.course).toHaveBeenCalledWith('alphabet');
+});
+
+it('challenge: Try again asks for the camera permission again', async () => {
+	const d = camDeps();
+	const h = await started(d);
+	await playQuiz(h, d, 10);
+	await passSigns(h, 2);
+	await tap(viewOf(h, 'result').events.onTryAgain);
+	await playQuiz(h, d, 10);
+	expect(h.view.screen).toBe('camera-permission');
+	h.stop();
+});
+
+it('challenge: a stored row whose camera item has no sign starts over', async () => {
+	const d = camDeps();
+	const h1 = await started(d);
+	await playQuiz(h1, d, 10);
+	h1.stop();
+	const row = (await d.store.run.get(C1))!;
+	const steps = row.plan.steps.map((s) => (s.kind === 'camera' ? { ...s, signs: [] } : s));
+	await d.store.run.save(C1, { plan: { ...row.plan, steps }, state: row.state });
+	expect(viewOf(await started(d), 'start').state.items).toBe(10);
+});
+
+it('challenge: a failed save at the end of the camera item opens the item again', async () => {
+	const d = camDeps();
+	const h = await started(d);
+	await playQuiz(h, d, 10);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h, 'sign-check-ready').events.onStart);
+	await tap(viewOf(h, 'sign-passed').events.onNext);
+	await tap(viewOf(h, 'sign-check-ready').events.onStart);
+	const real = d.store;
+	d.store = { ...real, run: { ...real.run, save: () => Promise.reject(new Error('disk full')) } };
+	await tap(viewOf(h, 'sign-passed').events.onNext);
+	await tick();
+	expect(['camera-permission', 'sign-check-ready', 'checker-loading']).toContain(h.view.screen);
+	h.stop();
 });

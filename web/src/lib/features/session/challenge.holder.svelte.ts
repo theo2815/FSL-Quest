@@ -72,6 +72,15 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 
 	// As the lesson holder's (S3-12a, S3-12b): each camera answer is saved, then the sign's note, then the best row.
 	async function onOutcome(o: CameraOutcome) {
+		try {
+			await outcome(o);
+		} catch (e) {
+			// camerarun drops an item-over error: the item opens again, so Close and Skip for now stay on screen.
+			if (o.t !== 'item-over' || stopped || !run) throw e;
+			beginCamera(run.plan, run.state);
+		}
+	}
+	async function outcome(o: CameraOutcome) {
 		if (stopped || !run) return;
 		const { plan, state } = run;
 		const after = afterOutcome(plan, state, o, d.clock());
@@ -83,10 +92,15 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 		if (o.t === 'item-over') beginCamera(plan, after);
 	}
 
-	const cameraRun = createCameraRun({ checker: d.checker, numbers: n, clock: d.clock, activity: 'challenge', onOutcome });
-	cameraRun.onChange(() => {
-		camTick += 1;
-	});
+	// One camera run per run: Try again asks for the permission again (it never reuses the earlier yes).
+	function newCameraRun() {
+		const r = createCameraRun({ checker: d.checker, numbers: n, clock: d.clock, activity: 'challenge', onOutcome });
+		r.onChange(() => {
+			camTick += 1;
+		});
+		return r;
+	}
+	let cameraRun = newCameraRun();
 
 	const fresh = (): SavedRun => {
 		const plan = buildPlan({ activity: 'challenge', id, c: d.content, n, camera, rng: d.rng });
@@ -112,6 +126,11 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 			const moved = advance(row.plan, state, { t: 'next' }, d.clock());
 			if (moved === state) break;
 			state = moved;
+		}
+		if (phase === 'camera' && state.phase === 'done') {
+			// Its last item had passed: the run is saved as done, then its best row.
+			await d.store.run.save(id, { plan: row.plan, state });
+			await d.store.best.save(id, bestOf(row.plan, state, n));
 		}
 		run = { plan: row.plan, state };
 		begun = true;
@@ -173,6 +192,7 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 	const again = () =>
 		step(async () => {
 			cameraRun.stop();
+			cameraRun = newCameraRun();
 			await d.store.run.clear(id);
 			run = fresh();
 			board = { step: -1, pairs: [] };
@@ -246,6 +266,7 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 				events: { onClose: () => leave(course), onContinue, onTryAgain: again, onMap: () => leave(course) }
 			};
 		}
+		if (state.phase === 'result') return { screen: 'loading' }; // on its way to the camera item
 		const q = quizView({ c: d.content, plan, state, board, header, l });
 		if (!q) return { screen: 'loading' };
 		return q.screen === 'watch-pick'

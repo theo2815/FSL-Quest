@@ -180,7 +180,7 @@ it('final: the camera item shows after the last quiz item and before any result'
 	d.store = { ...real, best: { ...real.best, save: (id, b) => (seen.push(h.view.screen), real.best.save(id, b)) } };
 	expect(await playQuiz(h, d, 19)).toBe(19);
 	expect(seen.length).toBeGreaterThan(0);
-	expect(seen).not.toContain('result');
+	expect(seen.every((x) => x === 'loading')).toBe(true); // never the result, never the last item again
 	expect(h.view.screen).toBe('camera-permission');
 	h.stop();
 });
@@ -265,4 +265,37 @@ it('final: 15+5 Final Quest fails when all 5 camera items are skipped (15/20 = 7
 	expect(await d2.store.best.get(FQ)).toMatchObject({ completed: true, signCheckPassed: true });
 	expect(passed.badges?.map((b) => b.name)).toContain('Alphabet Master');
 	h2.stop();
+});
+
+it('final: a run closed after its last sign passed reopens as done with its best row saved', async () => {
+	const d = camDeps();
+	const h1 = await started(d);
+	await playQuiz(h1, d, 15);
+	await tap(viewOf(h1, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h1, 'sign-check-ready').events.onStart);
+	viewOf(h1, 'sign-passed');
+	h1.stop();
+	// The tab died before the best row was saved: a fresh store holds only the run.
+	const d2 = camDeps();
+	await d2.store.run.save(FQ, (await d.store.run.get(FQ))!);
+	const h2 = await started(d2);
+	expect(viewOf(h2, 'result').state).toMatchObject({ passed: true, items: { n: 16, total: 20 } });
+	expect(await d2.store.best.get(FQ)).toMatchObject({ completed: true, signCheckPassed: true });
+	expect((await d2.store.run.get(FQ))!.state.phase).toBe('done');
+	expect((await d2.store.badges.all()).map((b) => b.id)).toContain('alpha');
+});
+
+it('final: the item-not-passed screen counts the item that was missed', async () => {
+	const d = camDeps(['sign-a', 'sign-b'].flatMap(oneSignCameraList), { checker: missed });
+	const h = await started(d);
+	await playQuiz(h, d, 18);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	for (let k = 0; k < 20 && h.view.screen !== 'item-not-passed'; k++) {
+		const v = h.view;
+		if (v.screen === 'sign-check-ready') await tap(v.events.onStart);
+		else if (v.screen === 'sign-missed') await tap(v.events.onTryAgain);
+		else await tick();
+	}
+	expect(viewOf(h, 'item-not-passed').state.count).toEqual({ n: 1, total: 2 });
+	h.stop();
 });
