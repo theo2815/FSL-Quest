@@ -682,6 +682,32 @@
         "runResult": {"correct": 11, "total": 15, "stars": 1, "passed": true, "points": 210, "status": "mastered"}
       },
       "why": "F-426, FR-38: 16 of 20 is 80 percent, so the best row and the run result agree"
+    },
+    {
+      "name": "practice-next-at-the-result-goes-to-the-first-camera-step",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "lesson",
+          "activity": "practice",
+          "gateAfter": 1,
+          "steps": [
+            {"id": "q1", "kind": "watch-pick", "sign": "sign-a", "options": ["sign-a", "sign-b", "sign-c"]},
+            {"id": "q2", "kind": "watch-pick", "sign": "sign-b", "options": ["sign-b", "sign-c", "sign-d"]},
+            {"kind": "camera", "signs": ["sign-a"]}
+          ]
+        },
+        "now": "2026-12-05T08:59:59Z",
+        "events": [
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:00Z"},
+          {"t": "next", "at": "2026-12-05T09:00:01Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:02Z"},
+          {"t": "next", "at": "2026-12-05T09:00:03Z"},
+          {"t": "next", "at": "2026-12-05T09:00:04Z"}
+        ]
+      },
+      "expect": {"phase": "camera", "index": 2},
+      "why": "FR-69, F-197: a practice set has no pass mark, so its result is never a failed quiz and next goes on to its camera step"
     }
   ]
 }

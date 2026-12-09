@@ -59,10 +59,11 @@ async function match(page: Page, right: boolean) {
 	}
 }
 
-/** Opens the address, taps Start and answers `right` items right, until a result or the camera permission shows. */
-async function play(page: Page, path: string, right: number) {
+/** Opens the address, taps Start (a practice set has none) and answers `right` items right, until a result or the camera
+ * permission shows. */
+async function play(page: Page, path: string, right: number, start = true) {
 	await page.goto(path);
-	await button(page, 'btn.start').click();
+	if (start) await button(page, 'btn.start').click();
 	const next = button(page, 'btn.next');
 	const isPick = page.getByText(say('s13.ins'));
 	const isMatch = page.getByText(say('s14.ins'));
@@ -96,4 +97,15 @@ test('camera-modes: FR-38 Skip for now on the camera item still ends in a result
 	expect(await play(page, '/final-quest/final-alphabet', 19)).toBe(19);
 	await page.getByRole('button', { name: say('btn.skip') }).click(); // its name goes on: "Counts as not passed"
 	await expect(page.getByText(say('s31a.line', { n: 19, total: 20 }))).toBeVisible();
+});
+
+test('camera-modes: FR-69 a practice replay of Lesson 1 asks the camera item after its questions and then ends', async ({ page }) => {
+	const passedAt = '2026-12-06T09:00:00.000Z';
+	await seed(page, { best: { id: 'lesson-alphabet-1', quiz: 5, stars: 3, points: 50, completed: true, quizPassed: true, signCheckPassed: false, passedAt } });
+	await setStandIn(page, [{ kind: 'matched' }]);
+	expect(await play(page, '/practice/lesson/lesson-alphabet-1', 5, false)).toBe(5);
+	await button(page, 's16.on').click();
+	await button(page, 'btn.start').click();
+	await button(page, 'btn.next').click();
+	await expect(button(page, 's37.back')).toBeVisible();
 });
