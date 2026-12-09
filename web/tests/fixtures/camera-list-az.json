@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "signs": [
+    {
+      "sign": "sign-a",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-b",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-c",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-d",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-e",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-f",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-g",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-h",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-i",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-j",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-k",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-l",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-m",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-n",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-o",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-p",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-q",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-r",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-s",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-t",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-u",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-v",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-w",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-x",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-y",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-z",
+      "state": "draft"
+    }
+  ]
+}

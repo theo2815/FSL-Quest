@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { blockOtherHosts } from './gallery-checks.ts';
 import { firstRun, offlineReady, say } from './offline-fixture.ts';
@@ -76,4 +78,76 @@ test('SR-06 deployed: a cold ID address opens', async ({ page }) => {
 	const response = await page.goto(`/lesson/${ID}`);
 	expect(response?.status()).toBe(200);
 	await expectLesson(page);
+});
+
+test('NFR-04 deployed: the hand model, the wasm files and the worker script load from the live host', async ({ page, request }) => {
+	test.slow();
+	const sw = await (await request.get('/service-worker.js')).text();
+	const find = (what: string, re: RegExp) => {
+		const found = [...new Set([...sw.matchAll(re)].map((m) => `/${m[0]}`))];
+		if (!found.length) throw new Error(`the live service worker lists no ${what}`);
+		return found;
+	};
+	const [hand] = find('hand model', /models\/hand_landmarker\.[0-9a-f]{12}\.task/g);
+	const wasms = find('wasm file', /models\/wasm\/[^/,`'"\s]+\/[^/,`'"\s]+\.wasm/g);
+	const [worker] = find('worker script', /_app\/immutable\/workers\/[^,`'"\s]+\.js/g);
+
+	const model = await request.get(hand);
+	expect(model.status()).toBe(200);
+	const body = await model.body();
+	expect(createHash('sha256').update(body).digest('hex').slice(0, 12)).toBe(/\.([0-9a-f]{12})\.task$/.exec(hand)![1]);
+	for (const wasm of wasms) {
+		const response = await request.get(wasm);
+		expect(response.status(), wasm).toBe(200);
+		expect(response.headers()['content-type'], wasm).toBe('application/wasm');
+		expect(WebAssembly.validate(new Uint8Array(await response.body())), wasm).toBe(true);
+	}
+
+	// The host may join the /* block and the worker block (F-440), and the browser enforces both: so each script-src and
+	// connect-src it sends must equal the worker block's, whole directive for whole directive, and at least one must come.
+	const script = await request.get(worker);
+	expect(script.status()).toBe(200);
+	const csp = script.headers()['content-security-policy'] ?? '';
+	const headersFile = readFileSync(new URL('../static/_headers', import.meta.url), 'utf8');
+	const workerBlock = headersFile.slice(headersFile.indexOf('/_app/immutable/workers/*'));
+	console.log(`Result 18b header: ${csp}`);
+	const sent = csp.split(/[;,]/).map((d) => d.trim().replace(/\s+/g, ' '));
+	for (const name of ['script-src', 'connect-src']) {
+		const want = new RegExp(`${name} [^;\\r\\n]+`).exec(workerBlock)![0].trim();
+		const got = sent.filter((d) => d.startsWith(`${name} `));
+		expect(got.length, `the live worker header sends no ${name}`).toBeGreaterThan(0);
+		for (const d of got) expect(d).toBe(want);
+	}
+
+	// The worker, the wasm and the model load on the real host, with no camera.
+	const violations: string[] = [];
+	page.on('console', (m) => {
+		if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
+	});
+	await page.goto('/');
+	// No trailing slash: the library adds '/<name>' (tracker-files.ts).
+	const wasmDir = wasms[0].slice(0, wasms[0].lastIndexOf('/'));
+	const answer = await page.evaluate(
+		async ({ worker, hand, wasmDir }) => {
+			const seen: string[] = [];
+			document.addEventListener('securitypolicyviolation', (e) => seen.push(e.violatedDirective));
+			const bytes = new Uint8Array(await (await fetch(hand)).arrayBuffer());
+			const w = new Worker(worker, { type: 'module' });
+			const type = await new Promise<string>((resolve) => {
+				const timer = setTimeout(() => resolve('timeout'), 30_000);
+				w.onerror = () => resolve('worker error');
+				w.onmessage = ({ data }: MessageEvent<{ type: string; reason?: string }>) => {
+					clearTimeout(timer);
+					resolve(data.type === 'error' ? `error ${data.reason ?? ''}` : data.type);
+				};
+				w.postMessage({ type: 'init', wasmDir, hand: bytes });
+			});
+			w.terminate();
+			return { type, seen };
+		},
+		{ worker, hand, wasmDir }
+	);
+	expect(answer.type).toBe('ready');
+	expect(answer.seen).toEqual([]);
+	expect(violations).toEqual([]);
 });

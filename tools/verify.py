@@ -249,9 +249,9 @@ def browser_tests():
 
 
 def deployed_listed():
-    """S2-34: with DEPLOY_URL set, the project deployed lists the six tests of web/tests/deployed.spec.ts."""
+    """S2-34: with DEPLOY_URL set, the project deployed lists the seven tests of web/tests/deployed.spec.ts."""
     titles = [t for _, t in listed_tests('--project=deployed', DEPLOY_URL='https://example.invalid') if ' deployed: ' in t]
-    return len(titles) == 6, [] if len(titles) == 6 else ['FAIL the project deployed lists %d of 6 tests' % len(titles)]
+    return len(titles) == 7, [] if len(titles) == 7 else ['FAIL the project deployed lists %d of 7 tests' % len(titles)]
 
 
 def e2e_titled(prefix):
