@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ import { createSharedMiddleware } from './shared-files.ts';
 import { wasmAssets, wasmDir, wasmFiles, wasmServerEntries } from './tracker-files.ts';
 
 const pkg = fileURLToPath(new URL('../node_modules/@mediapipe/tasks-vision/', import.meta.url));
-const version: string = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
+const { version } = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')) as { version: string };
 const shared = fileURLToPath(new URL('../../shared', import.meta.url));
 
 function get(mw: Connect.NextHandleFunction, url: string) {
@@ -33,6 +33,10 @@ describe('tracker-files', () => {
 	it('tracker-files: the wasm folder address is /models/wasm/ followed by the package version', () => {
 		expect(version).toMatch(/^\d+\.\d+\.\d+$/);
 		expect(wasmDir()).toBe(`/models/wasm/${version}`);
+		// A version that is not plain digits never becomes part of an address or a file path.
+		const odd = mkdtempSync(join(tmpdir(), 'fslq-tracker-'));
+		writeFileSync(join(odd, 'package.json'), JSON.stringify({ version: '../../1.3.0' }));
+		expect(() => wasmDir(odd)).toThrow(/tracker-files: .* version/);
 	});
 
 	it('tracker-files: every wasm file the plugin lists is in the package folder', () => {

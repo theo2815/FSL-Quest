@@ -18,7 +18,10 @@ function need(path: string): string {
 
 /** The folder address a page gives the tracker (no trailing slash: the library adds '/<name>'). */
 export function wasmDir(pkg = PACKAGE): string {
-	const { version } = JSON.parse(readFileSync(need(join(pkg, 'package.json')), 'utf8')) as { version: string };
+	const path = need(join(pkg, 'package.json'));
+	const { version } = JSON.parse(readFileSync(path, 'utf8')) as { version: unknown };
+	// The version becomes part of an address and a file path: only an exact x.y.z is let through.
+	if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`tracker-files: ${path} has an unexpected version`);
 	return `/models/wasm/${version}`;
 }
 
