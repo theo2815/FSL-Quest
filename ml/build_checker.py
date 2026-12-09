@@ -19,6 +19,7 @@ Rates: accept% = own takes matched by the entry built without them; reject% = ot
 Only numbers leave ml/data/: take medians and 16-point paths, rounded to 6 places. No point list or path is printed.
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -29,6 +30,7 @@ from features import distance, frame_features, main_hand, median, nearest, path_
 from judge import judge, load_numbers  # noqa: E402
 
 CLAIMS = ('owner', 'internet-temp')  # plan log 2026-12-09 (later): the temporary video's takes may build draft numbers
+# shortcut: the Alphabet only; widen LETTERS when another card's signs are recorded
 LETTERS = ['sign-' + c for c in 'abcdefghijklmnopqrstuvwxyz']
 MOVE_SIGNS = ('sign-j', 'sign-z')
 LOOK_ALIKE_GROUPS = [
@@ -41,15 +43,32 @@ LOOK_ALIKE_GROUPS = [
 NEAREST = 3  # L, W, X, Y and every other sign also get their 3 nearest signs as look-alikes
 PASS_SHARE, PASS_ROOM, GAP_SHARE, HOLD_SHARE, HOLD_CAP_MS, MOVE_SHARE = 0.9, 1.25, 0.5, 0.5, 1000, 0.5
 MIN_TAKES, MIN_SIGNS = 3, 20
+MAX_BYTES = 10_000_000  # a 3 s take is about 0.1 MB
+
+
+def is_num(v):
+    return type(v) in (int, float) and math.isfinite(v)
+
+
+def good_frame(f):
+    return (isinstance(f, dict) and is_num(f.get('t')) and is_num(f.get('light')) and isinstance(f.get('hands'), list)
+            and all(isinstance(h, dict) and h.get('side') in ('left', 'right') and isinstance(h.get('points'), list)
+                    and len(h['points']) == 21 and all(isinstance(p, list) and len(p) == 3 and all(map(is_num, p))
+                                                       for p in h['points']) for h in f['hands']))
 
 
 def read_recording(source):
-    """A recording file's dict (or the dict itself); refuses another claim or a missing field."""
-    d = source if isinstance(source, dict) else json.loads(Path(source).read_text('utf-8'))
+    """A recording file's dict (or the dict itself); refuses another claim, a missing field or a wrong shape."""
+    if not isinstance(source, dict):
+        if Path(source).stat().st_size > MAX_BYTES:
+            raise ValueError('over %d bytes' % MAX_BYTES)
+        source = json.loads(Path(source).read_text('utf-8'))
+    d = source
     if not isinstance(d, dict) or d.get('hands') not in CLAIMS:
         raise ValueError('hands must be one of %s' % ', '.join(CLAIMS))
-    if d.get('version') != 1 or any(k not in d for k in ('sign', 'take', 'fps', 'frames')):
-        raise ValueError('not a version 1 recording with sign, take, fps and frames')
+    if type(d.get('version')) is not int or d['version'] != 1 or d.get('sign') not in LETTERS or type(d.get('take')) is not int \
+            or not is_num(d.get('fps')) or not isinstance(d.get('frames'), list) or not all(map(good_frame, d['frames'])):
+        raise ValueError('not a version 1 recording of sign-a to sign-z with a whole take, fps and frames of 21 points')
     return d
 
 
@@ -97,6 +116,8 @@ def build_entry(sign, own_takes, other_signs, n):
         raise ValueError('%s: %d takes, 2 needed to build' % (sign, len(own_takes)))
     kind = 'move' if sign in MOVE_SIGNS else 'hold'
     use = [usable_frames(t, n) for t in own_takes]
+    if not all(use):
+        raise ValueError('%s: a take with no usable frame' % sign)
     vecs = [take_vector(t, n) for t in own_takes]
     other_vecs = {s: [take_vector(t, n) for t in takes] for s, takes in other_signs.items()}
     group = next((g for g in LOOK_ALIKE_GROUPS if sign in g), [])
@@ -127,6 +148,8 @@ def build_entry(sign, own_takes, other_signs, n):
         entry.update(passLine=r6(pass_line), gap=r6(gap), holdMs=round(min(HOLD_CAP_MS, HOLD_SHARE * median(runs))))
         return entry
     paths = [path_from_frames(u) for u in use]
+    if not all(paths):
+        raise ValueError('%s: a take with no path' % sign)
     other_paths = {s: [path_from_frames(usable_frames(t, n)) for t in takes] for s, takes in other_signs.items() if s in MOVE_SIGNS}
     dists, margins = [], []
     for i, frames in enumerate(use):
@@ -162,8 +185,9 @@ def build_all(takes, n):
             e = entries[s]
             near = min(e['lookAlikes'], key=lambda o: min(distance(a, b) for a in e['examples'] for b in entries[o]['examples']),
                        default='no other sign')
-            warns.append('WARN %s: omitted from checker.json (%s <= 0 against %s); kept in Learn & Quiz only (FR-47)'
-                         % (s, ', '.join(faults(e)), near))
+            against = ' against %s' % near if 'gap' in faults(e) else ''  # only the gap depends on another sign
+            warns.append('WARN %s: omitted from checker.json (%s <= 0%s); kept in Learn & Quiz only (FR-47)'
+                         % (s, ', '.join(faults(e)), against))
         signs = [s for s in signs if s not in out]
 
 
@@ -193,13 +217,19 @@ def validate(data):
 def main():
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / 'data'
     n = load_numbers()
-    takes, claims = {}, set()
+    takes, claims, seen = {}, set(), set()
     for p in sorted(folder.glob('**/*.hands.json')):
         try:
             d = read_recording(p)
-        except ValueError as e:
-            print('FAIL %s: %s' % (p.name, e))
+        except (OSError, ValueError, RecursionError) as e:
+            # an OSError's text holds the path, so only its kind is printed; no file name or point leaves ml/data/
+            print('FAIL a recording: %s' % (e if isinstance(e, ValueError) else type(e).__name__))
             return 1
+        key = (d['sign'], d['take'], d['hands'])
+        if key in seen:  # a copied file would count one take twice and read as a perfect left-out match
+            print('FAIL %s: take %d (%s) twice' % key)
+            return 1
+        seen.add(key)
         takes.setdefault(d['sign'], []).append(d['frames'])
         claims.add(d['hands'])
     short = ['FAIL %s: %d takes, %d needed' % (s, len(takes.get(s, [])), MIN_TAKES)
@@ -207,7 +237,11 @@ def main():
     if short:
         print('\n'.join(short))
         return 1
-    entries, warns = build_all(takes, n)
+    try:
+        entries, warns = build_all(takes, n)
+    except ValueError as e:
+        print('FAIL %s' % e)
+        return 1
     data = {'version': 1, 'signs': entries}
     bad = validate(data)
     if bad:

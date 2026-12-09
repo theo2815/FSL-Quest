@@ -89,6 +89,8 @@ def path_length(path):
 
 
 def path_distance(a, b):
+    if not a:
+        return float('nan')  # judge.ts: 0 / 0
     total = 0.0
     for i in range(len(a)):
         total += math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1])

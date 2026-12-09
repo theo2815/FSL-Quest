@@ -93,6 +93,14 @@ def builder_checks(named, n):
     still = named['move-holding-still-fails-min-move']['input']['frames']
     got = (judge_mod.judge(ej, j[0], n, {'sign-z': ez})['kind'], judge_mod.judge(ej, still, n, {'sign-z': ez})['kind'])
     check('(ii) move judge', got == ('matched', 'not-matched'), got, ('matched', 'not-matched'))
+    # usable frames whose scale is 0 give no path: judge.ts answers not-matched (NaN distances), never a crash
+    flat = [{**f, 'hands': [{**h, 'points': h['points'][:9] + [list(h['points'][0])] + h['points'][10:]} for h in f['hands']]}
+            if k else f for k, f in enumerate(j[0])]
+    try:
+        got = judge_mod.judge(ej, flat, n, {'sign-z': ez})['kind']
+    except ZeroDivisionError:
+        got = 'ZeroDivisionError'
+    check('(ii) move judge, no path', got == 'not-matched', got, 'not-matched')
 
     # (iii) the same takes give the same JSON text
     counts['builder'] += 1
@@ -102,11 +110,16 @@ def builder_checks(named, n):
 
     # (iv) a recording of anyone else's hands is refused (F-263)
     counts['builder'] += 1
-    try:
-        build_checker.read_recording({'version': 1, 'hands': 'someone', 'sign': 'sign-a', 'take': 1, 'fps': 30, 'frames': []})
-        check('(iv) claim guard', False, 'read', 'ValueError')
-    except ValueError:
-        pass
+    ok = {'version': 1, 'hands': 'internet-temp', 'sign': 'sign-a', 'take': 1, 'fps': 30, 'frames': a[0]}
+    build_checker.read_recording(ok)
+    for why, change in [('claim', {'hands': 'someone'}), ('version', {'version': True}), ('sign', {'sign': 'sign-q2'}),
+                        ('take', {'take': '1'}), ('frames', {'frames': 'x'}), ('points', {'frames': [{**a[0][0], 'hands': [
+                            {'side': 'right', 'points': a[0][0]['hands'][0]['points'][:20]}]}]})]:
+        try:
+            build_checker.read_recording({**ok, **change})
+            check('(iv) refuses a wrong ' + why, False, 'read', 'ValueError')
+        except ValueError:
+            pass
 
 
 def main():
