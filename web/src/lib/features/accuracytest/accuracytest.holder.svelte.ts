@@ -42,22 +42,25 @@ export function createAccuracyHolder(d: AccuracyDeps): AccuracyHolder {
 		outcome = undefined;
 		savedName = undefined;
 	};
+	// The sign and the mark are fixed while a try runs, so the result always belongs to the choice on screen.
+	const choosing = () => view === 'idle' || view === 'result';
+	const fileName = () => 'accuracy-' + d.clock().slice(0, 10) + '.json';
 
 	async function runTry() {
-		if (stopped || running || sign === undefined || (view !== 'idle' && view !== 'result')) return;
+		if (stopped || running || sign === undefined || !choosing()) return;
 		const chosen = sign;
 		const mark = intent;
 		fresh();
 		view = 'trying';
-		const c = (running = d.checker());
 		try {
 			let kind: Outcome;
 			try {
+				const c = (running = d.checker());
 				await c.start();
 				kind = (await c.tryOnce(chosen, d.numbers.signCheck.tryWindowSeconds * 1000)).kind;
 			} finally {
 				// The camera is on only during the try, whatever its answer (FR-54).
-				c.stop();
+				running?.stop();
 				running = null;
 			}
 			if (stopped) return;
@@ -86,10 +89,12 @@ export function createAccuracyHolder(d: AccuracyDeps): AccuracyHolder {
 				d.back();
 			},
 			onPickSign(id) {
+				if (!choosing()) return;
 				if (d.signs.some((s) => s.id === id)) sign = id;
 				fresh();
 			},
 			onIntent(next) {
+				if (!choosing()) return;
 				intent = next;
 				fresh();
 			},
@@ -97,20 +102,26 @@ export function createAccuracyHolder(d: AccuracyDeps): AccuracyHolder {
 				void runTry();
 			},
 			onSave() {
-				const name = 'accuracy-' + d.clock().slice(0, 10) + '.json';
+				const name = fileName();
 				void d.store.exportTries().then((text) => {
 					d.save(name, text);
 					savedName = name;
 				});
 			},
 			onClear() {
-				void d.store.clearTries().then(() => {
+				// The counts are saved as a file first, so one mis-tap never loses them.
+				const name = fileName();
+				void d.store.exportTries().then(async (text) => {
+					d.save(name, text);
+					await d.store.clearTries();
 					lines = [];
-					fresh();
+					outcome = undefined;
+					savedName = name;
 				});
 			}
 		},
 		async start() {
+			stopped = false;
 			sign = d.signs[0]?.id;
 			intent = 'correct';
 			view = 'idle';
@@ -126,7 +137,9 @@ export function downloadText(name: string, text: string): void {
 	const link = document.createElement('a');
 	link.href = url;
 	link.download = name;
+	// In the page while clicked, and the address kept a while: some browsers read it after click() returns (as FileSaver.js does).
+	document.body.append(link);
 	link.click();
-	// Revoked once the click has started the download.
-	setTimeout(() => URL.revokeObjectURL(url), 0);
+	link.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 40_000);
 }

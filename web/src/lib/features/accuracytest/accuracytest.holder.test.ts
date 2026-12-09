@@ -146,6 +146,49 @@ describe('accuracy holder', () => {
 		expect(h.view.outcome).toBeUndefined();
 	});
 
+	it('accuracy holder: Clear counts first hands the counts to save, so a mis-tap loses nothing', async () => {
+		const { d, saved, store } = deps([{ kind: 'matched' }]);
+		const h = await started(d);
+		await oneTry(h);
+		const before = await store.exportTries();
+		h.events.onClear();
+		await vi.waitFor(() => expect(h.view.lines).toEqual([]));
+		expect(saved).toEqual([['accuracy-2026-12-07.json', before]]);
+		expect(h.view.savedName).toBe('accuracy-2026-12-07.json');
+	});
+
+	it('accuracy holder: a checker that cannot be made shows the problem view and adds nothing', async () => {
+		const { d, store } = deps();
+		d.checker = () => {
+			throw new Error('no checker');
+		};
+		const h = await started(d);
+		await oneTry(h);
+		expect(h.view.view).toBe('problem');
+		expect(await store.readTries()).toEqual([]);
+	});
+
+	it('accuracy holder: the sign and the mark cannot change during a try', async () => {
+		const { d } = deps([{ kind: 'matched' }], { loadMs: 60_000 });
+		const h = await started(d);
+		h.events.onTry();
+		expect(h.view.view).toBe('trying');
+		h.events.onPickSign('sign-b');
+		h.events.onIntent('wrong');
+		expect(h.view.signs[0].chosen).toBe(true);
+		expect(h.view.intent).toBe('correct');
+		h.stop();
+	});
+
+	it('accuracy holder: start after stop lets a try run again (a page back from the cache)', async () => {
+		const { d } = deps([{ kind: 'matched' }]);
+		const h = await started(d);
+		h.stop();
+		await h.start();
+		await oneTry(h);
+		expect(h.view.view).toBe('result');
+	});
+
 	it('accuracy holder: a full run calls no fetch, no sendBeacon and no XMLHttpRequest', async () => {
 		const fetch = vi.fn();
 		const sendBeacon = vi.fn();

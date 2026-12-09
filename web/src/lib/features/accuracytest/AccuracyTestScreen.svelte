@@ -26,7 +26,8 @@
 	});
 	const label = (id: string) => state.signs.find((s) => s.id === id)?.label ?? id;
 	const count = (mark: 'correct' | 'wrong', c: Counts) => `${t(`s43.intent.${mark}`)}: ${t('s43.count', { ...c })}`;
-	const canTry = $derived(state.view === 'idle' || state.view === 'result');
+	const choosing = $derived(state.view === 'idle' || state.view === 'result');
+	const canTry = $derived(choosing && state.signs.length > 0);
 </script>
 
 <AppFrame>
@@ -42,12 +43,12 @@
 			<Instruction icon="camera" text={t(state.view === 'trying' ? 's43.trying' : 's43.ins')} />
 			<Group fieldset title={t('s43.sign')} icon="type">
 				{#each state.signs as sign (sign.id)}
-					<ChoiceRow label={sign.label} name="sign" chosen={sign.chosen} onchange={() => onPickSign(sign.id)} />
+					<ChoiceRow label={sign.label} name="sign" chosen={sign.chosen} off={!choosing} onchange={() => onPickSign(sign.id)} />
 				{/each}
 			</Group>
 			<Group fieldset title={t('s43.intent')} icon="flag">
-				<ChoiceRow label={t('s43.intent.correct')} name="intent" chosen={state.intent === 'correct'} onchange={() => onIntent('correct')} />
-				<ChoiceRow label={t('s43.intent.wrong')} name="intent" chosen={state.intent === 'wrong'} onchange={() => onIntent('wrong')} />
+				<ChoiceRow label={t('s43.intent.correct')} name="intent" chosen={state.intent === 'correct'} off={!choosing} onchange={() => onIntent('correct')} />
+				<ChoiceRow label={t('s43.intent.wrong')} name="intent" chosen={state.intent === 'wrong'} off={!choosing} onchange={() => onIntent('wrong')} />
 			</Group>
 			<ActionRow><Button kind="go" icon="camera" label={t('s43.try')} off={!canTry} onclick={onTry} /></ActionRow>
 			{#if state.view === 'result' && state.outcome}<InlineStatus {...OUT[state.outcome]} />{/if}
