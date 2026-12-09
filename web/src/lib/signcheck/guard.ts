@@ -8,23 +8,28 @@ const WAYS_OUT = ['fetch', 'XMLHttpRequest', 'sendBeacon'] as const;
 type Send = (input: unknown, init?: unknown) => Promise<unknown>;
 type Opener = new () => { open(method: string, url: string, ...rest: unknown[]): void };
 
+/** The address resolved against base when it is of ownOrigin, else null. An opaque origin ('null') owns nothing. */
+export function ownAddress(address: unknown, base: string, ownOrigin: string): string | null {
+	try {
+		const url = new URL(String(address), base);
+		return ownOrigin !== 'null' && url.origin === ownOrigin ? url.href : null;
+	} catch {
+		return null;
+	}
+}
+
 export function guardNetwork(scope: GuardScope, ownOrigin: string): void {
 	const [get, xhr, beacon] = WAYS_OUT;
 	// The address is read once and the resolved one is passed on, so an object cannot show one address and send to another.
-	const resolve = (address: unknown): string | null => {
-		try {
-			const url = new URL(String(address), scope.location.href);
-			return url.origin === ownOrigin ? url.href : null;
-		} catch {
-			return null;
-		}
-	};
+	const resolve = (address: unknown) => ownAddress(address, scope.location.href, ownOrigin);
 
 	const realSend = (scope[get] as Send).bind(scope);
-	scope[get] = (input: unknown, init?: unknown) => {
-		if (input instanceof Request) return resolve(input.url) ? realSend(input, init) : Promise.reject(new TypeError(`refused: ${input.url}`));
+	// A redirect is refused too: an own address could otherwise lead the request to another origin.
+	scope[get] = (input: unknown, init?: object) => {
+		const sure = { ...init, redirect: 'error' };
+		if (input instanceof Request) return resolve(input.url) ? realSend(input, sure) : Promise.reject(new TypeError(`refused: ${input.url}`));
 		const url = resolve(input);
-		return url ? realSend(url, init) : Promise.reject(new TypeError('refused: another origin'));
+		return url ? realSend(url, sure) : Promise.reject(new TypeError('refused: another origin'));
 	};
 
 	if (typeof scope[xhr] === 'function') {

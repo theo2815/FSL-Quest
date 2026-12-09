@@ -14,6 +14,7 @@ export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes 
 	let handle = 0;
 	let busy = false;
 	let stopped = false;
+	let pending: ((e: Error) => void) | null = null;
 
 	const send = (message: WorkerIn, transfer: Transferable[] = []) => worker?.postMessage(message, transfer);
 
@@ -34,13 +35,18 @@ export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes 
 
 	return {
 		async start(stream) {
+			// A stop() that came first (a skip while the camera prompt was open) wins: no worker is opened.
+			if (stopped) throw new Error('stopped');
 			video = document.createElement('video');
+			if (!('requestVideoFrameCallback' in video)) throw new Error('too-old');
 			video.muted = true;
 			video.playsInline = true;
 			video.srcObject = stream;
 			await video.play();
+			if (stopped) throw new Error('stopped');
 			const w = (worker = openTrackerWorker());
 			await new Promise<void>((resolve, reject) => {
+				pending = reject;
 				w.onerror = () => reject(new Error('load'));
 				w.onmessage = ({ data }: MessageEvent<WorkerOut>) => {
 					if (data.type === 'ready') return resolve();
@@ -50,6 +56,7 @@ export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes 
 				};
 				send({ type: 'init', wasmDir: models.wasmDir, hand: models.hand });
 			});
+			pending = null;
 			next();
 		},
 		onFrame(cb) {
@@ -66,6 +73,8 @@ export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes 
 			}
 			send({ type: 'close' });
 			worker?.terminate();
+			pending?.(new Error('stopped'));
+			pending = null;
 		}
 	};
 }

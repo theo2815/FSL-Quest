@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { guardNetwork } from './guard.ts';
+import { guardNetwork, ownAddress } from './guard.ts';
 
 const OWN = 'http://localhost:4174';
 
@@ -36,6 +36,10 @@ describe('guardNetwork', () => {
 		await expect(scope.fetch('data:text/plain,x')).rejects.toBeInstanceOf(TypeError);
 		await expect(scope.fetch({ url: '/ok', toString: () => 'https://example.com/x' })).rejects.toBeInstanceOf(TypeError);
 		expect(get).not.toHaveBeenCalled();
+		// An opaque origin owns no address, not even a data: one; the worker's wasm folder is checked the same way.
+		expect(ownAddress('data:text/plain,x', 'data:text/plain,y', 'null')).toBeNull();
+		expect(ownAddress('https://example.com/wasm', `${OWN}/w.js`, OWN)).toBeNull();
+		expect(ownAddress('/models/wasm/1.3.0', `${OWN}/w.js`, OWN)).toBe(`${OWN}/models/wasm/1.3.0`);
 	});
 
 	it('guard: a fetch to the own origin and to a relative address goes through', async () => {
@@ -48,6 +52,8 @@ describe('guardNetwork', () => {
 			`${OWN}/models/hand.task`,
 			`${OWN}/_app/immutable/workers/x.wasm`
 		]);
+		// A redirect is refused, so an own address cannot lead the request to another origin.
+		expect(get.mock.calls.map((c) => ((c as unknown[])[1] as RequestInit).redirect)).toEqual(['error', 'error', 'error']);
 	});
 
 	it('guard: a Request object for another origin is rejected', async () => {

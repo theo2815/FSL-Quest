@@ -1,5 +1,6 @@
 import './guard-install.ts';
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import { ownAddress } from './guard.ts';
 import type { HandFrame } from './judge.ts';
 
 // The guard above is imported first, so it is in place before the library runs (F-290). A frame stays in this worker's
@@ -15,6 +16,8 @@ let small: OffscreenCanvasRenderingContext2D | null = null;
 
 async function init(wasmDir: string, hand: Uint8Array) {
 	if (typeof WebAssembly === 'undefined' || typeof OffscreenCanvas === 'undefined') return scope.postMessage({ type: 'error', reason: 'too-old' });
+	// The library import()s from this folder, which the guard cannot see: only our own origin is let through.
+	if (!ownAddress(wasmDir, self.location.href, self.location.origin)) return scope.postMessage({ type: 'error', reason: 'load' });
 	try {
 		// true: the module worker loads vision_wasm_module_internal.js (S3-01 Result 8). Options from S3-01 Result 5.
 		const fileset = await FilesetResolver.forVisionTasks(wasmDir, true);
