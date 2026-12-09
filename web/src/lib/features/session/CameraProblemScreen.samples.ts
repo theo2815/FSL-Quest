@@ -11,6 +11,9 @@ export const samples = {
 	list: [
 		{ mockup: 'scr-17a', state: { header, problem: 'refused' } satisfies CameraProblemState, leads },
 		{ mockup: 'scr-17b', state: { header, problem: 'missing' } satisfies CameraProblemState, leads },
+		{ mockup: 'scr-17c', state: { header, problem: 'in-use' } satisfies CameraProblemState, leads },
+		{ mockup: 'scr-17d', state: { header, problem: 'blocked' } satisfies CameraProblemState, leads: { ...leads, onTryAgain: null } },
+		{ mockup: 'scr-17e', state: { header, problem: 'missing', phone: true } satisfies CameraProblemState, leads },
 		// SCR-56: the same failures in an exam; the timer keeps running and the skip is saved as Skipped (camera).
 		{ mockup: 'scr-56d', state: { header: exam, problem: 'refused' } satisfies CameraProblemState, leads: inExam },
 		{ mockup: 'scr-56e', state: { header: exam, problem: 'missing' } satisfies CameraProblemState, leads: inExam }

@@ -1,8 +1,9 @@
 <script lang="ts">
-	// SCR-17 Camera refused or not found (F-13, F-14; FR-45, FR-46, NFR-28): two of the three camera failures, each with
-	// how to fix it, "Try again" and "Skip for now", so a broken camera is never a dead end. In an exam (SCR-56) it says
-	// the timer keeps running, shows no character, and makes "Skip for now" the main way on (the clock is running).
-	// The website shows only its own fix for a blocked camera; the phone steps stay in the text file for Android.
+	// SCR-17 Camera problem (F-13, F-14; FR-45, FR-46, NFR-28): four problems (refused, missing, in-use, blocked), each
+	// with how to fix it; blocked has only "Skip for now", while the others have "Try again" and "Skip for now", so a
+	// broken camera is never a dead end. In an exam (SCR-56) it says the timer keeps running, shows no character, and
+	// makes "Skip for now" the main way on (the clock is running). The website shows only its own fix for a refused
+	// camera; the phone steps stay in the text file for Android.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -32,13 +33,25 @@
 				<Facts items={[{ icon: 'globe', text: t('s17.web') }]} />
 				{@render timer()}
 				<Instruction icon="skip-forward" text={t('s17a.ins')} />
-			{:else}
+			{:else if state.problem === 'missing'}
 				<h2>{t('s17b.title')}</h2>
-				<p>{t('s17b.msg')}</p>
+				<p>{t(state.phone ? 's17b.msg.phone' : 's17b.msg')}</p>
 				{@render timer()}
 				<Instruction icon="skip-forward" text={t('s17b.ins')} />
+			{:else if state.problem === 'in-use'}
+				<h2>{t('s17a.title')}</h2>
+				<p>{t('s17b.msg.inuse')}</p>
+				{@render timer()}
+				<Instruction icon="refresh-cw" text={t('s22.ins')} />
+			{:else}
+				<h2>{t('s17a.title')}</h2>
+				<p>{t('s17b.msg.blocked')}</p>
+				{@render timer()}
+				<Instruction icon="skip-forward" text={t('cam.skiponly')} />
 			{/if}
-			<ActionRow><Button kind={exam ? 'second' : 'go'} icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
+			{#if state.problem !== 'blocked'}
+				<ActionRow><Button kind={exam ? 'second' : 'go'} icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
+			{/if}
 		</CameraStep>
 	</CardScreen>
 </AppFrame>
