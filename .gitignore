@@ -30,6 +30,9 @@ recordings/
 !/ml/.gitkeep
 /ml/data/
 /ml/recordings/
+# S3-17: a stray recording anywhere is ignored too; only owner examples in shared/rules/signcheck/ may enter (rules.py)
+*.hands.json
+!/shared/rules/signcheck/*.hands.json
 __pycache__/
 .venv/
 .ipynb_checkpoints/

@@ -1,0 +1,140 @@
+"""The Python judge passes the same examples as the website's (shared/rules/signcheck/), plus four builder checks.
+
+Usage: python -X utf8 ml/test_examples.py   (standard library only; run by tools/verify.py shared as "ml examples")
+"""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_checker  # noqa: E402
+import features  # noqa: E402
+import judge as judge_mod  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+FOLDER = ROOT / 'shared/rules/signcheck'
+problems = []
+counts = {'judge': 0, 'features': 0, 'builder': 0}
+
+
+def fail(file, name, gave, expected):
+    problems.append('FAIL %s: %s: gave %s, expected %s' % (file, name, gave, expected))
+
+
+def run_examples(n):
+    named = {}
+    for path in sorted(p for p in FOLDER.glob('*.json') if not p.name.endswith('.hands.json')):
+        for x in json.loads(path.read_text('utf-8'))['examples']:
+            named[x['name']] = x
+            inp, exp = x['input'], x['expect']
+            if inp.get('op') == 'features':
+                counts['features'] += 1
+                got, want = features.normalize(inp['frames']), exp['features']
+                if len(got) != len(want) or any(abs(a - b) > 1e-9 for a, b in zip(got, want)):
+                    fail(path.name, x['name'], 'features of %d numbers' % len(got), 'the %d listed' % len(want))
+                continue
+            counts['judge'] += 1
+            a = judge_mod.judge(inp['checker'], inp['frames'], n, inp.get('others'))
+            want = {'kind': exp['answer']}
+            if 'hint' in exp:
+                want['hint'] = exp['hint']
+            if 'reason' in exp:
+                want['reason'] = exp['reason']
+            if a != want:
+                fail(path.name, x['name'], json.dumps(a, sort_keys=True), json.dumps(want, sort_keys=True))
+    return named
+
+
+def takes_of(frames, count=3):
+    """Take k is the frames with 0.002 * k added to x of points 5 to 8 (a slightly different take of one pose)."""
+    out = []
+    for k in range(count):
+        take = []
+        for f in frames:
+            hands = [{'side': h['side'], 'points': [[p[0] + 0.002 * k if 5 <= i <= 8 else p[0], p[1], p[2]]
+                                                    for i, p in enumerate(h['points'])]} for h in f['hands']]
+            take.append({'t': f['t'], 'light': f['light'], 'hands': hands})
+        out.append(take)
+    return out
+
+
+def check(name, ok, gave, expected):
+    if not ok:
+        fail('builder', name, gave, expected)
+
+
+def builder_checks(named, n):
+    # (i) two held poses: each gets an entry that matches its own left-out take and refuses the other pose
+    counts['builder'] += 1
+    a = takes_of(named['hold-matches-inside-line-for-hold-time']['input']['frames'])
+    b = takes_of(named['hold-look-alike-pose-not-matched']['input']['frames'])
+    ea = build_checker.build_entry('sign-a', a, {'sign-b': b}, n)
+    eb = build_checker.build_entry('sign-b', b, {'sign-a': a}, n)
+    check('(i) hold entry', ea['kind'] == 'hold' and ea['passLine'] > 0 and ea['gap'] > 0 and ea['holdMs'] > 0
+          and ea['lookAlikes'] == ['sign-b'] and len(ea['examples']) == 3 and all(len(e) == 63 for e in ea['examples']),
+          json.dumps({k: v for k, v in ea.items() if k != 'examples'}), 'passLine, gap, holdMs > 0, lookAlikes [sign-b], 3 examples of 63')
+    left_out = build_checker.build_entry('sign-a', a[1:], {'sign-b': b}, n)
+    got = (judge_mod.judge(left_out, a[0], n, {'sign-b': eb})['kind'], judge_mod.judge(left_out, b[0], n, {'sign-b': eb})['kind'])
+    check('(i) hold judge', got == ('matched', 'not-matched'), got, ('matched', 'not-matched'))
+
+    # (ii) a moving sign: path examples, minMove, mirrored paths, and holding still refused
+    counts['builder'] += 1
+    j = takes_of(named['move-j-matches']['input']['frames'])
+    z = takes_of(named['move-z-matches']['input']['frames'])
+    ej = build_checker.build_entry('sign-j', j, {'sign-z': z}, n)
+    ez = build_checker.build_entry('sign-z', z, {'sign-j': j}, n)
+    check('(ii) move entry', ej['kind'] == 'move' and ej['minMove'] > 0 and ej['lookAlikes'] == ['sign-z']
+          and len(ej['pathExamples']) == 3 and all(len(p) == 16 and all(len(q) == 2 for q in p) for p in ej['pathExamples']),
+          json.dumps({k: v for k, v in ej.items() if k not in ('examples', 'pathExamples')}), 'kind move, minMove > 0, 3 paths of 16 [dx, dy]')
+    right = features.path_from_frames(named['move-j-matches']['input']['frames'])
+    left = features.path_from_frames(named['move-j-left-hand-matches']['input']['frames'])
+    mirrored = len(right) == 16 and len(left) == 16 and all(abs(p - q) <= 1e-9 for r, l in zip(right, left) for p, q in zip(r, l))
+    check('(ii) path_from_frames mirror', mirrored, 'left and right paths differ', 'the same path within 1e-9')
+    still = named['move-holding-still-fails-min-move']['input']['frames']
+    got = (judge_mod.judge(ej, j[0], n, {'sign-z': ez})['kind'], judge_mod.judge(ej, still, n, {'sign-z': ez})['kind'])
+    check('(ii) move judge', got == ('matched', 'not-matched'), got, ('matched', 'not-matched'))
+    # usable frames whose scale is 0 give no path: judge.ts answers not-matched (NaN distances), never a crash
+    flat = [{**f, 'hands': [{**h, 'points': h['points'][:9] + [list(h['points'][0])] + h['points'][10:]} for h in f['hands']]}
+            if k else f for k, f in enumerate(j[0])]
+    try:
+        got = judge_mod.judge(ej, flat, n, {'sign-z': ez})['kind']
+    except ZeroDivisionError:
+        got = 'ZeroDivisionError'
+    check('(ii) move judge, no path', got == 'not-matched', got, 'not-matched')
+
+    # (iii) the same takes give the same JSON text
+    counts['builder'] += 1
+    once = json.dumps(build_checker.build_entry('sign-a', a, {'sign-b': b}, n), sort_keys=True)
+    twice = json.dumps(build_checker.build_entry('sign-a', a, {'sign-b': b}, n), sort_keys=True)
+    check('(iii) same text twice', once == twice, 'two different texts', 'one text')
+
+    # (iv) a recording of anyone else's hands is refused (F-263)
+    counts['builder'] += 1
+    ok = {'version': 1, 'hands': 'internet-temp', 'sign': 'sign-a', 'take': 1, 'fps': 30, 'frames': a[0]}
+    build_checker.read_recording(ok)
+    for why, change in [('claim', {'hands': 'someone'}), ('version', {'version': True}), ('sign', {'sign': 'sign-q2'}),
+                        ('take', {'take': '1'}), ('frames', {'frames': 'x'}), ('points', {'frames': [{**a[0][0], 'hands': [
+                            {'side': 'right', 'points': a[0][0]['hands'][0]['points'][:20]}]}]})]:
+        try:
+            build_checker.read_recording({**ok, **change})
+            check('(iv) refuses a wrong ' + why, False, 'read', 'ValueError')
+        except ValueError:
+            pass
+
+
+def main():
+    n = judge_mod.load_numbers()
+    named = run_examples(n)
+    builder_checks(named, n)
+    for p in problems:
+        print(p)
+    total = sum(counts.values())
+    print('INFO %d checks: %d judge examples, %d features examples, %d builder checks'
+          % (total, counts['judge'], counts['features'], counts['builder']))
+    ok = not problems and counts['judge'] > 0 and counts['features'] > 0
+    print('RESULT PASS' if ok else 'RESULT FAIL')
+    return 0 if ok else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

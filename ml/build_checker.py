@@ -1,0 +1,266 @@
+"""Build shared/models/checker.json from the recordings in ml/data/ and print each sign's rates (S3-17, FR-40, FR-47).
+
+Usage: python -X utf8 ml/build_checker.py [data folder]   (from the code folder; the folder defaults to ml/data)
+
+A recording is ml/data/<sign>.<take>[.<claim>].hands.json from the study build's recorder (S3-16):
+{version: 1, hands: 'owner' | 'internet-temp', sign, take, fps, frames}. Any other claim is refused (F-263).
+Per sign, with judge.py's maths (judge.ts):
+- examples: one vector per take, the median number by number of the take's usable frames' 63 features.
+- lookAlikes: the sign's group below plus its NEAREST closest signs of the same kind (by take vectors).
+- Leave one out: each own take is measured against the vectors (and paths) of the other own takes.
+  hold: passLine = PASS_ROOM * the PASS_SHARE quantile of the frames' own distances; gap = GAP_SHARE * the median
+  margin (nearest look-alike distance minus own distance); holdMs = HOLD_SHARE * the median longest good run, at most
+  HOLD_CAP_MS. move: passLine = PASS_ROOM * the largest own shape or path distance; gap = GAP_SHARE * the median margin;
+  minMove = MOVE_SHARE * the shortest own path length.
+- A sign with gap, passLine, holdMs (hold) or minMove (move) not above 0 is left out of the file and the rest are rebuilt
+  without it (WARN line; it stays in Learn and Quiz, FR-47). Fewer than MIN_SIGNS signs in the file, or a letter with
+  fewer than MIN_TAKES takes, exits 1.
+Rates: accept% = own takes matched by the entry built without them; reject% = other signs' takes not matched.
+Only numbers leave ml/data/: take medians and 16-point paths, rounded to 6 places. No point list or path is printed.
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+from features import distance, frame_features, main_hand, median, nearest, path_distance, path_from_frames, path_length, size  # noqa: E402
+from judge import judge, load_numbers  # noqa: E402
+
+CLAIMS = ('owner', 'internet-temp')  # plan log 2026-12-09 (later): the temporary video's takes may build draft numbers
+# shortcut: the Alphabet only; widen LETTERS when another card's signs are recorded
+LETTERS = ['sign-' + c for c in 'abcdefghijklmnopqrstuvwxyz']
+MOVE_SIGNS = ('sign-j', 'sign-z')
+LOOK_ALIKE_GROUPS = [
+    ['sign-a', 'sign-e', 'sign-s', 'sign-m', 'sign-n', 'sign-t'],  # the fist group
+    ['sign-u', 'sign-v', 'sign-r', 'sign-k', 'sign-h', 'sign-g', 'sign-p', 'sign-q'],  # the finger group
+    ['sign-j', 'sign-z'],  # told apart by path; a still I or D is refused by minMove, so they are not listed
+    ['sign-b', 'sign-f'],
+    ['sign-c', 'sign-o'],
+]
+NEAREST = 3  # L, W, X, Y and every other sign also get their 3 nearest signs as look-alikes
+PASS_SHARE, PASS_ROOM, GAP_SHARE, HOLD_SHARE, HOLD_CAP_MS, MOVE_SHARE = 0.9, 1.25, 0.5, 0.5, 1000, 0.5
+MIN_TAKES, MIN_SIGNS = 3, 20
+MAX_BYTES = 10_000_000  # a 3 s take is about 0.1 MB
+
+
+def is_num(v):
+    return type(v) in (int, float) and math.isfinite(v)
+
+
+def good_frame(f):
+    return (isinstance(f, dict) and is_num(f.get('t')) and is_num(f.get('light')) and isinstance(f.get('hands'), list)
+            and all(isinstance(h, dict) and h.get('side') in ('left', 'right') and isinstance(h.get('points'), list)
+                    and len(h['points']) == 21 and all(isinstance(p, list) and len(p) == 3 and all(map(is_num, p))
+                                                       for p in h['points']) for h in f['hands']))
+
+
+def read_recording(source):
+    """A recording file's dict (or the dict itself); refuses another claim, a missing field or a wrong shape."""
+    if not isinstance(source, dict):
+        if Path(source).stat().st_size > MAX_BYTES:
+            raise ValueError('over %d bytes' % MAX_BYTES)
+        source = json.loads(Path(source).read_text('utf-8'))
+    d = source
+    if not isinstance(d, dict) or d.get('hands') not in CLAIMS:
+        raise ValueError('hands must be one of %s' % ', '.join(CLAIMS))
+    if type(d.get('version')) is not int or d['version'] != 1 or d.get('sign') not in LETTERS or type(d.get('take')) is not int \
+            or not is_num(d.get('fps')) or not isinstance(d.get('frames'), list) or not all(map(good_frame, d['frames'])):
+        raise ValueError('not a version 1 recording of sign-a to sign-z with a whole take, fps and frames of 21 points')
+    return d
+
+
+def usable_frames(frames, n):
+    """The frames judge.py calls usable (a hand, enough light, inside the margin, near enough)."""
+    m = n['edgeMargin']
+
+    def ok(f):
+        h = main_hand(f)
+        return (h is not None and f['light'] >= n['tooDarkBelow'] and size(h) >= n['tooFarBelow']
+                and all(m <= p[0] <= 1 - m and m <= p[1] <= 1 - m for p in h['points']))
+    return [f for f in frames if ok(f)]
+
+
+def take_vector(frames, n):
+    feats = [v for v in (frame_features(f) for f in usable_frames(frames, n)) if v is not None]
+    if not feats:
+        raise ValueError('a take with no usable frame')
+    return [median([v[i] for v in feats]) for i in range(len(feats[0]))]
+
+
+def quantile(values, share):
+    v = sorted(values)
+    return v[min(len(v) - 1, int(share * len(v)))]
+
+
+def r6(x):
+    return round(x, 6)
+
+
+def longest_run(frames, good):
+    best, start = 0, None
+    for f in frames:
+        if not good(f):
+            start = None
+            continue
+        start = f['t'] if start is None else start
+        best = max(best, f['t'] - start)
+    return best
+
+
+def build_entry(sign, own_takes, other_signs, n):
+    """The checker entry of one sign from its takes (lists of frames); other_signs maps a sign to its takes."""
+    if len(own_takes) < 2:
+        raise ValueError('%s: %d takes, 2 needed to build' % (sign, len(own_takes)))
+    kind = 'move' if sign in MOVE_SIGNS else 'hold'
+    use = [usable_frames(t, n) for t in own_takes]
+    if not all(use):
+        raise ValueError('%s: a take with no usable frame' % sign)
+    vecs = [take_vector(t, n) for t in own_takes]
+    other_vecs = {s: [take_vector(t, n) for t in takes] for s, takes in other_signs.items()}
+    group = next((g for g in LOOK_ALIKE_GROUPS if sign in g), [])
+    same_kind = [s for s in sorted(other_vecs) if (s in MOVE_SIGNS) == (kind == 'move')]
+    near = sorted(same_kind, key=lambda s: min(distance(a, b) for a in vecs for b in other_vecs[s]))[:NEAREST]
+    look = sorted(({s for s in group if s in other_vecs} | set(near)) - {sign})
+    entry = {'kind': kind, 'lookAlikes': look, 'examples': [[r6(x) for x in v] for v in vecs]}
+    if kind == 'hold':
+        own_d, margins, runs = [], [], []
+        for i, frames in enumerate(use):
+            refs = vecs[:i] + vecs[i + 1:]
+            for feats in filter(None, map(frame_features, frames)):
+                d = nearest(feats, refs)
+                own_d.append(d)
+                margins.append(min((nearest(feats, other_vecs[s]) - d for s in look), default=float('inf')))
+        pass_line = PASS_ROOM * quantile(own_d, PASS_SHARE)
+        gap = GAP_SHARE * median(margins) if look else pass_line
+        for i, take in enumerate(own_takes):
+            refs, ok = vecs[:i] + vecs[i + 1:], {id(f) for f in use[i]}
+
+            def good(f):
+                if id(f) not in ok:
+                    return False
+                feats = frame_features(f)
+                own = nearest(feats, refs) if feats else float('inf')
+                return own <= pass_line and all(nearest(feats, other_vecs[s]) - own >= gap for s in look)
+            runs.append(longest_run(take, good))
+        entry.update(passLine=r6(pass_line), gap=r6(gap), holdMs=round(min(HOLD_CAP_MS, HOLD_SHARE * median(runs))))
+        return entry
+    paths = [path_from_frames(u) for u in use]
+    if not all(paths):
+        raise ValueError('%s: a take with no path' % sign)
+    other_paths = {s: [path_from_frames(usable_frames(t, n)) for t in takes] for s, takes in other_signs.items() if s in MOVE_SIGNS}
+    dists, margins = [], []
+    for i, frames in enumerate(use):
+        refs, ref_paths = vecs[:i] + vecs[i + 1:], paths[:i] + paths[i + 1:]
+        best_own, best_frame = min((nearest(feats, refs), feats) for feats in filter(None, map(frame_features, frames)))
+        own_path = min(path_distance(paths[i], q) for q in ref_paths)
+        dists += [best_own, own_path]
+        margins.append(min((min(path_distance(paths[i], q) for q in other_paths[s]) - own_path if s in other_paths
+                            else nearest(best_frame, other_vecs[s]) - best_own for s in look), default=float('inf')))
+    pass_line = PASS_ROOM * max(dists)
+    gap = GAP_SHARE * median(margins) if look else pass_line
+    entry.update(passLine=r6(pass_line), gap=r6(gap), holdMs=0, minMove=r6(MOVE_SHARE * min(path_length(p) for p in paths)),
+                 pathExamples=[[[r6(x), r6(y)] for x, y in p] for p in paths])
+    return entry
+
+
+def faults(entry):
+    bad = [k for k in ('gap', 'passLine') if not entry[k] > 0]
+    bad += ['holdMs'] if entry['kind'] == 'hold' and not entry['holdMs'] > 0 else []
+    bad += ['minMove'] if entry['kind'] == 'move' and not entry['minMove'] > 0 else []
+    return bad
+
+
+def build_all(takes, n):
+    """Entries of every sign that passes the gate, rebuilt without the signs left out; and the WARN lines."""
+    signs, warns = sorted(takes), []
+    while True:
+        entries = {s: build_entry(s, takes[s], {o: takes[o] for o in signs if o != s}, n) for s in signs}
+        out = [s for s in signs if faults(entries[s])]
+        if not out:
+            return entries, warns
+        for s in out:
+            e = entries[s]
+            near = min(e['lookAlikes'], key=lambda o: min(distance(a, b) for a in e['examples'] for b in entries[o]['examples']),
+                       default='no other sign')
+            against = ' against %s' % near if 'gap' in faults(e) else ''  # only the gap depends on another sign
+            warns.append('WARN %s: omitted from checker.json (%s <= 0%s); kept in Learn & Quiz only (FR-47)'
+                         % (s, ', '.join(faults(e)), against))
+        signs = [s for s in signs if s not in out]
+
+
+def rates(sign, takes, entries, n):
+    full = entries[sign]
+    accepted = 0
+    for i in range(len(takes[sign])):
+        rest = takes[sign][:i] + takes[sign][i + 1:]
+        e = build_entry(sign, rest, {o: takes[o] for o in entries if o != sign}, n)
+        accepted += judge(e, takes[sign][i], n, entries)['kind'] == 'matched'
+    others = [t for o in takes if o != sign for t in takes[o]]
+    rejected = sum(judge(full, t, n, entries)['kind'] != 'matched' for t in others)
+    return 100 * accepted / len(takes[sign]), 100 * rejected / len(others)
+
+
+def validate(data):
+    sys.path.insert(0, str(ROOT / 'tools'))
+    from content import check
+    shape = json.loads((ROOT / 'shared/content/schemas/checker.schema.json').read_text('utf-8'))
+    bad = []
+    check(data, shape, shape['$defs'], '', bad)
+    for s, e in data['signs'].items():
+        check(e, {'$ref': '#/$defs/entry'}, shape['$defs'], 'signs.' + s, bad)
+    return bad
+
+
+def main():
+    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / 'data'
+    n = load_numbers()
+    takes, claims, seen = {}, set(), set()
+    for p in sorted(folder.glob('**/*.hands.json')):
+        try:
+            d = read_recording(p)
+        except (OSError, ValueError, RecursionError) as e:
+            # an OSError's text holds the path, so only its kind is printed; no file name or point leaves ml/data/
+            print('FAIL a recording: %s' % (e if isinstance(e, ValueError) else type(e).__name__))
+            return 1
+        key = (d['sign'], d['take'], d['hands'])
+        if key in seen:  # a copied file would count one take twice and read as a perfect left-out match
+            print('FAIL %s: take %d (%s) twice' % key)
+            return 1
+        seen.add(key)
+        takes.setdefault(d['sign'], []).append(d['frames'])
+        claims.add(d['hands'])
+    short = ['FAIL %s: %d takes, %d needed' % (s, len(takes.get(s, [])), MIN_TAKES)
+             for s in sorted(set(LETTERS) | set(takes)) if len(takes.get(s, [])) < MIN_TAKES]
+    if short:
+        print('\n'.join(short))
+        return 1
+    try:
+        entries, warns = build_all(takes, n)
+    except ValueError as e:
+        print('FAIL %s' % e)
+        return 1
+    data = {'version': 1, 'signs': entries}
+    bad = validate(data)
+    if bad:
+        print('\n'.join('FAIL checker.json: %s' % b for b in bad))
+        return 1
+    print('sign kind accept% reject% gap takes')
+    for s in sorted(entries):
+        a, r = rates(s, takes, entries, n)
+        print('%s %s %.0f %.0f %.4f %d' % (s, entries[s]['kind'], a, r, entries[s]['gap'], len(takes[s])))
+    for w in warns:
+        print(w)
+    print("rates are on the recorded takes (hands: %s), with one take left out; the Recognition Accuracy Test of other "
+          "signers (NFR-10, NFR-11) is the real measure" % ', '.join(sorted(claims)))
+    if len(entries) < MIN_SIGNS:
+        print('FAIL %d signs pass, %d needed' % (len(entries), MIN_SIGNS))
+        return 1
+    (ROOT / 'shared/models/checker.json').write_text(json.dumps(data, sort_keys=True, indent=2) + '\n', 'utf-8')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
