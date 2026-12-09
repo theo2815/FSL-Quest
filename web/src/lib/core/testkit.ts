@@ -6,6 +6,7 @@
 // state, result, runResult, plan and best. engine compares only the keys its expect lists (see compared).
 import { isDeepStrictEqual } from 'node:util';
 import type { Rng } from './clock.ts';
+import type { CameraEntry } from './content.ts';
 import type { Numbers } from './numbers.ts';
 import { assemblePlan, type Activity, type Plan } from './engine/plan.ts';
 import { policyFor } from './engine/policy.ts';
@@ -155,6 +156,18 @@ export function replayRng(randoms: readonly number[]): Rng {
 	let next = 0;
 	return { int: (max) => (randoms.length === 0 ? 0 : randoms[next++ % randoms.length] % max) };
 }
+
+/** Empty camera list for tests that pin quiz-only flows regardless of camera-list.json (F-214). */
+export const emptyCameraList: readonly CameraEntry[] = [];
+
+/** Single-sign draft camera list for tests that exercise a one-sign camera step (F-214). */
+export const oneSignCameraList = (sign: SignId): CameraEntry[] => [{ sign, state: 'draft' }];
+
+/** Two-sign draft camera list for tests that exercise a two-sign Challenge camera row (F-214). */
+export const twoSignCameraList: readonly CameraEntry[] = [
+	{ sign: 'sign-a', state: 'draft' },
+	{ sign: 'sign-b', state: 'draft' }
+];
 
 /** Runs every example of every rule listed for web. Gives the problems found; empty means pass. */
 export function runExamples(index: RuleIndex, files: Readonly<Record<string, unknown>>, rules: Registry): string[] {

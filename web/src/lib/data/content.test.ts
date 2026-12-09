@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { emptyCameraList, oneSignCameraList } from '#lib/core/testkit.ts';
 import signA from '#shared/content/signs/sign-a.json';
 import { contentFrom, findLesson, findSign, howTo, loadContent, meaning } from './content.ts';
 
@@ -33,8 +34,22 @@ describe('content loader', () => {
 		expect(contentFrom({ 'shared/content/camera-list.json': { version: 1, signs: [] } }, 'dev').version).toBe(1);
 	});
 
-	it('content: the camera list of a dev build is empty', () => {
+	it('content: F-270 the real camera list stays empty until the first-entry task (S3-31), which edits this test', () => {
 		expect(c.camera).toEqual([]);
+	});
+
+	it('content: a camera list of the fixtures comes through contentFrom unchanged in a dev build', () => {
+		expect(contentFrom({ 'shared/content/camera-list.json': { version: 1, signs: [...emptyCameraList] } }, 'dev').camera).toEqual([]);
+		expect(contentFrom({ 'shared/content/camera-list.json': { version: 1, signs: oneSignCameraList('sign-a') } }, 'dev').camera).toEqual(
+			oneSignCameraList('sign-a')
+		);
+	});
+
+	it('content: a draft entry shows in a dev and a study build and not in a normal build', () => {
+		const files = { 'shared/content/camera-list.json': { version: 1, signs: oneSignCameraList('sign-a') } };
+		expect(contentFrom(files, 'dev').camera).toHaveLength(1);
+		expect(contentFrom(files, 'study').camera).toHaveLength(1);
+		expect(contentFrom(files, 'normal').camera).toHaveLength(0);
 	});
 
 	it('content: howTo gives three lines in the asked language', () => {
