@@ -320,7 +320,8 @@ def guest_plants(tmp):
 
 
 # S3-12c (F-278): the watch of a camera step (web/tests/gallery-checks.ts, FR-42) must list a request to our own
-# address that sends something, and a WebSocket. Built like the guest plants above.
+# address that sends something (a body, a method other than GET or HEAD, a query), and a WebSocket. Built like the
+# guest plants above.
 OWN_SPEC = """import { expect, test } from '@playwright/test';
 import { watchOwnBodies } from './gallery-checks.ts';
 
@@ -347,6 +348,7 @@ def own_plants(tmp):
         for what, html, expect in [
                 ('planted a POST with a body to our own address', "<script>fetch('/p',{method:'POST',body:'x'})</script>", 'POST http://localhost:4173/p'),
                 ('allowed a GET to our own address', '<img src="/p.gif">', None),
+                ('planted a GET with data in its address', '<img src="/p.gif?d=x">', 'GET http://localhost:4173/p.gif?d=x'),
                 ('planted a WebSocket', "<script>new WebSocket('ws://localhost:4173/x')</script>", 'websocket ws://localhost:4173/x')]:
             p = subprocess.run([npx, 'playwright', 'test', '--config', config.name], cwd=WEB, capture_output=True, text=True,
                                encoding='utf-8', env={**os.environ, 'PLANT_HTML': html})

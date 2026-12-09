@@ -55,16 +55,18 @@ export async function blockOtherHosts(context: BrowserContext, baseURL: string, 
 
 /** own-address bodies: a camera step sends nothing out, not even to the app's own host (FR-42, F-278). The sibling
  *  of `blockOtherHosts`, which stays the check for other hosts. A request to the own host is listed as
- *  `<METHOD> <url>` when its method is not GET or HEAD or when it carries a body; a WebSocket of any page of the
- *  context is listed as `websocket <url>` the moment it is made. It cannot see a request answered inside the page
- *  without a network call, WebRTC traffic (a peer connection is not a Playwright request), or the frames of an open
- *  WebSocket after its first event. WebRTC is refused at the source by the lint ban on `RTCPeerConnection` and its
- *  relatives in `src/lib/signcheck/` (S3-07b, F-277); a WebSocket is listed here as soon as it opens. */
+ *  `<METHOD> <url>` when its method is not GET or HEAD, when it carries a body, or when its address carries a query
+ *  (data can ride in one; the app's own requests have none); a WebSocket of any page of the context is listed as
+ *  `websocket <url>` the moment it is made. It cannot see a request answered inside the page without a network call,
+ *  WebRTC traffic (a peer connection is not a Playwright request), a WebSocket opened by a worker or the service
+ *  worker (the event is per page), or the frames of an open WebSocket after its first event. WebRTC and WebSocket are
+ *  refused at the source by the lint bans inside `src/lib/signcheck/` (S3-07b, F-277); a page's WebSocket is listed
+ *  here as soon as it opens. */
 export function watchOwnBodies(context: BrowserContext, baseURL: string): Promise<string[]> {
 	const sent: string[] = [];
 	const own = new URL(baseURL).host;
 	context.on('request', (r) => {
-		const sends = !['GET', 'HEAD'].includes(r.method()) || r.postDataBuffer() !== null;
+		const sends = !['GET', 'HEAD'].includes(r.method()) || r.postDataBuffer() !== null || new URL(r.url()).search !== '';
 		if (new URL(r.url()).host === own && sends) sent.push(`${r.method()} ${r.url()}`);
 	});
 	const watch = (page: Page) => page.on('websocket', (ws) => sent.push(`websocket ${ws.url()}`));

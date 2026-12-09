@@ -16,7 +16,8 @@ test.beforeEach(async ({ context, baseURL }) => {
 	own = await watchOwnBodies(context, baseURL!);
 });
 
-test.afterEach(() => {
+test.afterEach(async ({ page }) => {
+	await page.close(); // a send made on leaving the page (pagehide, a beacon) is listed before the lists are read
 	expect(otherHosts, 'other hosts: requests that left the app').toEqual([]);
 	expect(own, 'own host: requests that sent something').toEqual([]);
 });
@@ -31,7 +32,7 @@ test('camera-nothing-out: FR-42 a lesson with a camera step and a matched try se
 	await expect(page.getByText(say('s24.ins'))).toBeVisible();
 	const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name));
 	const origin = new URL(baseURL!).origin;
-	expect(loaded.filter((name) => !name.startsWith(origin)), 'resources from another origin').toEqual([]);
+	expect(loaded.filter((name) => new URL(name).origin !== origin),'resources from another origin').toEqual([]);
 });
 
 test('camera-nothing-out: FR-42 Skip for now sends nothing out either', async ({ page }) => {
