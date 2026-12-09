@@ -1,0 +1,698 @@
+// The camera-run helper shared by the lesson, Challenge, Final Quest, Practice and camera-only holders (S3-12a; F-191,
+// F-192, F-211, F-280, F-418). Owns when the checker starts and stops, the signing countdown, page-hide teardown and
+// mapping the run's screen to the seven camera screens plus ItemNotPassedScreen. Never stores or logs camera frames,
+// streams, hand points or brightness values (FR-42).
+import type { Clock } from '#lib/core/clock.ts';
+import type { Content, Sign } from '#lib/core/content.ts';
+import type { Activity, Plan } from '#lib/core/engine/plan.ts';
+import type { RunState } from '#lib/core/engine/state.ts';
+import { advance } from '#lib/core/engine/step.ts';
+import type { LangCode, SignId } from '#lib/core/ids.ts';
+import type { Numbers } from '#lib/core/numbers.ts';
+import { triesAction } from '#lib/core/tries.ts';
+import { findSign, meaning } from '#lib/data/content.ts';
+import {
+	CheckerError,
+	type CantSeeReason,
+	type CheckerFailure,
+	type Hint,
+	type SignChecker,
+	type SignCheckerFactory
+} from '#lib/signcheck/index.ts';
+import type { CameraPermissionEvents, CameraPermissionState } from './CameraPermissionScreen.state.ts';
+import type { CameraProblemEvents, CameraProblemState } from './CameraProblemScreen.state.ts';
+import type { CheckerLoadingEvents, CheckerLoadingState } from './CheckerLoadingScreen.state.ts';
+import type { ItemNotPassedEvents, ItemNotPassedState } from './ItemNotPassedScreen.state.ts';
+import type { Count, Header, RowSign } from './main.ts';
+import type { SignCheckReadyEvents, SignCheckReadyState } from './SignCheckReadyScreen.state.ts';
+import type { SigningEvents, SigningState } from './SigningScreen.state.ts';
+import type { SignMissedEvents, SignMissedState } from './SignMissedScreen.state.ts';
+import type { SignPassedEvents, SignPassedState } from './SignPassedScreen.state.ts';
+
+export type CameraOutcome =
+	| { t: 'passed'; sign: SignId; tryNo: number }
+	| { t: 'missed'; sign: SignId; tryNo: number }
+	| { t: 'not-passed'; sign: SignId }
+	| { t: 'skipped' }
+	| { t: 'item-over' };
+
+export type CameraScreen =
+	| { kind: 'permission' }
+	| { kind: 'loading'; failed?: 'load' | 'too-old' | 'stopped' }
+	| { kind: 'problem'; problem: 'refused' | 'missing' | 'in-use' | 'blocked' }
+	| { kind: 'ready'; at: number; tryNo: number; handsSeen: boolean }
+	| { kind: 'signing'; at: number; tryNo: number; cantSee?: CantSeeReason }
+	| { kind: 'passed'; at: number }
+	| { kind: 'missed'; at: number; tryNo?: number; hint?: Hint; replay?: true; only?: 'skip' }
+	| { kind: 'not-passed'; at: number };
+
+export type CameraRun = {
+	readonly screen: CameraScreen | null;
+	readonly signs: readonly SignId[];
+	readonly holdLeft: number;
+	readonly cameraOn: boolean;
+	begin: (signs: SignId[]) => void;
+	allow: () => void;
+	startTry: () => void;
+	tryAgain: () => void;
+	next: () => void;
+	skip: () => void;
+	stop: () => void;
+	onChange: (cb: () => void) => () => void;
+};
+
+export type CameraView =
+	| { screen: 'camera-permission'; state: CameraPermissionState; events: CameraPermissionEvents }
+	| { screen: 'checker-loading'; state: CheckerLoadingState; events: CheckerLoadingEvents }
+	| { screen: 'sign-check-ready'; state: SignCheckReadyState; events: SignCheckReadyEvents }
+	| { screen: 'signing'; state: SigningState; events: SigningEvents }
+	| { screen: 'sign-passed'; state: SignPassedState; events: SignPassedEvents }
+	| { screen: 'sign-missed'; state: SignMissedState; events: SignMissedEvents }
+	| { screen: 'camera-problem'; state: CameraProblemState; events: CameraProblemEvents }
+	| { screen: 'item-not-passed'; state: ItemNotPassedState; events: ItemNotPassedEvents };
+
+const CAMERA_SCREENS: ReadonlySet<string> = new Set([
+	'camera-permission',
+	'checker-loading',
+	'sign-check-ready',
+	'signing',
+	'sign-passed',
+	'sign-missed',
+	'camera-problem',
+	'item-not-passed'
+]);
+
+const PROBLEM_FAILURES: ReadonlySet<string> = new Set<CheckerFailure>(['refused', 'missing', 'in-use', 'blocked']);
+const LOADING_FAILURES: ReadonlySet<string> = new Set<CheckerFailure>(['load', 'too-old', 'stopped']);
+const VALID_HINTS: ReadonlySet<string> = new Set<Hint>(['light', 'distance', 'slower']);
+const VALID_CANT_SEE: ReadonlySet<string> = new Set<CantSeeReason>(['no-hand', 'partly-out', 'too-dark', 'too-far']);
+
+const isProblemFailure = (f: string): f is 'refused' | 'missing' | 'in-use' | 'blocked' => PROBLEM_FAILURES.has(f);
+const isLoadingFailure = (f: string): f is 'load' | 'too-old' | 'stopped' => LOADING_FAILURES.has(f);
+const isValidHint = (h: unknown): h is Hint => typeof h === 'string' && VALID_HINTS.has(h);
+const isValidCantSee = (r: unknown): r is CantSeeReason => typeof r === 'string' && VALID_CANT_SEE.has(r);
+
+export function isCameraView(v: { screen: string }): v is CameraView {
+	return CAMERA_SCREENS.has(v.screen);
+}
+
+export function createCameraRun(opts: {
+	checker: SignCheckerFactory;
+	numbers: Numbers;
+	clock: Clock;
+	activity: Activity;
+	onOutcome: (o: CameraOutcome) => Promise<void>;
+}): CameraRun {
+	const listeners = new Set<() => void>();
+	let screen: CameraScreen | null = null;
+	let signs: SignId[] = [];
+	let at = 0;
+	let misses: number[] = [];
+	let holdLeft = 0;
+	let allowed = false;
+	let checker: SignChecker | null = null;
+	let started = false;
+	let unsubState: (() => void) | null = null;
+	let detachTracks: (() => void) | null = null;
+	let loadTimer: ReturnType<typeof setTimeout> | null = null;
+	let holdTimer: ReturnType<typeof setInterval> | null = null;
+	let cantSeeTimer: ReturnType<typeof setTimeout> | null = null;
+	let exitListenersOn = false;
+	let skipping = false;
+	let gen = 0;
+	let cancelGen = 0;
+
+	const emit = () => {
+		for (const cb of [...listeners]) cb();
+	};
+
+	const batchTryNo = (signMisses: number) => (signMisses % opts.numbers.tries.base) + 1;
+
+	const clearLoadTimer = () => {
+		if (loadTimer !== null) {
+			clearTimeout(loadTimer);
+			loadTimer = null;
+		}
+	};
+
+	const clearHoldTimer = () => {
+		if (holdTimer !== null) {
+			clearInterval(holdTimer);
+			holdTimer = null;
+		}
+	};
+
+	const clearCantSeeTimer = () => {
+		if (cantSeeTimer !== null) {
+			clearTimeout(cantSeeTimer);
+			cantSeeTimer = null;
+		}
+	};
+
+	const detachStream = () => {
+		if (detachTracks) {
+			detachTracks();
+			detachTracks = null;
+		}
+	};
+
+	const attachStream = (stream: MediaStream | null) => {
+		detachStream();
+		if (!stream) return;
+		const tracks = stream.getTracks();
+		const onEnded = () => emit();
+		for (const tr of tracks) tr.addEventListener('ended', onEnded);
+		detachTracks = () => {
+			for (const tr of tracks) tr.removeEventListener('ended', onEnded);
+		};
+	};
+
+	const isCameraOn = (): boolean => {
+		if (!started || !checker) return false;
+		const stream = checker.stream;
+		if (stream === null) return true;
+		return stream.getTracks().some((tr) => tr.readyState === 'live');
+	};
+
+	const stopChecker = () => {
+		gen += 1;
+		clearLoadTimer();
+		clearHoldTimer();
+		clearCantSeeTimer();
+		detachStream();
+		if (unsubState) {
+			unsubState();
+			unsubState = null;
+		}
+		started = false;
+		if (checker) {
+			const c = checker;
+			checker = null;
+			c.stop();
+		}
+	};
+
+	const park = () => {
+		if (!screen || skipping || screen.kind === 'not-passed') return;
+		if (screen.kind === 'passed') {
+			stopChecker();
+			holdLeft = 0;
+			if (at + 1 < signs.length) {
+				at += 1;
+				screen = { kind: 'permission' };
+			}
+			emit();
+			return;
+		}
+		stopChecker();
+		holdLeft = 0;
+		screen = { kind: 'permission' };
+		emit();
+	};
+
+	const onVisibility = () => {
+		if (typeof document !== 'undefined' && document.visibilityState === 'hidden') park();
+	};
+
+	const onPageHide = () => park();
+
+	const registerExitListeners = () => {
+		if (exitListenersOn || typeof document === 'undefined') return;
+		document.addEventListener('visibilitychange', onVisibility);
+		if (typeof addEventListener === 'function') addEventListener('pagehide', onPageHide);
+		exitListenersOn = true;
+	};
+
+	const removeExitListeners = () => {
+		if (!exitListenersOn) return;
+		if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
+		if (typeof removeEventListener === 'function') removeEventListener('pagehide', onPageHide);
+		exitListenersOn = false;
+	};
+
+	const failWith = (err: unknown) => {
+		const raw = err instanceof CheckerError ? err.failure : 'load';
+		if (isProblemFailure(raw)) {
+			screen = { kind: 'problem', problem: raw };
+		} else {
+			screen = { kind: 'loading', failed: isLoadingFailure(raw) ? raw : 'load' };
+		}
+		emit();
+	};
+
+	function startChecker() {
+		allowed = true;
+		stopChecker();
+		const myGen = gen;
+		holdLeft = 0;
+		screen = { kind: 'loading' };
+		emit();
+
+		const c = opts.checker();
+		checker = c;
+		unsubState = c.onState((st) => {
+			if (myGen !== gen || screen?.kind !== 'ready') return;
+			const nextSeen = st === 'hands-seen';
+			if (st === 'hands-seen' || st === 'ready') {
+				if (screen.handsSeen !== nextSeen) {
+					screen = { ...screen, handsSeen: nextSeen };
+					emit();
+				}
+			}
+		});
+
+		loadTimer = setTimeout(() => {
+			if (myGen !== gen) return;
+			loadTimer = null;
+			stopChecker();
+			screen = { kind: 'loading', failed: 'load' };
+			emit();
+		}, opts.numbers.signCheck.loadLimitSeconds * 1000);
+
+		void c.start().then(
+			() => {
+				if (myGen !== gen) return;
+				clearLoadTimer();
+				started = true;
+				attachStream(c.stream);
+				screen = { kind: 'ready', at, tryNo: batchTryNo(misses[at]), handsSeen: c.state === 'hands-seen' };
+				emit();
+			},
+			(err: unknown) => {
+				if (myGen !== gen) return;
+				stopChecker();
+				failWith(err);
+			}
+		);
+	}
+
+	function begin(nextSigns: SignId[]) {
+		if (nextSigns.length === 0 || skipping) return;
+		cancelGen += 1;
+		stopChecker();
+		signs = [...nextSigns];
+		at = 0;
+		misses = nextSigns.map(() => 0);
+		holdLeft = 0;
+		registerExitListeners();
+		if (!allowed) {
+			screen = { kind: 'permission' };
+			emit();
+		} else {
+			startChecker();
+		}
+	}
+
+	function allow() {
+		if (!screen || skipping || signs.length === 0) return;
+		if (
+			screen.kind !== 'permission' &&
+			screen.kind !== 'problem' &&
+			!(screen.kind === 'loading' && screen.failed && screen.failed !== 'too-old') &&
+			!(screen.kind === 'missed' && screen.replay)
+		) {
+			return;
+		}
+		startChecker();
+	}
+
+	function runAttempt(myGen: number, myCancelGen: number, sign: SignId, tryNo: number, cantSee?: CantSeeReason) {
+		if (myGen !== gen || !checker || !started) return;
+		clearHoldTimer();
+		clearCantSeeTimer();
+		holdLeft = opts.numbers.signCheck.tryWindowSeconds;
+		screen = { kind: 'signing', at, tryNo, ...(cantSee ? { cantSee } : {}) };
+		emit();
+
+		holdTimer = setInterval(() => {
+			if (myGen !== gen) {
+				clearHoldTimer();
+				return;
+			}
+			if (holdLeft > 0) {
+				holdLeft -= 1;
+				emit();
+			}
+			if (holdLeft <= 0) clearHoldTimer();
+		}, 1000);
+
+		void checker.tryOnce(sign, opts.numbers.signCheck.tryWindowSeconds * 1000).then(
+			async (ans: unknown) => {
+				clearHoldTimer();
+				if (myGen !== gen) return;
+				if (typeof ans !== 'object' || ans === null || !('kind' in ans)) {
+					stopChecker();
+					failWith(new CheckerError('stopped'));
+					return;
+				}
+				const a = ans as { kind: unknown; reason?: unknown; hint?: unknown };
+				if (a.kind === 'cant-see') {
+					if (!isValidCantSee(a.reason)) {
+						stopChecker();
+						failWith(new CheckerError('stopped'));
+						return;
+					}
+					const reason = a.reason;
+					screen = { kind: 'signing', at, tryNo, cantSee: reason };
+					emit();
+					// Yield to the event loop before retrying so rapid cant-see answers never starve Skip for now (FR-45).
+					cantSeeTimer = setTimeout(() => {
+						cantSeeTimer = null;
+						runAttempt(myGen, myCancelGen, sign, tryNo, reason);
+					}, 0);
+					return;
+				}
+				if (a.kind === 'matched') {
+					const totalTryNo = misses[at] + 1;
+					try {
+						await opts.onOutcome({ t: 'passed', sign, tryNo: totalTryNo });
+					} catch {
+						if (myCancelGen !== cancelGen) return;
+						stopChecker();
+						failWith(new CheckerError('stopped'));
+						return;
+					}
+					if (myCancelGen !== cancelGen) return;
+					if (myGen !== gen) {
+						// Parked while saving the passed answer: advance past this sign or stay on passed with camera off.
+						if (at + 1 < signs.length) {
+							at += 1;
+							screen = { kind: 'permission' };
+						} else {
+							screen = { kind: 'passed', at };
+						}
+						emit();
+						return;
+					}
+					screen = { kind: 'passed', at };
+					emit();
+					return;
+				}
+				if (a.kind !== 'not-matched' || !isValidHint(a.hint)) {
+					stopChecker();
+					failWith(new CheckerError('stopped'));
+					return;
+				}
+				const hint = a.hint;
+				const before = misses[at];
+				const action = triesAction({ activity: opts.activity, misses: before, canSee: true }, opts.numbers);
+				const nextMisses = before + 1;
+				const totalTryNo = nextMisses;
+				const outcome: CameraOutcome =
+					action === 'not-passed-next-item' ? { t: 'not-passed', sign } : { t: 'missed', sign, tryNo: totalTryNo };
+				try {
+					await opts.onOutcome(outcome);
+				} catch {
+					if (myCancelGen !== cancelGen) return;
+					stopChecker();
+					failWith(new CheckerError('stopped'));
+					return;
+				}
+				if (myCancelGen !== cancelGen) return;
+				misses[at] = nextMisses;
+				if (action === 'not-passed-next-item') {
+					stopChecker();
+					screen = { kind: 'not-passed', at };
+					emit();
+					return;
+				}
+				if (myGen !== gen) return;
+				if (action === 'try-again') {
+					screen = { kind: 'missed', at, tryNo: batchTryNo(misses[at]), hint };
+					emit();
+				} else if (action === 'replay-demo-then-3-more') {
+					stopChecker();
+					screen = { kind: 'missed', at, replay: true };
+					emit();
+				} else {
+					screen = { kind: 'missed', at, hint, only: 'skip' };
+					emit();
+				}
+			},
+			(err: unknown) => {
+				clearHoldTimer();
+				if (myGen !== gen) return;
+				stopChecker();
+				failWith(err instanceof CheckerError ? err : new CheckerError('stopped'));
+			}
+		);
+	}
+
+	function startTry() {
+		if (!checker || !started || !screen || skipping) return;
+		if (screen.kind !== 'ready' && !(screen.kind === 'missed' && !screen.replay && !screen.only)) return;
+		runAttempt(gen, cancelGen, signs[at], batchTryNo(misses[at]));
+	}
+
+	function tryAgain() {
+		if (!screen || skipping) return;
+		if (screen.kind === 'problem') {
+			startChecker();
+			return;
+		}
+		if (screen.kind === 'loading') {
+			if (screen.failed && screen.failed !== 'too-old') startChecker();
+			return;
+		}
+		if (screen.kind === 'missed') {
+			if (screen.only) return;
+			if (screen.replay) {
+				startChecker();
+			} else {
+				startTry();
+			}
+		}
+	}
+
+	function finishItem() {
+		cancelGen += 1;
+		stopChecker();
+		removeExitListeners();
+		holdLeft = 0;
+		screen = null;
+		emit();
+		void opts.onOutcome({ t: 'item-over' }).catch(() => {});
+	}
+
+	function next() {
+		if (!screen || skipping) return;
+		if (screen.kind === 'passed') {
+			if (at + 1 < signs.length) {
+				at += 1;
+				screen = { kind: 'ready', at, tryNo: batchTryNo(misses[at]), handsSeen: checker?.state === 'hands-seen' };
+				emit();
+			} else {
+				finishItem();
+			}
+			return;
+		}
+		if (screen.kind === 'not-passed') {
+			finishItem();
+		}
+	}
+
+	function skip() {
+		if (!screen || skipping) return;
+		skipping = true;
+		cancelGen += 1;
+		stopChecker();
+		removeExitListeners();
+		holdLeft = 0;
+		const skipGen = gen;
+		void (async () => {
+			try {
+				await opts.onOutcome({ t: 'skipped' });
+				if (skipGen !== gen) return;
+				screen = null;
+				emit();
+				skipping = false;
+				await opts.onOutcome({ t: 'item-over' });
+			} catch {
+				if (skipGen !== gen) return;
+				failWith(new CheckerError('stopped'));
+			} finally {
+				if (skipGen === gen) skipping = false;
+			}
+		})();
+	}
+
+	function stop() {
+		const hadActivity = screen !== null || checker !== null || exitListenersOn || holdLeft !== 0 || skipping;
+		if (!hadActivity) return;
+		skipping = false;
+		cancelGen += 1;
+		stopChecker();
+		removeExitListeners();
+		holdLeft = 0;
+		screen = null;
+		emit();
+	}
+
+	return {
+		get screen() {
+			return screen;
+		},
+		get signs() {
+			return signs;
+		},
+		get holdLeft() {
+			return holdLeft;
+		},
+		get cameraOn() {
+			return isCameraOn();
+		},
+		begin,
+		allow,
+		startTry,
+		tryAgain,
+		next,
+		skip,
+		stop,
+		onChange(cb) {
+			listeners.add(cb);
+			return () => {
+				listeners.delete(cb);
+			};
+		}
+	};
+}
+
+/** Maps a camera-run outcome to its engine transition; the only place that knows the engine's camera event shapes. */
+export function afterOutcome(plan: Plan, state: RunState, o: CameraOutcome, now: string): RunState {
+	if (o.t === 'passed') return advance(plan, state, { t: 'answer', right: true }, now);
+	if (o.t === 'missed') return advance(plan, state, { t: 'answer', right: false }, now);
+	if (o.t === 'not-passed') return advance(plan, state, { t: 'not-passed' }, now);
+	if (o.t === 'skipped') return advance(plan, state, { t: 'skip' }, now);
+	return state.phase === 'camera' ? advance(plan, state, { t: 'next' }, now) : state;
+}
+
+/** Maps a camera-run outcome to its sign-note event (FR-67). */
+export function outcomeNote(o: CameraOutcome): 'first-try-pass' | 'right' | 'missed' | undefined {
+	if (o.t === 'passed') return o.tryNo === 1 ? 'first-try-pass' : 'right';
+	if (o.t === 'missed') return 'missed';
+	return undefined;
+}
+
+/** Draws the screen of the active camera-run state, or undefined when no camera screen is showing. */
+export function cameraView(a: {
+	run: CameraRun;
+	c: Content;
+	plan: Plan;
+	state: RunState;
+	header: Header;
+	l: LangCode;
+	n: Numbers;
+	onClose: () => void;
+}): CameraView | undefined {
+	const s = a.run.screen;
+	if (!s) return undefined;
+	const { run, header, onClose } = a;
+
+	if (s.kind === 'permission') {
+		return {
+			screen: 'camera-permission',
+			state: { header },
+			events: { onClose, onTurnOn: run.allow, onSkip: run.skip }
+		};
+	}
+	if (s.kind === 'loading') {
+		return {
+			screen: 'checker-loading',
+			state: { header, ...(s.failed ? { failed: s.failed } : {}) },
+			events: { onClose, onTryAgain: run.tryAgain, onSkip: run.skip }
+		};
+	}
+	if (s.kind === 'problem') {
+		return {
+			screen: 'camera-problem',
+			state: { header, problem: s.problem },
+			events: { onClose, onTryAgain: run.tryAgain, onSkip: run.skip }
+		};
+	}
+
+	const cameraSteps = a.plan.steps.filter((x) => x.kind === 'camera');
+	const currentStep = a.plan.steps[a.state.index];
+	const pos = currentStep?.kind === 'camera' ? cameraSteps.indexOf(currentStep) : -1;
+	const count: Count = { n: pos >= 0 ? pos + 1 : 1, total: Math.max(1, cameraSteps.length) };
+	const signOf = (id: SignId) => findSign(a.c, id) as Sign;
+	const signId = run.signs[s.at];
+	const signData = signOf(signId);
+	const sign = { id: signId, word: meaning(signData, a.l) };
+	const photoSrc = signData.media?.photo;
+	const tip = signData.tip?.[a.l];
+	const row: RowSign[] | undefined =
+		run.signs.length > 1
+			? run.signs.map((id, i) => ({
+					id,
+					sign: meaning(signOf(id), a.l),
+					mark: i < s.at ? 'passed' : i === s.at ? 'now' : 'up-next'
+				}))
+			: undefined;
+
+	if (s.kind === 'ready') {
+		return {
+			screen: 'sign-check-ready',
+			state: {
+				header,
+				count,
+				sign,
+				...(photoSrc ? { photoSrc } : {}),
+				tries: { n: s.tryNo, total: a.n.tries.base },
+				handsSeen: s.handsSeen,
+				...(row ? { row } : {})
+			},
+			events: { onClose, onStart: run.startTry, onSkip: run.skip }
+		};
+	}
+	if (s.kind === 'signing') {
+		return {
+			screen: 'signing',
+			state: {
+				header,
+				count,
+				sign,
+				tries: { n: s.tryNo, total: a.n.tries.base },
+				camera: run.cameraOn ? 'on' : 'off',
+				hold: { left: run.holdLeft, window: a.n.signCheck.tryWindowSeconds },
+				...(s.cantSee ? { cantSee: s.cantSee } : {}),
+				...(row ? { row } : {})
+			},
+			events: { onClose, onSkip: run.skip }
+		};
+	}
+	if (s.kind === 'passed') {
+		return {
+			screen: 'sign-passed',
+			state: { header, count, sign },
+			events: { onClose, onNext: run.next, onSkip: run.skip }
+		};
+	}
+	if (s.kind === 'missed') {
+		if (s.replay) {
+			return {
+				screen: 'sign-missed',
+				state: { header, count, sign, ...(photoSrc ? { photoSrc } : {}), replay: true },
+				events: { onClose, onTryAgain: run.tryAgain, onSkip: run.skip }
+			};
+		}
+		return {
+			screen: 'sign-missed',
+			state: {
+				header,
+				count,
+				sign,
+				...(photoSrc ? { photoSrc } : {}),
+				tries: { n: s.tryNo ?? a.n.tries.base, total: a.n.tries.base },
+				hint: s.hint!,
+				...(tip ? { tip } : {}),
+				...(s.only ? { only: s.only } : {})
+			},
+			events: { onClose, onTryAgain: run.tryAgain, onSkip: run.skip }
+		};
+	}
+	return {
+		screen: 'item-not-passed',
+		state: { header, count, sign, ...(tip ? { tip } : {}) },
+		events: { onClose, onNext: run.next }
+	};
+}

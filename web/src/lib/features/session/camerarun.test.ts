@@ -1,0 +1,744 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { Clock } from '#lib/core/clock.ts';
+import type { Content } from '#lib/core/content.ts';
+import { assemblePlan, type Activity, type Plan } from '#lib/core/engine/plan.ts';
+import type { RunState } from '#lib/core/engine/state.ts';
+import { startRun } from '#lib/core/engine/step.ts';
+import { loadContent } from '#lib/data/content.ts';
+import { numbers } from '#lib/data/rules.ts';
+import { setLang } from '#lib/data/text.svelte.ts';
+import { CheckerError, type CantSeeReason, type CheckerFailure, type SignChecker, type TryAnswer } from '#lib/signcheck/index.ts';
+import { createStandInChecker, type StandInStep } from '#lib/signcheck/standin.ts';
+import {
+	afterOutcome,
+	cameraView,
+	createCameraRun,
+	isCameraView,
+	outcomeNote,
+	type CameraOutcome,
+	type CameraRun
+} from './camerarun.ts';
+import type { Header } from './main.ts';
+
+const NOW = '2026-12-09T10:00:00.000Z';
+const clock: Clock = () => NOW;
+const content: Content = loadContent('dev');
+const header: Header = { title: { typed: 'Lesson 1 · A to E' }, part: 2, offline: false, backup: 'on-phone' };
+
+let docTarget: EventTarget & { visibilityState: string };
+let winTarget: EventTarget;
+
+beforeEach(() => {
+	vi.useFakeTimers();
+	docTarget = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+	winTarget = new EventTarget();
+	vi.stubGlobal('document', docTarget);
+	vi.stubGlobal('addEventListener', winTarget.addEventListener.bind(winTarget));
+	vi.stubGlobal('removeEventListener', winTarget.removeEventListener.bind(winTarget));
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+	setLang('en');
+});
+
+const flush = async () => {
+	await vi.advanceTimersByTimeAsync(0);
+};
+
+function makeRun(
+	script: StandInStep[],
+	opts: {
+		activity?: Activity;
+		failStart?: CheckerFailure;
+		loadMs?: number;
+		factory?: () => SignChecker;
+		onOutcome?: (o: CameraOutcome) => Promise<void>;
+	} = {}
+) {
+	const outcomes: CameraOutcome[] = [];
+	const checkers: ReturnType<typeof createStandInChecker>[] = [];
+	const onOutcome =
+		opts.onOutcome ??
+		((o: CameraOutcome) => {
+			outcomes.push(o);
+			return Promise.resolve();
+		});
+	const checker =
+		opts.factory ??
+		(() => {
+			const c = createStandInChecker(script, { failStart: opts.failStart, loadMs: opts.loadMs });
+			checkers.push(c);
+			return c;
+		});
+	const run = createCameraRun({ checker, numbers, clock, activity: opts.activity ?? 'lesson', onOutcome });
+	return { run, outcomes, checkers };
+}
+
+function makePlan(activity: Activity, camera: string[] = ['sign-a']): { plan: Plan; state: RunState } {
+	const plan = assemblePlan({
+		activity,
+		id: activity === 'final' ? 'final-alphabet' : 'lesson-alphabet-1',
+		intro: false,
+		signs: camera,
+		quizItems: [],
+		camera: new Set(camera)
+	});
+	const index = plan.steps.findIndex((s) => s.kind === 'camera');
+	return { plan, state: { ...startRun(plan, NOW), index, phase: 'camera' } };
+}
+
+it('camerarun: begin shows the permission screen the first time and starts no checker', () => {
+	const factory = vi.fn(() => createStandInChecker([]));
+	const { run } = makeRun([], { factory });
+	run.begin(['sign-a']);
+	expect(run.screen).toEqual({ kind: 'permission' });
+	expect(run.cameraOn).toBe(false);
+	expect(factory).not.toHaveBeenCalled();
+});
+
+it('camerarun: allow starts the checker, shows loading and then ready for the first sign', async () => {
+	const { run, checkers } = makeRun([{ kind: 'matched' }], { loadMs: 200 });
+	run.begin(['sign-a']);
+	run.allow();
+	expect(run.screen).toEqual({ kind: 'loading' });
+	expect(run.cameraOn).toBe(false);
+	expect(checkers.length).toBe(1);
+	expect(checkers[0].starts).toBe(1);
+	await vi.advanceTimersByTimeAsync(200);
+	expect(run.screen).toEqual({ kind: 'ready', at: 0, tryNo: 1, handsSeen: false });
+	expect(run.cameraOn).toBe(true);
+	checkers[0].handsSeen(true);
+	expect(run.screen).toEqual({ kind: 'ready', at: 0, tryNo: 1, handsSeen: true });
+	checkers[0].handsSeen(false);
+	expect(run.screen).toEqual({ kind: 'ready', at: 0, tryNo: 1, handsSeen: false });
+});
+
+it('camerarun: the second item of a run skips the permission screen', async () => {
+	const { run, checkers } = makeRun([{ kind: 'matched' }]);
+	run.begin(['sign-a']);
+	expect(run.screen).toEqual({ kind: 'permission' });
+	run.allow();
+	await flush();
+	run.startTry();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+	run.next();
+	await flush();
+	expect(run.screen).toBeNull();
+	run.begin(['sign-b']);
+	expect(run.screen).toEqual({ kind: 'loading' });
+	await flush();
+	expect(run.screen).toEqual({ kind: 'ready', at: 0, tryNo: 1, handsSeen: false });
+	expect(checkers.length).toBe(2);
+	expect(checkers[1].starts).toBe(1);
+});
+
+it('camerarun: a start that fails with refused, missing, in-use or blocked shows the problem screen', async () => {
+	for (const failStart of ['refused', 'missing', 'in-use', 'blocked'] as const) {
+		const { run, checkers } = makeRun([], { failStart });
+		run.begin(['sign-a']);
+		run.allow();
+		await flush();
+		expect(run.screen).toEqual({ kind: 'problem', problem: failStart });
+		expect(run.cameraOn).toBe(false);
+		expect(checkers[0].stops).toBe(1);
+	}
+});
+
+it('camerarun: a start that fails with load, too-old or stopped shows loading with that failure', async () => {
+	for (const failStart of ['load', 'too-old', 'stopped'] as const) {
+		const { run, checkers } = makeRun([], { failStart });
+		run.begin(['sign-a']);
+		run.allow();
+		await flush();
+		expect(run.screen).toEqual({ kind: 'loading', failed: failStart });
+		expect(run.cameraOn).toBe(false);
+		expect(checkers[0].stops).toBe(1);
+		run.tryAgain();
+		if (failStart === 'too-old') {
+			expect(checkers.length).toBe(1);
+			expect(run.screen).toEqual({ kind: 'loading', failed: 'too-old' });
+		} else {
+			expect(checkers.length).toBe(2);
+		}
+		run.stop();
+	}
+	// Untrusted/unknown CheckerError failure and malformed TryAnswer fall back safely without throwing.
+	const badStart = makeRun([], {
+		factory: () => ({
+			state: 'loading',
+			stream: null,
+			onState: () => () => {},
+			start: () => Promise.reject(new CheckerError('constructor' as CheckerFailure)),
+			tryOnce: () => Promise.reject(new CheckerError('stopped')),
+			stop: () => {}
+		})
+	});
+	badStart.run.begin(['sign-a']);
+	badStart.run.allow();
+	await flush();
+	expect(badStart.run.screen).toEqual({ kind: 'loading', failed: 'load' });
+	const badTry = makeRun([], {
+		factory: () => ({
+			state: 'ready',
+			stream: null,
+			onState: () => () => {},
+			start: () => Promise.resolve(),
+			tryOnce: () => Promise.resolve({ kind: 'not-matched', hint: 'constructor' } as unknown as TryAnswer),
+			stop: () => {}
+		})
+	});
+	badTry.run.begin(['sign-a']);
+	badTry.run.allow();
+	await flush();
+	badTry.run.startTry();
+	await flush();
+	expect(badTry.run.screen).toEqual({ kind: 'loading', failed: 'stopped' });
+});
+
+it('camerarun: a start slower than loadLimitSeconds shows loading failed load and stops the checker', async () => {
+	const { run, checkers } = makeRun([], { loadMs: (numbers.signCheck.loadLimitSeconds + 5) * 1000 });
+	run.begin(['sign-a']);
+	run.allow();
+	expect(run.screen).toEqual({ kind: 'loading' });
+	await vi.advanceTimersByTimeAsync(numbers.signCheck.loadLimitSeconds * 1000);
+	expect(run.screen).toEqual({ kind: 'loading', failed: 'load' });
+	expect(run.cameraOn).toBe(false);
+	expect(checkers[0].stops).toBe(1);
+});
+
+it('camerarun: a matched try reports passed with tryNo 1 and shows passed', async () => {
+	let resolveTry!: (a: TryAnswer) => void;
+	const custom: SignChecker = {
+		state: 'ready',
+		stream: null,
+		onState: () => () => {},
+		start: () => Promise.resolve(),
+		tryOnce: () => new Promise<TryAnswer>((r) => (resolveTry = r)),
+		stop: vi.fn()
+	};
+	const { run, outcomes } = makeRun([], { factory: () => custom });
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	expect(run.screen).toEqual({ kind: 'signing', at: 0, tryNo: 1 });
+	expect(run.holdLeft).toBe(numbers.signCheck.tryWindowSeconds);
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(run.holdLeft).toBe(numbers.signCheck.tryWindowSeconds - 1);
+	resolveTry({ kind: 'matched' });
+	await flush();
+	expect(outcomes).toEqual([{ t: 'passed', sign: 'sign-a', tryNo: 1 }]);
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+});
+
+it('camerarun: a not-matched try reports missed and shows missed with the hint', async () => {
+	const { run, outcomes } = makeRun([{ kind: 'not-matched', hint: 'light' }]);
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await flush();
+	expect(outcomes).toEqual([{ t: 'missed', sign: 'sign-a', tryNo: 1 }]);
+	expect(run.screen).toEqual({ kind: 'missed', at: 0, tryNo: 2, hint: 'light' });
+});
+
+it('camerarun: a cant-see answer uses no try, shows its reason and asks again', async () => {
+	const seenScreens: CameraRun['screen'][] = [];
+	const { run, outcomes, checkers } = makeRun([
+		{ kind: 'cant-see', reason: 'too-dark' as CantSeeReason },
+		{ kind: 'matched' }
+	]);
+	run.onChange(() => seenScreens.push(run.screen));
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await flush();
+	expect(seenScreens).toContainEqual({ kind: 'signing', at: 0, tryNo: 1, cantSee: 'too-dark' });
+	expect(checkers[0].asked).toEqual(['sign-a', 'sign-a']);
+	expect(outcomes).toEqual([{ t: 'passed', sign: 'sign-a', tryNo: 1 }]);
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+});
+
+it('camerarun: in a lesson the third miss shows the demo replay with the camera off', async () => {
+	const { run, outcomes, checkers } = makeRun([
+		{ kind: 'not-matched', hint: 'light' },
+		{ kind: 'not-matched', hint: 'distance' },
+		{ kind: 'not-matched', hint: 'slower' }
+	]);
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'missed', at: 0, tryNo: 2, hint: 'light' });
+	run.tryAgain();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'missed', at: 0, tryNo: 3, hint: 'distance' });
+	run.tryAgain();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'missed', at: 0, replay: true });
+	expect(run.cameraOn).toBe(false);
+	expect(checkers[0].stops).toBe(1);
+	expect(outcomes).toEqual([
+		{ t: 'missed', sign: 'sign-a', tryNo: 1 },
+		{ t: 'missed', sign: 'sign-a', tryNo: 2 },
+		{ t: 'missed', sign: 'sign-a', tryNo: 3 }
+	]);
+});
+
+it('camerarun: after the replay three more tries come and the sixth miss leaves only Skip', async () => {
+	const misses = Array.from({ length: 3 }, () => ({ kind: 'not-matched' as const, hint: 'slower' as const }));
+	const { run, outcomes, checkers } = makeRun(misses);
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await flush();
+	run.tryAgain();
+	await flush();
+	run.tryAgain();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'missed', at: 0, replay: true });
+	// After replay, tryAgain restarts the checker and counts tries from 1 again.
+	run.tryAgain();
+	await flush();
+	expect(checkers.length).toBe(2);
+	expect(run.screen).toEqual({ kind: 'ready', at: 0, tryNo: 1, handsSeen: false });
+	run.startTry();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'missed', at: 0, tryNo: 2, hint: 'slower' });
+	run.tryAgain();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'missed', at: 0, tryNo: 3, hint: 'slower' });
+	run.tryAgain();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'missed', at: 0, hint: 'slower', only: 'skip' });
+	expect(outcomes.length).toBe(6);
+	expect(outcomes[5]).toEqual({ t: 'missed', sign: 'sign-a', tryNo: 6 });
+	// tryAgain does nothing on only:'skip'.
+	run.tryAgain();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'missed', at: 0, hint: 'slower', only: 'skip' });
+});
+
+it('camerarun: in a final quest the third miss reports not-passed and shows not-passed', async () => {
+	const { run, outcomes, checkers } = makeRun(
+		[
+			{ kind: 'not-matched', hint: 'light' },
+			{ kind: 'not-matched', hint: 'light' },
+			{ kind: 'not-matched', hint: 'light' }
+		],
+		{ activity: 'final' }
+	);
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await flush();
+	run.tryAgain();
+	await flush();
+	run.tryAgain();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'not-passed', at: 0 });
+	expect(run.cameraOn).toBe(false);
+	expect(checkers[0].stops).toBe(1);
+	expect(outcomes).toEqual([
+		{ t: 'missed', sign: 'sign-a', tryNo: 1 },
+		{ t: 'missed', sign: 'sign-a', tryNo: 2 },
+		{ t: 'not-passed', sign: 'sign-a' }
+	]);
+	run.next();
+	await flush();
+	expect(run.screen).toBeNull();
+	expect(outcomes.at(-1)).toEqual({ t: 'item-over' });
+});
+
+it('camerarun: a three-sign item moves on after each pass and each sign keeps its own tries', async () => {
+	const { run, outcomes, checkers } = makeRun([
+		{ kind: 'not-matched', hint: 'distance' },
+		{ kind: 'matched' },
+		{ kind: 'matched' },
+		{ kind: 'not-matched', hint: 'light' },
+		{ kind: 'not-matched', hint: 'slower' },
+		{ kind: 'matched' }
+	]);
+	run.begin(['sign-a', 'sign-b', 'sign-c']);
+	run.allow();
+	await flush();
+	// Sign A: 1 miss, then pass on try 2.
+	run.startTry();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'missed', at: 0, tryNo: 2, hint: 'distance' });
+	run.tryAgain();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+	// Next moves to Sign B with camera still on and tries reset to 1.
+	run.next();
+	expect(run.screen).toEqual({ kind: 'ready', at: 1, tryNo: 1, handsSeen: false });
+	expect(run.cameraOn).toBe(true);
+	expect(checkers[0].stops).toBe(0);
+	run.startTry();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'passed', at: 1 });
+	// Next moves to Sign C: 2 misses, then pass on try 3.
+	run.next();
+	expect(run.screen).toEqual({ kind: 'ready', at: 2, tryNo: 1, handsSeen: false });
+	run.startTry();
+	await flush();
+	run.tryAgain();
+	await flush();
+	run.tryAgain();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'passed', at: 2 });
+	// After last sign, next stops checker, clears screen, and reports item-over.
+	run.next();
+	await flush();
+	expect(run.screen).toBeNull();
+	expect(run.cameraOn).toBe(false);
+	expect(checkers[0].stops).toBe(1);
+	expect(outcomes).toEqual([
+		{ t: 'missed', sign: 'sign-a', tryNo: 1 },
+		{ t: 'passed', sign: 'sign-a', tryNo: 2 },
+		{ t: 'passed', sign: 'sign-b', tryNo: 1 },
+		{ t: 'missed', sign: 'sign-c', tryNo: 1 },
+		{ t: 'missed', sign: 'sign-c', tryNo: 2 },
+		{ t: 'passed', sign: 'sign-c', tryNo: 3 },
+		{ t: 'item-over' }
+	]);
+});
+
+it('camerarun: Skip for now on any screen reports skipped then item-over, stops the camera and clears the screen', async () => {
+	const cases = ['permission', 'loading', 'problem', 'ready', 'signing', 'passed', 'missed'] as const;
+	for (const kind of cases) {
+		const outcomes: CameraOutcome[] = [];
+		let checkerStops = 0;
+		const factory = (): SignChecker => {
+			if (kind === 'signing') {
+				return {
+					state: 'ready',
+					stream: null,
+					onState: () => () => {},
+					start: () => Promise.resolve(),
+					tryOnce: () => new Promise<TryAnswer>(() => {}),
+					stop: () => (checkerStops += 1)
+				};
+			}
+			const c = createStandInChecker(
+				kind === 'missed' ? [{ kind: 'not-matched', hint: 'light' }] : [{ kind: 'matched' }],
+				{
+					failStart: kind === 'problem' ? 'refused' : undefined,
+					loadMs: kind === 'loading' ? 5000 : undefined
+				}
+			);
+			const origStop = c.stop.bind(c);
+			c.stop = () => {
+				checkerStops += 1;
+				origStop();
+			};
+			return c;
+		};
+		const run = createCameraRun({
+			checker: factory,
+			numbers,
+			clock,
+			activity: 'lesson',
+			onOutcome: (o) => {
+				outcomes.push(o);
+				return Promise.resolve();
+			}
+		});
+		run.begin(['sign-a']);
+		if (kind !== 'permission') run.allow();
+		if (kind !== 'permission' && kind !== 'loading') await flush();
+		if (kind === 'signing' || kind === 'passed' || kind === 'missed') {
+			run.startTry();
+			if (kind !== 'signing') await flush();
+		}
+		expect(run.screen?.kind).toBe(kind);
+		const stopsBefore = checkerStops;
+		run.skip();
+		await flush();
+		expect(run.screen).toBeNull();
+		expect(run.cameraOn).toBe(false);
+		expect(outcomes.slice(-2)).toEqual([{ t: 'skipped' }, { t: 'item-over' }]);
+		if (kind === 'loading' || kind === 'ready' || kind === 'signing' || kind === 'passed' || kind === 'missed') {
+			expect(checkerStops).toBe(stopsBefore + 1);
+		}
+	}
+});
+
+it('camerarun: stop stops the checker once, clears the screen and a second stop does nothing', async () => {
+	let resolveTry!: (a: TryAnswer) => void;
+	const stopSpy = vi.fn();
+	const custom: SignChecker = {
+		state: 'ready',
+		stream: null,
+		onState: () => () => {},
+		start: () => Promise.resolve(),
+		tryOnce: () => new Promise<TryAnswer>((r) => (resolveTry = r)),
+		stop: stopSpy
+	};
+	const { run, outcomes } = makeRun([], { factory: () => custom });
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	const changes = vi.fn();
+	run.onChange(changes);
+	run.stop();
+	expect(stopSpy).toHaveBeenCalledTimes(1);
+	expect(run.screen).toBeNull();
+	expect(run.cameraOn).toBe(false);
+	expect(changes).toHaveBeenCalledTimes(1);
+	// A second stop does nothing, and allow() on a stopped run does not restart the checker.
+	run.stop();
+	run.allow();
+	expect(stopSpy).toHaveBeenCalledTimes(1);
+	expect(changes).toHaveBeenCalledTimes(1);
+	expect(run.screen).toBeNull();
+	// An answer that arrives after stop is dropped.
+	resolveTry({ kind: 'matched' });
+	await flush();
+	expect(outcomes).toEqual([]);
+	expect(run.screen).toBeNull();
+});
+
+it('camerarun: the page going hidden parks the run: camera off and the permission screen', async () => {
+	const { run, checkers } = makeRun([{ kind: 'matched' }]);
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	expect(run.cameraOn).toBe(true);
+	expect(run.screen).toEqual({ kind: 'ready', at: 0, tryNo: 1, handsSeen: false });
+	docTarget.visibilityState = 'hidden';
+	docTarget.dispatchEvent(new Event('visibilitychange'));
+	expect(checkers[0].stops).toBe(1);
+	expect(run.cameraOn).toBe(false);
+	expect(run.screen).toEqual({ kind: 'permission' });
+	// allow restarts the camera afterward.
+	docTarget.visibilityState = 'visible';
+	run.allow();
+	await flush();
+	expect(checkers.length).toBe(2);
+	expect(run.cameraOn).toBe(true);
+	expect(run.screen).toEqual({ kind: 'ready', at: 0, tryNo: 1, handsSeen: false });
+	// Parking on passed (last sign) stops camera without forcing a redo of the already-passed sign.
+	run.startTry();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+	docTarget.visibilityState = 'hidden';
+	docTarget.dispatchEvent(new Event('visibilitychange'));
+	expect(checkers[1].stops).toBe(1);
+	expect(run.cameraOn).toBe(false);
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+	run.stop();
+});
+
+it('camerarun: pagehide parks the run the same way', async () => {
+	const { run, checkers } = makeRun([{ kind: 'matched' }]);
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	expect(run.cameraOn).toBe(true);
+	winTarget.dispatchEvent(new Event('pagehide'));
+	expect(checkers[0].stops).toBe(1);
+	expect(run.cameraOn).toBe(false);
+	expect(run.screen).toEqual({ kind: 'permission' });
+});
+
+it('camerarun: a visible page change leaves the camera on', async () => {
+	const { run, checkers } = makeRun([{ kind: 'matched' }]);
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	expect(run.cameraOn).toBe(true);
+	docTarget.visibilityState = 'visible';
+	docTarget.dispatchEvent(new Event('visibilitychange'));
+	expect(checkers[0].stops).toBe(0);
+	expect(run.cameraOn).toBe(true);
+	expect(run.screen).toEqual({ kind: 'ready', at: 0, tryNo: 1, handsSeen: false });
+});
+
+it('camerarun: afterOutcome maps each outcome to its engine event', () => {
+	// Lesson: missed, passed, item-over.
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	const stepIdx = state.index;
+	const s1 = afterOutcome(plan, state, { t: 'missed', sign: 'sign-a', tryNo: 1 }, NOW);
+	expect(s1.tries).toBe(1);
+	expect(s1.answers).toEqual([]);
+	// item-over before the step is answered leaves state unchanged.
+	expect(afterOutcome(plan, s1, { t: 'item-over' }, NOW)).toBe(s1);
+	const s2 = afterOutcome(plan, s1, { t: 'passed', sign: 'sign-a', tryNo: 2 }, NOW);
+	expect(s2.tries).toBe(0);
+	expect(s2.answers).toEqual([{ step: stepIdx, right: true, sign: 'sign-a' }]);
+	const s3 = afterOutcome(plan, s2, { t: 'item-over' }, NOW);
+	expect(s3.phase).toBe('done');
+	expect(afterOutcome(plan, s3, { t: 'item-over' }, NOW)).toBe(s3);
+	// Security check: saved run answers hold only step, right, sign (no frames, streams, hand points, or brightness).
+	for (const a of s3.answers) {
+		expect(Object.keys(a).every((k) => ['step', 'right', 'sign', 'skipped', 'notPassed'].includes(k))).toBe(true);
+	}
+	// Skipped: moves on immediately, then item-over leaves it unchanged.
+	const skipped = afterOutcome(plan, state, { t: 'skipped' }, NOW);
+	expect(skipped.phase).toBe('done');
+	expect(skipped.answers).toEqual([{ step: stepIdx, right: false, skipped: true }]);
+	expect(afterOutcome(plan, skipped, { t: 'item-over' }, NOW)).toBe(skipped);
+	// Final quest: not-passed moves on immediately, then item-over leaves it unchanged.
+	const fq = makePlan('final', ['sign-a']);
+	const fqIdx = fq.state.index;
+	const np = afterOutcome(fq.plan, fq.state, { t: 'not-passed', sign: 'sign-a' }, NOW);
+	expect(np.phase).toBe('done');
+	expect(np.answers).toEqual([{ step: fqIdx, right: false, notPassed: true }]);
+	expect(afterOutcome(fq.plan, np, { t: 'item-over' }, NOW)).toBe(np);
+});
+
+it('camerarun: outcomeNote gives first-try-pass on try 1, right after more tries and missed for a miss', () => {
+	expect(outcomeNote({ t: 'passed', sign: 'sign-a', tryNo: 1 })).toBe('first-try-pass');
+	expect(outcomeNote({ t: 'passed', sign: 'sign-a', tryNo: 2 })).toBe('right');
+	expect(outcomeNote({ t: 'missed', sign: 'sign-a', tryNo: 1 })).toBe('missed');
+	expect(outcomeNote({ t: 'not-passed', sign: 'sign-a' })).toBeUndefined();
+	expect(outcomeNote({ t: 'skipped' })).toBeUndefined();
+	expect(outcomeNote({ t: 'item-over' })).toBeUndefined();
+});
+
+it('camerarun: every camera view has onSkip', async () => {
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	const onClose = vi.fn();
+	const viewFor = (run: CameraRun) => cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose });
+
+	// permission, loading, ready, signing, passed
+	let resolveTry!: (a: TryAnswer) => void;
+	const { run } = makeRun([], {
+		factory: () => ({
+			state: 'ready',
+			stream: null,
+			onState: () => () => {},
+			start: () => new Promise<void>((r) => setTimeout(r, 100)),
+			tryOnce: () => new Promise<TryAnswer>((r) => (resolveTry = r)),
+			stop: () => {}
+		})
+	});
+	run.begin(['sign-a']);
+	const vPerm = viewFor(run)!;
+	expect(isCameraView(vPerm)).toBe(true);
+	expect(vPerm.screen).toBe('camera-permission');
+	expect('onSkip' in vPerm.events).toBe(true);
+
+	run.allow();
+	const vLoad = viewFor(run)!;
+	expect(vLoad.screen).toBe('checker-loading');
+	expect('onSkip' in vLoad.events).toBe(true);
+
+	await vi.advanceTimersByTimeAsync(100);
+	const vReady = viewFor(run)!;
+	expect(vReady.screen).toBe('sign-check-ready');
+	expect('onSkip' in vReady.events).toBe(true);
+
+	run.startTry();
+	const vSign = viewFor(run)!;
+	expect(vSign.screen).toBe('signing');
+	expect('onSkip' in vSign.events).toBe(true);
+
+	resolveTry({ kind: 'matched' });
+	await flush();
+	const vPass = viewFor(run)!;
+	expect(vPass.screen).toBe('sign-passed');
+	expect('onSkip' in vPass.events).toBe(true);
+	run.stop();
+
+	// missed
+	const m = makeRun([{ kind: 'not-matched', hint: 'light' }]);
+	m.run.begin(['sign-a']);
+	m.run.allow();
+	await flush();
+	m.run.startTry();
+	await flush();
+	const vMiss = viewFor(m.run)!;
+	expect(vMiss.screen).toBe('sign-missed');
+	expect('onSkip' in vMiss.events).toBe(true);
+	m.run.stop();
+
+	// problem
+	const p = makeRun([], { failStart: 'refused' });
+	p.run.begin(['sign-a']);
+	p.run.allow();
+	await flush();
+	const vProb = viewFor(p.run)!;
+	expect(vProb.screen).toBe('camera-problem');
+	expect('onSkip' in vProb.events).toBe(true);
+	p.run.stop();
+});
+
+it('camerarun: the signing view says camera on only while the camera is on', async () => {
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	const trackTarget: EventTarget & { readyState: 'live' | 'ended' } = Object.assign(new EventTarget(), { readyState: 'live' as const });
+	const fakeStream = { getTracks: () => [trackTarget] } as unknown as MediaStream;
+	const custom: SignChecker = {
+		state: 'ready',
+		stream: fakeStream,
+		onState: () => () => {},
+		start: () => Promise.resolve(),
+		tryOnce: () => new Promise<TryAnswer>(() => {}),
+		stop: () => {
+			trackTarget.readyState = 'ended';
+		}
+	};
+	const { run } = makeRun([], { factory: () => custom });
+	const changes = vi.fn();
+	run.onChange(changes);
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	const vOn = cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} });
+	expect(vOn?.screen === 'signing' && vOn.state.camera).toBe('on');
+	// Track ends externally: cameraOn becomes false and onChange fires.
+	const countBefore = changes.mock.calls.length;
+	trackTarget.readyState = 'ended';
+	trackTarget.dispatchEvent(new Event('ended'));
+	expect(changes.mock.calls.length).toBeGreaterThan(countBefore);
+	expect(run.cameraOn).toBe(false);
+	const vOff = cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} });
+	expect(vOff?.screen === 'signing' && vOff.state.camera).toBe('off');
+	run.stop();
+});
+
+it('camerarun: cameraView sets photoSrc from sign.media.photo on sign-check-ready and sign-missed', async () => {
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	const { run } = makeRun([
+		{ kind: 'not-matched', hint: 'light' },
+		{ kind: 'not-matched', hint: 'distance' },
+		{ kind: 'not-matched', hint: 'slower' }
+	]);
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	const vReady = cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} });
+	expect(vReady?.screen).toBe('sign-check-ready');
+	if (vReady?.screen === 'sign-check-ready') {
+		expect(vReady.state.photoSrc).toBe('media/alphabet/a.webp');
+	}
+	run.startTry();
+	await flush();
+	const vMissed = cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} });
+	expect(vMissed?.screen).toBe('sign-missed');
+	if (vMissed?.screen === 'sign-missed') {
+		expect(vMissed.state.photoSrc).toBe('media/alphabet/a.webp');
+	}
+	// After 3rd miss (replay mode), photoSrc is also set.
+	run.tryAgain();
+	await flush();
+	run.tryAgain();
+	await flush();
+	const vReplay = cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} });
+	expect(vReplay?.screen).toBe('sign-missed');
+	if (vReplay?.screen === 'sign-missed') {
+		expect(vReplay.state.replay).toBe(true);
+		expect(vReplay.state.photoSrc).toBe('media/alphabet/a.webp');
+	}
+	run.stop();
+});

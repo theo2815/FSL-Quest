@@ -10,6 +10,8 @@ import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { createStore, type Store } from '#lib/data/store.ts';
 import { setLang } from '#lib/data/text.svelte.ts';
+import type { SignChecker, TryAnswer } from '#lib/signcheck/index.ts';
+import { createStandInChecker } from '#lib/signcheck/standin.ts';
 import { createLessonHolder, type LessonDeps, type LessonHolder, type LessonView } from './lesson.holder.svelte.ts';
 
 // The lesson state holder (S2-10; F-010, F-187, F-188; FR-29 to FR-31, FR-56, FR-67, NFR-40) over the real Lesson 1
@@ -27,7 +29,17 @@ const tap = async (f: () => void) => {
 };
 
 function deps(over: Partial<LessonDeps> = {}): LessonDeps {
-	return { content, numbers, store: createStore(), clock, rng: replayRng([0]), online: () => true, nav: { home: vi.fn() }, ...over };
+	return {
+		content,
+		numbers,
+		store: createStore(),
+		clock,
+		rng: replayRng([0]),
+		online: () => true,
+		nav: { home: vi.fn() },
+		checker: () => createStandInChecker([]),
+		...over
+	};
 }
 
 async function started(d: LessonDeps = deps(), id = L1) {
@@ -647,4 +659,177 @@ it('lesson: toggling half speed on a video sign does not carry half true onto a 
 	expect(photoCard.half).toBe(false);
 	await tap(viewOf(h, 'learn').events.onBack);
 	expect(viewOf(h, 'learn').state.half).toBe(true);
+});
+
+async function toCameraStep(d: LessonDeps) {
+	const h = await started(d);
+	await toQuiz(h);
+	await quiz(h, d, ALL);
+	await tap(viewOf(h, 'quiz-result').events.onGo);
+	return h;
+}
+
+it('lesson: after the quiz result the next screen is the camera permission, never loading', async () => {
+	let resolveStart!: () => void;
+	let resolveTry!: (a: TryAnswer) => void;
+	const tries: (() => Promise<TryAnswer>)[] = [
+		() => new Promise<TryAnswer>((r) => (resolveTry = r)),
+		() => Promise.resolve({ kind: 'matched' })
+	];
+	let call = 0;
+	const custom: SignChecker = {
+		state: 'loading',
+		stream: null,
+		onState: () => () => {},
+		start: () => new Promise<void>((r) => (resolveStart = r)),
+		tryOnce: () => tries[call++](),
+		stop: vi.fn()
+	};
+	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => custom });
+	const h = await toCameraStep(d);
+	const perm = viewOf(h, 'camera-permission');
+	expect('onSkip' in perm.events).toBe(true);
+	expect(perm.state.header.part).toBe(2);
+
+	perm.events.onTurnOn();
+	const loading = viewOf(h, 'checker-loading');
+	expect('onSkip' in loading.events).toBe(true);
+
+	resolveStart();
+	await tick();
+	const ready = viewOf(h, 'sign-check-ready');
+	expect('onSkip' in ready.events).toBe(true);
+
+	ready.events.onStart();
+	const signing = viewOf(h, 'signing');
+	expect('onSkip' in signing.events).toBe(true);
+
+	resolveTry({ kind: 'not-matched', hint: 'light' });
+	await tick();
+	const missed = viewOf(h, 'sign-missed');
+	expect('onSkip' in missed.events).toBe(true);
+
+	missed.events.onTryAgain();
+	await tick();
+	const passed = viewOf(h, 'sign-passed');
+	expect('onSkip' in passed.events).toBe(true);
+	h.stop();
+});
+
+it("lesson: Turn on the camera reaches the ready screen with the sign's word", async () => {
+	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => createStandInChecker([{ kind: 'matched' }]) });
+	const h = await toCameraStep(d);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	const ready = viewOf(h, 'sign-check-ready').state;
+	expect(ready.sign).toEqual({ id: 'sign-a', word: 'Letter A' });
+	expect(ready.photoSrc).toBe('media/alphabet/a.webp');
+	h.stop();
+});
+
+it('lesson: a refused camera shows the problem screen and Skip for now', async () => {
+	const d = deps({
+		content: { ...content, camera: oneSignCameraList('sign-a') },
+		checker: () => createStandInChecker([], { failStart: 'refused' })
+	});
+	const h = await toCameraStep(d);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	const problem = viewOf(h, 'camera-problem');
+	expect(problem.state.problem).toBe('refused');
+	expect('onSkip' in problem.events).toBe(true);
+	h.stop();
+});
+
+it('lesson: Skip for now shows the skipped screen and Continue shows the summary', async () => {
+	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => createStandInChecker([{ kind: 'matched' }]) });
+	const h = await toCameraStep(d);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h, 'sign-check-ready').events.onSkip);
+	const skipped = viewOf(h, 'skipped');
+	expect(skipped.state.lesson).toBe(1);
+	await tap(skipped.events.onContinue);
+	const summary = viewOf(h, 'summary').state;
+	expect(summary.lesson).toBe(1);
+	expect(summary.mastered).toBe(false);
+	h.stop();
+});
+
+it('lesson: Close on a camera screen stops the camera and goes home', async () => {
+	const checker = createStandInChecker([{ kind: 'matched' }]);
+	const home = vi.fn();
+	const d = deps({
+		content: { ...content, camera: oneSignCameraList('sign-a') },
+		checker: () => checker,
+		nav: { home }
+	});
+	const h = await toCameraStep(d);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	const ready = viewOf(h, 'sign-check-ready');
+	expect(checker.stops).toBe(0);
+	ready.events.onClose();
+	expect(checker.stops).toBe(1);
+	expect(home).toHaveBeenCalledTimes(1);
+	// Stopping a holder while a save is pending never starts the checker afterward.
+	let releaseSave!: () => void;
+	const store = createStore();
+	const slowStore: Store = {
+		...store,
+		run: {
+			...store.run,
+			save: (id, r) => new Promise<void>((res) => (releaseSave = () => void store.run.save(id, r).then(res)))
+		}
+	};
+	const lateChecker = vi.fn(() => createStandInChecker([{ kind: 'matched' }]));
+	const d2 = deps({
+		content: { ...content, camera: [{ sign: 'sign-a', state: 'draft' }, { sign: 'sign-b', state: 'draft' }] },
+		store,
+		checker: lateChecker
+	});
+	const h2 = await toCameraStep(d2);
+	await tap(viewOf(h2, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h2, 'sign-check-ready').events.onStart);
+	const passed = viewOf(h2, 'sign-passed');
+	d2.store = slowStore;
+	passed.events.onNext();
+	h2.stop();
+	releaseSave();
+	await tick();
+	expect(lateChecker).toHaveBeenCalledTimes(1);
+});
+
+it('lesson: a hidden page stops the camera during a camera step', async () => {
+	const docTarget = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+	const winTarget = new EventTarget();
+	vi.stubGlobal('document', docTarget);
+	vi.stubGlobal('addEventListener', winTarget.addEventListener.bind(winTarget));
+	vi.stubGlobal('removeEventListener', winTarget.removeEventListener.bind(winTarget));
+	try {
+		const checker = createStandInChecker([{ kind: 'matched' }]);
+		const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => checker });
+		const h = await toCameraStep(d);
+		await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+		viewOf(h, 'sign-check-ready');
+		expect(checker.stops).toBe(0);
+		docTarget.visibilityState = 'hidden';
+		docTarget.dispatchEvent(new Event('visibilitychange'));
+		expect(checker.stops).toBe(1);
+		viewOf(h, 'camera-permission');
+		h.stop();
+	} finally {
+		vi.unstubAllGlobals();
+	}
+});
+
+it('lesson: a resumed run at a camera step shows the permission screen again', async () => {
+	const checker = createStandInChecker([{ kind: 'matched' }]);
+	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => checker });
+	const h1 = await toCameraStep(d);
+	await tap(viewOf(h1, 'camera-permission').events.onTurnOn);
+	viewOf(h1, 'sign-check-ready');
+	h1.stop();
+
+	const fresh = createStandInChecker([{ kind: 'matched' }]);
+	const h2 = await started({ ...d, checker: () => fresh });
+	viewOf(h2, 'camera-permission');
+	expect(fresh.starts).toBe(0);
+	h2.stop();
 });

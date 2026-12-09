@@ -15,6 +15,8 @@ import { findLesson, findSign, howTo, meaning } from '#lib/data/content.ts';
 import { paused, setPaused } from '#lib/data/motion.svelte.ts';
 import type { Store } from '#lib/data/store.ts';
 import { LANGS, lang, t } from '#lib/data/text.svelte.ts';
+import type { SignCheckerFactory } from '#lib/signcheck/index.ts';
+import { afterOutcome, cameraView, createCameraRun, type CameraOutcome, type CameraView } from './camerarun.ts';
 import type { LearnEvents, LearnState } from './LearnScreen.state.ts';
 import type { LessonIntroEvents, LessonIntroState } from './LessonIntroScreen.state.ts';
 import type { LessonSummaryEvents, LessonSummaryState } from './LessonSummaryScreen.state.ts';
@@ -23,6 +25,7 @@ import type { MatchEvents, MatchState } from './MatchScreen.state.ts';
 import type { NewBadgeEvents, NewBadgeState } from './NewBadgeSheet.state.ts';
 import type { QuizResultEvents, QuizResultState } from './QuizResultScreen.state.ts';
 import { answerPair, answerPick, awardBadges, badgeWords, noteSigns, picture, quizView, sameRun, type Answered, type Board } from './quizview.ts';
+import type { SkippedEvents, SkippedState } from './SkippedScreen.state.ts';
 import type { WatchPickEvents, WatchPickState } from './WatchPickScreen.state.ts';
 
 /** What the holder needs of the app's wiring (routes/wiring.ts gives it; a feature cannot import a route). */
@@ -34,6 +37,7 @@ export type LessonDeps = {
 	rng: Rng;
 	online: () => boolean;
 	nav: { home(replace?: boolean): void };
+	checker: SignCheckerFactory;
 };
 export type LessonView =
 	| { screen: 'intro'; state: LessonIntroState; events: LessonIntroEvents }
@@ -41,10 +45,12 @@ export type LessonView =
 	| { screen: 'watch-pick'; state: WatchPickState; events: WatchPickEvents }
 	| { screen: 'match'; state: MatchState; events: MatchEvents }
 	| { screen: 'quiz-result'; state: QuizResultState; events: QuizResultEvents }
+	| Exclude<CameraView, { screen: 'item-not-passed' }>
+	| { screen: 'skipped'; state: SkippedState; events: SkippedEvents }
 	| { screen: 'summary'; state: LessonSummaryState; events: LessonSummaryEvents; sheet?: { state: NewBadgeState; events: NewBadgeEvents } }
 	| { screen: 'missing' }
 	| { screen: 'loading' };
-export type LessonHolder = { readonly view: LessonView; start(): Promise<void> };
+export type LessonHolder = { readonly view: LessonView; start(): Promise<void>; stop(): void };
 
 export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 	const n = d.numbers;
@@ -57,14 +63,45 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 	let half = $state(false);
 	let rewards = $state.raw<{ badges: readonly BadgeId[]; cards: readonly CardId[] }>({ badges: [], cards: [] }); // this run's
 	let sheet = $state(false);
+	let skippedShown = $state(false);
+	let camTick = $state(0);
 	let busy = false; // one event at a time: a second tap while a step saves is dropped
+	let stopped = false;
+
+	function beginCameraIfNeeded(plan: Plan, state: RunState) {
+		if (stopped || state.phase !== 'camera') return;
+		const s = plan.steps[state.index];
+		if (s?.kind === 'camera') cameraRun.begin([...s.signs]);
+	}
+
+	async function onOutcome(o: CameraOutcome) {
+		if (stopped || !run) return;
+		const { plan, state } = run;
+		const after = afterOutcome(plan, state, o, d.clock());
+		await save(plan, after);
+		if (stopped) return;
+		if (o.t === 'item-over') {
+			if (after.phase === 'camera') {
+				beginCameraIfNeeded(plan, after);
+			} else if (after.phase === 'done' && after.answers.some((a) => a.skipped)) {
+				skippedShown = true;
+			}
+		}
+	}
+
+	const cameraRun = createCameraRun({ checker: d.checker, numbers: n, clock: d.clock, activity: 'lesson', onOutcome });
+	cameraRun.onChange(() => {
+		camTick += 1;
+	});
 
 	async function start() {
+		if (stopped) return;
 		if (!findLesson(d.content, id)) {
 			missing = true; // an address anyone can type: no row is written for it
 			return;
 		}
 		const row = await d.store.run.get(id);
+		if (stopped) return;
 		const now = d.clock();
 		const plan = buildPlan({ activity: 'lesson', id, c: d.content, n, camera, rng: d.rng });
 		// A stored row is used only when it fits this lesson (sameRun) and a result or summary holds its result. Else the
@@ -78,11 +115,22 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		// At its result or summary the run was saved; its best may not have been (F-188). The merge is repeat-safe, so it is
 		// saved again. A retry that kept an earlier result is not settled yet, so it writes nothing.
 		if (phase === 'result' || phase === 'done') best = await d.store.best.save(id, bestOf(row.plan, row.state, n));
+		else if (phase === 'camera') best = await d.store.best.get(id);
+		if (stopped) return;
 		if (phase === 'result') await reward(row.state, true); // the summary is not shown yet: its rewards are rebuilt
+		if (stopped) return;
 		if (row.state.phase === 'done') run = row; // shown again as its summary, never resumed as a lesson
 		else {
-			run = { plan: row.plan, state: resumeRun(row.plan, row.state, now) };
-			resumed = true;
+			let nextState = resumeRun(row.plan, row.state, now);
+			// If the learner closed on SignPassedScreen after passing the step, advance past already-finished camera steps.
+			while (nextState.phase === 'camera') {
+				const moved = advance(row.plan, nextState, { t: 'next' }, now);
+				if (moved === nextState) break;
+				nextState = moved;
+			}
+			run = { plan: row.plan, state: nextState };
+			resumed = nextState.phase !== 'done';
+			beginCameraIfNeeded(row.plan, nextState);
 		}
 	}
 
@@ -112,9 +160,18 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		step(async ({ plan, state }) => {
 			const now = d.clock();
 			const settled = settleQuiz(plan, state, await d.store.best.get(id), n, now);
-			if (settled === state) return save(plan, advance(plan, state, { t: 'next' }, now));
+			if (stopped) return;
+			if (settled === state) {
+				const after = advance(plan, state, { t: 'next' }, now);
+				await save(plan, after);
+				if (stopped) return;
+				beginCameraIfNeeded(plan, after);
+				return;
+			}
 			await save(plan, settled);
+			if (stopped) return;
 			best = await d.store.best.save(id, bestOf(plan, settled, n));
+			if (stopped) return;
 			await reward(settled, false);
 		});
 
@@ -124,8 +181,8 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		const at = settled.savedAt;
 		const earned = await awardBadges(d, camera, at);
 		const all = await d.store.best.all();
-		// shortcut: on a first completion the row had no stars before (no camera step in S2); keep the best from before the
-		// run when camera steps can leave a lesson passed but not completed (S3).
+		// S3-12b runs this again after the last camera step: a lesson with a camera step is completed only then, so the cards
+		// it opens and the badges its camera tries earn are known only then.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local copy, read once and never kept
 		const without = new Map(all);
 		without.delete(id);
@@ -150,8 +207,17 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		});
 
 	const close = () => d.nav.home();
+	const closeCamera = () => {
+		cameraRun.stop();
+		close();
+	};
+	const stop = () => {
+		stopped = true;
+		cameraRun.stop();
+	};
 
 	function view(): LessonView {
+		void camTick;
 		if (missing) return { screen: 'missing' };
 		const lesson = findLesson(d.content, id);
 		if (!run || !lesson) return { screen: 'loading' };
@@ -162,6 +228,29 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		const header = (part: 0 | 1) =>
 			lessonHeader({ name: lesson.name[l], part, noCamera: !plan.steps.some((s) => s.kind === 'camera'), offline: !d.online() });
 		const result = state.result;
+
+		if (cameraRun.screen) {
+			const cam = cameraView({
+				run: cameraRun,
+				c: d.content,
+				plan,
+				state,
+				header: { ...header(1), part: 2 },
+				l,
+				n,
+				onClose: closeCamera
+			});
+			if (cam && cam.screen !== 'item-not-passed') return cam;
+		}
+		if (skippedShown) {
+			const topic = d.content.topics.get(lesson.topic);
+			const place = topic?.lessons.indexOf(id) ?? -1;
+			return {
+				screen: 'skipped',
+				state: { header: header(1), lesson: place + 1 },
+				events: { onClose: closeCamera, onContinue: () => (skippedShown = false) }
+			};
+		}
 
 		if (state.phase === 'done' && result) {
 			const r = runResult(plan, state, n);
@@ -235,7 +324,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 			};
 		}
 		const q = quizView({ c: d.content, plan, state, board, header: header(1), l });
-		if (!q) return { screen: 'loading' }; // a camera step: S2-14 adds its view
+		if (!q) return { screen: 'loading' };
 		return q.screen === 'watch-pick'
 			? { ...q, events: { onClose: close, onPick: pick, onNext: next } }
 			: { ...q, events: { onClose: close, onPick: pair, onNext: next } };
@@ -245,6 +334,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		get view() {
 			return view();
 		},
-		start
+		start,
+		stop
 	};
 }
