@@ -708,6 +708,57 @@
       },
       "expect": {"phase": "camera", "index": 2},
       "why": "FR-69, F-197: a practice set has no pass mark, so its result is never a failed quiz and next goes on to its camera step"
+    },
+    {
+      "name": "camera-only-run-passes-both-and-sets-signCheckPassed",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "lesson-alphabet-1",
+          "activity": "lesson",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a"] },
+            { "kind": "camera", "signs": ["sign-b"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:01Z" },
+          { "t": "next", "at": "2026-12-05T09:00:02Z" },
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:03Z" },
+          { "t": "next", "at": "2026-12-05T09:00:04Z" }
+        ]
+      },
+      "expect": {
+        "phase": "done",
+        "bestFlags": { "completed": false, "quizPassed": false, "signCheckPassed": true },
+        "runResult": { "correct": 0, "total": 0, "stars": 0, "passed": false, "points": 40, "status": "in-progress" }
+      },
+      "why": "FR-134, F-268: a camera-only run (Sign Check later) has no quiz step, so it never passes the quiz: quiz 0, stars 0, quizPassed and completed false"
+    },
+    {
+      "name": "camera-only-run-skipped-leaves-signCheckPassed-false",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "lesson-alphabet-1",
+          "activity": "lesson",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a"] },
+            { "kind": "camera", "signs": ["sign-b"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "skip", "at": "2026-12-05T09:00:01Z" },
+          { "t": "skip", "at": "2026-12-05T09:00:02Z" }
+        ]
+      },
+      "expect": {
+        "phase": "done",
+        "bestFlags": { "completed": false, "quizPassed": false, "signCheckPassed": false }
+      },
+      "why": "FR-134, FR-45: Skip for now on every sign of a camera-only run leaves Sign Check not passed"
     }
   ]
 }

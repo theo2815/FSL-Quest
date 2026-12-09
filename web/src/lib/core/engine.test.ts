@@ -238,7 +238,7 @@ describe('engine', () => {
 				{ step: 0, right: false, skipped: true }
 			]
 		});
-		expect(runResult(row, state, n).status).toBe('completed');
+		expect(runResult(row, state, n).status).toBe('in-progress'); // F-268: a plan with no quiz step never passes the quiz
 		expect(bestOf(row, state, n).signCheckPassed).toBe(false);
 	});
 
@@ -394,6 +394,43 @@ describe('engine', () => {
 		expect(camSigns).toContain('sign-z');
 		expect(camSigns).toContain('sign-j');
 		expect(camSigns.slice(-2)).toEqual(['sign-z', 'sign-j']);
+	});
+});
+
+// FR-134, F-268: Sign Check later is a camera-only run of a lesson.
+describe('camera-only run', () => {
+	const cameraOnly = () => buildPlan({ activity: 'lesson', id: 'l1', c: content, n, camera: new Set(['b', 'd']), rng: replayRng([0]), cameraOnly: true });
+	const passBoth = (p: Plan) =>
+		playRun(
+			p,
+			startRun(p, at(0)),
+			[
+				{ t: 'answer', right: true, at: at(1) },
+				{ t: 'next', at: at(2) },
+				{ t: 'answer', right: true, at: at(3) },
+				{ t: 'next', at: at(4) }
+			],
+			noBest,
+			n
+		).state;
+
+	it('engine: assemblePlan with cameraOnly gives only the camera steps and no gateAfter', () => {
+		const q = buildQuiz({ activity: 'quick', lesson: ['a', 'b', 'c', 'd', 'e'], topic: [], card: [] }, n, replayRng([0]));
+		const p = assemblePlan({ activity: 'lesson', id: 'l1', intro: true, signs: ['a', 'b', 'c'], quizItems: q, camera: new Set(['a', 'c']), cameraOnly: true });
+		expect(p).toEqual({ id: 'l1', activity: 'lesson', steps: [{ kind: 'camera', signs: ['a'] }, { kind: 'camera', signs: ['c'] }] });
+		expect(cameraOnly().steps).toEqual([{ kind: 'camera', signs: ['b'] }, { kind: 'camera', signs: ['d'] }]);
+		expect(cameraOnly().gateAfter).toBeUndefined();
+	});
+	it('engine: a plan with no quiz step never passes the quiz', () => {
+		const p = cameraOnly();
+		const s = passBoth(p);
+		expect(s.phase).toBe('done');
+		expect(runResult(p, s, n).passed).toBe(false);
+		expect(bestOf(p, s, n)).toMatchObject({ quizPassed: false, completed: false, signCheckPassed: true });
+	});
+	it('engine: the best row of a camera-only run has quiz 0, stars 0 and quizPassed false', () => {
+		const p = cameraOnly();
+		expect(bestOf(p, passBoth(p), n)).toEqual({ quiz: 0, stars: 0, points: 2 * n.points.cameraItem, completed: false, quizPassed: false, signCheckPassed: true, passedAt: null });
 	});
 });
 
