@@ -17,7 +17,7 @@ MEDIA_DIR = ROOT / 'shared/media'
 SIGNS_DIR = ROOT / 'shared/content/signs'
 LIST = MEDIA_DIR / 'list.json'
 MEDIA_FIELDS = ('video', 'photo', 'quizPhoto')
-SKIP = {'.git', 'node_modules', 'build', 'build-gallery', '.svelte-kit', '.gradle', '.kotlin', 'review'}
+SKIP = {'.git', 'node_modules', 'build', 'build-gallery', 'build-camera', '.svelte-kit', '.gradle', '.kotlin', 'review'}
 MEDIA = {'.mp4', '.webm', '.mov', '.m4v', '.mp3', '.wav', '.ogg', '.jpg', '.jpeg', '.webp', '.heic', '.gif'}
 MODELS = {'.task', '.tflite', '.onnx'}
 # shortcut: only the file endings above count as media, add one when a new kind of media is stored

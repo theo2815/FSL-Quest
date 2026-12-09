@@ -49,6 +49,7 @@ web/node_modules/
 web/.svelte-kit/
 web/build/
 web/build-gallery/
+web/build-camera/
 web/test-results/
 web/playwright-report/
 web/vite.config.ts.timestamp-*

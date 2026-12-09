@@ -13,8 +13,10 @@ import { online } from '#lib/data/online.svelte.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { store, type Store } from '#lib/data/store.ts';
 import { createUnavailableChecker, type SignCheckerFactory } from '#lib/signcheck/index.ts';
+import { standInFromStorage } from '#lib/signcheck/standin.ts';
 
 declare const __FSLQ_TESTLOGIN__: boolean;
+declare const __FSLQ_CHECKER__: 'real' | 'standin';
 if (__FSLQ_TESTLOGIN__ && typeof window !== 'undefined') void import('#lib/remote/testlogin.ts').then((m) => m.install(window));
 
 export type Nav = {
@@ -78,6 +80,6 @@ export function getDeps(): Deps {
 			practiceRun: (kind, lessonId) =>
 				void goto(kind === 'lesson' ? resolve('/practice/lesson/[id]', { id: lessonId ?? '' }) : resolve('/practice/[kind]', { kind }))
 		},
-		checker: createUnavailableChecker
+		checker: __FSLQ_CHECKER__ === 'standin' ? standInFromStorage : createUnavailableChecker
 	});
 }
