@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import type { Connect, Plugin } from 'vite';
 
 const FOLDERS = ['media', 'models'];
+const SAVED_FILES_ID = 'virtual:fslq-saved-files';
+const RESOLVED_SAVED_FILES_ID = `\0${SAVED_FILES_ID}`;
 // .gitkeep and READMEs are repo notes; list.json is the size list (S2-31b), not site content.
 const skipped = (name: string) => name === '.gitkeep' || name.startsWith('README') || name === 'list.json';
 const MIME: Record<string, string> = {
@@ -91,10 +93,27 @@ export function createSharedMiddleware(root: string): Connect.NextHandleFunction
 	};
 }
 
+/** Relative media/ paths (no leading slash) for service-worker precaching, plus any caller-provided extra paths (F-413, F-291). */
+export function savedFiles(root: string, extra: readonly string[] = []): string[] {
+	return [
+		...listShared(root)
+			.filter((f) => f.to.startsWith('media/'))
+			.map((f) => f.to)
+			.sort(),
+		...extra
+	];
+}
+
 export function sharedFiles(options?: { root?: string }): Plugin {
 	const root = options?.root ?? fileURLToPath(new URL('../../shared', import.meta.url));
 	return {
 		name: 'fsl-shared-files',
+		resolveId(id) {
+			if (id === SAVED_FILES_ID) return RESOLVED_SAVED_FILES_ID;
+		},
+		load(id) {
+			if (id === RESOLVED_SAVED_FILES_ID) return `export default ${JSON.stringify(savedFiles(root))};`;
+		},
 		configureServer(server) {
 			server.middlewares.use(createSharedMiddleware(root));
 		},

@@ -17,21 +17,21 @@ test.afterEach(() => {
 	expect(otherHosts, 'other hosts: requests that left the app').toEqual([]);
 });
 
-/** A message as our worker sends it. S2 has no media to download (the worker reports 0 of 0 at once), so the test plays
- *  the worker's progress, from the worker that controls the page; the page refuses any other source. */
+/** A message as our worker sends it. After offlineReady has cached all media, the test plays deterministic progress
+ *  from the worker that controls the page; the page refuses any other source. */
 const fromWorker = (page: Page, done: number, total: number) =>
 	page.evaluate(
 		(p) => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'offline-progress', stopped: false, ...p }, source: navigator.serviceWorker.controller })),
 		{ done, total }
 	);
-/** Call before the page opens; waitAnswer then waits until the worker reports every file saved. Unlike offlineReady
- *  it asks nothing: the page's own question is the only one, so once its answer is in, no late real answer can
- *  overwrite a fromWorker message (each question gets an answer, and every listener hears every answer).
- *  shortcut: holds while the worker has no media to report (it then never broadcasts); revisit when media lands. */
+/** Call before navigating or reloading an already-cached page; waitAnswer waits until the worker answers the page's own
+ *  offline-status request with done === total, and records if any incomplete (< total) progress flashed first. */
 const listenForAnswer = (page: Page) =>
 	page.addInitScript(() =>
 		navigator.serviceWorker.addEventListener('message', (e: MessageEvent<{ type?: string; done?: number; total?: number; stopped?: boolean }>) => {
-			if (e.data.type === 'offline-progress' && e.data.done === e.data.total && !e.data.stopped) Object.assign(window, { answered: true });
+			if (e.data.type !== 'offline-progress') return;
+			if (e.data.done === e.data.total && !e.data.stopped) Object.assign(window, { answered: true });
+			else if ((e.data.done ?? 0) < (e.data.total ?? 0)) Object.assign(window, { incomplete: true });
 		})
 	);
 const waitAnswer = (page: Page) => page.waitForFunction(() => 'answered' in window);
@@ -79,10 +79,27 @@ test('install: FR-127 a plain tab shows the browser warning once, and no sign-up
 });
 
 test('install: FR-121 the sheet shows downloading, then ready, as the worker reports', async ({ page }) => {
-	await listenForAnswer(page);
 	await firstRun(page);
+	await offlineReady(page);
+	const cached = await page.evaluate(async () => {
+		const cache = await caches.open('media-v1');
+		return (await cache.keys()).map((r) => new URL(r.url).pathname).sort();
+	});
+	const expected52 = Array.from({ length: 26 }, (_, i) => String.fromCharCode(97 + i))
+		.flatMap((l) => [`/media/alphabet/${l}.webp`, `/media/alphabet/${l}-quiz.webp`])
+		.sort();
+	expect(cached).toEqual(expect.arrayContaining(expected52));
+	// Stop the worker to simulate idle sleep, then reload: a fresh worker recounts media-v1 and reports 52/52 without flashing 0/52.
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('ServiceWorker.enable');
+	await cdp.send('ServiceWorker.stopAllWorkers');
+	await cdp.detach();
+	await listenForAnswer(page);
+	await page.reload();
 	await waitAnswer(page);
+	expect(await page.evaluate(() => (window as { incomplete?: boolean }).incomplete ?? false)).toBe(false);
 	await expect(sheet(page, say('s42.title'))).toHaveCount(0); // every file saved and no install offer: nothing to say
+	await expect(sheet(page, say('s42b.title'))).toHaveCount(0);
 	await fromWorker(page, 1, 3);
 	const downloading = sheet(page, say('s42.title'));
 	await expect(downloading.getByText(say('s42.loading', { done: 1, total: 3 }))).toBeVisible();

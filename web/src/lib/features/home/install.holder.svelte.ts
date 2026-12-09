@@ -71,8 +71,6 @@ export function createInstallHolder(d: { blocked?: () => boolean } = {}): {
 	);
 	// It opens when there is something to do: a download still running or stopped. Once open it stays, so a download that
 	// finishes says Ready.
-	// shortcut: after the worker slept, its first answer restarts at 0 of N while it recounts saved files, so the sheet
-	// opens on a Home visit though all is saved; harmless while S2 has no media (N is 0), fix with the worker when media lands.
 	let wanted = $state(false);
 	return {
 		get state() {
