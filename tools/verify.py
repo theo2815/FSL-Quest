@@ -4,7 +4,7 @@ Usage: python -X utf8 tools/verify.py shared|web|android|supabase
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
 The part supabase (S4-02) checks the pinned CLI, config, pgTAP database tests and secrets; it needs a running local stack and does not start one.
 The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 the gallery checks. The part shared also checks rules.py against supabase/tests and traces server requirements (S4-05). The self-tests run as checks of their part (S2-31a):
-tools/selftest/run.py and tools/selftest/gallery.py --no-build (states.py and no_samples.py) in shared, tools/selftest/web.py (the website walls) and tools/selftest/e2e_report.py (a report merged from CI's machines) in web, tools/selftest/android.py (the Android walls) in android; the browser
+tools/selftest/run.py, tools/heavy.py --selftest (the laptop lock) and tools/selftest/gallery.py --no-build (states.py and no_samples.py) in shared, tools/selftest/web.py (the website walls) and tools/selftest/e2e_report.py (a report merged from CI's machines) in web, tools/selftest/android.py (the Android walls) in android; the browser
 checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture), and so do the Android ones
 (android/app/src/test/kotlin/gallery/GallerySelfTest.kt).
 """
@@ -173,8 +173,10 @@ def shared():
         ('workflows', lambda: script('workflows.py', ROOT / '.github/workflows')),
         ('reqtrace self-test', lambda: script('selftest/reqtrace.py')),  # S2-31c: the NFR-53 trace's seven planted cases
         # S2-31a: the self-tests prove the checks above stop their planted mistakes. run.py runs this part on copies
-        # of tools/ with FSLQ_IN_SELFTEST=1, so a copy leaves itself out instead of running without end.
-        *([] if os.environ.get('FSLQ_IN_SELFTEST') else [('self-test shared checks', lambda: script('selftest/run.py'))]),
+        # of tools/ with FSLQ_IN_SELFTEST=1, so a copy leaves itself out instead of running without end. The laptop
+        # lock (tools/heavy.py) proves itself here once, not in each of run.py's copies.
+        *([] if os.environ.get('FSLQ_IN_SELFTEST') else [('self-test shared checks', lambda: script('selftest/run.py')),
+                                                          ('self-test heavy-check lock', lambda: script('heavy.py', '--selftest'))]),
         ('self-test gallery scripts', lambda: script('selftest/gallery.py', '--no-build')),
     ]
 
@@ -359,11 +361,21 @@ def web():
         ('manifest self-test', lambda: script('manifest.py', '--selftest')),
         ('deployed spec lists', deployed_listed),  # S2-34: the live site's tests, which the deploy workflow runs
     ]
-    # CI on main after a merge sets E2E_REPORT=off: its pull request ran the browser tests on the same code.
+    # E2E_REPORT=off: the quick checks only. A worker while working, CI's web-quick job beside the browser machines, and
+    # CI on main after a merge, whose pull request ran the browser tests on the same code (owner, 2026-12-08).
     if os.environ.get('E2E_REPORT') == 'off':
-        print('INFO browser tests left out (E2E_REPORT=off): main after a merge')
+        print('INFO browser tests left out (E2E_REPORT=off): CI runs them on every pull request')
         return quick
-    return quick + [
+    # E2E_ONLY=1: CI's job web, after web-quick ran the quick checks. unit runs again for the names requirements reads.
+    if os.environ.get('E2E_ONLY') == '1':
+        print('INFO quick checks left out (E2E_ONLY=1): the job web-quick ran them')
+        return [('unit', unit)] + web_browser()
+    return quick + web_browser()
+
+
+def web_browser():
+    """The checks that read the browser tests' report (e2e above), then the requirements trace and the report self-test."""
+    return [
         # The browser tests run once (e2e above); each line below reads its part of the report.
         ('offline open', lambda: e2e_titled('offline open')),
         ('address', lambda: e2e_titled('address:')),  # S2-09

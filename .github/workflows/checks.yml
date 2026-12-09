@@ -3,8 +3,9 @@
 # main is protected (UB-11c): a task branch merges only when these jobs of its head commit are green (AGENTS.md).
 # Start it by hand from the Actions tab or `gh workflow run checks.yml`; `-f plant=true` runs all three jobs and
 # breaks a copy of a text file on each runner first, so every job must end red. Nothing planted is ever committed.
-# The website's browser tests run on 4 machines (web-browser, UB-11d); the job web reads their merged report and is
-# the one main requires. A push to main (a merge) runs only the quick checks: its pull request ran the browser tests on
+# The website's browser tests run on 4 machines (web-browser, UB-11d) and its quick checks on a fifth at the same time
+# (web-quick); the job web reads the 4 machines' merged report, checks web-quick passed, and is the one main requires.
+# A push to main (a merge) runs only the quick checks: its pull request ran the browser tests on
 # the same code, and only one task merges at a time (owner, 2026-12-03). `-f plant_shard=<1 to 4>` breaks only that machine's copy, so web must end red from one part.
 # A failed job keeps its report (and pictures) for 7 days: Actions, the run, Artifacts, or `gh run download <run>`.
 # The self-tests (tools/selftest/) run inside verify.py of each part, so every job also proves its checks (S2-31a).
@@ -98,7 +99,7 @@ jobs:
 
   # The browser tests, split by test over 4 machines (fullyParallel in playwright.config.ts). One machine ran them all
   # in 17 minutes at 65 of 168 states, against a 20-minute limit (UB-11d). Each machine builds both sites itself and
-  # runs 2 tests at a time on its 2 cores (owner, 2026-12-03). Not on a push to main (above).
+  # runs 4 tests at a time on its 4 cores (owner, 2026-12-08; 2 before). Not on a push to main (above).
   # The 4 machines always start, so main's required checks web-browser (1) to (4) always report: a skipped matrix job
   # reports one unsplit "web-browser" instead, which blocked every pull request with no web/ or shared/ change (UB-17).
   # Their steps run only when RUN is true; otherwise each machine passes with no step.
@@ -136,7 +137,7 @@ jobs:
         working-directory: web
         run: |
           echo "$(nproc) cores"
-          npx playwright test --shard=${{ matrix.shard }}/4 --workers=2 --reporter=blob,line
+          npx playwright test --shard=${{ matrix.shard }}/4 --workers=4 --reporter=blob,line
       # The report the job web merges, also after a failure (a missing one is a test that never ran).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && env.RUN == 'true'
@@ -152,11 +153,37 @@ jobs:
           path: web/test-results/
           retention-days: 7
 
-  # The job main requires: every other website check, and the browser tests read from the merged report of the 4
-  # machines. It fails when a machine failed, was cancelled or sent no report (as QuickPitik's gate job). On a push to
-  # main the machines do not run, and verify.py leaves the browser tests out (E2E_REPORT=off).
+  # Every website check but the browser tests (verify.py web with E2E_REPORT=off), on its own machine while the 4
+  # browser-test machines run, so the job web no longer runs them after the slowest machine (owner, 2026-12-08).
+  web-quick:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: web
+      - run: npx svelte-kit sync
+        working-directory: web
+      - *plant
+      - run: python -X utf8 tools/verify.py web
+        env:
+          E2E_REPORT: 'off'
+
+  # The job main requires: the browser tests read from the merged report of the 4 machines (with the unit tests again,
+  # whose names the requirements trace reads), and web-quick passed. It fails when a machine failed, was cancelled or
+  # sent no report (as QuickPitik's gate job). On a push to main the machines do not run: only web-quick's result counts.
   web:
-    needs: [changes, web-browser]
+    needs: [changes, web-browser, web-quick]
     if: always() && needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -190,11 +217,15 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
         run: npx playwright merge-reports --reporter json blob-reports
       - run: python -X utf8 tools/verify.py web
+        if: env.AFTER_MERGE != 'true'
         env:
-          E2E_REPORT: ${{ env.AFTER_MERGE == 'true' && 'off' || 'web/test-results/results.json' }}
+          E2E_REPORT: web/test-results/results.json
+          E2E_ONLY: '1'
       - name: Every browser-test machine passed
         if: env.AFTER_MERGE != 'true'
         run: '[ "${{ needs.web-browser.result }}" = success ]'
+      - name: The quick checks passed (web-quick)
+        run: '[ "${{ needs.web-quick.result }}" = success ]'
 
   android:
     needs: changes
@@ -206,22 +237,27 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      # The Gradle cache is setup-java's (free, on actions/cache). Its key must hash android/gradle/libs.versions.toml,
-      # which setup-gradle's basic cache leaves out (it reads gradle/*.versions.toml at the root only), and it also
-      # keeps the Android jar Robolectric downloads (249 MB) into the temp folder (android/app/build.gradle.kts).
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
-          cache-dependency-path: |
-            android/**/*.gradle*
-            android/gradle.properties
-            android/gradle/libs.versions.toml
-            android/gradle/wrapper/gradle-wrapper.properties
-          cache-path: |
+      # The Gradle cache (free, on actions/cache): the libraries, Gradle's build cache (gradle.properties) and the Android
+      # jar Robolectric downloads (249 MB) into the temp folder (android/app/build.gradle.kts). Only main saves one, after
+      # each green run; any other run starts from main's newest, so the tasks a change leaves alone come from the build
+      # cache (PR #167: verify.py android 65 s, against 417 to 496 s). The fallback keeps a change to a Gradle file from
+      # starting with nothing (owner, 2026-12-08). The key hashes android/gradle/libs.versions.toml, which
+      # setup-gradle's basic cache leaves out (it reads gradle/*.versions.toml at the root only).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: gradle-cache
+        with:
+          path: |
             ~/.gradle/caches
+            ~/.gradle/wrapper
             /tmp/robolectric-m2
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.sha }}
+          restore-keys: |
+            gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}-
+            gradle-${{ runner.os }}-
       # Kept for its check of the Gradle wrapper; its own cache is off (the default one is a proprietary preview on
       # private repositories).
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
@@ -237,6 +273,15 @@ jobs:
           exit 1
       - *plant
       - run: python -X utf8 tools/verify.py android
+      # The same paths as the restore step: they are part of the cache's version.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            /tmp/robolectric-m2
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
@@ -251,7 +296,7 @@ jobs:
         working-directory: android
         env:
           REVIEW: ci
-        run: ./gradlew --console=plain :app:testDevDebugUnitTest --tests 'ph.fslquest.app.gallery.GalleryChecksTest' || true
+        run: ./gradlew --console=plain :app:testDevDebugUnitTest --tests 'ph.fslquest.app.gallery.GalleryChecksTest*' || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
