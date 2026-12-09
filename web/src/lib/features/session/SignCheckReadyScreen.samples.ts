@@ -15,7 +15,21 @@ export const samples = {
 					header: { title: 's10.l1', part: 2 },
 					count: { n: 1, total: 3 },
 					sign: sign('a'),
-					tries: { n: 1, total: 3 }
+					tries: { n: 1, total: 3 },
+					handsSeen: false
+				} satisfies SignCheckReadyState;
+			},
+			leads: { onClose: 'scr-10a', onStart: 'scr-20a', onSkip: 'scr-23' }
+		},
+		{
+			mockup: 'scr-19b',
+			get state() {
+				return {
+					header: { title: 's10.l1', part: 2 },
+					count: { n: 1, total: 3 },
+					sign: sign('a'),
+					tries: { n: 1, total: 3 },
+					handsSeen: true
 				} satisfies SignCheckReadyState;
 			},
 			leads: { onClose: 'scr-10a', onStart: 'scr-20a', onSkip: 'scr-23' }
@@ -29,6 +43,7 @@ export const samples = {
 					count: { n: 4, total: 10 },
 					sign: sign('a'),
 					tries: { n: 1, total: 3 },
+					handsSeen: false,
 					row: [
 						{ id: 'sign-a', sign: t('letter.a'), mark: 'up-next' },
 						{ id: 'sign-b', sign: t('letter.b'), mark: 'up-next' },
@@ -46,7 +61,8 @@ export const samples = {
 					header: { title: 'fq.name', run: 'final' },
 					count: { n: 12, total: 20 },
 					sign: sign('k'),
-					tries: { n: 1, total: 3 }
+					tries: { n: 1, total: 3 },
+					handsSeen: false
 				} satisfies SignCheckReadyState;
 			},
 			leads: { onClose: 'scr-10b', onStart: 'scr-30b', onSkip: 'scr-30b' }
@@ -59,7 +75,8 @@ export const samples = {
 					header: { title: { typed: 'Alphabet Check 1' }, run: 'exam', timer: { left: 665, limit: 1200 } },
 					count: { n: 4, total: 10 },
 					sign: sign('a'),
-					tries: { n: 1, total: 3 }
+					tries: { n: 1, total: 3 },
+					handsSeen: false
 				} satisfies SignCheckReadyState;
 			},
 			leads: { onClose: 'scr-56h', onStart: 'scr-56c', onSkip: 'scr-56g' }
@@ -72,7 +89,8 @@ export const samples = {
 					header: { title: { typed: 'Alphabet Check 1' }, run: 'redo' },
 					count: { n: 5, total: 10 },
 					sign: sign('c'),
-					tries: { n: 1, total: 3 }
+					tries: { n: 1, total: 3 },
+					handsSeen: false
 				} satisfies SignCheckReadyState;
 			},
 			leads: { onClose: null, onStart: null, onSkip: null }

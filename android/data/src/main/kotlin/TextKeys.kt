@@ -66,6 +66,7 @@ object TextKeys {
     val btn_tryagain = TextKey("btn.tryagain")
     val build_preview = TextKey("build.preview")
     val cam_guide = TextKey("cam.guide")
+    val cam_handsSeen = TextKey("cam.handsSeen")
     val cam_mirror = TextKey("cam.mirror")
     val cam_notry = TextKey("cam.notry")
     val cam_off = TextKey("cam.off")

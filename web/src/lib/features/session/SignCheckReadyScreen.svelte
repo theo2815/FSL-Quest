@@ -37,7 +37,7 @@
 		{/snippet}
 		{#snippet media()}
 			<p class="word">{t(state.row ? 's27.word' : 's19.word', { ...sign, signs: sign.sign })}</p>
-			<SignerBox kind="demo" text={t('s19.demo', sign)} />
+			<SignerBox kind="demo" text={t('s19.demo', sign)} photoSrc={state.photoSrc} />
 		{/snippet}
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			{#if state.header.run === 'redo'}
@@ -46,8 +46,8 @@
 				<InlineStatus icon="trophy" text={t('s62.better')} />
 			{/if}
 			<CameraFrame
-				state="ready"
-				text={t('cam.guide')}
+				state={state.handsSeen ? 'hands-seen' : 'ready'}
+				text={t(state.handsSeen ? 'cam.handsSeen' : 'cam.guide')}
 				camera={t('cam.on')}
 				mirror={t('cam.mirror')}
 				tries={t('cam.try1', state.tries)}

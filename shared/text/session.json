@@ -35,6 +35,15 @@
     "ceb": "Ibutang ang imong mga kamot sulod niining kahon",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "cam.handsSeen": {
+    "screen": "SCR-19",
+    "kind": "label",
+    "icon": null,
+    "en": "I can see your hands",
+    "fil": "Nakikita ko ang mga kamay mo",
+    "ceb": "Nakita nako ang imong mga kamot",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "cam.mirror": {
     "screen": "SCR-19",
     "kind": "label",

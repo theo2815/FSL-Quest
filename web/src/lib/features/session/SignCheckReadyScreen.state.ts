@@ -8,8 +8,12 @@ export type SignCheckReadyState = {
 	/** The one sign asked for, by its name in the text language ("A", "Thank you"). Sign Check checks only this sign
 	 * (FR-41). */
 	sign: { id: SignId; word: string };
+	/** Optional demo photo path from sign.media.photo; omitted when the sign has no photo yet. */
+	photoSrc?: string;
 	/** Which try of this sign (FR-44). */
 	tries: Count;
+	/** The checker sees hands now (CheckerState 'hands-seen'): shown before a try is used, so the learner knows it will start (FR-51). */
+	handsSeen: boolean;
 	/** A Challenge item of 2 or 3 signs in a row, in order (FR-34); `sign` is the one checked now. */
 	row?: RowSign[];
 };

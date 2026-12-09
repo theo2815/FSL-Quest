@@ -336,6 +336,50 @@ test('camera step: "Skip for now" sits under the frame, never on it', async ({ p
 	}
 });
 
+// CameraFrame (S3-11a, F-190): the picture layer is mirrored behind the box; the guide words and Mirror view tag are not (FR-50).
+test('camera frame: the picture layer is mirrored and the words on top are not (FR-50)', async ({ page }) => {
+	await page.goto('/gallery/ui/CameraFrame');
+	await page.locator('[data-entry]').waitFor();
+	const layers = page.locator('[data-entry] [data-camera-picture]');
+	await expect(layers, 'one picture layer in the CameraFrame entry').toHaveCount(1);
+	const layer = layers.first();
+	const transform = await layer.evaluate((el) => getComputedStyle(el).transform);
+	expect(transform, 'picture layer is mirrored horizontally').toBe('matrix(-1, 0, 0, 1, 0, 0)');
+	const frame = page.locator('[data-entry] [data-camera]').filter({ has: page.locator('[data-camera-picture]') });
+	await expect(frame).toHaveCount(1);
+	const state = await frame.getAttribute('data-camera');
+	expect(['ready', 'signing']).toContain(state);
+	await expect(frame, 'Mirror view tag stays in the frame').toContainText('Mirror view');
+	const frameBox = await frame.boundingBox();
+	const layerBox = await layer.boundingBox();
+	expect(frameBox && layerBox, 'frame and picture layer have layout boxes').toBeTruthy();
+	expect(layerBox!.x).toBeGreaterThanOrEqual(frameBox!.x - 1);
+	expect(layerBox!.y).toBeGreaterThanOrEqual(frameBox!.y - 1);
+	expect(layerBox!.x + layerBox!.width).toBeLessThanOrEqual(frameBox!.x + frameBox!.width + 1);
+	expect(layerBox!.y + layerBox!.height).toBeLessThanOrEqual(frameBox!.y + frameBox!.height + 1);
+	const guideTransform = await frame.locator('.guide').evaluate((el) => getComputedStyle(el).transform);
+	expect(guideTransform, 'guide words are not mirrored').toBe('none');
+	const topTransform = await frame.locator('.top').evaluate((el) => getComputedStyle(el).transform);
+	expect(topTransform, 'Mirror view and Camera on tags are not mirrored').toBe('none');
+	const zOrders = await frame.evaluate((el) => {
+		const z = (sel: string) => Number(getComputedStyle(el.querySelector(sel)!).zIndex) || 0;
+		return { pic: z('[data-camera-picture]'), top: z('.top'), guide: z('.guide') };
+	});
+	expect(zOrders.top, 'top tags stack above the picture layer').toBeGreaterThan(zOrders.pic);
+	expect(zOrders.guide, 'guide box stacks above the picture layer').toBeGreaterThan(zOrders.pic);
+});
+
+// SignCheckReadyScreen (S3-11a, F-190, F-202): hands-seen shows its frame state and line before a try is used (FR-51).
+test('camera ready: hands seen draws the hands-seen frame and its line, a plain ready screen does not', async ({ page }) => {
+	await page.goto('/gallery/screen/scr-19');
+	await expect(page.locator('[data-entry] [data-camera="ready"]')).toHaveCount(1);
+	await expect(page.locator('[data-entry]')).not.toContainText('I can see your hands');
+
+	await page.goto('/gallery/screen/scr-19b');
+	await expect(page.locator('[data-entry] [data-camera="hands-seen"]')).toHaveCount(1);
+	await expect(page.locator('[data-entry]')).toContainText('I can see your hands');
+});
+
 // Camera pieces (AF-12, audit L356, L403, L617, L640, L693, L892): every camera-trouble screen stacks "Try again" and
 // "Skip for now" at one width; the Mirror view and Camera on tags share one row, in Cebuano too; the hold ring is big.
 test('camera pieces: one width for Skip, one tag row, a 72 px hold ring', async ({ page }) => {
