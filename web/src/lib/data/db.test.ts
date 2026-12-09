@@ -156,6 +156,38 @@ describe('store', () => {
 		expect(await s.run.latest()).toEqual(good);
 	});
 
+	it('store: a run with camera answers (a sign, a skip and a not-passed mark) reads back equal', async () => {
+		const s = createStore(await fresh());
+		const base = run('r-cam', '2026-12-05T01:00:00.000Z');
+		const camRun: SavedRun = {
+			plan: { id: 'r-cam', activity: 'challenge', steps: [{ kind: 'camera', signs: ['a', 'b'] }] },
+			state: {
+				...base.state,
+				index: 0,
+				phase: 'camera',
+				answers: [
+					{ step: 0, right: true, sign: 'a' },
+					{ step: 0, right: false, skipped: true },
+					{ step: 0, right: false, notPassed: true }
+				]
+			}
+		};
+		await s.run.save('r-cam', camRun);
+		expect(await s.run.get('r-cam')).toEqual(camRun);
+	});
+
+	it('store: a run whose camera answer has a sign that is not text is ignored on read', async () => {
+		const db = await fresh();
+		const base = run('r-bad-sign', '2026-12-05T01:00:00.000Z');
+		await db.table('run').put({
+			planId: 'r-bad-sign',
+			plan: { id: 'r-bad-sign', activity: 'challenge', steps: [{ kind: 'camera', signs: ['a', 'b'] }] },
+			state: { ...base.state, index: 0, phase: 'camera', answers: [{ step: 0, right: true, sign: 5 }] },
+			savedAt: base.state.savedAt
+		});
+		expect(await createStore(db).run.get('r-bad-sign')).toBeUndefined();
+	});
+
 	it('store: refused storage keeps the run in memory and says so', async () => {
 		const db = await fresh();
 		const s = createStore(db);

@@ -5,7 +5,7 @@ export type Numbers = {
 	quizGate: number;
 	finalQuestPass: number;
 	points: { quizAnswer: number; cameraItem: number };
-	quizSize: { quick: number; challenge: { min: number; max: number }; finalQuest: { min: number; max: number } };
+	quizSize: { quick: number; challenge: { min: number; max: number }; finalQuest: { min: number; max: number }; finalQuestCamera: number };
 	quizBuild: { watchPickOptions: number; matchPairs: number; matchOneIn: number };
 	challenge: { closeCallPercent: number };
 	// syncItems, syncBytes, progressRows and personNameChars are proposed until confirmed by the owner (S4-08).

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { Content, Lesson, Topic, Card } from './content.ts';
+import type { Content, Lesson, Sign, Topic, Card } from './content.ts';
 import type { Numbers } from './numbers.ts';
 import type { Best } from './rules/merge.ts';
-import { buildPlan, type Plan } from './engine/plan.ts';
+import { assemblePlan, buildPlan, type Plan } from './engine/plan.ts';
 import { bestOf, isSaved, resumeRun, runResult, settleQuiz, startRun } from './engine/step.ts';
 import { applyNote, mistakeSet } from './notes.ts';
 import { buildQuiz } from './quizBuild.ts';
@@ -154,6 +154,244 @@ describe('engine', () => {
 		const sixEvents = Array.from({ length: 6 }, (_, k) => ({ t: 'answer' as const, right: false, at: at(k + 1) }));
 		const six = playRun(lessonCamera, startRun(lessonCamera, at(0)), sixEvents, noBest, n).state;
 		expect(six).toMatchObject({ index: 0, tries: 6, answers: [] });
+	});
+
+	const row: Plan = {
+		id: 'ch-1',
+		activity: 'challenge',
+		steps: [{ kind: 'camera', signs: ['sign-a', 'sign-b', 'sign-c'] }]
+	};
+	const qc: Plan = {
+		id: 'l-1',
+		activity: 'lesson',
+		gateAfter: 0,
+		steps: [
+			{ id: 'q1', kind: 'watch-pick', sign: 'sign-a', options: ['sign-a', 'sign-b', 'sign-c'] },
+			{ kind: 'camera', signs: ['sign-a'] }
+		]
+	};
+	const toCamera = [
+		{ t: 'answer' as const, right: true, at: at(1) },
+		{ t: 'next' as const, at: at(2) },
+		{ t: 'next' as const, at: at(3) }
+	];
+
+	it('engine: a camera row asks its signs in order and a right answer moves to the next sign with 0 tries', () => {
+		const events = [
+			{ t: 'answer' as const, right: true, at: at(1) },
+			{ t: 'answer' as const, right: false, at: at(2) },
+			{ t: 'answer' as const, right: false, at: at(3) },
+			{ t: 'answer' as const, right: true, at: at(4) }
+		];
+		const { state } = playRun(row, startRun(row, at(0)), events, noBest, n);
+		expect(state).toMatchObject({
+			index: 0,
+			tries: 0,
+			answers: [
+				{ step: 0, right: true, sign: 'sign-a' },
+				{ step: 0, right: true, sign: 'sign-b' }
+			]
+		});
+	});
+
+	it('engine: a camera row item is answered only when every sign is passed', () => {
+		const two = playRun(
+			row,
+			startRun(row, at(0)),
+			[
+				{ t: 'answer', right: true, at: at(1) },
+				{ t: 'answer', right: true, at: at(2) },
+				{ t: 'next', at: at(3) }
+			],
+			noBest,
+			n
+		).state;
+		expect(two.index).toBe(0);
+		const three = playRun(
+			row,
+			two,
+			[
+				{ t: 'answer', right: true, at: at(4) },
+				{ t: 'next', at: at(5) }
+			],
+			noBest,
+			n
+		).state;
+		expect(three.index).toBe(1);
+	});
+
+	it('engine: a skip on a camera row after one passed sign counts the whole item as skipped', () => {
+		const { state } = playRun(
+			row,
+			startRun(row, at(0)),
+			[
+				{ t: 'answer', right: true, at: at(1) },
+				{ t: 'skip', at: at(2) }
+			],
+			noBest,
+			n
+		);
+		expect(state).toMatchObject({
+			index: 1,
+			answers: [
+				{ step: 0, right: true, sign: 'sign-a' },
+				{ step: 0, right: false, skipped: true }
+			]
+		});
+		expect(runResult(row, state, n).status).toBe('completed');
+		expect(bestOf(row, state, n).signCheckPassed).toBe(false);
+	});
+
+	it('engine: bestOf reads camera answers: every item passed gives signCheckPassed and completed, a skipped item gives completed only, no answer yet gives neither', () => {
+		const passed = playRun(qc, startRun(qc, at(0)), [...toCamera, { t: 'answer', right: true, at: at(4) }], noBest, n).state;
+		expect(bestOf(qc, passed, n)).toMatchObject({ completed: true, quizPassed: true, signCheckPassed: true });
+		const skipped = playRun(qc, startRun(qc, at(0)), [...toCamera, { t: 'skip', at: at(4) }], noBest, n).state;
+		expect(bestOf(qc, skipped, n)).toMatchObject({ completed: true, quizPassed: true, signCheckPassed: false });
+		const open = playRun(qc, startRun(qc, at(0)), toCamera, noBest, n).state;
+		expect(bestOf(qc, open, n)).toMatchObject({ completed: false, quizPassed: true, signCheckPassed: false });
+	});
+
+	it('engine: a Final Quest camera item that is not passed counts as finished and not passed', () => {
+		const fq: Plan = { ...qc, id: 'fq-1', activity: 'final' };
+		const events = [
+			...toCamera,
+			{ t: 'answer' as const, right: false, at: at(4) },
+			{ t: 'answer' as const, right: false, at: at(5) },
+			{ t: 'answer' as const, right: false, at: at(6) },
+			{ t: 'not-passed' as const, at: at(7) }
+		];
+		const { state } = playRun(fq, startRun(fq, at(0)), events, noBest, n);
+		expect(bestOf(fq, state, n)).toMatchObject({ completed: true, signCheckPassed: false });
+		expect(runResult(fq, state, n).points).toBe(n.points.quizAnswer);
+	});
+
+	it("FR-53: the camera steps of a lesson go still letters, then moving letters, then words, each kind in the lesson's order", () => {
+		const signs = ['sign-j', 'sign-a', 'sign-hello', 'sign-b'];
+		const kinds: Record<string, Sign['kind']> = {
+			'sign-j': 'moving-letter',
+			'sign-a': 'still-letter',
+			'sign-hello': 'word',
+			'sign-b': 'still-letter'
+		};
+		const p = assemblePlan({ activity: 'lesson', id: 'l-order', intro: false, quizItems: [], signs, camera: new Set(signs), kinds });
+		expect(p.steps).toEqual([
+			{ kind: 'sign', sign: 'sign-j' },
+			{ kind: 'sign', sign: 'sign-a' },
+			{ kind: 'sign', sign: 'sign-hello' },
+			{ kind: 'sign', sign: 'sign-b' },
+			{ kind: 'camera', signs: ['sign-a'] },
+			{ kind: 'camera', signs: ['sign-b'] },
+			{ kind: 'camera', signs: ['sign-j'] },
+			{ kind: 'camera', signs: ['sign-hello'] }
+		]);
+	});
+
+	it("FR-53: with no kinds given the camera steps keep the lesson's order", () => {
+		const signs = ['sign-j', 'sign-a', 'sign-hello', 'sign-b'];
+		const p = assemblePlan({ activity: 'lesson', id: 'l-order', intro: false, quizItems: [], signs, camera: new Set(signs) });
+		expect(p.steps.filter((s) => s.kind === 'camera')).toEqual([
+			{ kind: 'camera', signs: ['sign-j'] },
+			{ kind: 'camera', signs: ['sign-a'] },
+			{ kind: 'camera', signs: ['sign-hello'] },
+			{ kind: 'camera', signs: ['sign-b'] }
+		]);
+	});
+
+	it("F-423, FR-53: a Challenge's row item samples up to 3 camera signs via rng before sorting easiest-first", () => {
+		const signs = ['sign-j', 'sign-a', 'sign-b', 'sign-c', 'sign-d', 'sign-hello'];
+		const kinds: Record<string, Sign['kind']> = {
+			'sign-j': 'moving-letter',
+			'sign-a': 'still-letter',
+			'sign-b': 'still-letter',
+			'sign-c': 'still-letter',
+			'sign-d': 'still-letter',
+			'sign-hello': 'word'
+		};
+		const p = assemblePlan({
+			activity: 'challenge',
+			id: 'ch-sample',
+			intro: false,
+			quizItems: [],
+			signs,
+			camera: new Set(signs),
+			kinds,
+			rng: replayRng([5, 2, 0])
+		});
+		expect(p.steps.at(-1)).toEqual({ kind: 'camera', signs: ['sign-b', 'sign-j', 'sign-hello'] });
+	});
+
+	const alphabetContent = (): { c: Content; allSigns: string[] } => {
+		const letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
+		const allSigns = letters.map((ch) => `sign-${ch}`);
+		const signsMap = new Map<string, Sign>(
+			allSigns.map((id) => [
+				id,
+				{
+					id,
+					kind: id === 'sign-j' || id === 'sign-z' ? 'moving-letter' : 'still-letter',
+					meaning: { en: id, fil: id, ceb: id },
+					howTo: [
+						{ en: '', fil: '', ceb: '' },
+						{ en: '', fil: '', ceb: '' },
+						{ en: '', fil: '', ceb: '' }
+					],
+					mistake: { en: '', fil: '', ceb: '' },
+					draft: true
+				}
+			])
+		);
+		const l26: Lesson = { id: 'l26', topic: 't26', name: { en: '', fil: '', ceb: '' }, signs: allSigns };
+		const t26: Topic = { id: 't26', card: 'alphabet', name: { en: '', fil: '', ceb: '' }, lessons: ['l26'], challenge: { id: 'ch26' } };
+		const c26: Card = { id: 'alphabet', name: { en: '', fil: '', ceb: '' }, covers: { en: '', fil: '', ceb: '' }, topics: ['t26'], finalQuest: { id: 'fq26' } };
+		return {
+			c: { version: 1, signs: signsMap, lessons: new Map([['l26', l26]]), topics: new Map([['t26', t26]]), cards: new Map([['alphabet', c26]]), camera: [] },
+			allSigns
+		};
+	};
+
+	it('F-423, FR-128, FR-38: a Final Quest with 26 camera signs builds 15 quiz items (12 watch-pick + 3 match) and 5 sampled camera signs (20 total)', () => {
+		const { c, allSigns } = alphabetContent();
+		const p = buildPlan({ activity: 'final', id: 'fq26', c, n, camera: new Set(allSigns), rng: replayRng([3, 1, 4, 1, 5, 9, 2, 6]) });
+		const watchPick = p.steps.filter((s) => s.kind === 'watch-pick');
+		const match = p.steps.filter((s) => s.kind === 'match');
+		const camera = p.steps.filter((s) => s.kind === 'camera');
+		expect(watchPick).toHaveLength(12);
+		expect(match).toHaveLength(3);
+		expect(camera).toHaveLength(5);
+		expect(p.steps).toHaveLength(20);
+	});
+
+	it('F-423: a Final Quest with 1 camera sign builds 19 quiz items and 1 camera sign (20 total), and with 0 camera signs keeps 15..20 quiz items', () => {
+		const { c } = alphabetContent();
+		const one = buildPlan({ activity: 'final', id: 'fq26', c, n, camera: new Set(['sign-a']), rng: replayRng([1, 2, 3]) });
+		expect(one.steps.filter((s) => s.kind === 'watch-pick' || s.kind === 'match')).toHaveLength(19);
+		expect(one.steps.filter((s) => s.kind === 'camera')).toHaveLength(1);
+		expect(one.steps).toHaveLength(20);
+		const zero26 = buildPlan({ activity: 'final', id: 'fq26', c, n, camera: new Set(), rng: replayRng([1, 2, 3]) });
+		expect(zero26.steps).toHaveLength(20);
+		const zero5 = buildPlan({ activity: 'final', id: 'fq1', c: content, n, camera: new Set(), rng: replayRng([1, 2, 3]) });
+		expect(zero5.steps).toHaveLength(15);
+	});
+
+	it("F-423, FR-53: a Final Quest's 5 camera signs are sampled via rng before FR-53 still-before-moving sort", () => {
+		const { c, allSigns } = alphabetContent();
+		// Pick sign-z (index 25) and sign-j (index 9) among the 5 camera signs using a custom rng after quiz build.
+		const p = assemblePlan({
+			activity: 'final',
+			id: 'fq26',
+			intro: false,
+			quizItems: [],
+			signs: allSigns,
+			camera: new Set(allSigns),
+			kinds: Object.fromEntries([...c.signs].map(([id, s]) => [id, s.kind])),
+			rng: replayRng([25, 9, 0, 1, 2]),
+			maxCamera: n.quizSize.finalQuestCamera
+		});
+		const camSigns = p.steps.filter((s) => s.kind === 'camera').flatMap((s) => s.signs);
+		expect(camSigns).toHaveLength(5);
+		expect(camSigns).toContain('sign-z');
+		expect(camSigns).toContain('sign-j');
+		expect(camSigns.slice(-2)).toEqual(['sign-z', 'sign-j']);
 	});
 });
 

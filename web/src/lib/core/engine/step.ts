@@ -1,3 +1,4 @@
+import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import { lessonStatus, type Status } from '#lib/core/rules/lessonStatus.ts';
 import type { Best } from '#lib/core/rules/merge.ts';
@@ -14,6 +15,19 @@ const isQuiz = (p: Plan, i: number) => ['watch-pick', 'match'].includes(p.steps[
 const firstQuiz = (p: Plan) => p.steps.findIndex((s) => s.kind === 'watch-pick' || s.kind === 'match');
 const answered = (s: RunState, i: number) => s.answers.some((a) => a.step === i);
 const quizAnswers = (p: Plan, s: RunState) => s.answers.filter((a) => isQuiz(p, a.step));
+const passedSigns = (s: RunState, i: number): SignId[] => s.answers.filter((a) => a.step === i && a.right && a.sign !== undefined).map((a) => a.sign as SignId);
+
+function itemOf(p: Plan, s: RunState, i: number): 'open' | 'passed' | 'skipped' | 'not-passed' {
+	const step = p.steps[i];
+	if (step?.kind !== 'camera') return 'open';
+	const of = s.answers.filter((a) => a.step === i);
+	if (of.some((a) => a.skipped)) return 'skipped';
+	if (of.some((a) => a.notPassed)) return 'not-passed';
+	const passed = passedSigns(s, i);
+	return step.signs.every((sign) => passed.includes(sign)) ? 'passed' : 'open';
+}
+
+const done = (p: Plan, s: RunState, i: number): boolean => (p.steps[i]?.kind === 'camera' ? itemOf(p, s, i) !== 'open' : answered(s, i));
 
 function phaseAt(p: Plan, i: number): RunState['phase'] {
 	const kind = p.steps[i]?.kind;
@@ -64,7 +78,7 @@ export function advance(p: Plan, s: RunState, ev: RunEvent, now: string): RunSta
 			if (!failed) return moveTo(p, s, (p.gateAfter ?? i) + 1, now);
 			return { ...moveTo(p, s, firstQuiz(p), now), answers: s.answers.filter((a) => !isQuiz(p, a.step)) }; // FR-30: the quiz alone again
 		}
-		if ((s.phase === 'quiz' || s.phase === 'camera') && answered(s, i) && i !== p.gateAfter) return moveTo(p, s, i + 1, now);
+		if ((s.phase === 'quiz' || s.phase === 'camera') && done(p, s, i) && i !== p.gateAfter) return moveTo(p, s, i + 1, now);
 		return s;
 	}
 	if (ev.t === 'back') {
@@ -73,7 +87,7 @@ export function advance(p: Plan, s: RunState, ev: RunEvent, now: string): RunSta
 		if (failed && firstSign >= 0) return { ...moveTo(p, s, firstSign, now), answers: s.answers.filter((a) => !isQuiz(p, a.step)) };
 		return s;
 	}
-	if ((s.phase !== 'quiz' && s.phase !== 'camera') || answered(s, i)) return s;
+	if ((s.phase !== 'quiz' && s.phase !== 'camera') || done(p, s, i)) return s;
 	if (ev.t === 'skip') return step.kind === 'camera' ? moveTo(p, { ...s, answers: [...s.answers, { step: i, right: false, skipped: true }] }, i + 1, now) : s;
 	if (ev.t === 'not-passed') return step.kind === 'camera' && p.activity === 'final' ? moveTo(p, { ...s, answers: [...s.answers, { step: i, right: false, notPassed: true }] }, i + 1, now) : s;
 	if (ev.t !== 'answer') return s;
@@ -85,8 +99,14 @@ export function advance(p: Plan, s: RunState, ev: RunEvent, now: string): RunSta
 		const done = matched === step.options.length ? [{ step: i, right: tries === matched }] : [];
 		return { ...s, tries, matched, answers: [...s.answers, ...done], savedAt: now };
 	}
+	if (step.kind !== 'camera') return s;
 	// A wrong camera answer counts one try; before advancing, the holder asks triesAction(misses = s.tries, canSee = true) what follows (FR-44, FR-51). A hand the camera cannot see sends no event, so it uses no try.
-	return { ...s, tries, answers: ev.right ? [...s.answers, { step: i, right: true }] : s.answers, savedAt: now };
+	if (ev.right) {
+		const passed = passedSigns(s, i);
+		const sign = step.signs.find((x) => !passed.includes(x));
+		return sign ? { ...s, tries: 0, answers: [...s.answers, { step: i, right: true, sign }], savedAt: now } : s;
+	}
+	return { ...s, tries, savedAt: now };
 }
 
 /**
@@ -96,7 +116,7 @@ export function advance(p: Plan, s: RunState, ev: RunEvent, now: string): RunSta
  * settle, never the best from before the run. The holder saves this state first, then merges bestOf.
  */
 export function settleQuiz(p: Plan, s: RunState, before: Best | undefined, n: Numbers, now: string): RunState {
-	if (s.phase !== 'quiz' || s.index !== p.gateAfter || !answered(s, s.index)) return s;
+	if (s.phase !== 'quiz' || s.index !== p.gateAfter || !done(p, s, s.index)) return s;
 	const settled: RunState = { ...s, phase: 'result', savedAt: now };
 	const row = bestOf(p, settled, n);
 	const added = Math.max(0, row.points - (before?.points ?? 0));
@@ -112,13 +132,15 @@ export function settleQuiz(p: Plan, s: RunState, before: Best | undefined, n: Nu
 /** FR-31, FR-56: the run's own best row at its quiz result; passedAt is the time of the settle. */
 export function bestOf(p: Plan, s: RunState, n: Numbers): Best {
 	const { correct, total, passes } = score(p, s, n);
+	const items = p.steps.flatMap((x, i) => (x.kind === 'camera' ? [itemOf(p, s, i)] : []));
+	const cameraItems = items.filter((x) => x === 'passed').length;
 	return {
 		quiz: correct,
 		stars: starsFor(correct, total, n),
-		points: pointsFor({ quizCorrect: correct, cameraItems: 0 }, n),
-		completed: passes && !p.steps.some((x) => x.kind === 'camera'),
+		points: pointsFor({ quizCorrect: correct, cameraItems }, n),
+		completed: passes && items.every((x) => x !== 'open'),
 		quizPassed: passes,
-		signCheckPassed: false,
+		signCheckPassed: items.length > 0 && items.every((x) => x === 'passed'),
 		passedAt: passes ? s.savedAt : null
 	};
 }
@@ -127,9 +149,8 @@ export function bestOf(p: Plan, s: RunState, n: Numbers): Best {
 export function runResult(p: Plan, s: RunState, n: Numbers): { correct: number; total: number; stars: 0 | 1 | 2 | 3; passed: boolean; points: number; status: Status } {
 	const { correct, total, passes } = score(p, s, n);
 	const passed = passes && (s.phase === 'result' || s.phase === 'camera' || s.phase === 'done');
-	const camera = p.steps.flatMap((x, i) => (x.kind === 'camera' ? [{ i, signs: x.signs }] : []));
-	const answer = (i: number) => s.answers.find((a) => a.step === i);
-	const cameraRight = camera.filter((c) => answer(c.i)?.right).length;
+	const camera = p.steps.flatMap((x, i) => (x.kind === 'camera' ? [{ state: itemOf(p, s, i), signs: x.signs.length }] : []));
+	const cameraRight = camera.filter((c) => c.state === 'passed').length;
 	return {
 		correct,
 		total,
@@ -140,9 +161,9 @@ export function runResult(p: Plan, s: RunState, n: Numbers): { correct: number; 
 			locked: false,
 			started: true,
 			quizPassed: passed,
-			completed: passed && camera.every((c) => answer(c.i)),
-			signCheckPassed: camera.length > 0 && cameraRight === camera.length,
-			cameraSigns: camera.reduce((k, c) => k + c.signs.length, 0)
+			completed: passed && camera.every((c) => c.state !== 'open'),
+			signCheckPassed: camera.length > 0 && camera.every((c) => c.state === 'passed'),
+			cameraSigns: camera.reduce((k, c) => k + c.signs, 0)
 		})
 	};
 }

@@ -4,7 +4,7 @@
   "quizGate": 60,
   "finalQuestPass": 80,
   "points": { "quizAnswer": 10, "cameraItem": 20 },
-  "quizSize": { "quick": 5, "challenge": { "min": 8, "max": 10 }, "finalQuest": { "min": 15, "max": 20 } },
+  "quizSize": { "quick": 5, "challenge": { "min": 8, "max": 10 }, "finalQuest": { "min": 15, "max": 20 }, "finalQuestCamera": 5 },
   "quizBuild": { "watchPickOptions": 4, "matchPairs": 3, "matchOneIn": 5 },
   "challenge": { "closeCallPercent": 50 },
   "limits": { "nameChars": 60, "noteChars": 500, "lastMinuteSeconds": 60, "syncItems": 100, "syncBytes": 65536, "progressRows": 500, "personNameChars": 40 },

@@ -23,7 +23,7 @@
       "expect": {
         "index": 1,
         "phase": "camera",
-        "answers": [{ "step": 0, "right": true }],
+        "answers": [{ "step": 0, "right": true, "sign": "sign-a" }],
         "tries": 0
       }
     },
@@ -101,6 +101,346 @@
         "answers": []
       },
       "why": "FR-44: only a Final Quest ends an item after 3 misses"
+    },
+    {
+      "name": "camera-row-each-sign-has-its-own-tries",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "challenge-alphabet-1",
+          "activity": "challenge",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a", "sign-b", "sign-c"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:01Z" },
+          { "t": "answer", "right": false, "at": "2026-12-05T09:00:02Z" },
+          { "t": "answer", "right": false, "at": "2026-12-05T09:00:03Z" },
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:04Z" }
+        ]
+      },
+      "expect": {
+        "index": 0,
+        "tries": 0,
+        "answers": [
+          { "step": 0, "right": true, "sign": "sign-a" },
+          { "step": 0, "right": true, "sign": "sign-b" }
+        ]
+      }
+    },
+    {
+      "name": "camera-row-does-not-move-on-while-a-sign-is-left",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "challenge-alphabet-1",
+          "activity": "challenge",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a", "sign-b", "sign-c"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:01Z" },
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:02Z" },
+          { "t": "next", "at": "2026-12-05T09:00:03Z" }
+        ]
+      },
+      "expect": {
+        "index": 0
+      }
+    },
+    {
+      "name": "camera-row-moves-on-when-every-sign-passed",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "challenge-alphabet-1",
+          "activity": "challenge",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a", "sign-b", "sign-c"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:01Z" },
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:02Z" },
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:03Z" },
+          { "t": "next", "at": "2026-12-05T09:00:04Z" }
+        ]
+      },
+      "expect": {
+        "index": 1,
+        "answers": [
+          { "step": 0, "right": true, "sign": "sign-a" },
+          { "step": 0, "right": true, "sign": "sign-b" },
+          { "step": 0, "right": true, "sign": "sign-c" }
+        ]
+      }
+    },
+    {
+      "name": "camera-row-sign-2-three-misses-keep-the-item-open",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "challenge-alphabet-1",
+          "activity": "challenge",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a", "sign-b", "sign-c"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:01Z" },
+          { "t": "answer", "right": false, "at": "2026-12-05T09:00:02Z" },
+          { "t": "answer", "right": false, "at": "2026-12-05T09:00:03Z" },
+          { "t": "answer", "right": false, "at": "2026-12-05T09:00:04Z" }
+        ]
+      },
+      "expect": {
+        "index": 0,
+        "tries": 3,
+        "answers": [{ "step": 0, "right": true, "sign": "sign-a" }]
+      },
+      "why": "FR-44: the replay is the holder's, from tries"
+    },
+    {
+      "name": "camera-passed-gives-sign-check-passed-and-completed",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "lesson-alphabet-1",
+          "activity": "lesson",
+          "gateAfter": 0,
+          "steps": [
+            { "id": "q1", "kind": "watch-pick", "sign": "sign-a", "options": ["sign-a", "sign-b", "sign-c"] },
+            { "kind": "camera", "signs": ["sign-a"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:01Z" },
+          { "t": "next", "at": "2026-12-05T09:00:02Z" },
+          { "t": "next", "at": "2026-12-05T09:00:03Z" },
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:04Z" },
+          { "t": "next", "at": "2026-12-05T09:00:05Z" }
+        ]
+      },
+      "expect": {
+        "phase": "done",
+        "bestFlags": { "completed": true, "quizPassed": true, "signCheckPassed": true }
+      }
+    },
+    {
+      "name": "camera-quiz-passed-plus-camera-skip-is-completed-not-sign-check-passed",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "lesson-alphabet-1",
+          "activity": "lesson",
+          "gateAfter": 0,
+          "steps": [
+            { "id": "q1", "kind": "watch-pick", "sign": "sign-a", "options": ["sign-a", "sign-b", "sign-c"] },
+            { "kind": "camera", "signs": ["sign-a"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:01Z" },
+          { "t": "next", "at": "2026-12-05T09:00:02Z" },
+          { "t": "next", "at": "2026-12-05T09:00:03Z" },
+          { "t": "skip", "at": "2026-12-05T09:00:04Z" }
+        ]
+      },
+      "expect": {
+        "bestFlags": { "completed": true, "quizPassed": true, "signCheckPassed": false }
+      },
+      "why": "FR-32"
+    },
+    {
+      "name": "camera-before-any-camera-answer-the-row-is-not-completed",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "lesson-alphabet-1",
+          "activity": "lesson",
+          "gateAfter": 0,
+          "steps": [
+            { "id": "q1", "kind": "watch-pick", "sign": "sign-a", "options": ["sign-a", "sign-b", "sign-c"] },
+            { "kind": "camera", "signs": ["sign-a"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:01Z" },
+          { "t": "next", "at": "2026-12-05T09:00:02Z" },
+          { "t": "next", "at": "2026-12-05T09:00:03Z" }
+        ]
+      },
+      "expect": {
+        "phase": "camera",
+        "bestFlags": { "completed": false, "quizPassed": true, "signCheckPassed": false }
+      }
+    },
+    {
+      "name": "camera-row-skip-after-one-sign-skips-the-whole-item",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "challenge-alphabet-1",
+          "activity": "challenge",
+          "gateAfter": 0,
+          "steps": [
+            { "id": "q1", "kind": "watch-pick", "sign": "sign-a", "options": ["sign-a", "sign-b", "sign-c"] },
+            { "kind": "camera", "signs": ["sign-a", "sign-b", "sign-c"] }
+          ]
+        },
+        "now": "2026-12-05T09:00:00Z",
+        "events": [
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:01Z" },
+          { "t": "next", "at": "2026-12-05T09:00:02Z" },
+          { "t": "next", "at": "2026-12-05T09:00:03Z" },
+          { "t": "answer", "right": true, "at": "2026-12-05T09:00:04Z" },
+          { "t": "skip", "at": "2026-12-05T09:00:05Z" }
+        ]
+      },
+      "expect": {
+        "answers": [
+          { "step": 0, "right": true },
+          { "step": 1, "right": true, "sign": "sign-a" },
+          { "step": 1, "right": false, "skipped": true }
+        ],
+        "bestFlags": { "completed": true, "quizPassed": true, "signCheckPassed": false }
+      },
+      "why": "S3 audit answer 2"
+    },
+    {
+      "name": "plan-lesson-camera-steps-go-still-then-moving-then-word",
+      "input": {
+        "op": "plan",
+        "activity": "lesson",
+        "id": "lesson-order",
+        "intro": false,
+        "signs": ["sign-j", "sign-a", "sign-hello", "sign-b"],
+        "quizItems": [],
+        "camera": ["sign-j", "sign-a", "sign-hello", "sign-b"],
+        "kinds": {
+          "sign-j": "moving-letter",
+          "sign-a": "still-letter",
+          "sign-hello": "word",
+          "sign-b": "still-letter"
+        }
+      },
+      "expect": {
+        "plan": {
+          "id": "lesson-order",
+          "activity": "lesson",
+          "steps": [
+            { "kind": "sign", "sign": "sign-j" },
+            { "kind": "sign", "sign": "sign-a" },
+            { "kind": "sign", "sign": "sign-hello" },
+            { "kind": "sign", "sign": "sign-b" },
+            { "kind": "camera", "signs": ["sign-a"] },
+            { "kind": "camera", "signs": ["sign-b"] },
+            { "kind": "camera", "signs": ["sign-j"] },
+            { "kind": "camera", "signs": ["sign-hello"] }
+          ]
+        }
+      },
+      "why": "FR-53"
+    },
+    {
+      "name": "plan-challenge-row-item-samples-3-signs-via-rng-before-easiest-first-sort",
+      "input": {
+        "op": "plan",
+        "activity": "challenge",
+        "id": "challenge-sample",
+        "intro": false,
+        "signs": ["sign-j", "sign-a", "sign-b", "sign-c", "sign-d", "sign-hello"],
+        "quizItems": [],
+        "camera": ["sign-j", "sign-a", "sign-b", "sign-c", "sign-d", "sign-hello"],
+        "kinds": {
+          "sign-j": "moving-letter",
+          "sign-a": "still-letter",
+          "sign-b": "still-letter",
+          "sign-c": "still-letter",
+          "sign-d": "still-letter",
+          "sign-hello": "word"
+        },
+        "randoms": [5, 2, 0]
+      },
+      "expect": {
+        "plan": {
+          "id": "challenge-sample",
+          "activity": "challenge",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-b", "sign-j", "sign-hello"] }
+          ]
+        }
+      },
+      "why": "F-423, FR-53"
+    },
+    {
+      "name": "plan-final-quest-samples-up-to-5-camera-signs-via-rng-before-easiest-first-sort",
+      "input": {
+        "op": "plan",
+        "activity": "final",
+        "id": "final-sample",
+        "intro": false,
+        "signs": ["sign-j", "sign-z", "sign-a", "sign-b", "sign-c", "sign-d", "sign-e"],
+        "quizItems": [],
+        "camera": ["sign-j", "sign-z", "sign-a", "sign-b", "sign-c", "sign-d", "sign-e"],
+        "kinds": {
+          "sign-j": "moving-letter",
+          "sign-z": "moving-letter",
+          "sign-a": "still-letter",
+          "sign-b": "still-letter",
+          "sign-c": "still-letter",
+          "sign-d": "still-letter",
+          "sign-e": "still-letter"
+        },
+        "randoms": [1, 0, 2, 0, 1],
+        "maxCamera": 5
+      },
+      "expect": {
+        "plan": {
+          "id": "final-sample",
+          "activity": "final",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-c"] },
+            { "kind": "camera", "signs": ["sign-a"] },
+            { "kind": "camera", "signs": ["sign-d"] },
+            { "kind": "camera", "signs": ["sign-z"] },
+            { "kind": "camera", "signs": ["sign-j"] }
+          ]
+        }
+      },
+      "why": "F-423, FR-128, FR-38"
+    },
+    {
+      "name": "plan-final-quest-keeps-all-camera-signs-when-at-most-5",
+      "input": {
+        "op": "plan",
+        "activity": "final",
+        "id": "final-one",
+        "intro": false,
+        "signs": ["sign-a", "sign-b"],
+        "quizItems": [],
+        "camera": ["sign-a"],
+        "maxCamera": 5
+      },
+      "expect": {
+        "plan": {
+          "id": "final-one",
+          "activity": "final",
+          "steps": [
+            { "kind": "camera", "signs": ["sign-a"] }
+          ]
+        }
+      },
+      "why": "F-423, FR-128, FR-38"
     }
   ]
 }
