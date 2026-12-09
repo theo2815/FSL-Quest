@@ -12,7 +12,7 @@ import { createSettingsHolder } from '#lib/features/settings/settings.holder.sve
 // feature's own test, because a feature never imports another feature.
 it('practice and progress: every tab event calls Nav.tab', () => {
 	const tab = vi.fn<(to: string) => void>();
-	const nav = { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), course: vi.fn(), certificate: vi.fn(), privacy: vi.fn(), practiceRun: vi.fn(), tab };
+	const nav = { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), course: vi.fn(), certificate: vi.fn(), privacy: vi.fn(), practiceRun: vi.fn(), signCheck: vi.fn(), tab };
 	const d = { content: loadContent('dev'), numbers, store: createStore(), online: () => true, nav };
 	const tabs = (e: Partial<Record<'onHome' | 'onPractice' | 'onProgress' | 'onSettings', () => void>>) => {
 		tab.mockClear();

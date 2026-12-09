@@ -13,7 +13,7 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import type { PracticeEvents, PracticeState } from './PracticeScreen.state.ts';
 
-	let { state, onReview, onShuffle, onReplay, onHome, onProgress, onSettings }: { state: PracticeState } & PracticeEvents =
+	let { state, onReview, onShuffle, onReplay, onSignCheckLater, onHome, onProgress, onSettings }: { state: PracticeState } & PracticeEvents =
 		$props();
 
 	const BACKUP = { 'on-phone': 'chip.onphone', 'backed-up': 'chip.backedup', waiting: 'chip.waiting' } as const;
@@ -61,6 +61,14 @@
 			<ListRow icon="sparkles" title={t('s36.shuffle')} text={t('s36.shuffle.text')} notes={[t('s36.nopoints')]} onopen={onShuffle} />
 		</li>
 	</ul>
+	{#if state.signCheck.length}
+		<h3>{t('s36.later')}</h3>
+		<ul>
+			{#each state.signCheck as l (l.id)}
+				<li><ListRow icon="camera" title={l.name} text={t('s36.later.text')} onopen={() => onSignCheckLater(l.id)} /></li>
+			{/each}
+		</ul>
+	{/if}
 	<!-- No mistakes yet: the empty card comes after Shuffle, so Shuffle stays on the first screen (AF-32, audit L771). -->
 	{#if !state.mistakes}
 		<div class="column">

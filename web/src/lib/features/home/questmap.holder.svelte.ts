@@ -1,10 +1,11 @@
 // The quest map holder (S2-21; F-010, F-021, F-067; FR-24, FR-25): one course's stops in order with their marks, what
 // opens a locked one, and the next step in this course. The rules stay in core.
 import type { Content } from '#lib/core/content.ts';
-import type { CardId } from '#lib/core/ids.ts';
+import type { CardId, LessonId } from '#lib/core/ids.ts';
 import { nextStep, type NextStep } from '#lib/core/nextStep.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import { stopStatus } from '#lib/core/progress.ts';
+import { signCheckLater } from '#lib/core/signCheckLater.ts';
 import { cardStops, cardUnlocked, type Stop } from '#lib/core/unlock.ts';
 import { paused, setPaused } from '#lib/data/motion.svelte.ts';
 import type { Store } from '#lib/data/store.ts';
@@ -19,7 +20,7 @@ export type QuestMapDeps = {
 	numbers: Numbers;
 	store: Store;
 	online: () => boolean;
-	nav: StopNav & { home(replace?: boolean): void; tab(to: 'practice' | 'progress' | 'settings'): void };
+	nav: StopNav & { home(replace?: boolean): void; tab(to: 'practice' | 'progress' | 'settings'): void; signCheck(id: LessonId): void };
 };
 
 export function createQuestMapHolder(
@@ -63,7 +64,10 @@ export function createQuestMapHolder(
 						status: st,
 						...(next?.id === s.id ? { next: true } : {}),
 						...(st === 'locked' && opens ? { opens } : {}),
-						...(offline.needsInternet(s.id) ? { needsInternet: true } : {})
+						...(offline.needsInternet(s.id) ? { needsInternet: true } : {}),
+						...(s.kind === 'lesson' && signCheckLater({ best: f.best.get(s.id), cameraSigns: (c.lessons.get(s.id)?.signs ?? []).filter((x) => f.camera.has(x)).length })
+							? { signCheck: true as const }
+							: {})
 					};
 				}),
 				paused: paused()
@@ -75,6 +79,7 @@ export function createQuestMapHolder(
 			onOpenStop: (id) => {
 				if (facts && status(id, facts) !== 'locked') go(stops.find((s) => s.id === id));
 			},
+			onSignCheckLater: (id) => d.nav.signCheck(id),
 			onTogglePause: () => setPaused(!paused()),
 			onPractice: () => d.nav.tab('practice'),
 			onProgress: () => d.nav.tab('progress'),

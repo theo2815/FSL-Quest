@@ -36,7 +36,8 @@
     "scr-10b",
     "scr-10-playing",
     "scr-10-paused",
-    "scr-10-done"
+    "scr-10-done",
+    "scr-10-later"
   ],
   "SCR-11": [
     "scr-11",
@@ -159,7 +160,8 @@
   "SCR-36": [
     "scr-36",
     "scr-36b",
-    "scr-36-unplayed"
+    "scr-36-unplayed",
+    "scr-36-later"
   ],
   "SCR-37": [
     "scr-37",

@@ -41,7 +41,7 @@ it('with the network off and the download not finished, every stop except Lesson
 it('tapping such a stop opens the needs-internet sheet and does not leave the map', async () => {
 	const store = createStore();
 	await store.best.save(lesson1, done);
-	const d = { content, numbers, store, online: () => false, nav: { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), tab: vi.fn() } } satisfies QuestMapDeps;
+	const d = { content, numbers, store, online: () => false, nav: { home: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn(), tab: vi.fn(), signCheck: vi.fn() } } satisfies QuestMapDeps;
 	const h = createQuestMapHolder(d, 'alphabet');
 	h.start();
 	await h.load();

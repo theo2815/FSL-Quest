@@ -8,6 +8,24 @@
     "ceb": "Pagpili og paagi sa pagbansay. I-\u2060tap aron magsugod.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s36.later": {
+    "screen": "SCR-36",
+    "kind": "label",
+    "icon": "camera",
+    "en": "Sign Check for later",
+    "fil": "Sign Check para sa susunod",
+    "ceb": "Sign Check para sa sunod",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s36.later.text": {
+    "screen": "SCR-36",
+    "kind": "message",
+    "icon": null,
+    "en": "Do the camera check you skipped.",
+    "fil": "Gawin ang camera check na nilaktawan mo.",
+    "ceb": "Buhata ang camera check nga imong gilaktawan.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s36.locked": {
     "screen": "SCR-36",
     "kind": "label",

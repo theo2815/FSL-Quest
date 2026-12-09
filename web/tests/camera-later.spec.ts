@@ -1,5 +1,7 @@
 // Sign Check later in the camera stand-in build (S3-14a; FR-134, FR-32): the camera-only run of a lesson at its address.
 import type { Page } from '@playwright/test';
+// Relative path: Node refuses a package.json import target outside web/ (as lesson-play.ts reads the text).
+import home from '../../shared/text/home.json' with { type: 'json' };
 import { expect, seed, setStandIn, test } from './app-fixture.ts';
 import { blockOtherHosts } from './gallery-checks.ts';
 import { button, say } from './lesson-play.ts';
@@ -62,4 +64,24 @@ test('camera-later: FR-134 the address of a lesson whose quiz is not passed goes
 	await page.goto('/lesson/lesson-alphabet-2/sign-check');
 	await expect(page).toHaveURL(/\/home$/);
 	expect(await bestRow(page, 'lesson-alphabet-2')).toBeUndefined();
+});
+
+// S3-14b (FR-134, F-198): the two ways in, the quest map and Practice.
+const quizOnly = { id: 'lesson-alphabet-1', quiz: 5, stars: 3, points: 50, completed: true, quizPassed: true, passedAt: '2026-12-06T09:00:00.000Z' };
+
+test('camera-later: FR-134 the quest map offers Do Sign Check on a lesson with a passed quiz and the Practice screen lists it too', async ({ page }) => {
+	await seed(page, { best: { ...quizOnly, signCheckPassed: false } });
+	await page.goto('/course/alphabet');
+	await expect(page.getByText(home['s10.later'].en, { exact: true })).toBeVisible();
+	await page.locator('li', { hasText: home['s10.later.text'].en }).getByRole('button').click();
+	await expect(page).toHaveURL(/\/lesson\/lesson-alphabet-1\/sign-check$/);
+	await page.goto('/practice');
+	await expect(page.getByText(say('s36.later'), { exact: true })).toBeVisible();
+});
+
+test('camera-later: the offer is gone after a camera pass', async ({ page }) => {
+	await seed(page, { best: { ...quizOnly, signCheckPassed: true } });
+	await page.goto('/course/alphabet');
+	await expect(page.locator('.mark[data-status]').nth(0)).toContainText(say('mark.mastered'));
+	await expect(page.getByText(home['s10.later'].en, { exact: true })).toHaveCount(0);
 });

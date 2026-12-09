@@ -242,6 +242,24 @@
     "ceb": "Leksyon 3 · K hangtod O",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s10.later": {
+    "screen": "SCR-10",
+    "kind": "label",
+    "icon": "camera",
+    "en": "Do Sign Check",
+    "fil": "Gawin ang Sign Check",
+    "ceb": "Buhata ang Sign Check",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s10.later.text": {
+    "screen": "SCR-10",
+    "kind": "message",
+    "icon": null,
+    "en": "Your quiz is passed. Sign Check makes the lesson Mastered.",
+    "fil": "Pasado na ang quiz mo. Gagawin ng Sign Check na Mastered ang aralin.",
+    "ceb": "Pasar na ang imong quiz. Himoon sa Sign Check nga Mastered ang leksyon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s10.motion.pause": {
     "screen": "SCR-10",
     "kind": "label",
