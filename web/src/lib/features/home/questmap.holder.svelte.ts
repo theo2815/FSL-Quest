@@ -79,7 +79,8 @@ export function createQuestMapHolder(
 			onOpenStop: (id) => {
 				if (facts && status(id, facts) !== 'locked') go(stops.find((s) => s.id === id));
 			},
-			onSignCheckLater: (id) => d.nav.signCheck(id),
+			// A lesson not yet on this device opens SCR-40, as its stop does.
+			onSignCheckLater: (id) => (offline.needsInternet(id) ? offline.openSheet() : d.nav.signCheck(id)),
 			onTogglePause: () => setPaused(!paused()),
 			onPractice: () => d.nav.tab('practice'),
 			onProgress: () => d.nav.tab('progress'),

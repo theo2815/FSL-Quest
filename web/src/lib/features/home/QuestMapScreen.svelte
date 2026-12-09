@@ -37,9 +37,9 @@
 		onTogglePause?.();
 	}
 
-	// Your next island is in view when the map opens, once the island pictures have their size.
 	// FR-134: "Do Sign Check" for a lesson whose quiz is passed; a list under the map, so the islands do not move.
 	const later = $derived(state.stops.filter((s) => s.signCheck));
+	// Your next island is in view when the map opens, once the island pictures have their size.
 	let map: HTMLElement;
 	onMount(() => {
 		const art = Array.from(map.querySelectorAll('img'), (img) => img.decode().catch(() => undefined));

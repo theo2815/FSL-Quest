@@ -53,6 +53,10 @@ it('tapping such a stop opens the needs-internet sheet and does not leave the ma
 	expect(d.nav.lesson).not.toHaveBeenCalled();
 	expect(h.offline.sheet).toEqual({ what: 'lesson' });
 	h.offline.events.onOk();
+	h.events.onSignCheckLater(lesson2); // S3-14b: "Do Sign Check" for a stop not yet on this device opens the same sheet
+	expect(d.nav.signCheck).not.toHaveBeenCalled();
+	expect(h.offline.sheet).toEqual({ what: 'lesson' });
+	h.offline.events.onOk();
 	expect(h.offline.sheet).toBeNull();
 	h.events.onOpenStop(lesson1);
 	expect(d.nav.lesson).toHaveBeenCalledWith(lesson1);
