@@ -4,7 +4,7 @@ import { earnedBadges, type StopInfo } from '#lib/core/badges.ts';
 import type { Content, Sign } from '#lib/core/content.ts';
 import type { Plan, Step } from '#lib/core/engine/plan.ts';
 import type { RunState, SavedRun } from '#lib/core/engine/state.ts';
-import { advance } from '#lib/core/engine/step.ts';
+import { advance, cameraItemPassed } from '#lib/core/engine/step.ts';
 import type { BadgeId, CardId, LangCode, SignId } from '#lib/core/ids.ts';
 import { applyNote } from '#lib/core/notes.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
@@ -20,9 +20,12 @@ import type { WatchPickState } from './WatchPickScreen.state.ts';
 export type Board = { step: number; picked?: number; chosen?: SignId; pairs: readonly { sign: SignId; meaning: SignId }[] };
 
 const isQuiz = (s: Step) => s.kind === 'watch-pick' || s.kind === 'match';
-/** Two steps alike but for a question's signs: the same kind, the same sign card, as many options. */
+/** Two steps alike but for a question's signs: the same kind, the same sign card, as many options or camera signs. */
 const sameShape = (a: Step, b: Step) =>
-	a.kind === b.kind && (a.kind !== 'sign' || (b.kind === 'sign' && a.sign === b.sign)) && (!('options' in a) || ('options' in b && a.options.length === b.options.length));
+	a.kind === b.kind &&
+	(a.kind !== 'sign' || (b.kind === 'sign' && a.sign === b.sign)) &&
+	(a.kind !== 'camera' || (b.kind === 'camera' && a.signs.length === b.signs.length)) &&
+	(!('options' in a) || ('options' in b && a.options.length === b.options.length));
 const signsOf = (p: Plan) => p.steps.flatMap((s) => (s.kind === 'note' ? [] : s.kind === 'sign' ? [s.sign] : s.kind === 'camera' ? s.signs : [s.sign, ...s.options]));
 
 /** A stored row is outside input: it is used only when its plan has the shape of the plan built now (only the questions
@@ -128,6 +131,18 @@ export function answerPair(plan: Plan, state: RunState, board: Board, side: 'sig
 	for (const right of [...Array<boolean>(misses).fill(false), ...q.options.map(() => true)]) after = advance(plan, after, { t: 'answer', right }, now);
 	return { board: full, done: { after, board: full, notes: full.pairs.map((p) => [p.sign, p.sign === p.meaning]) } };
 }
+
+/** FR-30, FR-34, FR-38: the camera items follow the quiz result at once, except a Challenge under its pass mark (F-193). */
+export const cameraAfterQuiz = (plan: Plan, state: RunState): boolean =>
+	state.phase === 'result' && plan.gateAfter !== undefined && plan.steps.length > plan.gateAfter + 1 && (plan.activity !== 'challenge' || state.result?.passed === true);
+
+/** Each camera item of the run, in plan order (FR-35, FR-38). */
+export const cameraItems = (plan: Plan, state: RunState): { signs: SignId[]; passed: boolean; skipped: boolean; notPassed: boolean }[] =>
+	plan.steps.flatMap((x, i) => {
+		if (x.kind !== 'camera') return [];
+		const of = state.answers.filter((a) => a.step === i);
+		return [{ signs: x.signs, passed: cameraItemPassed(plan, state, i), skipped: of.some((a) => !!a.skipped), notPassed: of.some((a) => !!a.notPassed) }];
+	});
 
 /** A sign's note after a right or missed answer (FR-67). */
 export async function noteSigns(store: Store, notes: readonly [SignId, boolean][], at: string): Promise<void> {

@@ -3,11 +3,13 @@ import type { Clock } from '#lib/core/clock.ts';
 import type { Content } from '#lib/core/content.ts';
 import type { QuizItem } from '#lib/core/quizBuild.ts';
 import type { Best } from '#lib/core/rules/merge.ts';
-import { emptyCameraList, replayRng } from '#lib/core/testkit.ts';
+import { finalQuestPassed } from '#lib/core/finalQuest.ts';
+import { emptyCameraList, oneSignCameraList, replayRng } from '#lib/core/testkit.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { createStore } from '#lib/data/store.ts';
 import { setLang } from '#lib/data/text.svelte.ts';
+import { createStandInChecker, type StandInStep } from '#lib/signcheck/standin.ts';
 import { createFinalQuestHolder, type FinalQuestDeps, type FinalQuestHolder, type FinalQuestView } from './finalquest.holder.svelte.ts';
 
 // The Final Quest state holder (S2-23; F-022, F-010, F-181; FR-31, FR-37, FR-38, FR-56, FR-58, FR-63, NFR-40) over the
@@ -26,7 +28,7 @@ const tap = async (f: () => void) => {
 
 function deps(over: Partial<FinalQuestDeps> = {}): FinalQuestDeps {
 	const nav = { course: vi.fn(), certificate: vi.fn(), practiceRun: vi.fn() };
-	return { content, numbers, store: createStore(), clock, rng: replayRng([0, 1, 2, 3]), online: () => true, nav, ...over };
+	return { content, numbers, store: createStore(), clock, rng: replayRng([0, 1, 2, 3]), online: () => true, nav, checker: () => createStandInChecker([]), ...over };
 }
 
 async function started(d: FinalQuestDeps = deps(), id = FQ) {
@@ -139,4 +141,161 @@ it('final quest: a stored run of an old version is dropped', async () => {
 	if (v.screen !== 'watch-pick' && v.screen !== 'match') throw new Error(`no item on screen: ${v.screen}`);
 	expect(v.state.count.n).toBe(1);
 	expect((await real.run.get(FQ))!.state.answers).toHaveLength(0); // the new run, saved over the old row
+});
+
+// S3-13a (F-191, F-192, F-193, F-273, F-423, F-426, F-427; FR-38, FR-44, FR-45): the camera items of a Final Quest come
+// after its quiz and count as items of its pass mark; a skipped item is not right.
+const matched = () => createStandInChecker(Array.from({ length: 5 }, (): StandInStep => ({ kind: 'matched' })));
+const missed = () => createStandInChecker(Array.from({ length: 5 }, (): StandInStep => ({ kind: 'not-matched', hint: 'light' })));
+const fiveSigns = ['sign-a', 'sign-b', 'sign-c', 'sign-d', 'sign-e'].flatMap(oneSignCameraList);
+const camDeps = (camera = oneSignCameraList('sign-a'), over: Partial<FinalQuestDeps> = {}) => deps({ content: { ...content, camera }, checker: matched, ...over });
+
+/** Start, then every quiz item, `right` of them right; gives the quiz items' count. */
+async function playQuiz(h: FinalQuestHolder, d: FinalQuestDeps, right: number) {
+	await tap(viewOf(h, 'start').events.onStart);
+	const quiz = (await d.store.run.get(FQ))!.plan.steps.filter((s) => s.kind !== 'camera').length;
+	for (let i = 0; i < quiz; i++) await answer(h, d, i < right, FQ);
+	return quiz;
+}
+
+/** Plays the camera items to the result: `how` picks the button on each camera screen. */
+async function camera(h: FinalQuestHolder, how: 'pass' | 'skip' | 'miss') {
+	for (let k = 0; k < 60 && h.view.screen !== 'result'; k++) {
+		const v = h.view;
+		if (v.screen === 'camera-permission') await tap(how === 'skip' ? v.events.onSkip : v.events.onTurnOn);
+		else if (v.screen === 'sign-check-ready') await tap(how === 'skip' ? v.events.onSkip : v.events.onStart);
+		else if (v.screen === 'sign-passed' || v.screen === 'item-not-passed') await tap(v.events.onNext);
+		else if (v.screen === 'sign-missed') await tap(v.events.onTryAgain);
+		else await tick();
+	}
+	return viewOf(h, 'result');
+}
+
+it('final: the camera item shows after the last quiz item and before any result', async () => {
+	const d = camDeps();
+	const h = await started(d);
+	expect(viewOf(h, 'start').state.items).toBe(20);
+	const seen: string[] = [];
+	const real = d.store;
+	d.store = { ...real, best: { ...real.best, save: (id, b) => (seen.push(h.view.screen), real.best.save(id, b)) } };
+	expect(await playQuiz(h, d, 19)).toBe(19);
+	expect(seen.length).toBeGreaterThan(0);
+	expect(seen.every((x) => x === 'loading')).toBe(true); // never the result, never the last item again
+	expect(h.view.screen).toBe('camera-permission');
+	h.stop();
+});
+
+it('final: a camera pass counts as a right item in the result and awards Alphabet Master', async () => {
+	const d = camDeps();
+	const h = await started(d);
+	await playQuiz(h, d, 15);
+	const { state } = await camera(h, 'pass');
+	expect(state).toMatchObject({ passed: true, items: { n: 16, total: 20 } });
+	expect(state.badges?.map((b) => b.name)).toContain('Alphabet Master');
+	expect((await d.store.badges.all()).map((b) => b.id)).toContain('alpha');
+	h.stop();
+});
+
+it('final: Skip for now counts the camera item as not passed (FR-38)', async () => {
+	const d = camDeps();
+	const h = await started(d);
+	await playQuiz(h, d, 15);
+	const { state } = await camera(h, 'skip');
+	expect(state).toMatchObject({ passed: false, items: { n: 15, total: 20 }, skipped: 1 });
+	expect((await d.store.badges.all()).map((b) => b.id)).not.toContain('alpha');
+	h.stop();
+});
+
+it('final: three misses show the item-not-passed screen and then the result', async () => {
+	const d = camDeps(undefined, { checker: missed });
+	const h = await started(d);
+	await playQuiz(h, d, 19);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	for (let k = 0; k < 20 && h.view.screen !== 'item-not-passed'; k++) {
+		const v = h.view;
+		if (v.screen === 'sign-check-ready') await tap(v.events.onStart);
+		else if (v.screen === 'sign-missed') await tap(v.events.onTryAgain);
+		else await tick();
+	}
+	await tap(viewOf(h, 'item-not-passed').events.onNext);
+	expect(viewOf(h, 'result').state).toMatchObject({ passed: true, items: { n: 19, total: 20 } });
+	h.stop();
+});
+
+it('final: a Final Quest with every camera item skipped can still be finished (F-273)', async () => {
+	const d = camDeps(fiveSigns);
+	const h = await started(d);
+	await playQuiz(h, d, 15);
+	const { state } = await camera(h, 'skip');
+	expect(state.skipped).toBe(5);
+	expect(state.passed).toBe(finalQuestPassed(state.items.n, state.items.total, numbers));
+	expect(state.items).toEqual({ n: 15, total: 20 });
+	h.stop();
+});
+
+it('final: Close on a camera screen stops the camera and goes to the course', async () => {
+	const checker = matched();
+	const nav = { course: vi.fn(), certificate: vi.fn(), practiceRun: vi.fn() };
+	const d = camDeps(undefined, { checker: () => checker, nav });
+	const h = await started(d);
+	await playQuiz(h, d, 19);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	const ready = viewOf(h, 'sign-check-ready');
+	expect(checker.stops).toBe(0);
+	ready.events.onClose();
+	expect(checker.stops).toBe(1);
+	expect(nav.course).toHaveBeenCalledWith('alphabet');
+});
+
+it('final: 15+5 Final Quest fails when all 5 camera items are skipped (15/20 = 75%) and passes at 11/15 quiz + 5/5 camera (16/20 = 80%) earning Alphabet Master', async () => {
+	const d1 = camDeps(fiveSigns);
+	const h1 = await started(d1);
+	expect(await playQuiz(h1, d1, 15)).toBe(15);
+	const skipped = (await camera(h1, 'skip')).state;
+	expect(skipped).toMatchObject({ passed: false, items: { n: 15, total: 20 }, skipped: 5 });
+	expect((await d1.store.best.get(FQ))?.completed).toBe(false);
+	expect((await d1.store.badges.all()).map((b) => b.id)).not.toContain('alpha');
+	h1.stop();
+
+	const d2 = camDeps(fiveSigns);
+	const h2 = await started(d2);
+	await playQuiz(h2, d2, 11);
+	const passed = (await camera(h2, 'pass')).state;
+	expect(passed).toMatchObject({ passed: true, items: { n: 16, total: 20 } });
+	expect(await d2.store.best.get(FQ)).toMatchObject({ completed: true, signCheckPassed: true });
+	expect(passed.badges?.map((b) => b.name)).toContain('Alphabet Master');
+	h2.stop();
+});
+
+it('final: a run closed after its last sign passed reopens as done with its best row saved', async () => {
+	const d = camDeps();
+	const h1 = await started(d);
+	await playQuiz(h1, d, 15);
+	await tap(viewOf(h1, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h1, 'sign-check-ready').events.onStart);
+	viewOf(h1, 'sign-passed');
+	h1.stop();
+	// The tab died before the best row was saved: a fresh store holds only the run.
+	const d2 = camDeps();
+	await d2.store.run.save(FQ, (await d.store.run.get(FQ))!);
+	const h2 = await started(d2);
+	expect(viewOf(h2, 'result').state).toMatchObject({ passed: true, items: { n: 16, total: 20 } });
+	expect(await d2.store.best.get(FQ)).toMatchObject({ completed: true, signCheckPassed: true });
+	expect((await d2.store.run.get(FQ))!.state.phase).toBe('done');
+	expect((await d2.store.badges.all()).map((b) => b.id)).toContain('alpha');
+});
+
+it('final: the item-not-passed screen counts the item that was missed', async () => {
+	const d = camDeps(['sign-a', 'sign-b'].flatMap(oneSignCameraList), { checker: missed });
+	const h = await started(d);
+	await playQuiz(h, d, 18);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	for (let k = 0; k < 20 && h.view.screen !== 'item-not-passed'; k++) {
+		const v = h.view;
+		if (v.screen === 'sign-check-ready') await tap(v.events.onStart);
+		else if (v.screen === 'sign-missed') await tap(v.events.onTryAgain);
+		else await tick();
+	}
+	expect(viewOf(h, 'item-not-passed').state.count).toEqual({ n: 1, total: 2 });
+	h.stop();
 });

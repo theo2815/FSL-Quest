@@ -441,6 +441,247 @@
         }
       },
       "why": "F-423, FR-128, FR-38"
+    },
+    {
+      "name": "final-4-quiz-right-and-both-camera-items-skipped-is-4-of-6-not-passed",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "final-alphabet",
+          "activity": "final",
+          "gateAfter": 3,
+          "steps": [
+            {"id": "q1", "kind": "watch-pick", "sign": "sign-a", "options": ["sign-a", "sign-b", "sign-c"]},
+            {"id": "q2", "kind": "watch-pick", "sign": "sign-b", "options": ["sign-b", "sign-c", "sign-d"]},
+            {"id": "q3", "kind": "watch-pick", "sign": "sign-c", "options": ["sign-c", "sign-d", "sign-e"]},
+            {"id": "q4", "kind": "watch-pick", "sign": "sign-d", "options": ["sign-d", "sign-e", "sign-f"]},
+            {"kind": "camera", "signs": ["sign-a"]},
+            {"kind": "camera", "signs": ["sign-b"]}
+          ]
+        },
+        "now": "2026-12-05T08:59:59Z",
+        "events": [
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:00Z"},
+          {"t": "next", "at": "2026-12-05T09:00:01Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:02Z"},
+          {"t": "next", "at": "2026-12-05T09:00:03Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:04Z"},
+          {"t": "next", "at": "2026-12-05T09:00:05Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:06Z"},
+          {"t": "next", "at": "2026-12-05T09:00:07Z"},
+          {"t": "next", "at": "2026-12-05T09:00:08Z"},
+          {"t": "skip", "at": "2026-12-05T09:00:09Z"},
+          {"t": "skip", "at": "2026-12-05T09:00:10Z"}
+        ]
+      },
+      "expect": {
+        "phase": "done",
+        "bestFlags": {"completed": false, "quizPassed": false, "signCheckPassed": false},
+        "runResult": {"correct": 4, "total": 4, "stars": 3, "passed": false, "points": 40, "status": "in-progress"}
+      },
+      "why": "FR-38, F-426: finalQuestPass 80; a skipped camera item is not right, so 4 of 6 is not passed"
+    },
+    {
+      "name": "final-4-quiz-right-one-camera-passed-one-skipped-is-5-of-6-passed",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "final-alphabet",
+          "activity": "final",
+          "gateAfter": 3,
+          "steps": [
+            {"id": "q1", "kind": "watch-pick", "sign": "sign-a", "options": ["sign-a", "sign-b", "sign-c"]},
+            {"id": "q2", "kind": "watch-pick", "sign": "sign-b", "options": ["sign-b", "sign-c", "sign-d"]},
+            {"id": "q3", "kind": "watch-pick", "sign": "sign-c", "options": ["sign-c", "sign-d", "sign-e"]},
+            {"id": "q4", "kind": "watch-pick", "sign": "sign-d", "options": ["sign-d", "sign-e", "sign-f"]},
+            {"kind": "camera", "signs": ["sign-a"]},
+            {"kind": "camera", "signs": ["sign-b"]}
+          ]
+        },
+        "now": "2026-12-05T08:59:59Z",
+        "events": [
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:00Z"},
+          {"t": "next", "at": "2026-12-05T09:00:01Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:02Z"},
+          {"t": "next", "at": "2026-12-05T09:00:03Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:04Z"},
+          {"t": "next", "at": "2026-12-05T09:00:05Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:06Z"},
+          {"t": "next", "at": "2026-12-05T09:00:07Z"},
+          {"t": "next", "at": "2026-12-05T09:00:08Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:09Z"},
+          {"t": "next", "at": "2026-12-05T09:00:10Z"},
+          {"t": "skip", "at": "2026-12-05T09:00:11Z"}
+        ]
+      },
+      "expect": {
+        "phase": "done",
+        "bestFlags": {"completed": true, "quizPassed": true, "signCheckPassed": false},
+        "runResult": {"correct": 4, "total": 4, "stars": 3, "passed": true, "points": 60, "status": "completed"}
+      },
+      "why": "FR-37, FR-38, F-426: 5 of 6 items is 83 percent"
+    },
+    {
+      "name": "final-all-camera-passed-is-6-of-6-and-signCheckPassed",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "final-alphabet",
+          "activity": "final",
+          "gateAfter": 3,
+          "steps": [
+            {"id": "q1", "kind": "watch-pick", "sign": "sign-a", "options": ["sign-a", "sign-b", "sign-c"]},
+            {"id": "q2", "kind": "watch-pick", "sign": "sign-b", "options": ["sign-b", "sign-c", "sign-d"]},
+            {"id": "q3", "kind": "watch-pick", "sign": "sign-c", "options": ["sign-c", "sign-d", "sign-e"]},
+            {"id": "q4", "kind": "watch-pick", "sign": "sign-d", "options": ["sign-d", "sign-e", "sign-f"]},
+            {"kind": "camera", "signs": ["sign-a"]},
+            {"kind": "camera", "signs": ["sign-b"]}
+          ]
+        },
+        "now": "2026-12-05T08:59:59Z",
+        "events": [
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:00Z"},
+          {"t": "next", "at": "2026-12-05T09:00:01Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:02Z"},
+          {"t": "next", "at": "2026-12-05T09:00:03Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:04Z"},
+          {"t": "next", "at": "2026-12-05T09:00:05Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:06Z"},
+          {"t": "next", "at": "2026-12-05T09:00:07Z"},
+          {"t": "next", "at": "2026-12-05T09:00:08Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:09Z"},
+          {"t": "next", "at": "2026-12-05T09:00:10Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:11Z"},
+          {"t": "next", "at": "2026-12-05T09:00:12Z"}
+        ]
+      },
+      "expect": {
+        "phase": "done",
+        "bestFlags": {"completed": true, "quizPassed": true, "signCheckPassed": true},
+        "runResult": {"correct": 4, "total": 4, "stars": 3, "passed": true, "points": 80, "status": "mastered"}
+      },
+      "why": "FR-37, F-426"
+    },
+    {
+      "name": "final-all-camera-skipped-still-finishes-the-run",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "final-alphabet",
+          "activity": "final",
+          "gateAfter": 3,
+          "steps": [
+            {"id": "q1", "kind": "watch-pick", "sign": "sign-a", "options": ["sign-a", "sign-b", "sign-c"]},
+            {"id": "q2", "kind": "watch-pick", "sign": "sign-b", "options": ["sign-b", "sign-c", "sign-d"]},
+            {"id": "q3", "kind": "watch-pick", "sign": "sign-c", "options": ["sign-c", "sign-d", "sign-e"]},
+            {"id": "q4", "kind": "watch-pick", "sign": "sign-d", "options": ["sign-d", "sign-e", "sign-f"]},
+            {"kind": "camera", "signs": ["sign-a"]},
+            {"kind": "camera", "signs": ["sign-b"]}
+          ]
+        },
+        "now": "2026-12-05T08:59:59Z",
+        "events": [
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:00Z"},
+          {"t": "next", "at": "2026-12-05T09:00:01Z"},
+          {"t": "answer", "right": false, "at": "2026-12-05T09:00:02Z"},
+          {"t": "next", "at": "2026-12-05T09:00:03Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:04Z"},
+          {"t": "next", "at": "2026-12-05T09:00:05Z"},
+          {"t": "answer", "right": false, "at": "2026-12-05T09:00:06Z"},
+          {"t": "next", "at": "2026-12-05T09:00:07Z"},
+          {"t": "next", "at": "2026-12-05T09:00:08Z"},
+          {"t": "skip", "at": "2026-12-05T09:00:09Z"},
+          {"t": "skip", "at": "2026-12-05T09:00:10Z"}
+        ]
+      },
+      "expect": {
+        "phase": "done",
+        "index": 6
+      },
+      "why": "FR-38, F-273, D4: a Final Quest with no working camera can be finished"
+    },
+    {
+      "name": "final-11-quiz-and-5-camera-is-16-of-20-passed-for-both-best-and-runResult",
+      "input": {
+        "op": "run",
+        "plan": {
+          "id": "final-alphabet",
+          "activity": "final",
+          "gateAfter": 14,
+          "steps": [
+            {"id": "q1", "kind": "watch-pick", "sign": "sign-a", "options": ["sign-a", "sign-b", "sign-c"]},
+            {"id": "q2", "kind": "watch-pick", "sign": "sign-b", "options": ["sign-b", "sign-c", "sign-d"]},
+            {"id": "q3", "kind": "watch-pick", "sign": "sign-c", "options": ["sign-c", "sign-d", "sign-e"]},
+            {"id": "q4", "kind": "watch-pick", "sign": "sign-d", "options": ["sign-d", "sign-e", "sign-f"]},
+            {"id": "q5", "kind": "watch-pick", "sign": "sign-e", "options": ["sign-e", "sign-f", "sign-g"]},
+            {"id": "q6", "kind": "watch-pick", "sign": "sign-f", "options": ["sign-f", "sign-g", "sign-h"]},
+            {"id": "q7", "kind": "watch-pick", "sign": "sign-g", "options": ["sign-g", "sign-h", "sign-i"]},
+            {"id": "q8", "kind": "watch-pick", "sign": "sign-h", "options": ["sign-h", "sign-i", "sign-j"]},
+            {"id": "q9", "kind": "watch-pick", "sign": "sign-i", "options": ["sign-i", "sign-j", "sign-k"]},
+            {"id": "q10", "kind": "watch-pick", "sign": "sign-j", "options": ["sign-j", "sign-k", "sign-l"]},
+            {"id": "q11", "kind": "watch-pick", "sign": "sign-k", "options": ["sign-k", "sign-l", "sign-m"]},
+            {"id": "q12", "kind": "watch-pick", "sign": "sign-l", "options": ["sign-l", "sign-m", "sign-n"]},
+            {"id": "q13", "kind": "watch-pick", "sign": "sign-m", "options": ["sign-m", "sign-n", "sign-o"]},
+            {"id": "q14", "kind": "watch-pick", "sign": "sign-n", "options": ["sign-n", "sign-o", "sign-p"]},
+            {"id": "q15", "kind": "watch-pick", "sign": "sign-o", "options": ["sign-o", "sign-p", "sign-q"]},
+            {"kind": "camera", "signs": ["sign-a"]},
+            {"kind": "camera", "signs": ["sign-b"]},
+            {"kind": "camera", "signs": ["sign-c"]},
+            {"kind": "camera", "signs": ["sign-d"]},
+            {"kind": "camera", "signs": ["sign-e"]}
+          ]
+        },
+        "now": "2026-12-05T08:59:59Z",
+        "events": [
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:00Z"},
+          {"t": "next", "at": "2026-12-05T09:00:01Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:02Z"},
+          {"t": "next", "at": "2026-12-05T09:00:03Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:04Z"},
+          {"t": "next", "at": "2026-12-05T09:00:05Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:06Z"},
+          {"t": "next", "at": "2026-12-05T09:00:07Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:08Z"},
+          {"t": "next", "at": "2026-12-05T09:00:09Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:10Z"},
+          {"t": "next", "at": "2026-12-05T09:00:11Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:12Z"},
+          {"t": "next", "at": "2026-12-05T09:00:13Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:14Z"},
+          {"t": "next", "at": "2026-12-05T09:00:15Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:16Z"},
+          {"t": "next", "at": "2026-12-05T09:00:17Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:18Z"},
+          {"t": "next", "at": "2026-12-05T09:00:19Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:20Z"},
+          {"t": "next", "at": "2026-12-05T09:00:21Z"},
+          {"t": "answer", "right": false, "at": "2026-12-05T09:00:22Z"},
+          {"t": "next", "at": "2026-12-05T09:00:23Z"},
+          {"t": "answer", "right": false, "at": "2026-12-05T09:00:24Z"},
+          {"t": "next", "at": "2026-12-05T09:00:25Z"},
+          {"t": "answer", "right": false, "at": "2026-12-05T09:00:26Z"},
+          {"t": "next", "at": "2026-12-05T09:00:27Z"},
+          {"t": "answer", "right": false, "at": "2026-12-05T09:00:28Z"},
+          {"t": "next", "at": "2026-12-05T09:00:29Z"},
+          {"t": "next", "at": "2026-12-05T09:00:30Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:31Z"},
+          {"t": "next", "at": "2026-12-05T09:00:32Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:33Z"},
+          {"t": "next", "at": "2026-12-05T09:00:34Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:35Z"},
+          {"t": "next", "at": "2026-12-05T09:00:36Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:37Z"},
+          {"t": "next", "at": "2026-12-05T09:00:38Z"},
+          {"t": "answer", "right": true, "at": "2026-12-05T09:00:39Z"},
+          {"t": "next", "at": "2026-12-05T09:00:40Z"}
+        ]
+      },
+      "expect": {
+        "phase": "done",
+        "bestFlags": {"completed": true, "quizPassed": true, "signCheckPassed": true},
+        "runResult": {"correct": 11, "total": 15, "stars": 1, "passed": true, "points": 210, "status": "mastered"}
+      },
+      "why": "F-426, FR-38: 16 of 20 is 80 percent, so the best row and the run result agree"
     }
   ]
 }
