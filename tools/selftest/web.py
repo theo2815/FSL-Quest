@@ -319,6 +319,48 @@ def guest_plants(tmp):
     return results
 
 
+# S3-12c (F-278): the watch of a camera step (web/tests/gallery-checks.ts, FR-42) must list a request to our own
+# address that sends something, and a WebSocket. Built like the guest plants above.
+OWN_SPEC = """import { expect, test } from '@playwright/test';
+import { watchOwnBodies } from './gallery-checks.ts';
+
+test('the own-address watch', async ({ page, context }) => {
+	const own = 'http://localhost:4173';
+	const sent = await watchOwnBodies(context, own);
+	await page.route(own + '/', (r) => r.fulfill({ contentType: 'text/html', body: process.env.PLANT_HTML }));
+	await page.goto(own + '/');
+	await page.waitForLoadState('networkidle');
+	expect(sent, 'requests to our own address that send something').toEqual([]);
+});
+"""
+
+
+def own_plants(tmp):
+    spec, config = WEB / 'tests' / '__plant__own.spec.ts', WEB / '__plant__.config.ts'
+    config.write_text("import { defineConfig } from '@playwright/test';\nexport default defineConfig({ testDir: 'tests', "
+                      "testMatch: '__plant__*.spec.ts', reporter: 'line', outputDir: %s, use: { channel: 'chrome' } });\n"
+                      % json.dumps(str(tmp / 'pw-own')), 'utf-8')
+    spec.write_text(OWN_SPEC, 'utf-8')
+    npx = shutil.which('npx.cmd') or shutil.which('npx')
+    results = []
+    try:
+        for what, html, expect in [
+                ('planted a POST with a body to our own address', "<script>fetch('/p',{method:'POST',body:'x'})</script>", 'POST http://localhost:4173/p'),
+                ('allowed a GET to our own address', '<img src="/p.gif">', None),
+                ('planted a WebSocket', "<script>new WebSocket('ws://localhost:4173/x')</script>", 'websocket ws://localhost:4173/x')]:
+            p = subprocess.run([npx, 'playwright', 'test', '--config', config.name], cwd=WEB, capture_output=True, text=True,
+                               encoding='utf-8', env={**os.environ, 'PLANT_HTML': html})
+            out = p.stdout + p.stderr
+            ok = p.returncode == 0 if expect is None else (p.returncode != 0 and expect in out)
+            results.append((ok, '%s: the own-address watch %s' % (what, 'lists nothing' if expect is None else 'lists %s' % expect)))
+            if not ok:
+                print(out)
+    finally:
+        spec.unlink(missing_ok=True)
+        config.unlink(missing_ok=True)
+    return results
+
+
 def testlogin_marks(build: Path) -> list[str]:
     if not build.is_dir():
         return []
@@ -525,7 +567,7 @@ def main():
         old.unlink()  # a leftover of a killed run
     with tempfile.TemporaryDirectory() as tmp:
         results = (eslint_plants() + config_plants() + rawtext_plants(Path(tmp)) + deps_plants(Path(tmp))
-                   + guest_plants(Path(tmp)) + headers_plants(Path(tmp)) + build_mark_plants(Path(tmp)))
+                   + guest_plants(Path(tmp)) + own_plants(Path(tmp)) + headers_plants(Path(tmp)) + build_mark_plants(Path(tmp)))
     for ok, line in results:
         print(('PASS ' if ok else 'FAIL ') + line)
     ok = all(r[0] for r in results)
