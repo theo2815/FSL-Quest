@@ -9,7 +9,10 @@
 
 	const d = getDeps();
 	const holder = $derived(createPracticeRunHolder(d, (page.params.kind ?? '') as PracticeKind));
-	$effect(() => void holder.start());
+	$effect(() => {
+		void holder.start();
+		return () => holder.stop();
+	});
 </script>
 
 <PracticeRun view={holder.view} onList={() => d.nav.practice()} />

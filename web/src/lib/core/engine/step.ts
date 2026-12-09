@@ -83,7 +83,7 @@ export function resumeRun(p: Plan, s: RunState, now: string): RunState {
 export function advance(p: Plan, s: RunState, ev: RunEvent, now: string): RunState {
 	const i = s.index;
 	const step = p.steps[i];
-	const failed = s.phase === 'result' && !s.result?.passed && p.activity !== 'final';
+	const failed = s.phase === 'result' && !s.result?.passed && p.activity !== 'final' && p.activity !== 'practice';
 	if (ev.t === 'next') {
 		if (s.phase === 'learn') return moveTo(p, s, i + 1, now);
 		if (s.phase === 'result') {
