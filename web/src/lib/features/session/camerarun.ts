@@ -51,7 +51,7 @@ export type CameraRun = {
 	readonly signs: readonly SignId[];
 	readonly holdLeft: number;
 	readonly cameraOn: boolean;
-	/** The running checker's live picture, in memory only (FR-42); null before it starts, after it stops and with the stand-in. */
+	/** The running checker's live picture, in memory only (FR-42); null unless the camera is on, and with the stand-in. */
 	readonly stream: MediaStream | null;
 	begin: (signs: SignId[]) => void;
 	allow: () => void;
@@ -544,7 +544,7 @@ export function createCameraRun(opts: {
 			return isCameraOn();
 		},
 		get stream() {
-			return started && checker ? checker.stream : null;
+			return isCameraOn() && checker ? checker.stream : null;
 		},
 		begin,
 		allow,

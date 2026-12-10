@@ -745,7 +745,7 @@ it('camerarun: cameraView sets photoSrc from sign.media.photo on sign-check-read
 
 it("camerarun: live-picture FR-50 the ready, signing and missed views carry the checker's live stream, and none once it stops", async () => {
 	const { plan, state } = makePlan('lesson', ['sign-a']);
-	const track = Object.assign(new EventTarget(), { readyState: 'live' as const });
+	const track: EventTarget & { readyState: 'live' | 'ended' } = Object.assign(new EventTarget(), { readyState: 'live' as const });
 	const fakeStream = { getTracks: () => [track] } as unknown as MediaStream;
 	let answer!: (a: TryAnswer) => void;
 	const { run } = makeRun([], {
@@ -772,6 +772,11 @@ it("camerarun: live-picture FR-50 the ready, signing and missed views carry the 
 	await flush();
 	const vMiss = view();
 	expect(vMiss?.screen === 'sign-missed' && !vMiss.state.replay && vMiss.state.stream).toBe(fakeStream);
+	// The camera ends while the Missed screen waits: no frozen picture stays.
+	track.readyState = 'ended';
+	track.dispatchEvent(new Event('ended'));
+	const vEnded = view();
+	expect(vEnded?.screen === 'sign-missed' && !vEnded.state.replay && vEnded.state.stream).toBeNull();
 	run.stop();
 	expect(run.stream).toBeNull();
 });
