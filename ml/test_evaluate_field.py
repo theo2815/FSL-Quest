@@ -23,8 +23,8 @@ B_POSE = EXAMPLES['hold-look-alike-pose-not-matched']['frames']  # sign-b's entr
 NO_HAND = EXAMPLES['no-hand-frames-without-hands']['frames']
 # sign-c is a stand-in letter with sign-b's numbers: an A pose asked as C is refused, so C is the one failing sign
 CHECKER = {'sign-a': EXAMPLES['hold-matches-inside-line-for-hold-time']['checker'],
-           'sign-b': EXAMPLES['hold-matches-inside-line-for-hold-time']['others']['sign-b']}
-CHECKER['sign-c'] = CHECKER['sign-b']
+           'sign-b': {**EXAMPLES['hold-matches-inside-line-for-hold-time']['others']['sign-b'], 'lookAlikes': ['sign-a']}}
+CHECKER['sign-c'] = {**CHECKER['sign-b'], 'lookAlikes': ['sign-b']}
 
 
 class Rows:
@@ -53,11 +53,11 @@ class Rows:
 
 
 def problems(r):
-    return ev.integrity(r.rows, ev.judge_rows(r.rows, r.frames, CHECKER, N)[0])
+    return ev.integrity(r.rows, ev.digests_of(r.frames))
 
 
 def report(r):
-    return '\n'.join(ev.report(*ev.tally(r.rows, ev.judge_rows(r.rows, r.frames, CHECKER, N)[1], CHECKER)))
+    return '\n'.join(ev.report(*ev.tally(r.rows, ev.answers_of(r.rows, r.frames, CHECKER, N), CHECKER)))
 
 
 def private(test, out, rows):
@@ -204,6 +204,19 @@ class Report(unittest.TestCase):
         self.assertIn('sign-a: not eligible: wrong tries lack look-alike, idle (NFR-11 mix)', out)
         self.assertIn('eligible: none', out)
 
+    def test_only_a_listed_look_alike_counts_in_the_mix(self):
+        r = Rows()
+        r.many(B_POSE, 30, 5, requested='sign-b')
+        for performed in ('sign-c', 'partial', 'idle'):  # sign-b's entry lists sign-a, not sign-c
+            r.many(A_POSE, 10, 5, requested='sign-b', performed=performed, intent='wrong')
+        self.assertIn('sign-b: not eligible: wrong tries lack look-alike (NFR-11 mix)', report(r))
+
+    def test_a_device_one_signer_used_is_not_in_the_device_range(self):
+        r = Rows()
+        r.many(A_POSE, 30, 5)
+        r.add(B_POSE, signer='s1', device='solo')  # the only try on its device: 0%, one person's rate
+        self.assertIn('sign-a correct accept 96% (30/31) signers 5 range 85-100% devices 100-100%', report(r))
+
     def test_rates_are_rounded_down(self):
         r = Rows()
         r.add(A_POSE)
@@ -284,6 +297,7 @@ class CommandLine(unittest.TestCase):
     def test_a_recording_of_another_sign_is_refused(self):
         r = Rows()
         r.add(A_POSE, fileSign='sign-b')  # the manifest says sign-a, the file sign-b
+        r.add(B_POSE, performed='sign-b', intent='wrong', fileSign='sign-b')  # a B take used as a wrong try for A: fine
         code, out = self.run_main(r)
         self.assertEqual((code, out.strip()), (1, 'FAIL 1 row whose recording cannot be read or names another sign'))
 
@@ -304,6 +318,13 @@ class CommandLine(unittest.TestCase):
         lacking = {'version': 1, 'signs': {'sign-a': CHECKER['sign-a']}}  # its look-alike sign-b is not in the file
         code, out = self.run_main(r, lacking)
         self.assertEqual((code, out.strip()), (1, 'FAIL the checker: no entry for look-alike sign-b'))
+
+    def test_integrity_runs_before_any_judging(self):
+        r = Rows()
+        r.add(A_POSE, split='fit')
+        r.add(A_POSE)  # same signer s1 in fit and test; the checker would also make the judge stop
+        code, out = self.run_main(r, {'version': 1, 'signs': {'sign-a': CHECKER['sign-a']}})
+        self.assertEqual((code, out.strip()), (1, 'FAIL 1 signer in more than one split'))
 
 
 if __name__ == '__main__':
