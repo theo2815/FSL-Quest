@@ -46,6 +46,6 @@
 	});
 </script>
 
-<CameraFrame state="ready" text="Hold your hands inside this box" camera="Camera on">
+<CameraFrame state="ready" text="Hold your hands where the camera can see them." camera="Camera on">
 	{#snippet picture()}<Preview {stream} />{/snippet}
 </CameraFrame>

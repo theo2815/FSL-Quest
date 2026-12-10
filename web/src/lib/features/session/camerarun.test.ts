@@ -225,9 +225,6 @@ it('camerarun: a matched try reports passed with tryNo 1 and shows passed', asyn
 	await flush();
 	run.startTry();
 	expect(run.screen).toEqual({ kind: 'signing', at: 0, tryNo: 1 });
-	expect(run.holdLeft).toBe(numbers.signCheck.tryWindowSeconds);
-	await vi.advanceTimersByTimeAsync(1000);
-	expect(run.holdLeft).toBe(numbers.signCheck.tryWindowSeconds - 1);
 	resolveTry({ kind: 'matched' });
 	await flush();
 	expect(outcomes).toEqual([{ t: 'passed', sign: 'sign-a', tryNo: 1 }]);

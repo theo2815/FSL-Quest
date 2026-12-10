@@ -1,7 +1,6 @@
-// The gallery's sample states of SCR-20 (never imported by the app). The sign, the counts and the seconds are
+// The gallery's sample states of SCR-20 (never imported by the app). The sign and the counts are
 // samples. Once the window ends the app moves on to SCR-21 or SCR-22 by itself; the gallery opens those from its list.
 import { t } from '#lib/data/text.svelte.ts';
-import { numbers } from '#lib/data/rules.ts';
 import type { SigningState } from './SigningScreen.state.ts';
 
 const base = () => ({
@@ -9,8 +8,7 @@ const base = () => ({
 	count: { n: 1, total: 3 },
 	sign: { id: 'sign-a', word: t('letter.a') },
 	tries: { n: 1, total: 3 },
-	camera: 'on',
-	hold: { left: numbers.signCheck.tryWindowSeconds / 2, window: numbers.signCheck.tryWindowSeconds }
+	camera: 'on'
 }) as const;
 const leads = { onClose: 'scr-10a', onSkip: 'scr-23' } as const;
 

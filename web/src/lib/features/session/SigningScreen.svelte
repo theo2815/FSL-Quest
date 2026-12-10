@@ -1,6 +1,6 @@
 <script lang="ts">
-	// SCR-20 Signing (F-12, F-13, F-14; FR-44, FR-50, FR-51, FR-54): the mirror view with the hand guide, the camera-on
-	// mark and the hold ring, which shows the seconds left, never a score. When the hands cannot be seen it says so
+	// SCR-20 Signing (F-12, F-13, F-14; FR-44, FR-50, FR-51, FR-54): the mirror view, the camera-on mark and the words in a
+	// strip at the bottom: no guide box and no clock (owner, 2026-12-11). When the hands cannot be seen it says so
 	// plainly and no try is used. The camera sits above the words on a phone and beside them on a laptop; no character
 	// in or near the camera view.
 	import { t } from '#lib/data/text.svelte.ts';
@@ -10,7 +10,6 @@
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import Preview from '#lib/signcheck/Preview.svelte';
-	import HoldRing from '#lib/ui/HoldRing.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import SessionTop from './SessionTop.svelte';
@@ -51,9 +50,7 @@
 					mirror={t('cam.mirror')}
 					tries={t('cam.try1', state.tries)}
 					picture={state.stream === undefined ? undefined : live}
-				>
-					<HoldRing used={1 - state.hold.left / state.hold.window} text={t('s20.time', { s: Math.ceil(state.hold.left) })} />
-				</CameraFrame>
+				/>
 			{/if}
 			<!-- The frames stay on this device (FR-42); a line under the frame, as on SCR-18a, since a longer camera-on tag wraps. -->
 			<InlineStatus icon="shield-check" text={t('s18a.device')} />
@@ -64,7 +61,7 @@
 			{#if state.cantSee}
 				<Instruction icon="eye" text={t('s20b.ins')} />
 			{:else}
-				<Instruction icon="timer" text={t('s20.ins', sign)} />
+				<Instruction icon="camera" text={t('s20.ins', sign)} />
 			{/if}
 		</CameraStep>
 	</FocusScreen>

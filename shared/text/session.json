@@ -30,9 +30,9 @@
     "screen": "SCR-19",
     "kind": "label",
     "icon": null,
-    "en": "Hold your hands inside this box",
-    "fil": "Ilagay ang mga kamay sa loob ng kahong ito",
-    "ceb": "Ibutang ang imong mga kamot sulod niining kahon",
+    "en": "Hold your hands where the camera can see them.",
+    "fil": "Ilagay ang mga kamay kung saan sila makikita ng camera.",
+    "ceb": "Ibutang ang imong mga kamot diin makita sila sa camera.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "cam.handsSeen": {
@@ -1154,10 +1154,10 @@
   "s20.ins": {
     "screen": "SCR-20",
     "kind": "instruction",
-    "icon": "timer",
-    "en": "Sign {sign} inside the box before the ring ends.",
-    "fil": "Senyasin ang {sign} sa loob ng kahon bago maubos ang bilog.",
-    "ceb": "Senyasi ang {sign} sulod sa kahon samtang wala pa mahuman ang lingin.",
+    "icon": "camera",
+    "en": "Sign {sign} where the camera can see your hand.",
+    "fil": "Senyasin ang {sign} kung saan makikita ng camera ang kamay mo.",
+    "ceb": "Senyasi ang {sign} diin makita sa camera ang imong kamot.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s20.now": {
@@ -1227,9 +1227,9 @@
     "screen": "SCR-20",
     "kind": "instruction",
     "icon": "eye",
-    "en": "Move into the light. Keep your hands in the box.",
-    "fil": "Lumipat sa liwanag. Ilagay ang kamay sa kahon.",
-    "ceb": "Balhin sa hayag. Ibutang ang kamot sa kahon.",
+    "en": "Move into the light. Keep your hands where the camera can see them.",
+    "fil": "Lumipat sa liwanag. Ilagay ang mga kamay kung saan sila makikita ng camera.",
+    "ceb": "Balhin sa hayag. Ibutang ang imong mga kamot diin makita sila sa camera.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s21.bubble": {
