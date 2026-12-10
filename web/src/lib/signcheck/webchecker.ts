@@ -19,6 +19,9 @@ export type WebCheckerParts = {
 	numbers?: Numbers['signCheck'];
 };
 
+// How often a hold sign is judged on the frames so far: short enough to feel instant, long enough to cost little.
+const POLL_MS = 250;
+
 const EYES_FAILURES: ReadonlySet<string> = new Set<CheckerFailure>(['too-old', 'stopped']);
 
 // load.ts only casts the parsed file: its version, and every look-alike as an own entry (never a prototype member).
@@ -125,8 +128,21 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			// Not named frames: that name is walled inside signcheck (eslint.config.js).
 			const taken: HandFrame[] = [];
 			collecting = taken;
+			// A hold sign passes as soon as a good run is long enough: more frames never break a run (judge.ts), so the
+			// early answer is the whole-window answer, only sooner. A poll that throws is left to the final judge below.
+			const heldAlready = () => {
+				try {
+					return judge(entry, taken, n, signs).kind === 'matched';
+				} catch {
+					return false;
+				}
+			};
 			try {
-				await wait(windowMs);
+				// One step loop for both kinds: it ends early when the camera ends; only a hold sign is judged early.
+				for (let left = windowMs; left > 0 && stops === asked && camera.stream; left -= POLL_MS) {
+					await wait(Math.min(POLL_MS, left));
+					if (entry.kind === 'hold' && heldAlready()) break;
+				}
 			} finally {
 				if (collecting === taken) collecting = null;
 			}

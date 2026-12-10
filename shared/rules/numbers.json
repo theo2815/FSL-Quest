@@ -12,5 +12,5 @@
   "practice": { "setSize": 5, "mistakesKept": 10 },
   "unlock": { "starsToOpenOtherCards": 1 },
   "badges": { "cameraProSigns": 10 },
-  "signCheck": { "loadLimitSeconds": 10, "tryWindowSeconds": 3, "cameraOffWithinMs": 1000, "tooDarkBelow": 0.15, "edgeMargin": 0.02, "tooFarBelow": 0.1 }
+  "signCheck": { "loadLimitSeconds": 10, "tryWindowSeconds": 8, "cameraOffWithinMs": 1000, "tooDarkBelow": 0.15, "edgeMargin": 0.02, "tooFarBelow": 0.1 }
 }

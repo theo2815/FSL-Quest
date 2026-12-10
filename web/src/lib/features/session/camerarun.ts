@@ -49,7 +49,6 @@ export type CameraScreen =
 export type CameraRun = {
 	readonly screen: CameraScreen | null;
 	readonly signs: readonly SignId[];
-	readonly holdLeft: number;
 	readonly cameraOn: boolean;
 	/** The running checker's live picture, in memory only (FR-42); null unless the camera is on, and with the stand-in. */
 	readonly stream: MediaStream | null;
@@ -110,14 +109,12 @@ export function createCameraRun(opts: {
 	let signs: SignId[] = [];
 	let at = 0;
 	let misses: number[] = [];
-	let holdLeft = 0;
 	let allowed = false;
 	let checker: SignChecker | null = null;
 	let started = false;
 	let unsubState: (() => void) | null = null;
 	let detachTracks: (() => void) | null = null;
 	let loadTimer: ReturnType<typeof setTimeout> | null = null;
-	let holdTimer: ReturnType<typeof setInterval> | null = null;
 	let cantSeeTimer: ReturnType<typeof setTimeout> | null = null;
 	let exitListenersOn = false;
 	let skipping = false;
@@ -134,13 +131,6 @@ export function createCameraRun(opts: {
 		if (loadTimer !== null) {
 			clearTimeout(loadTimer);
 			loadTimer = null;
-		}
-	};
-
-	const clearHoldTimer = () => {
-		if (holdTimer !== null) {
-			clearInterval(holdTimer);
-			holdTimer = null;
 		}
 	};
 
@@ -179,7 +169,6 @@ export function createCameraRun(opts: {
 	const stopChecker = () => {
 		gen += 1;
 		clearLoadTimer();
-		clearHoldTimer();
 		clearCantSeeTimer();
 		detachStream();
 		if (unsubState) {
@@ -198,7 +187,6 @@ export function createCameraRun(opts: {
 		if (!screen || skipping || screen.kind === 'not-passed') return;
 		if (screen.kind === 'passed') {
 			stopChecker();
-			holdLeft = 0;
 			if (at + 1 < signs.length) {
 				at += 1;
 				screen = { kind: 'permission' };
@@ -207,7 +195,6 @@ export function createCameraRun(opts: {
 			return;
 		}
 		stopChecker();
-		holdLeft = 0;
 		screen = { kind: 'permission' };
 		emit();
 	};
@@ -246,7 +233,6 @@ export function createCameraRun(opts: {
 		allowed = true;
 		stopChecker();
 		const myGen = gen;
-		holdLeft = 0;
 		screen = { kind: 'loading' };
 		emit();
 
@@ -295,7 +281,6 @@ export function createCameraRun(opts: {
 		signs = [...nextSigns];
 		at = 0;
 		misses = nextSigns.map(() => 0);
-		holdLeft = 0;
 		registerExitListeners();
 		if (!allowed) {
 			screen = { kind: 'permission' };
@@ -320,27 +305,12 @@ export function createCameraRun(opts: {
 
 	function runAttempt(myGen: number, myCancelGen: number, sign: SignId, tryNo: number, cantSee?: CantSeeReason) {
 		if (myGen !== gen || !checker || !started) return;
-		clearHoldTimer();
 		clearCantSeeTimer();
-		holdLeft = opts.numbers.signCheck.tryWindowSeconds;
 		screen = { kind: 'signing', at, tryNo, ...(cantSee ? { cantSee } : {}) };
 		emit();
 
-		holdTimer = setInterval(() => {
-			if (myGen !== gen) {
-				clearHoldTimer();
-				return;
-			}
-			if (holdLeft > 0) {
-				holdLeft -= 1;
-				emit();
-			}
-			if (holdLeft <= 0) clearHoldTimer();
-		}, 1000);
-
 		void checker.tryOnce(sign, opts.numbers.signCheck.tryWindowSeconds * 1000).then(
 			async (ans: unknown) => {
-				clearHoldTimer();
 				if (myGen !== gen) return;
 				if (typeof ans !== 'object' || ans === null || !('kind' in ans)) {
 					stopChecker();
@@ -432,7 +402,6 @@ export function createCameraRun(opts: {
 				}
 			},
 			(err: unknown) => {
-				clearHoldTimer();
 				if (myGen !== gen) return;
 				stopChecker();
 				failWith(err instanceof CheckerError ? err : new CheckerError('stopped'));
@@ -470,7 +439,6 @@ export function createCameraRun(opts: {
 		cancelGen += 1;
 		stopChecker();
 		removeExitListeners();
-		holdLeft = 0;
 		screen = null;
 		emit();
 		void opts.onOutcome({ t: 'item-over' }).catch(() => {});
@@ -499,7 +467,6 @@ export function createCameraRun(opts: {
 		cancelGen += 1;
 		stopChecker();
 		removeExitListeners();
-		holdLeft = 0;
 		const skipGen = gen;
 		void (async () => {
 			try {
@@ -519,13 +486,12 @@ export function createCameraRun(opts: {
 	}
 
 	function stop() {
-		const hadActivity = screen !== null || checker !== null || exitListenersOn || holdLeft !== 0 || skipping;
+		const hadActivity = screen !== null || checker !== null || exitListenersOn || skipping;
 		if (!hadActivity) return;
 		skipping = false;
 		cancelGen += 1;
 		stopChecker();
 		removeExitListeners();
-		holdLeft = 0;
 		screen = null;
 		emit();
 	}
@@ -536,9 +502,6 @@ export function createCameraRun(opts: {
 		},
 		get signs() {
 			return signs;
-		},
-		get holdLeft() {
-			return holdLeft;
 		},
 		get cameraOn() {
 			return isCameraOn();
@@ -659,7 +622,6 @@ export function cameraView(a: {
 				sign,
 				tries: { n: s.tryNo, total: a.n.tries.base },
 				camera: run.cameraOn ? 'on' : 'off',
-				hold: { left: run.holdLeft, window: a.n.signCheck.tryWindowSeconds },
 				stream: run.stream,
 				...(s.cantSee ? { cantSee: s.cantSee } : {}),
 				...(row ? { row } : {})

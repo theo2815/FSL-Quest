@@ -338,7 +338,7 @@ test('camera step: "Skip for now" sits under the frame, never on it', async ({ p
 	}
 });
 
-// CameraFrame (S3-11a, F-190): the picture layer is mirrored behind the box; the guide words and Mirror view tag are not (FR-50).
+// CameraFrame (S3-11a, F-190): the picture layer is mirrored behind the strip; the words and Mirror view tag are not (FR-50).
 test('camera frame: the picture layer is mirrored and the words on top are not (FR-50)', async ({ page }) => {
 	await page.goto('/gallery/ui/CameraFrame');
 	await page.locator('[data-entry]').waitFor();
@@ -359,16 +359,23 @@ test('camera frame: the picture layer is mirrored and the words on top are not (
 	expect(layerBox!.y).toBeGreaterThanOrEqual(frameBox!.y - 1);
 	expect(layerBox!.x + layerBox!.width).toBeLessThanOrEqual(frameBox!.x + frameBox!.width + 1);
 	expect(layerBox!.y + layerBox!.height).toBeLessThanOrEqual(frameBox!.y + frameBox!.height + 1);
-	const guideTransform = await frame.locator('.guide').evaluate((el) => getComputedStyle(el).transform);
-	expect(guideTransform, 'guide words are not mirrored').toBe('none');
+	await expect(frame.locator('.guide'), 'no guide box (owner, 2026-12-11)').toHaveCount(0);
+	const stripTransform = await frame.locator('.strip').evaluate((el) => getComputedStyle(el).transform);
+	expect(stripTransform, 'strip words are not mirrored').toBe('none');
 	const topTransform = await frame.locator('.top').evaluate((el) => getComputedStyle(el).transform);
 	expect(topTransform, 'Mirror view and Camera on tags are not mirrored').toBe('none');
 	const zOrders = await frame.evaluate((el) => {
 		const z = (sel: string) => Number(getComputedStyle(el.querySelector(sel)!).zIndex) || 0;
-		return { pic: z('[data-camera-picture]'), top: z('.top'), guide: z('.guide') };
+		return { pic: z('[data-camera-picture]'), top: z('.top'), strip: z('.strip'), bottom: z('.bottom') };
 	});
 	expect(zOrders.top, 'top tags stack above the picture layer').toBeGreaterThan(zOrders.pic);
-	expect(zOrders.guide, 'guide box stacks above the picture layer').toBeGreaterThan(zOrders.pic);
+	expect(zOrders.bottom, 'the strip row stacks above the picture layer').toBeGreaterThan(zOrders.pic);
+	const stripBox = await frame.locator('.strip').boundingBox();
+	expect(stripBox, 'the strip has a layout box').toBeTruthy();
+	// The gallery cell is narrower than a phone, so two lines of words reach up a little: the centre of the strip is what must stay low.
+	expect(stripBox!.y + stripBox!.height / 2, 'the strip sits in the lower half: it does not cover the middle').toBeGreaterThanOrEqual(frameBox!.y + frameBox!.height * 0.5);
+	expect(stripBox!.y + stripBox!.height, 'the strip stays inside the frame').toBeLessThanOrEqual(frameBox!.y + frameBox!.height + 1);
+	expect(await frame.locator('.strip').evaluate((el) => getComputedStyle(el).backgroundColor), 'the strip is solid').not.toMatch(/rgba|transparent/);
 });
 
 // SignCheckReadyScreen (S3-11a, F-190, F-202): hands-seen shows its frame state and line before a try is used (FR-51).
@@ -383,8 +390,8 @@ test('camera ready: hands seen draws the hands-seen frame and its line, a plain 
 });
 
 // Camera pieces (AF-12, audit L356, L403, L617, L640, L693, L892): every camera-trouble screen stacks "Try again" and
-// "Skip for now" at one width; the Mirror view and Camera on tags share one row, in Cebuano too; the hold ring is big.
-test('camera pieces: one width for Skip, one tag row, a 72 px hold ring', async ({ page }) => {
+// "Skip for now" at one width; the Mirror view and Camera on tags share one row, in Cebuano too; the signing view has no ring.
+test('camera pieces: one width for Skip, one tag row, no ring', async ({ page }) => {
 	for (const width of [360, 1366]) {
 		await page.setViewportSize({ width, height: 800 });
 		for (const id of ['scr-17b', 'scr-18b', 'scr-56d', 'scr-56f']) {
@@ -405,8 +412,7 @@ test('camera pieces: one width for Skip, one tag row, a 72 px hold ring', async 
 		expect(tops.length, 'two tags in the top row').toBe(2);
 		expect(Math.abs(tops[0] - tops[1]), 'the two tags share one row').toBeLessThan(16);
 	}
-	const ring = await page.locator('[data-entry] .ring').first().boundingBox();
-	expect(ring!.width, 'the hold ring is at least 72 px').toBeGreaterThanOrEqual(72);
+	await expect(page.locator('[data-entry] .ring, [data-entry] .guide'), 'no hold ring and no guide box').toHaveCount(0);
 });
 
 // Camera trouble (AF-29, audit L614, L623, L895): the website shows only its own fix for a blocked camera, never the

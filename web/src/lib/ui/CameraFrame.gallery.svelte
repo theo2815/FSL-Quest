@@ -3,7 +3,6 @@
 	// CameraStep, as on a screen, so "Skip for now" sits under every frame.
 	import CameraFrame from './CameraFrame.svelte';
 	import CameraStep from './CameraStep.svelte';
-	import HoldRing from './HoldRing.svelte';
 
 	let { t }: { t: (key: string, slots?: Record<string, string | number>) => string } = $props();
 </script>
@@ -17,7 +16,7 @@
 		<CameraStep label={t('btn.skip')}>
 			<CameraFrame state="ready" text={t('cam.guide')} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1', { n: 1, total: 3 })} />
 		</CameraStep>
-		<small>ready: the guide box, mirror view, try 1 of 3</small>
+		<small>ready: the words in the strip, mirror view, try 1 of 3</small>
 	</div>
 	<div class="cell">
 		<CameraStep label={t('btn.skip')}>
@@ -30,15 +29,13 @@
 		<CameraStep label={t('btn.skip')}>
 			<CameraFrame state="ready" text={t('cam.guide')} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1', { n: 1, total: 3 })} {picture} />
 		</CameraStep>
-		<small>ready with a plain element as the picture: mirrored behind the box</small>
+		<small>ready with a plain element as the picture: mirrored behind the strip</small>
 	</div>
 	<div class="cell">
 		<CameraStep label={t('btn.skip')}>
-			<CameraFrame state="signing" text={t('s20.now', { sign: 'A' })} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1', { n: 1, total: 3 })}>
-				<HoldRing used={1 / 3} text={t('s20.time', { s: 2 })} />
-			</CameraFrame>
+			<CameraFrame state="signing" text={t('s20.now', { sign: 'A' })} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1', { n: 1, total: 3 })} />
 		</CameraStep>
-		<small>signing: the hold ring</small>
+		<small>signing: the sign asked for, no clock</small>
 	</div>
 	<div class="cell">
 		<CameraStep label={t('btn.skip')}>
