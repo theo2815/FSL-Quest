@@ -1227,9 +1227,9 @@
     "screen": "SCR-20",
     "kind": "instruction",
     "icon": "eye",
-    "en": "Move into the light. Keep your hands where the camera can see them.",
-    "fil": "Lumipat sa liwanag. Ilagay ang mga kamay kung saan sila makikita ng camera.",
-    "ceb": "Balhin sa hayag. Ibutang ang imong mga kamot diin makita sila sa camera.",
+    "en": "Move into the light. Show your hands to the camera.",
+    "fil": "Lumipat sa liwanag. Ipakita ang mga kamay sa camera.",
+    "ceb": "Balhin sa hayag. Ipakita ang imong mga kamot sa camera.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s21.bubble": {
