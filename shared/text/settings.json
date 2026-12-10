@@ -116,6 +116,186 @@
     "ceb": "Ang account mag-back up sa imong progreso ug maghatag og sertipiko ug klase.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s43.title": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "Test mode",
+    "fil": "Mode ng pagsubok",
+    "ceb": "Mode sa pagsulay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.note": {
+    "screen": "SCR-43",
+    "kind": "message",
+    "icon": null,
+    "en": "Study build only. Only counts are saved, on this computer. No picture and no hand points.",
+    "fil": "Para lang sa study build. Mga bilang lang ang sine-save, sa computer na ito. Walang larawan at walang puntos ng kamay.",
+    "ceb": "Para lang sa study build. Mga ihap ra ang gi-save, sa kompyuter nga kini. Walay hulagway ug walay puntos sa kamot.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.ins": {
+    "screen": "SCR-43",
+    "kind": "instruction",
+    "icon": "camera",
+    "en": "Pick a sign and a mark, then run one try.",
+    "fil": "Pumili ng senyas at tanda, saka magsimula ng isang pagsubok.",
+    "ceb": "Pilia ang senyas ug timaan, dayon sugdi ang usa ka pagsulay.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.sign": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "Sign to test",
+    "fil": "Senyas na susubukan",
+    "ceb": "Senyas nga sulayan",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.intent": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "This try is",
+    "fil": "Ang pagsubok na ito ay",
+    "ceb": "Kini nga pagsulay kay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.intent.correct": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "A correct try",
+    "fil": "Tamang pagsubok",
+    "ceb": "Saktong pagsulay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.intent.wrong": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "Wrong on purpose",
+    "fil": "Sinadyang mali",
+    "ceb": "Tinuyong sayop",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.try": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "Run one try",
+    "fil": "Magsimula ng isang pagsubok",
+    "ceb": "Sugdi ang usa ka pagsulay",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.trying": {
+    "screen": "SCR-43",
+    "kind": "message",
+    "icon": null,
+    "en": "Camera on. Make the sign now.",
+    "fil": "Bukas ang camera. Gawin na ang senyas.",
+    "ceb": "Bukas ang camera. Himoa na ang senyas.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.out.matched": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "Accepted",
+    "fil": "Tinanggap",
+    "ceb": "Gidawat",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.out.notMatched": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "Rejected",
+    "fil": "Tinanggihan",
+    "ceb": "Gisalikway",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.out.cantSee": {
+    "screen": "SCR-43",
+    "kind": "message",
+    "icon": null,
+    "en": "The camera could not see the hand. Counted apart, not as accepted or rejected.",
+    "fil": "Hindi nakita ng camera ang kamay. Hiwalay ang bilang, hindi tinanggap o tinanggihan.",
+    "ceb": "Wala makita sa camera ang kamot. Gilain ang ihap, dili gidawat o gisalikway.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.tally": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "Counts so far",
+    "fil": "Mga bilang sa ngayon",
+    "ceb": "Mga ihap karon",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.count": {
+    "screen": "SCR-43",
+    "kind": "message",
+    "icon": null,
+    "en": "{matched} accepted, {notMatched} rejected, {cantSee} not seen",
+    "fil": "{matched} tinanggap, {notMatched} tinanggihan, {cantSee} hindi nakita",
+    "ceb": "{matched} gidawat, {notMatched} gisalikway, {cantSee} wala makita",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.empty": {
+    "screen": "SCR-43",
+    "kind": "message",
+    "icon": null,
+    "en": "No tries yet.",
+    "fil": "Wala pang pagsubok.",
+    "ceb": "Wala pay pagsulay.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.save": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "Save counts as a file",
+    "fil": "I-save ang mga bilang bilang file",
+    "ceb": "I-save ang mga ihap isip file",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.clear": {
+    "screen": "SCR-43",
+    "kind": "label",
+    "icon": null,
+    "en": "Clear counts",
+    "fil": "Burahin ang mga bilang",
+    "ceb": "Tangtangon ang mga ihap",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.saved": {
+    "screen": "SCR-43",
+    "kind": "message",
+    "icon": null,
+    "en": "Saved as {name}. The file stays on this computer.",
+    "fil": "Na-save bilang {name}. Nasa computer na ito ang file.",
+    "ceb": "Na-save isip {name}. Naa ra sa kompyuter nga kini ang file.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.problem": {
+    "screen": "SCR-43",
+    "kind": "message",
+    "icon": null,
+    "en": "The camera did not start. Check it and try again. Nothing was counted.",
+    "fil": "Hindi nagsimula ang camera. Suriin ito at subukan ulit. Walang nabilang.",
+    "ceb": "Wala magsugod ang camera. Susiha kini ug sulayi pag-usab. Wala'y naihap.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s43.problem.ins": {
+    "screen": "SCR-43",
+    "kind": "instruction",
+    "icon": "arrow-left",
+    "en": "Check the camera, then tap Back.",
+    "fil": "Suriin ang camera, saka i-tap ang Bumalik.",
+    "ceb": "Susiha ang camera, dayon i-tap ang Balik.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s70.both": {
     "screen": "SCR-70",
     "kind": "message",

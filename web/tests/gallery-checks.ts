@@ -29,9 +29,12 @@ const HEIGHT = 800;
 export function galleryEntries(): Entry[] {
 	const name = (f: string) => f.replace(/^.*[/\\]|\.gallery\.svelte$/g, '');
 	const files = (pattern: string) => globSync(pattern, { cwd: WEB }).sort();
+	// The study wall (vite-plugins/study-only.ts) stubs these samples outside FSLQ_BUILD=study, so the gallery has none.
+	const study = process.env.FSLQ_BUILD === 'study';
+	const shown = (f: string) => study || !/features[/\\](accuracytest|recorder)[/\\]/.test(f);
 	return [
 		...files('src/lib/ui/*.gallery.svelte').map((f): Entry => ({ path: `ui/${name(f)}`, kind: 'ui' })),
-		...files('src/lib/features/**/*.samples.ts').flatMap((f) =>
+		...files('src/lib/features/**/*.samples.ts').filter(shown).flatMap((f) =>
 			[...readFileSync(new URL(f.replaceAll('\\', '/'), WEB), 'utf-8').matchAll(/\bmockup:\s*['"]([^'"]+)['"]/g)].map(
 				(m): Entry => ({ path: `screen/${m[1]}`, kind: 'screen' })
 			)

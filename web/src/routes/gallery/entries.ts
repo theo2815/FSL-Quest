@@ -33,7 +33,8 @@ export const entries: Entry[] = [
 	...Object.entries(pieces).map(([file, load]): Entry => ({ path: `ui/${name(file)}`, kind: 'ui', title: name(file), load })),
 	...Object.entries(sampleFiles).flatMap(([file, mod]) => {
 		const screenFile = file.replace(/\.samples\.ts$/, '.svelte');
-		return mod.samples.list.map((sample): Entry => {
+		// A study-only sample file is an empty stub outside a study gallery build (S3-20b), so it adds nothing.
+		return (mod.samples?.list ?? []).map((sample): Entry => {
 			const screen = sample.mockup.replace(/^scr-(\d+).*$/, 'SCR-$1');
 			return {
 				path: `screen/${sample.mockup}`,

@@ -1,5 +1,5 @@
 // Study-only wall (S3-07c, FR-129, F-252, F-281): outside FSLQ_BUILD=study, imports of the recorder, test mode
-// and the accuracy store are replaced by an empty component stub so none of their code enters dev, gallery or normal builds.
+// and the accuracy store are replaced by an empty component stub so none of their code enters dev, normal or a non-study gallery build.
 import { dirname, posix, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { buildKind } from '../src/lib/data/buildKind.ts';
@@ -40,7 +40,8 @@ export function studyOnlyPlugin(): Plugin {
 		config(_, { command, mode }) {
 			// A Vitest run ships nothing, so the study files' own unit tests see them (S3-20a). VITEST keeps `vite dev --mode test` walled.
 			if (command === 'serve' && mode === 'test' && process.env.VITEST) kind = 'study';
-			else kind = mode === 'gallery' ? 'dev' : buildKind(process.env.FSLQ_BUILD ?? 'dev');
+			// A gallery build holds study samples only when asked for one (S3-20b); the gallery is never deployed.
+			else kind = mode === 'gallery' ? (process.env.FSLQ_BUILD === 'study' ? 'study' : 'dev') : buildKind(process.env.FSLQ_BUILD ?? 'dev');
 			if (kind === 'study') return;
 			return { build: { rollupOptions: { shimMissingExports: true } } };
 		},
