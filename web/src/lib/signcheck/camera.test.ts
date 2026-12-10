@@ -59,6 +59,21 @@ describe('camera', () => {
 		expect(camera.stream).toBeNull();
 	});
 
+	it('camera: live-picture a permission taken back tells each track ended, so a picture on screen clears', async () => {
+		status.state = 'granted';
+		const camera = createCamera();
+		await camera.open();
+		const ended = current.tracks.map((track) => {
+			const heard = vi.fn();
+			track.addEventListener('ended', heard);
+			return heard;
+		});
+		status.state = 'prompt';
+		status.dispatchEvent(new Event('change'));
+		for (const heard of ended) expect(heard).toHaveBeenCalledTimes(1);
+		expect(camera.stream).toBeNull();
+	});
+
 	it('camera: stop twice is harmless', async () => {
 		const camera = createCamera();
 		camera.stop();

@@ -44,6 +44,8 @@ export function createCamera(): Camera {
 		for (const track of live.getTracks()) {
 			track.removeEventListener('ended', stop);
 			track.stop();
+			// track.stop() fires no 'ended': say it, so a picture on screen clears when the camera ends itself (live-picture).
+			track.dispatchEvent(new Event('ended'));
 		}
 	}
 

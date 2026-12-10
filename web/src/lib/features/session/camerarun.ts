@@ -51,6 +51,8 @@ export type CameraRun = {
 	readonly signs: readonly SignId[];
 	readonly holdLeft: number;
 	readonly cameraOn: boolean;
+	/** The running checker's live picture, in memory only (FR-42); null unless the camera is on, and with the stand-in. */
+	readonly stream: MediaStream | null;
 	begin: (signs: SignId[]) => void;
 	allow: () => void;
 	startTry: () => void;
@@ -541,6 +543,9 @@ export function createCameraRun(opts: {
 		get cameraOn() {
 			return isCameraOn();
 		},
+		get stream() {
+			return isCameraOn() && checker ? checker.stream : null;
+		},
 		begin,
 		allow,
 		startTry,
@@ -639,6 +644,7 @@ export function cameraView(a: {
 				...(photoSrc ? { photoSrc } : {}),
 				tries: { n: s.tryNo, total: a.n.tries.base },
 				handsSeen: s.handsSeen,
+				stream: run.stream,
 				...(row ? { row } : {})
 			},
 			events: { onClose, onStart: run.startTry, onSkip: run.skip }
@@ -654,6 +660,7 @@ export function cameraView(a: {
 				tries: { n: s.tryNo, total: a.n.tries.base },
 				camera: run.cameraOn ? 'on' : 'off',
 				hold: { left: run.holdLeft, window: a.n.signCheck.tryWindowSeconds },
+				stream: run.stream,
 				...(s.cantSee ? { cantSee: s.cantSee } : {}),
 				...(row ? { row } : {})
 			},
@@ -684,6 +691,7 @@ export function cameraView(a: {
 				...(photoSrc ? { photoSrc } : {}),
 				tries: { n: s.tryNo ?? a.n.tries.base, total: a.n.tries.base },
 				hint: s.hint!,
+				stream: run.stream,
 				...(tip ? { tip } : {}),
 				...(s.only ? { only: s.only } : {})
 			},

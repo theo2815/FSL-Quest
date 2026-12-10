@@ -27,6 +27,9 @@ export type SignMissedState = {
 			tip?: string;
 			/** After the sixth miss no try is left: only "Skip for now" is drawn, no "Try again" and no tries count (FR-44). */
 			only?: 'skip';
+			/** The live camera picture, in memory only (FR-42): null with the stand-in checker, drawn as a plain box. Unset
+			 * in the gallery samples: no picture. */
+			stream?: MediaStream | null;
 	  }
 	| {
 			/** After 3 misses: the demo plays again with the camera off, then 3 more tries (FR-44). */

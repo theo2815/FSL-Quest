@@ -10,6 +10,7 @@
 	import SignerBox from '#lib/ui/SignerBox.svelte';
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
+	import Preview from '#lib/signcheck/Preview.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Note from '#lib/ui/Note.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
@@ -24,6 +25,7 @@
 	const sign = $derived({ sign: state.sign.word });
 </script>
 
+{#snippet live()}<Preview stream={!state.replay && state.stream ? state.stream : null} />{/snippet}
 {#snippet tryAgain()}<Button kind="go" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} />{/snippet}
 
 <AppFrame>
@@ -43,6 +45,7 @@
 					camera={t('cam.on')}
 					mirror={t('cam.mirror')}
 					tries={state.only ? undefined : t('cam.try1', state.tries)}
+					picture={state.stream === undefined ? undefined : live}
 				/>
 			{/if}
 		{/snippet}
