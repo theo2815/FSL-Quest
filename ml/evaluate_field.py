@@ -6,16 +6,20 @@ The manifest is a private JSON list of rows, one per try:
   signerKey, sourceGroup (one original capture, its aliases and re-encodes included), takeId, intervalMs [start, end] in
   that capture, digest (SHA-256 of digest() below), split (fit | calibration | test), device, requestedSign,
   performedSign (a sign, partial or idle), intent (correct | wrong, as the study tally), recordingRef (a recording file
-  in the manifest's folder, in the recorder's shape; only its frames are read).
-Re-encoded or clipped aliases are given one sourceGroup by hand before splits are made; an unresolved alias is left out.
+  in the manifest's folder, in the recorder's shape; its sign, when present, must be the requestedSign).
+Every take the checker was built from is listed as a fit row, so a copy of it in the test split is caught. Re-encoded
+or clipped aliases are given one sourceGroup by hand before splits are made; an unresolved alias is left out. Keys are
+compared without case or outer spaces ("S1 " is s1).
 Integrity (any fault stops the run): every field right, a correct try performs the asked sign and a wrong try does not,
 each signer and each sourceGroup in one split only, no two rows with the same content, no overlapping extractions of
 one sourceGroup, every digest matching its recording.
 The test split is judged with judge.py and counted as the study tally (matched, notMatched, cantSee; FR-129). A rate
-is shown with its denominator. A wrong try that the camera could not see is not a reject (F-449). A sign and intent
-with fewer than MIN_TRIES tries or MIN_SIGNERS signers is insufficient data; a sign is eligible only when both of its
-intents meet the gate.
-Only counts leave: no signer, source, take, file name, digest or point is printed. Device names are not printed either.
+is shown with its denominator, rounded down. A wrong try that the camera could not see is not a reject (F-449). A sign
+and intent with fewer than MIN_TRIES tries or MIN_SIGNERS signers is insufficient data. A sign is eligible only when
+both intents meet the gate, every signer on every device gave both correct and wrong tries (else the cell is
+incomplete), and its wrong tries hold a look-alike sign, a partial sign and an idle hand (NFR-11).
+Only counts leave: no signer, source, take, file name, digest, device name or point is printed, and the signer and
+device ranges are hidden below MIN_SIGNERS signers. One recording is held in memory at a time.
 """
 import hashlib
 import json
@@ -31,10 +35,15 @@ from judge import judge, load_numbers  # noqa: E402
 SPLITS = ('fit', 'calibration', 'test')
 INTENTS = ('correct', 'wrong')
 NOT_SIGNS = ('partial', 'idle')
+MIX = ('look-alike', 'partial', 'idle')  # NFR-11's wrong-on-purpose tries
 TEXT_FIELDS = ('signerKey', 'sourceGroup', 'takeId', 'device', 'recordingRef')
 GATE, MIN_TRIES, MIN_SIGNERS = 0.8, 30, 5  # NFR-10, NFR-11: 80% of at least 30 tries by 5 or more unseen signers
 REASONS = ('no-hand', 'partly-out', 'too-dark', 'too-far')
 TALLY = {'matched': 'matched', 'not-matched': 'notMatched', 'cant-see': 'cantSee'}
+
+
+def key(text):
+    return text.strip().casefold()
 
 
 def digest(frames):
@@ -50,42 +59,54 @@ def digest(frames):
 
 
 def right_fields(row):
-    if not isinstance(row, dict):
+    try:
+        iv = row.get('intervalMs')
+        performed, requested = row.get('performedSign'), row.get('requestedSign')
+        return (all(isinstance(row.get(k), str) and row[k].strip() for k in TEXT_FIELDS)
+                and isinstance(iv, list) and len(iv) == 2 and all(map(is_num, iv)) and 0 <= iv[0] < iv[1]
+                and isinstance(row.get('digest'), str) and row.get('split') in SPLITS and requested in LETTERS
+                and (performed in LETTERS or performed in NOT_SIGNS) and row.get('intent') in INTENTS
+                and (performed == requested) == (row['intent'] == 'correct'))
+    except (AttributeError, OverflowError, TypeError):  # not a dict; an integer too big for a float
         return False
-    iv = row.get('intervalMs')
-    performed, requested = row.get('performedSign'), row.get('requestedSign')
-    return (all(isinstance(row.get(k), str) and row[k].strip() for k in TEXT_FIELDS)
-            and isinstance(iv, list) and len(iv) == 2 and all(map(is_num, iv)) and 0 <= iv[0] < iv[1]
-            and isinstance(row.get('digest'), str) and row.get('split') in SPLITS and requested in LETTERS
-            and (performed in LETTERS or performed in NOT_SIGNS) and row.get('intent') in INTENTS
-            and (performed == requested) == (row['intent'] == 'correct'))
 
 
-def integrity(rows, frames):
-    """FAIL lines (counts only) for a manifest whose rows go with frames (one list per row, None when unreadable)."""
+def judge_rows(rows, frames, checker, n):
+    """Per row, its digest (None when unreadable) and the judge's answer for a test try the checker has (else None).
+    frames may be a generator, so only one recording is held at a time."""
+    digests, answers = [], []
+    for row, f in zip(rows, frames):
+        digests.append(None if f is None else digest(f))
+        test = f is not None and right_fields(row) and row['split'] == 'test' and row['requestedSign'] in checker
+        answers.append(judge(checker[row['requestedSign']], f, n, checker) if test else None)
+    return digests, answers
+
+
+def integrity(rows, digests):
+    """FAIL lines (counts only) for a manifest whose rows go with digests (None when the recording is unreadable)."""
     faults = Counter()
     good = []
-    for row, f in zip(rows, frames):
+    for row, d in zip(rows, digests):
         if not isinstance(row, dict) or not (isinstance(row.get('signerKey'), str) and row['signerKey'].strip()):
             faults['row with a missing or blank signerKey'] += 1
-        elif f is None:
-            faults['row whose recording cannot be read'] += 1
+        elif d is None:
+            faults['row whose recording cannot be read or names another sign'] += 1
         elif not right_fields(row):
             faults['row with a missing or wrong field'] += 1
-        elif row['digest'] != digest(f):
+        elif row['digest'] != d:
             faults['row whose digest does not match its recording'] += 1
         else:
             good.append(row)
-    for key, what in (('signerKey', 'signer'), ('sourceGroup', 'sourceGroup')):
+    for field, what in (('signerKey', 'signer'), ('sourceGroup', 'sourceGroup')):
         splits = defaultdict(set)
         for row in good:
-            splits[row[key]].add(row['split'])
+            splits[key(row[field])].add(row['split'])
         faults['%s in more than one split' % what] += sum(len(s) > 1 for s in splits.values())
     seen = Counter(row['digest'] for row in good)
     faults['row repeating the content of another row (a renamed copy)'] += sum(c - 1 for c in seen.values())
     groups = defaultdict(list)
     for row in good:
-        groups[row['sourceGroup']].append(row['intervalMs'])
+        groups[key(row['sourceGroup'])].append(row['intervalMs'])
     for spans in groups.values():
         spans.sort()
         faults['row overlapping another extraction of its sourceGroup'] += sum(b[0] < a[1] for a, b in zip(spans, spans[1:]))
@@ -93,38 +114,41 @@ def integrity(rows, frames):
             for what, c in faults.items() if c]
 
 
-def tally(rows, frames, checker, n):
+def tally(rows, answers, signs):
     """Counts of the test split per (sign, intent, device, signer); the wrong tries per (asked, performed); split sizes."""
     cells = defaultdict(Counter)
     confusion = defaultdict(Counter)
-    for row, f in zip(rows, frames):
+    for row, a in zip(rows, answers):
         if row['split'] != 'test':
             continue
         sign = row['requestedSign']
-        key = (sign, row['intent'], row['device'], row['signerKey'])
-        if sign not in checker:
-            cells[key]['noEntry'] += 1
+        cell = cells[(sign, row['intent'], key(row['device']), key(row['signerKey']))]
+        if a is None:
+            cell['noEntry'] += 1
             continue
-        verdict = judge(checker[sign], f, n, checker)
-        cells[key][TALLY[verdict['kind']]] += 1
-        if verdict['kind'] == 'cant-see':
-            cells[key][verdict['reason']] += 1
+        cell[TALLY[a['kind']]] += 1
+        if a['kind'] == 'cant-see':
+            cell[a['reason']] += 1
         if row['intent'] == 'wrong':
-            confusion[(sign, row['performedSign'])][TALLY[verdict['kind']]] += 1
+            confusion[(sign, row['performedSign'])][TALLY[a['kind']]] += 1
     sizes = Counter(row['split'] for row in rows)
-    signers = len({row['signerKey'] for row in rows if row['split'] == 'test'})
-    return cells, confusion, sizes, signers
+    signers = len({key(row['signerKey']) for row in rows if row['split'] == 'test'})
+    return cells, confusion, sizes, signers, sorted(set(signs) | {k[0] for k in cells})
 
 
 def pct(part, whole):
-    return round(100 * part / whole)
+    return 100 * part // whole  # rounded down, so 79.5% never prints as 80%
 
 
-def report(cells, confusion, sizes, signers):
+def tries_of(c):
+    return c['matched'] + c['notMatched'] + c['cantSee']
+
+
+def report(cells, confusion, sizes, signers, signs):
     good_key = {'correct': 'matched', 'wrong': 'notMatched'}  # a cantSee is neither an accept nor a reject
     lines = ['rows: %s; test signers %d' % (', '.join('%s %d' % (s, sizes[s]) for s in SPLITS), signers)]
     eligible = []
-    for sign in sorted({k[0] for k in cells}):
+    for sign in signs:
         mine = {k: c for k, c in cells.items() if k[0] == sign}
         if any(c['noEntry'] for c in mine.values()):
             lines.append('%s: no checker entry; not eligible' % sign)
@@ -137,31 +161,40 @@ def report(cells, confusion, sizes, signers):
                     per_signer[signer].update(c)
                     per_device[device].update(c)
                     total.update(c)
-            tries = total['matched'] + total['notMatched'] + total['cantSee']
-            word = 'accept' if intent == 'correct' else 'reject'
+            tries, word, good = tries_of(total), 'accept' if intent == 'correct' else 'reject', good_key[intent]
             if not tries:
                 lines.append('%s %s %s - (0/0) signers 0 insufficient data' % (sign, intent, word))
                 continue
-            good = good_key[intent]
-
-            def span(groups):
-                r = [pct(c[good], c['matched'] + c['notMatched'] + c['cantSee']) for c in groups.values()]
-                return '%d-%d%%' % (min(r), max(r))
             if tries < MIN_TRIES or len(per_signer) < MIN_SIGNERS:
                 verdict = 'insufficient data'
             elif total[good] < GATE * tries:
                 verdict = 'below gate'
             else:
                 verdict, meets = 'meets gate', meets + 1
+
+            def span(groups):  # hidden below MIN_SIGNERS: one person's rate must not be readable
+                r = [pct(c[good], tries_of(c)) for c in groups.values()]
+                return '%d-%d%%' % (min(r), max(r)) if len(per_signer) >= MIN_SIGNERS else '-'
             lines.append('%s %s %s %d%% (%d/%d) signers %d range %s devices %s cantSee %d %s'
                          % (sign, intent, word, pct(total[good], tries), total[good], tries, len(per_signer),
                             span(per_signer), span(per_device), total['cantSee'], verdict))
-        if meets == len(INTENTS):
+        units = defaultdict(set)
+        for (_, intent, device, signer) in mine:
+            units[(device, signer)].add(intent)
+        incomplete = sum(len(i) < len(INTENTS) for i in units.values())
+        if incomplete:
+            lines.append('%s: not eligible: incomplete cells %d (a signer on a device with only correct or only wrong '
+                         'tries)' % (sign, incomplete))
+        kinds = {'look-alike' if p in LETTERS else p for (s, p) in confusion if s == sign}
+        lacking = [m for m in MIX if m not in kinds]
+        if kinds and lacking:
+            lines.append('%s: not eligible: wrong tries lack %s (NFR-11 mix)' % (sign, ', '.join(lacking)))
+        if meets == len(INTENTS) and not incomplete and not lacking:
             eligible.append(sign)
     for (sign, performed), c in sorted(confusion.items()):
         lines.append('confusion: asked %s, signed %s: %d tries, %d matched, %d notMatched, %d cantSee'
-                     % (sign, performed, c['matched'] + c['notMatched'] + c['cantSee'], c['matched'], c['notMatched'], c['cantSee']))
-    seen = sum((c for c in cells.values()), Counter())
+                     % (sign, performed, tries_of(c), c['matched'], c['notMatched'], c['cantSee']))
+    seen = sum(cells.values(), Counter())
     lines.append('visibility failures: ' + ', '.join('%s %d' % (r, seen[r]) for r in REASONS))
     lines.append('eligible: ' + (', '.join(eligible) or 'none'))
     lines.append('gate: %d%% of at least %d tries by %d or more test signers, for correct and wrong tries (NFR-10, NFR-11)'
@@ -176,14 +209,18 @@ def read_json(path):
 
 
 def read_frames(folder, row):
-    """The frames of a row's recording, or None (outside the manifest's folder, unreadable, or not frames of 21 points)."""
+    """A row's recording frames, or None: outside the manifest's folder, unreadable, another sign, or not frames of 21
+    points."""
     try:
         path = (folder / row['recordingRef']).resolve()
         if not path.is_relative_to(folder):
             return None
-        frames = read_json(path).get('frames')
+        d = read_json(path)
+        frames = d.get('frames')
+        if d.get('sign', row.get('requestedSign')) != row.get('requestedSign'):
+            return None
         return frames if isinstance(frames, list) and frames and all(map(good_frame, frames)) else None
-    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError):
         return None
 
 
@@ -200,17 +237,25 @@ def main(argv):
         # an OSError's text holds the path, so only its kind is printed
         print('FAIL the manifest or the checker: %s' % (e if isinstance(e, ValueError) else type(e).__name__))
         return 1
-    bad = validate(checker) if isinstance(checker, dict) else ['not an object']
+    try:
+        bad = validate(checker) if isinstance(checker, dict) else ['shape']
+    except (KeyError, AttributeError, TypeError):
+        bad = ['shape']
     if not isinstance(rows, list) or not rows or bad:
         print('FAIL the manifest is not a list of rows, or the checker is not a checker.json')
         return 1
-    frames = [read_frames(manifest.parent, r) if isinstance(r, dict) and isinstance(r.get('recordingRef'), str) else None
-              for r in rows]
-    faults = integrity(rows, frames)
+    frames = (read_frames(manifest.parent, r) if isinstance(r, dict) and isinstance(r.get('recordingRef'), str) else None
+              for r in rows)
+    try:
+        digests, answers = judge_rows(rows, frames, checker['signs'], load_numbers())
+    except ValueError as e:  # judge.py names a look-alike the checker lacks (a public sign name only)
+        print('FAIL the checker: %s' % e)
+        return 1
+    faults = integrity(rows, digests)
     if faults:
         print('\n'.join(faults))
         return 1
-    print('\n'.join(report(*tally(rows, frames, checker['signs'], load_numbers()))))
+    print('\n'.join(report(*tally(rows, answers, checker['signs']))))
     return 0
 
 
