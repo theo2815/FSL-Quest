@@ -742,3 +742,36 @@ it('camerarun: cameraView sets photoSrc from sign.media.photo on sign-check-read
 	}
 	run.stop();
 });
+
+it("camerarun: live-picture FR-50 the ready, signing and missed views carry the checker's live stream, and none once it stops", async () => {
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	const track = Object.assign(new EventTarget(), { readyState: 'live' as const });
+	const fakeStream = { getTracks: () => [track] } as unknown as MediaStream;
+	let answer!: (a: TryAnswer) => void;
+	const { run } = makeRun([], {
+		factory: () => ({
+			state: 'ready',
+			stream: fakeStream,
+			onState: () => () => {},
+			start: () => Promise.resolve(),
+			tryOnce: () => new Promise<TryAnswer>((r) => (answer = r)),
+			stop: () => {}
+		})
+	});
+	const view = () => cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} });
+	run.begin(['sign-a']);
+	expect(run.stream).toBeNull();
+	run.allow();
+	await flush();
+	const vReady = view();
+	expect(vReady?.screen === 'sign-check-ready' && vReady.state.stream).toBe(fakeStream);
+	run.startTry();
+	const vSign = view();
+	expect(vSign?.screen === 'signing' && vSign.state.stream).toBe(fakeStream);
+	answer({ kind: 'not-matched', hint: 'light' });
+	await flush();
+	const vMiss = view();
+	expect(vMiss?.screen === 'sign-missed' && !vMiss.state.replay && vMiss.state.stream).toBe(fakeStream);
+	run.stop();
+	expect(run.stream).toBeNull();
+});

@@ -9,6 +9,7 @@
 	import ProgressBar from '#lib/ui/ProgressBar.svelte';
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
+	import Preview from '#lib/signcheck/Preview.svelte';
 	import HoldRing from '#lib/ui/HoldRing.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
@@ -21,6 +22,8 @@
 
 	const sign = $derived({ sign: state.sign.word });
 </script>
+
+{#snippet live()}<Preview stream={state.stream ?? null} />{/snippet}
 
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
@@ -38,6 +41,7 @@
 					camera={t('cam.on')}
 					mirror={t('cam.mirror')}
 					tries={t('cam.notry')}
+					picture={state.stream === undefined ? undefined : live}
 				/>
 			{:else}
 				<CameraFrame
@@ -46,6 +50,7 @@
 					camera={t('cam.on')}
 					mirror={t('cam.mirror')}
 					tries={t('cam.try1', state.tries)}
+					picture={state.stream === undefined ? undefined : live}
 				>
 					<HoldRing used={1 - state.hold.left / state.hold.window} text={t('s20.time', { s: Math.ceil(state.hold.left) })} />
 				</CameraFrame>

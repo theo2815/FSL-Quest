@@ -26,6 +26,9 @@ export type SigningState = {
 	cantSee?: CantSeeReason;
 	/** A Challenge item of 2 or 3 signs in a row, in order, each with its mark (FR-34); `sign` is the one now. */
 	row?: RowSign[];
+	/** The live camera picture, in memory only (FR-42): null with the stand-in checker, drawn as a plain box. Unset in the
+	 * gallery samples: no picture. */
+	stream?: MediaStream | null;
 };
 
 export type SigningEvents = {

@@ -11,6 +11,7 @@
 	import SignerBox from '#lib/ui/SignerBox.svelte';
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
+	import Preview from '#lib/signcheck/Preview.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -26,6 +27,8 @@
 	// Signs in a row show all their signs, in order, in the word line and the demo.
 	const sign = $derived({ sign: state.row ? state.row.map((r) => r.sign).join(', ') : state.sign.word });
 </script>
+
+{#snippet live()}<Preview stream={state.stream ?? null} />{/snippet}
 
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
@@ -51,6 +54,7 @@
 				camera={t('cam.on')}
 				mirror={t('cam.mirror')}
 				tries={t('cam.try1', state.tries)}
+				picture={state.stream === undefined ? undefined : live}
 			/>
 			{#if state.row}
 				<SignRow row={state.row} />

@@ -75,3 +75,16 @@ test('camera-lesson: FR-32 a camera pass makes the lesson Mastered', async ({ pa
 	await page.goto('/course/alphabet');
 	await expect(stops(page).nth(0)).toContainText(say('mark.mastered'));
 });
+
+test('camera-lesson: live-picture FR-50 the Ready and Missed screens draw the camera picture; the stand-in has no stream, so it is a plain box', async ({ page }) => {
+	await setStandIn(page, [{ kind: 'not-matched', hint: 'light' }]);
+	await playToCamera(page);
+	await button(page, 's16.on').click();
+	const picture = page.locator('[data-camera] [data-camera-picture]');
+	await expect(picture).toHaveCount(1);
+	await expect(picture.locator('video')).toHaveCount(0);
+	await button(page, 'btn.start').click();
+	await expect(page.getByText(say('s22.miss', 'en', { sign: 'Letter A' }))).toBeVisible();
+	await expect(picture).toHaveCount(1);
+	await expect(picture.locator('video')).toHaveCount(0);
+});
