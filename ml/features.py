@@ -1,5 +1,5 @@
 """Features and paths of hand points: a line-by-line copy of web/src/lib/signcheck/judge.ts (its header comment has
-the maths). Frames are plain dicts as in the JSON: t, light, hands (side, points of 21 [x, y, z])."""
+the maths). Frames are plain dicts as in the JSON: t, light, aspect (optional), hands (side, points of 21 [x, y, z])."""
 import math
 
 PATH_POINTS = 16
@@ -19,20 +19,21 @@ def main_hand(f):
     return best
 
 
-def scale(h):
-    return math.hypot(h['points'][9][0] - h['points'][0][0], h['points'][9][1] - h['points'][0][1])
+def scale(h, aspect=1):
+    return math.hypot(aspect * (h['points'][9][0] - h['points'][0][0]), h['points'][9][1] - h['points'][0][1])
 
 
 def frame_features(f):
     h = main_hand(f)
     if h is None:
         return None
-    s = scale(h)
+    a = f.get('aspect', 1)
+    s = scale(h, a)
     if s == 0:
         return None
     x0, y0, z0 = h['points'][0]
     mirror = -1 if h['side'] == 'left' else 1
-    return [v for p in h['points'] for v in ((mirror * (p[0] - x0)) / s, (p[1] - y0) / s, (p[2] - z0) / s)]
+    return [v for p in h['points'] for v in ((mirror * a * (p[0] - x0)) / s, (p[1] - y0) / s, (a * (p[2] - z0)) / s)]
 
 
 def normalize(frames):
@@ -57,12 +58,13 @@ def median(values):
 
 
 def path_from_frames(frames):
-    hands = [h for h in map(main_hand, frames) if h is not None and scale(h) > 0]
-    if len(hands) < 2:
+    kept = [(h, f.get('aspect', 1)) for f, h in ((f, main_hand(f)) for f in frames)
+            if h is not None and scale(h, f.get('aspect', 1)) > 0]
+    if len(kept) < 2:
         return []
-    m = median([scale(h) for h in hands])
-    x0, y0 = hands[0]['points'][0][0], hands[0]['points'][0][1]
-    pts = [[((-1 if h['side'] == 'left' else 1) * (h['points'][0][0] - x0)) / m, (h['points'][0][1] - y0) / m] for h in hands]
+    m = median([scale(h, a) for h, a in kept])
+    x0, y0 = kept[0][1] * kept[0][0]['points'][0][0], kept[0][0]['points'][0][1]
+    pts = [[((-1 if h['side'] == 'left' else 1) * (a * h['points'][0][0] - x0)) / m, (h['points'][0][1] - y0) / m] for h, a in kept]
     along = [0.0]
     for i in range(1, len(pts)):
         along.append(along[i - 1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))

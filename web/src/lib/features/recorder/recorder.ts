@@ -2,7 +2,7 @@ import type { SignId } from '#lib/core/ids.ts';
 import type { HandFrame } from '#lib/signcheck/eyes.ts';
 
 // The recorder of hand points (S3-16, FR-42, FR-49, F-263, F-430): a study-build tool that saves one take of hand
-// points per file. It keeps no picture: a frame with any field beyond t, light and hands is refused.
+// points per file. It keeps no picture: a frame with any field beyond t, light, aspect and hands is refused.
 
 // The mark the study-only wall looks for (S3-07c, F-437): the screen binds it to an attribute so it reaches a study bundle.
 export const STUDY_ONLY = 'FSLQ-STUDY-ONLY';
@@ -47,8 +47,9 @@ const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFi
 const exactKeys = (o: object, keys: string[]) => Object.keys(o).sort().join() === keys.join();
 
 function checkFrame(f: HandFrame): void {
-	if (typeof f !== 'object' || f === null || !exactKeys(f, ['hands', 'light', 't']))
-		throw new Error('recorder: a frame holds only t, light and hands');
+	if (typeof f !== 'object' || f === null || !(exactKeys(f, ['hands', 'light', 't']) || exactKeys(f, ['aspect', 'hands', 'light', 't'])))
+		throw new Error('recorder: a frame holds only t, light, aspect and hands');
+	if ('aspect' in f && !(finite(f.aspect) && f.aspect > 0)) throw new Error('recorder: aspect is not a number above 0');
 	if (!finite(f.t)) throw new Error('recorder: t is not a number');
 	if (!finite(f.light) || f.light < 0 || f.light > 1) throw new Error('recorder: light is not from 0 to 1');
 	if (!Array.isArray(f.hands) || f.hands.length > 2) throw new Error('recorder: hands is a list of at most 2');
