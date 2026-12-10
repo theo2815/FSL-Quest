@@ -114,7 +114,8 @@ def builder_checks(named, n):
     build_checker.read_recording(ok)
     for why, change in [('claim', {'hands': 'someone'}), ('version', {'version': True}), ('sign', {'sign': 'sign-q2'}),
                         ('take', {'take': '1'}), ('frames', {'frames': 'x'}), ('points', {'frames': [{**a[0][0], 'hands': [
-                            {'side': 'right', 'points': a[0][0]['hands'][0]['points'][:20]}]}]})]:
+                            {'side': 'right', 'points': a[0][0]['hands'][0]['points'][:20]}]}]}),
+                        ('aspect', {'frames': [{**a[0][0], 'aspect': 0}]})]:
         try:
             build_checker.read_recording({**ok, **change})
             check('(iv) refuses a wrong ' + why, False, 'read', 'ValueError')

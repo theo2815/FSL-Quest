@@ -54,7 +54,7 @@ describe('recorder', () => {
 		expect(r.add(frame(3100))).toBe(true);
 	});
 
-	it('FR-42 recorder: a frame with an image, a video or any key beyond t, light and hands is refused', () => {
+	it('FR-42 recorder: a frame with an image, a video or any key beyond t, light, aspect and hands is refused', () => {
 		const r = createRecorder('sign-a', 1, 3000, 'owner');
 		for (const key of ['image', 'bitmap', 'video', 'data']) {
 			expect(() => r.add({ ...frame(0), [key]: 'x' })).toThrow(/^recorder:/);
@@ -90,6 +90,13 @@ describe('recorder', () => {
 		).toThrow(/^recorder:/);
 		expect(() => r.add({ t: 0, light: 0.5, hands: [0, 1, 2].map(() => ({ side: 'right' as const, points: points() })) })).toThrow(/^recorder:/);
 		expect(() => r.add({ t: Infinity, light: 0.5, hands: [] })).toThrow(/^recorder:/);
+	});
+
+	it('FR-49 recorder: a frame keeps the picture aspect the worker gives it; an aspect not above 0 is refused', () => {
+		const r = createRecorder('sign-a', 1, 3000, 'owner');
+		r.add({ ...frame(0), aspect: 4 / 3 });
+		expect(r.finish().frames[0].aspect).toBe(4 / 3);
+		for (const aspect of [0, -1, NaN, Infinity]) expect(() => r.add({ ...frame(0), aspect })).toThrow(/^recorder:/);
 	});
 
 	it('FR-42 recorder: light outside 0 to 1 is refused', () => {

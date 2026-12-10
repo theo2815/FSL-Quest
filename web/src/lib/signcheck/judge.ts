@@ -4,14 +4,16 @@
  *
  * Features (normalize, FR-49). Per frame, skip it when it has no hand. The main hand is the one with the larger size
  * (size = the larger of the x range and the y range of its 21 points; the first hand wins a tie). Let v[i] = point[i] -
- * point[0] for i 0 to 20, in x, y and z. Let s = the length of v[9] in x and y only (the middle finger's base). Skip the
- * frame when s is 0. Divide every v[i] by s. When the hand's side is left, negate every x. The frame gives the 63 numbers
- * in point order, x then y then z of each point. normalize gives the numbers of the kept frames one after the other (no
- * kept frame gives []). The distance of two 63-number lists is the plain Euclidean distance over their 63 numbers.
+ * point[0] for i 0 to 20, in x, y and z, with x and z times the frame's aspect (its picture's width / height; 1 when
+ * absent), so a hand measures the same in a wide or a tall picture. Let s = the length of v[9] in x and y only (the
+ * middle finger's base). Skip the frame when s is 0. Divide every v[i] by s. When the hand's side is left, negate every
+ * x. The frame gives the 63 numbers in point order, x then y then z of each point. normalize gives the numbers of the
+ * kept frames one after the other (no kept frame gives []). The distance of two 63-number lists is the plain Euclidean
+ * distance over their 63 numbers.
  *
  * Path (pathFromFrames). Across frames that have a main hand with s > 0, collect each frame's wrist position
- * (point[0].x, point[0].y), scale s, and side. medianScale = the median of those s values. Fewer than 2 such frames give
- * []. Relative to the first wrist (x0, y0): [dx, dy] = [(side left ? -1 : 1) * (x - x0) / medianScale,
+ * (aspect * point[0].x, point[0].y), scale s, and side. medianScale = the median of those s values. Fewer than 2 such
+ * frames give []. Relative to the first wrist (x0, y0): [dx, dy] = [(side left ? -1 : 1) * (x - x0) / medianScale,
  * (y - y0) / medianScale]. Take the cumulative arc length along that polyline; a total of 0 gives 16 copies of [0, 0];
  * otherwise resample linearly at the 16 arc-length fractions k / 15 (k = 0..15). pathLength is the sum of the segment
  * lengths; pathDistance is the mean Euclidean distance over the 16 point pairs.
@@ -48,8 +50,9 @@ const HINT_MARGIN = 2;
 const PATH_POINTS = 16;
 
 export type HandPoint = [number, number, number];
-// t in milliseconds; light is the frame's mean brightness 0 to 1; points are image coordinates 0 to 1, 21 per hand.
-export type HandFrame = { t: number; light: number; hands: { side: 'left' | 'right'; points: HandPoint[] }[] };
+// t in milliseconds; light is the frame's mean brightness 0 to 1; aspect is the picture's width / height (1 when
+// absent); points are image coordinates 0 to 1, 21 per hand.
+export type HandFrame = { t: number; light: number; aspect?: number; hands: { side: 'left' | 'right'; points: HandPoint[] }[] };
 export type SignEntry = {
 	kind: 'hold' | 'move';
 	passLine: number;
@@ -77,18 +80,19 @@ function mainHand(f: HandFrame): Hand | undefined {
 	return best;
 }
 
-function scale(h: Hand): number {
-	return Math.hypot(h.points[9][0] - h.points[0][0], h.points[9][1] - h.points[0][1]);
+function scale(h: Hand, aspect = 1): number {
+	return Math.hypot(aspect * (h.points[9][0] - h.points[0][0]), h.points[9][1] - h.points[0][1]);
 }
 
 function frameFeatures(f: HandFrame): number[] | null {
 	const h = mainHand(f);
 	if (!h) return null;
-	const s = scale(h);
+	const a = f.aspect ?? 1;
+	const s = scale(h, a);
 	if (s === 0) return null;
 	const [x0, y0, z0] = h.points[0];
 	const mirror = h.side === 'left' ? -1 : 1;
-	return h.points.flatMap((p) => [(mirror * (p[0] - x0)) / s, (p[1] - y0) / s, (p[2] - z0) / s]);
+	return h.points.flatMap((p) => [(mirror * a * (p[0] - x0)) / s, (p[1] - y0) / s, (a * (p[2] - z0)) / s]);
 }
 
 export function normalize(frames: readonly HandFrame[]): number[] {
@@ -112,11 +116,16 @@ function median(values: readonly number[]): number {
 }
 
 export function pathFromFrames(frames: readonly HandFrame[]): number[][] {
-	const hands = frames.map(mainHand).filter((h): h is Hand => !!h && scale(h) > 0);
-	if (hands.length < 2) return [];
-	const m = median(hands.map(scale));
-	const [x0, y0] = hands[0].points[0];
-	const pts = hands.map((h) => [((h.side === 'left' ? -1 : 1) * (h.points[0][0] - x0)) / m, (h.points[0][1] - y0) / m]);
+	const kept = frames.flatMap((f) => {
+		const h = mainHand(f);
+		const a = f.aspect ?? 1;
+		return h && scale(h, a) > 0 ? [{ h, a }] : [];
+	});
+	if (kept.length < 2) return [];
+	const m = median(kept.map(({ h, a }) => scale(h, a)));
+	const x0 = kept[0].a * kept[0].h.points[0][0];
+	const y0 = kept[0].h.points[0][1];
+	const pts = kept.map(({ h, a }) => [((h.side === 'left' ? -1 : 1) * (a * h.points[0][0] - x0)) / m, (h.points[0][1] - y0) / m]);
 	const along = [0];
 	for (let i = 1; i < pts.length; i++) along.push(along[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
 	const total = along[along.length - 1];

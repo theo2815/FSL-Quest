@@ -166,8 +166,10 @@ def _check_frames(frames, shown, prefix, fails):
         if not isinstance(fr, dict):
             fails.append((shown, prefix + 'frames[%d] is not an object' % fi))
             continue
-        for field in sorted(set(fr) - {'t', 'light', 'hands'}):
+        for field in sorted(set(fr) - {'t', 'light', 'aspect', 'hands'}):
             fails.append((shown, prefix + 'frames[%d].%s is a field the shape does not name' % (fi, field)))
+        if 'aspect' in fr and not (is_num(fr['aspect']) and fr['aspect'] > 0):
+            fails.append((shown, prefix + 'frames[%d].aspect must be a number above 0' % fi))
         if not is_num(fr.get('t')):
             fails.append((shown, prefix + 'frames[%d].t must be a number' % fi))
         light = fr.get('light')

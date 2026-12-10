@@ -4,7 +4,7 @@ import { ownAddress } from './guard.ts';
 import type { HandFrame } from './judge.ts';
 
 // The guard above is imported first, so it is in place before the library runs (F-290). A frame stays in this worker's
-// memory: only the numbers { t, light, hands } go back to the page, nothing is stored or logged (FR-42).
+// memory: only the numbers { t, light, aspect, hands } go back to the page, nothing is stored or logged (FR-42).
 export type WorkerIn = { type: 'init'; wasmDir: string; hand: Uint8Array } | { type: 'frame'; bitmap: ImageBitmap; t: number } | { type: 'close' };
 export type WorkerOut = { type: 'ready' } | { type: 'frame'; frame: HandFrame } | { type: 'error'; reason: 'load' | 'too-old' };
 
@@ -48,7 +48,8 @@ function frame(bitmap: ImageBitmap, t: number) {
 			side: (result.handedness[i]?.[0]?.categoryName ?? '').toLowerCase() as 'left' | 'right',
 			points: points.map((p): [number, number, number] => [p.x, p.y, p.z])
 		}));
-		scope.postMessage({ type: 'frame', frame: { t, light, hands } });
+		// The picture's shape: the points are shares of its width and height, so the judge needs it (FR-49).
+		scope.postMessage({ type: 'frame', frame: { t, light, aspect: bitmap.width / bitmap.height, hands } });
 	} catch {
 		scope.postMessage({ type: 'error', reason: 'load' });
 	} finally {

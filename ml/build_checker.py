@@ -3,7 +3,8 @@
 Usage: python -X utf8 ml/build_checker.py [data folder]   (from the code folder; the folder defaults to ml/data)
 
 A recording is ml/data/<sign>.<take>[.<claim>].hands.json from the study build's recorder (S3-16):
-{version: 1, hands: 'owner' | 'internet-temp', sign, take, fps, frames}. Any other claim is refused (F-263).
+{version: 1, hands: 'owner' | 'internet-temp', sign, take, fps, frames}. Any other claim is refused (F-263). A frame's
+aspect (the picture's width / height) is optional: 1 when absent, as in judge.ts.
 Per sign, with judge.py's maths (judge.ts):
 - examples: one vector per take, the median number by number of the take's usable frames' 63 features.
 - lookAlikes: the sign's group below plus its NEAREST closest signs of the same kind (by take vectors).
@@ -52,6 +53,7 @@ def is_num(v):
 
 def good_frame(f):
     return (isinstance(f, dict) and is_num(f.get('t')) and is_num(f.get('light')) and isinstance(f.get('hands'), list)
+            and ('aspect' not in f or is_num(f['aspect']) and f['aspect'] > 0)
             and all(isinstance(h, dict) and h.get('side') in ('left', 'right') and isinstance(h.get('points'), list)
                     and len(h['points']) == 21 and all(isinstance(p, list) and len(p) == 3 and all(map(is_num, p))
                                                        for p in h['points']) for h in f['hands']))

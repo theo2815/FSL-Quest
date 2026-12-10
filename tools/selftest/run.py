@@ -278,6 +278,10 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     # S3-06a (F-240, F-263): verify.py shared runs tools/rules.py on shared/rules/signcheck/.
     ('a signcheck file with no hands claim', lambda r: signcheck_write(r, lambda d: d.pop('hands')),
      r'^FAIL signcheck/planted\.json: hands is missing'),
+    # hand-trace (FR-49): a frame's aspect, when given, is a number above 0.
+    ('a signcheck frame with an aspect of 0',
+     lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['frames'][0].update(aspect=0)),
+     r'^FAIL signcheck/planted\.json: a held A matches: frames\[0\]\.aspect must be a number above 0$'),
     # S3-06b (F-259, F-435): workflows.py R10 checks checks.yml's all-jobs pattern.
     ('the all-jobs pattern without ml/ and supabase/',
      lambda r: workflow(r, 'checks.yml', r'shared/|tools/|\.github/|supabase/|ml/', r'shared/|tools/|\.github/'),
