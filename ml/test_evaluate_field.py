@@ -217,6 +217,14 @@ class Report(unittest.TestCase):
         r.add(B_POSE, signer='s1', device='solo')  # the only try on its device: 0%, one person's rate
         self.assertIn('sign-a correct accept 96% (30/31) signers 5 range 85-100% devices 100-100%', report(r))
 
+    def test_a_recording_changed_after_its_check_stops_the_judging(self):
+        r = Rows()
+        r.add(A_POSE)
+        r.add(A_POSE)
+        for changed in (B_POSE, None):  # other content, or gone
+            with self.assertRaisesRegex(ValueError, '^a recording changed during the run$'):
+                ev.answers_of(r.rows, [r.frames[0], changed], CHECKER, N)
+
     def test_rates_are_rounded_down(self):
         r = Rows()
         r.add(A_POSE)
@@ -317,7 +325,7 @@ class CommandLine(unittest.TestCase):
             self.assertEqual((code, out.strip()), (1, 'FAIL the manifest is not a list of rows, or the checker is not a checker.json'))
         lacking = {'version': 1, 'signs': {'sign-a': CHECKER['sign-a']}}  # its look-alike sign-b is not in the file
         code, out = self.run_main(r, lacking)
-        self.assertEqual((code, out.strip()), (1, 'FAIL the checker: no entry for look-alike sign-b'))
+        self.assertEqual((code, out.strip()), (1, 'FAIL no entry for look-alike sign-b'))
 
     def test_integrity_runs_before_any_judging(self):
         r = Rows()

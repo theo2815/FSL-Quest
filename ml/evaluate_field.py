@@ -78,9 +78,17 @@ def digests_of(frames):
 
 
 def answers_of(rows, frames, checker, n):
-    """The judge's answer for each test try the checker has, else None; only for rows that passed integrity()."""
-    return [judge(checker[row['requestedSign']], f, n, checker) if row['split'] == 'test' and row['requestedSign'] in checker
-            else None for row, f in zip(rows, frames)]
+    """The judge's answer for each test try the checker has, else None; only for rows that passed integrity(). A
+    recording read again must still have its checked digest."""
+    answers = []
+    for row, f in zip(rows, frames):
+        if row['split'] != 'test' or row['requestedSign'] not in checker:
+            answers.append(None)
+        elif f is None or digest(f) != row['digest']:
+            raise ValueError('a recording changed during the run')
+        else:
+            answers.append(judge(checker[row['requestedSign']], f, n, checker))
+    return answers
 
 
 def integrity(rows, digests):
@@ -260,8 +268,8 @@ def main(argv):
     test_frames = (read_frames(manifest.parent, r) if r['split'] == 'test' else None for r in rows)  # read again, one at a time
     try:
         answers = answers_of(rows, test_frames, checker['signs'], load_numbers())
-    except ValueError as e:  # judge.py names a look-alike the checker lacks (a public sign name only)
-        print('FAIL the checker: %s' % e)
+    except ValueError as e:  # a changed recording, or judge.py naming a look-alike the checker lacks (a public sign)
+        print('FAIL %s' % e)
         return 1
     print('\n'.join(report(*tally(rows, answers, checker['signs']))))
     return 0
