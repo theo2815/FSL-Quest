@@ -435,9 +435,9 @@
     "screen": "SCR-11",
     "kind": "message",
     "icon": null,
-    "en": "Keep your hands inside the box on the screen.",
-    "fil": "Panatilihin ang mga kamay sa loob ng kahon sa screen.",
-    "ceb": "Ibutang ang imong mga kamot sulod sa kahon sa screen.",
+    "en": "Keep your hands where the camera can see them.",
+    "fil": "Panatilihin ang mga kamay kung saan sila makikita ng camera.",
+    "ceb": "Ibutang ang imong mga kamot diin makita sila sa camera.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s11.tip.light": {
