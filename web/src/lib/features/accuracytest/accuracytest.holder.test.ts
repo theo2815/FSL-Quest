@@ -213,6 +213,60 @@ describe('accuracy holder', () => {
 		expect(xhr).not.toHaveBeenCalled();
 	});
 
+	// A store that cannot be read or written shows one plain line, and the counts stay as they were (security Note 5).
+	const broken = (store: AccuracyStore, name: keyof AccuracyStore): AccuracyStore => ({
+		...store,
+		[name]: () => Promise.reject(new Error('store down'))
+	});
+
+	it('accuracy holder: a store that cannot be read on start shows the failed line and no counts', async () => {
+		const { d } = deps();
+		d.store = broken(d.store, 'readTries');
+		const h = await started(d);
+		expect(h.view.view).toBe('idle');
+		expect(h.view.failed).toBe(true);
+		expect(h.view.lines).toEqual([]);
+	});
+
+	it('accuracy holder: a Save the store cannot export shows the failed line, saves nothing and no Saved as', async () => {
+		const { d, saved } = deps([{ kind: 'matched' }]);
+		const h = await started(d);
+		await oneTry(h);
+		const lines = h.view.lines;
+		d.store = broken(d.store, 'exportTries');
+		h.events.onSave();
+		await vi.waitFor(() => expect(h.view.failed).toBe(true));
+		expect(saved).toEqual([]);
+		expect(h.view.savedName).toBeUndefined();
+		expect(h.view.lines).toEqual(lines);
+	});
+
+	it('accuracy holder: a Clear the store cannot do shows the failed line and keeps the counts', async () => {
+		const { d } = deps([{ kind: 'matched' }]);
+		const h = await started(d);
+		await oneTry(h);
+		const lines = h.view.lines;
+		d.store = broken(d.store, 'clearTries');
+		h.events.onClear();
+		await vi.waitFor(() => expect(h.view.failed).toBe(true));
+		expect(h.view.lines).toEqual(lines);
+		expect(h.view.lines).toHaveLength(1);
+		expect(h.view.savedName).toBeUndefined();
+	});
+
+	it('accuracy holder: a try the store cannot write shows the failed line, not the camera problem, and the counts unchanged', async () => {
+		const { d, made } = deps([{ kind: 'matched' }]);
+		d.store = broken(d.store, 'addTry');
+		const h = await started(d);
+		h.events.onTry();
+		await vi.waitFor(() => expect(h.view.failed).toBe(true));
+		expect(h.view.view).not.toBe('problem');
+		expect(h.view.view).not.toBe('trying');
+		expect(h.view.outcome).toBeUndefined();
+		expect(h.view.lines).toEqual([]);
+		expect(made[0].stops).toBeGreaterThanOrEqual(1);
+	});
+
 	it('accuracy holder: stop stops a running checker', async () => {
 		const { d, made, store } = deps([{ kind: 'matched' }], { loadMs: 60_000 });
 		const h = await started(d);

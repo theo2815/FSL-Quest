@@ -11,6 +11,8 @@ export type AccuracyTestState = {
 	lines: TallyLine[];
 	/** The file name of the last save. */
 	savedName?: string;
+	/** The study store could not be read or written; the counts are as they were. */
+	failed?: boolean;
 };
 
 export type AccuracyTestEvents = {

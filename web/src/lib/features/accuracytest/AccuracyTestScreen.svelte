@@ -63,7 +63,8 @@
 				<Button kind="second" icon="download" label={t('s43.save')} onclick={onSave} />
 				<Button kind="warn" icon="trash" label={t('s43.clear')} onclick={onClear} />
 			</ActionRow>
-			{#if state.savedName}<InlineStatus icon="circle-check" tone="right" status="saved" text={t('s43.saved', { name: state.savedName })} />{/if}
+			{#if state.failed}<InlineStatus icon="triangle-exclamation-point" tone="miss" status="store-failed" text={t('err.generic')} />
+			{:else if state.savedName}<InlineStatus icon="circle-check" tone="right" status="saved" text={t('s43.saved', { name: state.savedName })} />{/if}
 		</Group>
 	</div>
 </AppFrame>

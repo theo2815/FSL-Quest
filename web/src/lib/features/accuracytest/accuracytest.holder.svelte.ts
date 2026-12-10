@@ -32,6 +32,7 @@ export function createAccuracyHolder(d: AccuracyDeps): AccuracyHolder {
 	let outcome = $state<Outcome>();
 	let lines = $state.raw<TallyLine[]>([]);
 	let savedName = $state<string>();
+	let failed = $state(false);
 	let running: SignChecker | null = null;
 	let stopped = false;
 
@@ -40,6 +41,12 @@ export function createAccuracyHolder(d: AccuracyDeps): AccuracyHolder {
 	};
 	const fresh = () => {
 		outcome = undefined;
+		savedName = undefined;
+		failed = false;
+	};
+	// The study store could not be read or written: one plain line, the counts left as they were (security Note 5).
+	const storeFailed = () => {
+		failed = true;
 		savedName = undefined;
 	};
 	// The sign and the mark are fixed while a try runs, so the result always belongs to the choice on screen.
@@ -52,8 +59,8 @@ export function createAccuracyHolder(d: AccuracyDeps): AccuracyHolder {
 		const mark = intent;
 		fresh();
 		view = 'trying';
+		let kind: Outcome;
 		try {
-			let kind: Outcome;
 			try {
 				const c = (running = d.checker());
 				await c.start();
@@ -63,14 +70,21 @@ export function createAccuracyHolder(d: AccuracyDeps): AccuracyHolder {
 				running?.stop();
 				running = null;
 			}
-			if (stopped) return;
+		} catch {
+			// The camera did not start or the try broke off: nothing was counted. Back always works.
+			if (!stopped) view = 'problem';
+			return;
+		}
+		if (stopped) return;
+		try {
 			await d.store.addTry(chosen, mark, kind);
 			await reload();
 			outcome = kind;
 			view = 'result';
 		} catch {
-			// The camera did not start or the try broke off: nothing was counted. Back always works.
-			if (!stopped) view = 'problem';
+			// The camera worked but the count was not written: the store's line, not the camera's problem.
+			storeFailed();
+			view = 'idle';
 		}
 	}
 
@@ -81,7 +95,7 @@ export function createAccuracyHolder(d: AccuracyDeps): AccuracyHolder {
 
 	return {
 		get view(): AccuracyTestState {
-			return { view, signs: d.signs.map((s) => ({ ...s, chosen: s.id === sign })), intent, outcome, lines, savedName };
+			return { view, signs: d.signs.map((s) => ({ ...s, chosen: s.id === sign })), intent, outcome, lines, savedName, failed };
 		},
 		events: {
 			onBack() {
@@ -103,29 +117,38 @@ export function createAccuracyHolder(d: AccuracyDeps): AccuracyHolder {
 			},
 			onSave() {
 				const name = fileName();
-				void d.store.exportTries().then((text) => {
-					d.save(name, text);
-					savedName = name;
-				});
+				failed = false;
+				void d.store
+					.exportTries()
+					.then((text) => {
+						d.save(name, text);
+						savedName = name;
+					})
+					.catch(storeFailed);
 			},
 			onClear() {
 				// The counts are saved as a file first, so one mis-tap never loses them.
 				const name = fileName();
-				void d.store.exportTries().then(async (text) => {
-					d.save(name, text);
-					await d.store.clearTries();
-					lines = [];
-					outcome = undefined;
-					savedName = name;
-				});
+				failed = false;
+				void d.store
+					.exportTries()
+					.then(async (text) => {
+						d.save(name, text);
+						await d.store.clearTries();
+						lines = [];
+						outcome = undefined;
+						savedName = name;
+					})
+					.catch(storeFailed);
 			}
 		},
 		async start() {
 			stopped = false;
+			failed = false;
 			sign = d.signs[0]?.id;
 			intent = 'correct';
 			view = 'idle';
-			await reload();
+			await reload().catch(storeFailed);
 		},
 		stop
 	};
