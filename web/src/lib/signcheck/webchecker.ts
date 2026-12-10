@@ -138,12 +138,11 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				}
 			};
 			try {
-				if (entry.kind === 'hold') {
-					for (let left = windowMs; left > 0 && stops === asked; left -= POLL_MS) {
-						await wait(Math.min(POLL_MS, left));
-						if (heldAlready()) break;
-					}
-				} else await wait(windowMs);
+				// One step loop for both kinds: it ends early when the camera ends; only a hold sign is judged early.
+				for (let left = windowMs; left > 0 && stops === asked && camera.stream; left -= POLL_MS) {
+					await wait(Math.min(POLL_MS, left));
+					if (entry.kind === 'hold' && heldAlready()) break;
+				}
 			} finally {
 				if (collecting === taken) collecting = null;
 			}

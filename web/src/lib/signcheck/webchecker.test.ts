@@ -126,7 +126,23 @@ describe('webchecker', () => {
 		const { checker, log } = rig({ file, takes: matchedTake });
 		await checker.start();
 		await checker.tryOnce(matched.sign, 8000);
-		expect(log.filter((l) => l.startsWith('wait '))).toEqual(['wait 8000']);
+		// Never judged early: every step of the whole window is waited.
+		expect(log.filter((l) => l.startsWith('wait '))).toEqual(Array(32).fill('wait 250'));
+	});
+
+	it('webchecker: a camera that ends by itself mid-try ends the try at once, not after the window', async () => {
+		const ended = rig({ file: fileOf(lookAlike), takes: lookAlikeTake, duringWait: () => ended.camera.stop() });
+		await ended.checker.start();
+		await expect(ended.checker.tryOnce(lookAlike.sign, 8000)).rejects.toEqual(new CheckerError('stopped'));
+		expect(ended.log.filter((l) => l.startsWith('wait '))).toEqual(['wait 250']);
+	});
+
+	it('webchecker: a hold sign whose look-alike has no entry ends in load, not an early answer', async () => {
+		const file = fileOf(lookAlike);
+		const { checker } = rig({ file, takes: lookAlikeTake });
+		await checker.start();
+		for (const k of lookAlike.checker.lookAlikes) delete file.signs[k];
+		await expect(checker.tryOnce(lookAlike.sign, 1000)).rejects.toEqual(new CheckerError('load'));
 	});
 
 	it('webchecker: tryOnce answers not-matched for a saved window of another letter', async () => {

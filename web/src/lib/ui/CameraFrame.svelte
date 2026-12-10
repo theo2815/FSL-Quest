@@ -27,7 +27,7 @@
 	const showPicture = $derived(Boolean(picture) && !off && state !== 'getting-ready');
 </script>
 
-<div class="cam" class:off class:has-picture={showPicture} data-camera={state}>
+<div class="cam" class:off data-camera={state}>
 	{#if showPicture && picture}<div class="picture" data-camera-picture aria-hidden="true">{@render picture()}</div>{/if}
 	<div class="row top">
 		{#if mirror && !off}<span class="tag"><Icon name="eye" />{mirror}</span>{/if}
