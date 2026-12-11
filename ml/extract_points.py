@@ -38,6 +38,7 @@ from judge import load_numbers  # noqa: E402
 
 MODEL = ROOT / 'shared/models/hand_landmarker.task'
 JPEG = ('.jpg', '.jpeg')  # the set is jpgs only; any other member is never written, so no .py of it reaches git
+JPEG_START, MAX_IMAGE_BYTES = b'\xff\xd8\xff', 20_000_000  # only jpeg data reaches a decoder; a set image is under 1 MB
 FORM_CHECK = ('sign-e', 'sign-g', 'sign-t')  # the forms the OS-2b reviewer sheet checks before a shipped checker
 MAX_MEMBERS, MAX_UNZIPPED = 50_000, 2_000_000_000  # the set is 11,700 images, about 0.14 GB
 os.environ['OPENCV_IO_MAX_IMAGE_PIXELS'] = str(40_000_000)  # set before cv2 loads: a jpg claiming more is unreadable
@@ -48,7 +49,7 @@ def source_group(member):
     """'Collated/A/100_jpg.rf.<hash>.jpg' and 'Collated/A/100.jpg' are both 'A/100'."""
     p = PurePosixPath(member)
     stem = re.sub(r'_[a-z]+\.rf\..*$', '', p.name) if '.rf.' in p.name else p.stem
-    return '%s/%s' % (p.parent.name, re.sub(r'[^A-Za-z0-9_]+', '-', stem))  # Roboflow's renaming: '1 (2)' is '1-2-'
+    return '%s/%s' % (p.parent.name, re.sub(r'[^\w]+', '-', stem))  # Roboflow's renaming: '1 (2)' is '1-2-'
 
 
 def private(folder):
@@ -74,7 +75,7 @@ def extract_zip(archive, dest):
         if bad:
             raise ValueError('%d zip member(s) would leave the extract folder' % bad)
         dest.mkdir(parents=True, exist_ok=True)
-        jpegs = sorted(i.filename for i in infos if i.filename.lower().endswith(JPEG))
+        jpegs = sorted(i.filename for i in infos if i.filename.lower().endswith(JPEG) and z.open(i).read(3) == JPEG_START)
         z.extractall(dest, jpegs)
         return jpegs
 
@@ -94,7 +95,7 @@ def kaggle_takes(members, detect):
             counts[(sign, 'still-of-a-moving-sign')] += 1
         else:
             groups[(sign, source_group(m))].append(m)
-    takes, seen = [], set()
+    takes, seen, n = [], set(), load_numbers()
     for (sign, group), ms in sorted(groups.items()):
         ms.sort(key=lambda m: ('.rf.' in m, m))  # the original first
         for i, m in enumerate(ms):
@@ -104,6 +105,9 @@ def kaggle_takes(members, detect):
                 continue
             if not frame['hands']:
                 counts[(sign, 'no-hand')] += 1
+                continue
+            if not usable_frames([frame], n):  # a builder refuses it; a later copy may still do
+                counts[(sign, 'no-usable-frame')] += 1
                 continue
             d = digest([frame])
             if d in seen:
@@ -141,13 +145,22 @@ def video_takes(frames, spans):
     return takes, counts
 
 
+def folders_of(source):
+    return ['checker/' + source] + (['formcheck/' + source] if source == 'kaggle' else [])
+
+
+def fresh(out, source):
+    """ValueError when a folder of this source already holds a file: old takes would stay beside the new."""
+    if any((out / f).is_dir() and any((out / f).iterdir()) for f in folders_of(source)):
+        raise ValueError('the out folder already holds %s takes: use a new out folder' % source)
+
+
 def write_takes(takes, source, out, counts, fps=0):
     """Write each (sign, sourceGroup or interval, frames) with a usable frame as a recording, counting the others in
     counts; return the manifest rows. ValueError when a folder of this source already holds a file."""
     claim, split, device = SOURCES[source]
-    folders = ['checker/' + source] + (['formcheck/' + source] if source == 'kaggle' else [])
-    if any((out / f).is_dir() and any((out / f).iterdir()) for f in folders):
-        raise ValueError('the out folder already holds %s takes: use a new out folder' % source)
+    folders = folders_of(source)
+    fresh(out, source)
     n = load_numbers()
     rows, numbers = [], Counter()
     for sign, where, frames in takes:
@@ -197,11 +210,18 @@ def landmarker(video):
 
 
 def read_rgb(path):
+    """The image as RGB, or None: not jpeg data, too big, or not readable (an error's text would hold the path)."""
+    try:
+        data = Path(path).read_bytes() if Path(path).stat().st_size <= MAX_IMAGE_BYTES else b''
+    except OSError:
+        return None
+    if not data.startswith(JPEG_START):  # cv2 picks its decoder from the bytes, so a png named .jpg stops here
+        return None
     import cv2
     import numpy as np
-    try:  # imread cannot open every Windows path; an error's text would hold the path, so it gives None
-        bgr = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)
-    except (OSError, cv2.error):
+    try:  # imread cannot open every Windows path
+        bgr = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    except (cv2.error, MemoryError):
         return None
     return None if bgr is None else cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
@@ -233,6 +253,8 @@ def run_video(video, spans_path, out):
             t = round(cap.get(cv2.CAP_PROP_POS_MSEC), 3)  # the frame's own time, right for a variable frame rate too
             if not ok or t >= end:
                 break
+            if frames and int(t) <= int(frames[-1]['t']):  # the hand finder needs rising times; a repeated time is skipped
+                continue
             rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
             frames.append(frame_of(rgb, finder.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(t)), t))
     cap.release()
@@ -262,6 +284,7 @@ def main(argv):
     source = 'kaggle' if argv[0] == 'kaggle' else 'drive'
     out = Path(argv[3])
     private(out)
+    fresh(out, source)  # before the long pass
     rows, counts = run_kaggle(argv[1], argv[2], out) if source == 'kaggle' else run_video(argv[1], argv[2], out)
     claim = SOURCES[source][0]
     (out / ('%s.rows.json' % source)).write_text(json.dumps(rows, indent=1), 'utf-8')
