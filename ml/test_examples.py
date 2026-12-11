@@ -198,6 +198,61 @@ def loader_checks(named):
     for version in (99, True, '1'):
         bad = build_checker.validate({**ok, 'version': version})
         check('(vi) refuses version %r' % (version,), bad != [], bad, 'a fault')
+    # version 2 (RG-5b): every entry carries spread (63 numbers above 0) and depthWeight (0 or above); version 1 neither
+    v2 = {'spread': [1] * 63, 'depthWeight': 0}
+    ok2 = {'version': 2, 'signs': {s: {**v, **v2} for s, v in ok['signs'].items()}}
+    check('(vi) a well-formed version 2 checker', build_checker.validate(ok2) == [], build_checker.validate(ok2), [])
+    for why, change in [('a version 2 entry with no spread', {'spread': None}),
+                        ('a version 2 entry with no depthWeight', {'depthWeight': None}),
+                        ('a spread of 62 numbers', {'spread': [1] * 62}),
+                        ('a spread of 0', {'spread': [0] + [1] * 62}),
+                        ('a spread of inf', {'spread': [float('inf')] + [1] * 62}),
+                        ('a depthWeight under 0', {'depthWeight': -1}),
+                        ('a depthWeight nan', {'depthWeight': float('nan')})]:
+        e2 = {k: v for k, v in {**ok2['signs'][x['sign']], **change}.items() if v is not None}
+        bad = build_checker.validate({**ok2, 'signs': {**ok2['signs'], x['sign']: e2}})
+        check('(vi) refuses ' + why, bad != [], bad, 'a fault')
+    bad = build_checker.validate({**ok, 'signs': {**ok['signs'], x['sign']: {**e, **v2}}})
+    check('(vi) refuses a version 1 entry with spread', bad != [], bad, 'a fault')
+
+
+def export_checks():
+    # (vii) a frozen candidate becomes a version 2 checker: one entry per letter with its own examples, every other letter
+    # as a look-alike, the spread and depth weight on each entry; any claim but owner and OS-2c, E, G, T, another
+    # matcher or feature set, an unsupported depth weight or a letter with no thresholds is refused (RG-5b)
+    counts['builder'] += 1
+    std = [1.0 if i % 3 == 2 else 0.5 for i in range(63)]
+    ex = [[0.01 * k * (i % 3 != 2) for i in range(63)] for k in range(4)]
+    thr = {'cutoff': 1.5, 'gap': 0.25, 'holdMs': 500}
+    freeze = {'kind': 'raw', 'matcher': '1nn', 'zWeight': 0, 'classes': ['sign-a', 'sign-b', 'sign-c'], 'examples': ex,
+              'labels': [0, 1, 0, 2], 'mean': [0.0] * 63, 'std': std, 'weight': [1.0, 1.0, 0.0] * 21,
+              'thresholds': {s: thr for s in ('sign-a', 'sign-b', 'sign-c')}, 'claims': ['os2c-drive', 'os2c-kaggle'],
+              'moves': {'sign-j': {'line': None, 'minMove': 1.0, 'paths': []}}}
+    data, warns = build_checker.export(freeze)
+    a = data['signs'].get('sign-a', {})
+    check('(vii) a version 2 checker of the frozen letters', (data['version'], sorted(data['signs'])) == (2, ['sign-a', 'sign-b', 'sign-c']),
+          (data['version'], sorted(data['signs'])), (2, ['sign-a', 'sign-b', 'sign-c']))
+    want = {'kind': 'hold', 'passLine': 1.5, 'gap': 0.25, 'holdMs': 500, 'lookAlikes': ['sign-b', 'sign-c'],
+            'examples': [ex[0], ex[2]], 'spread': std, 'depthWeight': 0}
+    check('(vii) an entry of its own examples, every other letter as a look-alike', a == want, a, want)
+    check('(vii) the export is a valid checker', build_checker.validate(data) == [], build_checker.validate(data), [])
+    check('(vii) a move with no path is left out with a WARN line', 'sign-j' not in data['signs'] and any('sign-j' in w for w in warns),
+          warns, 'a WARN line for sign-j')
+    for why, change in [('the internet-temp claim', {'claims': ['os2c-drive', 'internet-temp']}),
+                        ('no claim', {'claims': []}),
+                        ('a flagged letter E', {'classes': ['sign-a', 'sign-b', 'sign-e'],
+                                                'thresholds': {s: thr for s in ('sign-a', 'sign-b', 'sign-e')}}),
+                        ('aligned features', {'kind': 'aligned'}), ('a 3nn matcher', {'matcher': '3nn'}),
+                        ('a depth weight of 0.5', {'zWeight': 0.5, 'weight': [1.0, 1.0, 0.5] * 21}),
+                        ('a weight that is not the depth weight', {'weight': [1.0] * 63}),
+                        ('a letter with no thresholds', {'thresholds': {s: thr for s in ('sign-a', 'sign-b')}}),
+                        ('a move with paths', {'moves': {'sign-j': {'line': 1.0, 'minMove': 1.0, 'paths': [[[0, 0]] * 16]}}})]:
+        try:
+            build_checker.export({**freeze, **change})
+            got = 'no error'
+        except ValueError as e:
+            got = 'ValueError: %s' % e
+        check('(vii) refuses ' + why, got.startswith('ValueError'), got, 'ValueError')
 
 
 def main():
@@ -205,6 +260,7 @@ def main():
     named = run_examples(n)
     builder_checks(named, n)
     loader_checks(named)
+    export_checks()
     for p in problems:
         print(p)
     total = sum(counts.values())

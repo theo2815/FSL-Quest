@@ -29,7 +29,7 @@ SIGN_ID = re.compile(r'^sign-[a-z0-9-]+$')
 REASONS = ('no-hand', 'partly-out', 'too-dark', 'too-far')
 HINTS = ('light', 'distance', 'slower')
 ANSWERS = ('matched', 'not-matched', 'cant-see')
-CHECKER_FIELDS = {'kind', 'passLine', 'gap', 'holdMs', 'lookAlikes', 'examples', 'pathExamples', 'minMove'}
+CHECKER_FIELDS = {'kind', 'passLine', 'gap', 'holdMs', 'lookAlikes', 'examples', 'pathExamples', 'minMove', 'spread', 'depthWeight'}
 
 
 def is_num(v):
@@ -217,6 +217,14 @@ def _check_entry(entry, label, shown, prefix, fails):
     if not isinstance(ex, list) or not ex or not all(
             isinstance(row, list) and row and all(is_num(v) for v in row) for row in ex):
         fails.append((shown, prefix + '%s.examples must be a non-empty list of non-empty lists of numbers' % label))
+    # version 2 (RG-5b): the weights of the entry's distances, both or neither
+    if ('spread' in entry) != ('depthWeight' in entry):
+        fails.append((shown, prefix + '%s: spread and depthWeight come together (version 2)' % label))
+    sp = entry.get('spread', [1] * 63)
+    if not (isinstance(sp, list) and len(sp) == 63 and all(is_num(v) and v > 0 for v in sp)):
+        fails.append((shown, prefix + '%s.spread must be 63 numbers above 0' % label))
+    if 'depthWeight' in entry and not (is_num(entry['depthWeight']) and entry['depthWeight'] >= 0):
+        fails.append((shown, prefix + '%s.depthWeight must be a number 0 or above' % label))
     if kind == 'hold':
         if not is_num(entry.get('holdMs')) or entry['holdMs'] <= 0:
             fails.append((shown, prefix + '%s.holdMs must be a number above 0' % label))

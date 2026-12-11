@@ -3,7 +3,7 @@ examples of shared/rules/signcheck/ unchanged (ml/test_examples.py)."""
 import json
 from pathlib import Path
 
-from features import frame_features, main_hand, nearest, path_distance, path_from_frames, path_length, scale, size
+from features import frame_features, main_hand, nearest, path_distance, path_from_frames, path_length, scale, size, weights
 
 # shortcut: a first guess, S3-31 retunes it with the other signCheck values (as judge.ts)
 HINT_MARGIN = 2
@@ -49,20 +49,21 @@ def judge(entry, frames, n, others=None):
             raise ValueError('no entry for look-alike %s' % sign)
         alike.append(others[sign])
     dim = mean([f['light'] for f in usable]) < HINT_MARGIN * n['tooDarkBelow']
+    w = weights(entry)  # the asked entry's, for its look-alikes' examples too
     if entry['kind'] == 'hold':
-        return judge_hold(entry, frames, alike, is_usable, dim)
-    return judge_move(entry, usable, alike, dim)
+        return judge_hold(entry, frames, alike, is_usable, dim, w)
+    return judge_move(entry, usable, alike, dim, w)
 
 
-def judge_hold(entry, frames, alike, is_usable, dim):
+def judge_hold(entry, frames, alike, is_usable, dim, w):
     def good(f):
         if not is_usable(f):
             return False
         feats = frame_features(f)
         if feats is None:
             return False
-        own = nearest(feats, entry['examples'])
-        return own <= entry['passLine'] and all(nearest(feats, o['examples']) - own >= entry['gap'] for o in alike)
+        own = nearest(feats, entry['examples'], w)
+        return own <= entry['passLine'] and all(nearest(feats, o['examples'], w) - own >= entry['gap'] for o in alike)
 
     any_good = False
     start = None
@@ -78,7 +79,7 @@ def judge_hold(entry, frames, alike, is_usable, dim):
     return {'kind': 'not-matched', 'hint': 'slower' if any_good else 'light' if dim else 'distance'}
 
 
-def judge_move(entry, usable, alike, dim):
+def judge_move(entry, usable, alike, dim, w):
     min_move = entry.get('minMove', 0)
     best_own_shape = INF
     best_frame = []
@@ -86,7 +87,7 @@ def judge_move(entry, usable, alike, dim):
         feats = frame_features(f)
         if feats is None:
             continue
-        own = nearest(feats, entry['examples'])
+        own = nearest(feats, entry['examples'], w)
         if own < best_own_shape:
             best_own_shape, best_frame = own, feats
     path = path_from_frames(usable)
@@ -97,7 +98,7 @@ def judge_move(entry, usable, alike, dim):
 
     own_path = path_to(entry.get('pathExamples') or []) if path else INF
     clear = all(path_to(o['pathExamples']) - own_path >= entry['gap'] if o['kind'] == 'move' and o.get('pathExamples')
-                else nearest(best_frame, o['examples']) - best_own_shape >= entry['gap'] for o in alike)
+                else nearest(best_frame, o['examples'], w) - best_own_shape >= entry['gap'] for o in alike)
     if best_own_shape <= entry['passLine'] and length >= min_move and own_path <= entry['passLine'] and clear:
         return {'kind': 'matched'}
     return {'kind': 'not-matched', 'hint': 'light' if dim else 'slower' if length < min_move else 'distance'}

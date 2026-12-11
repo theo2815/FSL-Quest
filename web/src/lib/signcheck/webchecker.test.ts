@@ -113,6 +113,15 @@ describe('webchecker', () => {
 		expect(log.filter((l) => l.startsWith('wait '))).toEqual(['wait 250']);
 	});
 
+	it('webchecker: a good run that spans two polls passes at the second poll, though each poll judges only the recent frames (RG-5b)', async () => {
+		// Six frames (165 ms) a poll: the 300 ms run reaches holdMs only with frames of both polls.
+		let polls = 0;
+		const r = rig({ duringWait: () => matchedTake.slice(6 * polls, 6 * ++polls).forEach(r.emit) });
+		await r.checker.start();
+		expect(await r.checker.tryOnce(matched.sign, 8000)).toEqual({ kind: 'matched' });
+		expect(r.log.filter((l) => l.startsWith('wait '))).toEqual(['wait 250', 'wait 250']);
+	});
+
 	it('webchecker: a hold sign that never matches waits the whole window and answers as before', async () => {
 		const { checker, log } = rig({ file: fileOf(lookAlike), takes: lookAlikeTake });
 		await checker.start();
@@ -242,6 +251,33 @@ describe('webchecker', () => {
 		const ok = structuredClone(fileOf(matched));
 		ok.signs['sign-j'] = { ...move, kind: 'move', minMove: 0.5, pathExamples: [path] };
 		await expect(rig({ file: ok }).checker.start()).resolves.toBeUndefined();
+	});
+
+	it('webchecker: a version 2 file needs spread and depthWeight on every entry, and a version 1 file neither (RG-5b)', async () => {
+		const v2 = (f: CheckerFile): CheckerFile => ({
+			version: 2,
+			signs: Object.fromEntries(Object.entries(f.signs).map(([id, x]) => [id, { ...x, spread: Array(63).fill(1), depthWeight: 0 }]))
+		});
+		const ok = v2(fileOf(matched));
+		await expect(rig({ file: ok }).checker.start()).resolves.toBeUndefined();
+		const at = (f: CheckerFile) => f.signs[matched.sign];
+		const cases: [string, (f: CheckerFile) => void][] = [
+			['a version 2 entry with no spread', (f) => delete at(f).spread],
+			['a version 2 entry with no depthWeight', (f) => delete at(f).depthWeight],
+			['a spread of 62 numbers', (f) => (at(f).spread = Array(62).fill(1))],
+			['a spread of 0', (f) => (at(f).spread = [0, ...Array(62).fill(1)])],
+			['a spread of Infinity', (f) => (at(f).spread = [Infinity, ...Array(62).fill(1)])],
+			['a depthWeight under 0', (f) => (at(f).depthWeight = -1)],
+			['a depthWeight NaN', (f) => (at(f).depthWeight = NaN)],
+			['a version 1 entry with spread', (f) => ((f as { version: number }).version = 1)]
+		];
+		for (const [what, change] of cases) {
+			const file = structuredClone(ok);
+			change(file);
+			const { checker, log } = rig({ file });
+			await expect(checker.start(), what).rejects.toEqual(new CheckerError('load'));
+			expect(log, what).toContain('camera.stop');
+		}
 	});
 
 	it('webchecker: the answer never names another sign (FR-41)', async () => {

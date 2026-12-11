@@ -40,15 +40,23 @@ def normalize(frames):
     return [v for f in frames for v in (frame_features(f) or [])]
 
 
-def distance(a, b):
+def weights(entry):
+    """Each number's factor in a distance: a version 2 entry's (depthWeight on z, 1 on x and y) / spread; None is 1."""
+    if 'spread' not in entry:
+        return None
+    dw = entry.get('depthWeight', 1)
+    return [(dw if i % 3 == 2 else 1) / s for i, s in enumerate(entry['spread'])]
+
+
+def distance(a, b, w=None):
     total = 0.0
     for i in range(len(a)):
-        total += (a[i] - b[i]) ** 2
+        total += ((a[i] - b[i]) * (w[i] if w else 1)) ** 2
     return math.sqrt(total)
 
 
-def nearest(feats, examples):
-    return min((distance(feats, e) for e in examples), default=float('inf'))  # Math.min() of nothing
+def nearest(feats, examples, w=None):
+    return min((distance(feats, e, w) for e in examples), default=float('inf'))  # Math.min() of nothing
 
 
 def median(values):
