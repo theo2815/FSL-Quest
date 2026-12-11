@@ -254,9 +254,10 @@ describe('webchecker', () => {
 	});
 
 	it('webchecker: a version 2 file needs spread and depthWeight on every entry, and a version 1 file neither (RG-5b)', async () => {
+		const ones = (k: number) => Array.from({ length: k }, () => 1);
 		const v2 = (f: CheckerFile): CheckerFile => ({
 			version: 2,
-			signs: Object.fromEntries(Object.entries(f.signs).map(([id, x]) => [id, { ...x, spread: Array(63).fill(1), depthWeight: 0 }]))
+			signs: Object.fromEntries(Object.entries(f.signs).map(([id, x]) => [id, { ...x, spread: ones(63), depthWeight: 0 }]))
 		});
 		const ok = v2(fileOf(matched));
 		await expect(rig({ file: ok }).checker.start()).resolves.toBeUndefined();
@@ -264,9 +265,9 @@ describe('webchecker', () => {
 		const cases: [string, (f: CheckerFile) => void][] = [
 			['a version 2 entry with no spread', (f) => delete at(f).spread],
 			['a version 2 entry with no depthWeight', (f) => delete at(f).depthWeight],
-			['a spread of 62 numbers', (f) => (at(f).spread = Array(62).fill(1))],
-			['a spread of 0', (f) => (at(f).spread = [0, ...Array(62).fill(1)])],
-			['a spread of Infinity', (f) => (at(f).spread = [Infinity, ...Array(62).fill(1)])],
+			['a spread of 62 numbers', (f) => (at(f).spread = ones(62))],
+			['a spread of 0', (f) => (at(f).spread = [0, ...ones(62)])],
+			['a spread of Infinity', (f) => (at(f).spread = [Infinity, ...ones(62)])],
 			['a depthWeight under 0', (f) => (at(f).depthWeight = -1)],
 			['a depthWeight NaN', (f) => (at(f).depthWeight = NaN)],
 			['a version 1 entry with spread', (f) => ((f as { version: number }).version = 1)]
