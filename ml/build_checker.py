@@ -1,6 +1,7 @@
 """Build shared/models/checker.json from the recordings in ml/data/ and print each sign's rates (S3-17, FR-40, FR-47).
 
 Usage: python -X utf8 ml/build_checker.py [data folder]   (from the code folder; the folder defaults to ml/data)
+       python -X utf8 ml/build_checker.py --freeze <frozen candidate>   (a version 2 checker, RG-5b; see export)
 
 A recording is ml/data/[<batch>/]<sign>.<take>[.<claim>].hands.json from the study build's recorder (S3-16):
 {version: 1, hands, sign, take, fps, frames}. Only the owner's hands and the two OS-2c sources (os2c-drive, os2c-kaggle;
@@ -50,6 +51,7 @@ NEAREST = 3  # L, W, X, Y and every other sign also get their 3 nearest signs as
 PASS_SHARE, PASS_ROOM, GAP_SHARE, HOLD_SHARE, HOLD_CAP_MS, MOVE_SHARE = 0.9, 1.25, 0.5, 0.5, 1000, 0.5
 MIN_TAKES, MIN_SIGNS = 3, 20
 MAX_BYTES = 10_000_000  # a 3 s take is about 0.1 MB
+FLAGGED = ('sign-e', 'sign-g', 'sign-t')  # the Kaggle E, G and T wait for their FSL form check (RG-3a)
 
 
 def is_num(v):
@@ -228,6 +230,12 @@ def validate(data):
         if isinstance(e, dict) and e.get('kind') == 'hold':  # a hold of 0 ms would pass on one good frame
             bad += ['signs.%s.%s is only for kind move' % (s, k) for k in ('pathExamples', 'minMove') if k in e]
             bad += ['signs.%s.holdMs is not above 0' % s] if not (is_num(e.get('holdMs')) and e['holdMs'] > 0) else []
+        if isinstance(e, dict):  # version 2 weighs its distances (RG-5b); a version 1 entry must not
+            v2 = data.get('version') == 2
+            bad += ['signs.%s.%s is %s' % (s, k, 'missing' if v2 else 'only for version 2')
+                    for k in ('spread', 'depthWeight') if (k in e) != v2]
+            # the schema has no maximum: a weight dw / spread stays finite with dw at most 1 (spread has its minimum)
+            bad += ['signs.%s.depthWeight is over 1' % s] if is_num(e.get('depthWeight')) and e['depthWeight'] > 1 else []
     return bad
 
 
@@ -261,7 +269,78 @@ def load_takes(folder):
     return takes, claims
 
 
+def export(frozen):
+    """A version 2 checker of a candidate frozen by compare_field.py (RG-5b), and its WARN lines. The candidate is raw
+    features, a nearest example (1nn) over every fit frame, each number divided by its fit spread and depth times the
+    depth weight; a frame's rival is every other letter. So each letter gets its own frames' examples, every other
+    letter as a look-alike, and the spread and depth weight, and the judge computes the same margin. ValueError on a
+    claim that may not ship (only owner, OS-2a, and the OS-2c sources), on E, G or T, or on a freeze this judge cannot carry."""
+    claims = frozen.get('claims')
+    if not isinstance(claims, list) or not claims or not set(claims) <= set(CLAIMS):
+        raise ValueError('the freeze names the claims %s; only %s may build a checker' % (json.dumps(claims), ', '.join(CLAIMS)))
+    if (frozen.get('kind'), frozen.get('matcher')) != ('raw', '1nn'):
+        raise ValueError('the judge carries raw features and a 1nn matcher, not %s/%s' % (frozen.get('kind'), frozen.get('matcher')))
+    zw = frozen.get('zWeight')
+    # shortcut: depth weight 0 or 1 only, where the freeze's examples and spread already are the judge's; another weight
+    # needs their depth numbers divided by it first
+    if type(zw) not in (int, float) or zw not in (0, 1) or frozen.get('weight') != [1, 1, zw] * 21:
+        raise ValueError('a depth weight of 0 or 1, on the depth numbers only')
+    classes = frozen.get('classes') or []
+    flagged = sorted(set(classes) & set(FLAGGED))
+    if flagged:
+        raise ValueError('%s wait for their FSL form check' % ', '.join(flagged))
+    thresholds = frozen.get('thresholds') or {}
+    missing = [s for s in classes if s not in thresholds]
+    if missing:  # leaving a letter out would take its frames away from every other letter's rivals
+        raise ValueError('%s have no thresholds' % ', '.join(missing))
+    moves = frozen.get('moves') or {}
+    if not isinstance(moves, dict) or not all(isinstance(m, dict) for m in moves.values()):
+        raise ValueError('moves is not an object of objects')
+    if any(m.get('paths') for m in moves.values()):
+        raise ValueError('move signs with fit paths: this export has no rule for them yet')
+    labels, examples = frozen.get('labels'), frozen.get('examples')
+    if not (isinstance(labels, list) and isinstance(examples, list) and len(labels) == len(examples)
+            and all(type(x) is int and 0 <= x < len(classes) for x in labels)):
+        raise ValueError('every example needs one label, the index of a class')
+    warns = ['WARN %s: no fit path, left out of checker.json; kept in Learn & Quiz only (FR-47)' % s for s in sorted(moves)]
+    signs = {}
+    for c, s in enumerate(classes):
+        t = thresholds[s]
+        signs[s] = {'kind': 'hold', 'passLine': t['cutoff'], 'gap': t['gap'], 'holdMs': t['holdMs'],
+                    'lookAlikes': [o for o in classes if o != s],
+                    'examples': [e for e, label in zip(examples, labels) if label == c],
+                    'spread': frozen['std'], 'depthWeight': zw}
+    return {'version': 2, 'signs': signs}, warns
+
+
+def export_main(path):
+    try:
+        if path.stat().st_size > 2 * MAX_BYTES:
+            raise ValueError('over %d bytes' % (2 * MAX_BYTES))
+        frozen = json.loads(path.read_text('utf-8'), parse_constant=lambda c: float('nan'))  # a NaN fails validate
+        data, warns = export(frozen)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print('FAIL the freeze: %s' % (e if isinstance(e, ValueError) else type(e).__name__))
+        return 1
+    bad = validate(data)
+    if bad:
+        print('\n'.join('FAIL checker.json: %s' % b for b in bad[:20]))
+        return 1
+    for w in warns:
+        print(w)
+    # one line and no line end: a Windows checkout (core.autocrlf) has nothing to turn into CRLF, so the size and hash in
+    # shared/models/list.json (tools/size.py) hold on every machine
+    text = json.dumps(data, sort_keys=True, separators=(',', ':'))
+    (ROOT / 'shared/models/checker.json').write_text(text, 'utf-8')
+    print('checker.json: version 2, %d signs, %d examples, %d bytes, from claims %s' % (
+        len(data['signs']), sum(len(e['examples']) for e in data['signs'].values()), len(text.encode('utf-8')),
+        ', '.join(frozen['claims'])))
+    return 0
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == '--freeze':
+        return export_main(Path(sys.argv[2]))
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / 'data'
     n = load_numbers()
     try:

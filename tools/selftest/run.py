@@ -282,6 +282,13 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('a signcheck frame with an aspect of 0',
      lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['frames'][0].update(aspect=0)),
      r'^FAIL signcheck/planted\.json: a held A matches: frames\[0\]\.aspect must be a number above 0$'),
+    # RG-5b: a version 2 entry's spread is 63 numbers above 0, and it comes with a depthWeight.
+    ('a signcheck checker with a spread of 62 numbers',
+     lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['checker'].update(spread=[1] * 62, depthWeight=0)),
+     r'^FAIL signcheck/planted\.json: a held A matches: checker\.spread must be 63 numbers of at least 0\.000001$'),
+    ('a signcheck checker with a spread and no depthWeight',
+     lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['checker'].update(spread=[1] * 63)),
+     r'^FAIL signcheck/planted\.json: a held A matches: checker: spread and depthWeight come together \(version 2\)$'),
     # S3-06b (F-259, F-435): workflows.py R10 checks checks.yml's all-jobs pattern.
     ('the all-jobs pattern without ml/ and supabase/',
      lambda r: workflow(r, 'checks.yml', r'shared/|tools/|\.github/|supabase/|ml/', r'shared/|tools/|\.github/'),
@@ -299,13 +306,13 @@ def reviewed(root):
             'source': 'Self-test source', 'licence': 'Self-test licence', 'reviewer': 'Self-test reviewer', 'approved': '2026-12-06'}))
 
 
-def checker_file(root, signs):
+def checker_file(root, signs, version=1):
     f = root / 'shared/models/checker.json'
     if signs is None:
         f.unlink(missing_ok=True)
         return
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps({'version': 1, 'signs': signs}, indent=2) + '\n', 'utf-8')
+    f.write_text(json.dumps({'version': version, 'signs': signs}, indent=2) + '\n', 'utf-8')
 
 
 def camera(root, signs):
@@ -314,6 +321,7 @@ def camera(root, signs):
 
 OK = {'kind': 'hold', 'passLine': 0.2, 'gap': 0.05, 'holdMs': 500, 'lookAlikes': ['sign-b'], 'examples': [[0.0, 0.1]]}
 OK_MOVE = {**OK, 'kind': 'move', 'holdMs': 0, 'pathExamples': [[[0.0, 0.0] for _ in range(16)]], 'minMove': 0.12}
+V2 = {**OK, 'spread': [1] * 63, 'depthWeight': 0}
 
 
 # S2-16: tools/content.py --build on a copy of shared/content. (what, how, build, the FAIL line or None for a pass)
@@ -334,9 +342,26 @@ BUILDS = [
     ('a passed sign with no checker file',
      lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'passed'}]), checker_file(r, None)), 'dev',
      r'^FAIL sign-a: passed on the camera list and has no checker entry'),
-    ('a checker entry for a sign that is not on the camera list',
-     lambda r: (camera(r, []), checker_file(r, {'sign-a': OK})), 'dev',
-     r'^FAIL sign-a: has a checker entry but is not on the camera list'),
+    # OS-4 (owner, 2026-12-11): a checker entry may sit dormant; the camera list alone switches a sign on.
+    ('a dormant checker entry, its sign not on the camera list',
+     lambda r: (camera(r, []), checker_file(r, {'sign-a': OK})), 'dev', None),
+    ('a draft camera-list sign with no checker entry beside a dormant one',
+     lambda r: (camera(r, [{'sign': 'sign-b', 'state': 'passed'}]), checker_file(r, {'sign-a': OK})), 'dev',
+     r'^FAIL sign-b: passed on the camera list and has no checker entry'),
+    # RG-5b: version 2 entries carry spread and depthWeight; version 1 entries carry neither.
+    ('a version 2 checker entry', lambda r: (camera(r, []), checker_file(r, {'sign-a': V2}, 2)), 'dev', None),
+    ('a version 2 checker entry with no spread',
+     lambda r: (camera(r, []), checker_file(r, {'sign-a': {k: v for k, v in V2.items() if k != 'spread'}}, 2)), 'dev',
+     r'^FAIL checker\.json: signs\.sign-a\.spread is missing'),
+    ('a version 1 checker entry with a depthWeight',
+     lambda r: (camera(r, []), checker_file(r, {'sign-a': {**OK, 'depthWeight': 0}})), 'dev',
+     r'^FAIL checker\.json: signs\.sign-a\.depthWeight is only for version 2'),
+    ('a checker of version 3', lambda r: (camera(r, []), checker_file(r, {'sign-a': V2}, 3)), 'dev',
+     r'^FAIL checker\.json: version is 3, not one of 1, 2'),
+    ('a version 2 spread of 0', lambda r: (camera(r, []), checker_file(r, {'sign-a': {**V2, 'spread': [0] + [1] * 62}}, 2)),
+     'dev', r'^FAIL checker\.json: signs\.sign-a\.spread\[0\] is 0, under 1e-06'),
+    ('a version 2 depthWeight over 1', lambda r: (camera(r, []), checker_file(r, {'sign-a': {**V2, 'depthWeight': 2}}, 2)),
+     'dev', r'^FAIL checker\.json: signs\.sign-a\.depthWeight is over 1'),
     ('a gap of 0',
      lambda r: (camera(r, [{'sign': 'sign-a', 'state': 'passed'}]), checker_file(r, {'sign-a': {**OK, 'gap': 0}})), 'dev',
      r'^FAIL checker\.json: signs\.sign-a\.gap is 0, not above 0'),

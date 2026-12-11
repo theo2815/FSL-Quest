@@ -9,7 +9,9 @@
  * middle finger's base). Skip the frame when s is 0. Divide every v[i] by s. When the hand's side is left, negate every
  * x. The frame gives the 63 numbers in point order, x then y then z of each point. normalize gives the numbers of the
  * kept frames one after the other (no kept frame gives []). The distance of two 63-number lists is the plain Euclidean
- * distance over their 63 numbers.
+ * distance over their 63 numbers. A version 2 entry (RG-5b) carries spread (63 numbers above 0) and depthWeight: each
+ * difference is first multiplied by its weight, w[i] = (i % 3 === 2 ? depthWeight : 1) / spread[i]. The asked entry's
+ * weights measure its look-alikes' examples too.
  *
  * Path (pathFromFrames). Across frames that have a main hand with s > 0, collect each frame's wrist position
  * (aspect * point[0].x, point[0].y), scale s, and side. medianScale = the median of those s values. Fewer than 2 such
@@ -63,6 +65,8 @@ export type SignEntry = {
 	examples: number[][];
 	pathExamples?: number[][][];
 	minMove?: number;
+	spread?: number[];
+	depthWeight?: number;
 };
 export type Others = Readonly<Record<SignId, SignEntry>>;
 
@@ -100,14 +104,22 @@ export function normalize(frames: readonly HandFrame[]): number[] {
 	return frames.flatMap((f) => frameFeatures(f) ?? []);
 }
 
-function distance(a: readonly number[], b: readonly number[]): number {
+function weights(entry: SignEntry): number[] | null {
+	if (!entry.spread) return null;
+	const dw = entry.depthWeight ?? 1;
+	return entry.spread.map((s, i) => (i % 3 === 2 ? dw : 1) / s);
+}
+
+function distance(a: readonly number[], b: readonly number[], w: readonly number[] | null = null): number {
 	let sum = 0;
-	for (let i = 0; i < a.length; i++) sum += (a[i] - b[i]) ** 2;
+	for (let i = 0; i < a.length; i++) sum += ((a[i] - b[i]) * (w ? w[i] : 1)) ** 2;
 	return Math.sqrt(sum);
 }
 
-function nearest(features: readonly number[], examples: readonly number[][]): number {
-	return Math.min(...examples.map((e) => distance(features, e)));
+function nearest(features: readonly number[], examples: readonly number[][], w: readonly number[] | null = null): number {
+	let best = Infinity; // Math.min(...) of thousands of examples would overflow the call stack
+	for (const e of examples) best = Math.min(best, distance(features, e, w));
+	return best;
 }
 
 function median(values: readonly number[]): number {
@@ -183,7 +195,8 @@ export function judge(entry: SignEntry, frames: readonly HandFrame[], n: Signs, 
 		return o;
 	});
 	const dim = mean(usable.map((f) => f.light)) < HINT_MARGIN * n.tooDarkBelow;
-	return entry.kind === 'hold' ? judgeHold(entry, frames, alike, isUsable, dim) : judgeMove(entry, usable, alike, dim);
+	const w = weights(entry); // the asked entry's, for its look-alikes' examples too
+	return entry.kind === 'hold' ? judgeHold(entry, frames, alike, isUsable, dim, w) : judgeMove(entry, usable, alike, dim, w);
 }
 
 function judgeHold(
@@ -191,14 +204,15 @@ function judgeHold(
 	frames: readonly HandFrame[],
 	alike: readonly SignEntry[],
 	isUsable: (f: HandFrame) => boolean,
-	dim: boolean
+	dim: boolean,
+	w: readonly number[] | null
 ): TryAnswer {
 	const good = (f: HandFrame) => {
 		if (!isUsable(f)) return false;
 		const feats = frameFeatures(f);
 		if (!feats) return false;
-		const own = nearest(feats, entry.examples);
-		return own <= entry.passLine && alike.every((o) => nearest(feats, o.examples) - own >= entry.gap);
+		const own = nearest(feats, entry.examples, w);
+		return own <= entry.passLine && alike.every((o) => nearest(feats, o.examples, w) - own >= entry.gap);
 	};
 	let anyGood = false;
 	let start: number | null = null;
@@ -214,14 +228,20 @@ function judgeHold(
 	return { kind: 'not-matched', hint: anyGood ? 'slower' : dim ? 'light' : 'distance' };
 }
 
-function judgeMove(entry: SignEntry, usable: readonly HandFrame[], alike: readonly SignEntry[], dim: boolean): TryAnswer {
+function judgeMove(
+	entry: SignEntry,
+	usable: readonly HandFrame[],
+	alike: readonly SignEntry[],
+	dim: boolean,
+	w: readonly number[] | null
+): TryAnswer {
 	const minMove = entry.minMove ?? 0;
 	let bestOwnShape = Infinity;
 	let bestFrame: number[] = [];
 	for (const f of usable) {
 		const feats = frameFeatures(f);
 		if (!feats) continue;
-		const own = nearest(feats, entry.examples);
+		const own = nearest(feats, entry.examples, w);
 		if (own < bestOwnShape) [bestOwnShape, bestFrame] = [own, feats];
 	}
 	const path = pathFromFrames(usable);
@@ -231,7 +251,7 @@ function judgeMove(entry: SignEntry, usable: readonly HandFrame[], alike: readon
 	const clear = alike.every((o) =>
 		o.kind === 'move' && o.pathExamples?.length
 			? pathTo(o.pathExamples) - ownPath >= entry.gap
-			: nearest(bestFrame, o.examples) - bestOwnShape >= entry.gap
+			: nearest(bestFrame, o.examples, w) - bestOwnShape >= entry.gap
 	);
 	if (bestOwnShape <= entry.passLine && len >= minMove && ownPath <= entry.passLine && clear) return { kind: 'matched' };
 	return { kind: 'not-matched', hint: dim ? 'light' : len < minMove ? 'slower' : 'distance' };

@@ -2,6 +2,13 @@
   "version": 1,
   "files": [
     {
+      "path": "checker.json",
+      "bytes": 3254268,
+      "sha256": "eb9ce5d43f2450a471195932beb34721a22b8236c09779b046e73c1a70ee8633",
+      "source": "ml/build_checker.py --freeze of the accepted raw/z0/1nn freeze (RG-5b): the Kaggle fit rows and the Drive take, OS-2c",
+      "licence": "OS-2c (owner, 2026-12-11): the Kaggle set CC0; the Drive video by the owner's attestation"
+    },
+    {
       "path": "hand_landmarker.task",
       "bytes": 7819105,
       "sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",

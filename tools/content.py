@@ -25,8 +25,8 @@ def check(value, shape, defs, at, bad):
     where = at or 'the file'
     if 'const' in shape and (value != shape['const'] or type(value) is not type(shape['const'])):  # True == 1 in Python
         return bad.append('%s is %s, the shape knows %s' % (where, json.dumps(value), json.dumps(shape['const'])))
-    if 'enum' in shape and value not in shape['enum']:
-        return bad.append('%s is %s, not one of %s' % (where, json.dumps(value), ', '.join(shape['enum'])))
+    if 'enum' in shape and not any(value == e and type(value) is type(e) for e in shape['enum']):  # as const: True is not 1
+        return bad.append('%s is %s, not one of %s' % (where, json.dumps(value), ', '.join(map(str, shape['enum']))))
     kind = shape.get('type')
     is_type = {'object': lambda v: isinstance(v, dict), 'array': lambda v: isinstance(v, list),
                'string': lambda v: isinstance(v, str), 'boolean': lambda v: isinstance(v, bool),
@@ -145,7 +145,8 @@ def main():
             if build == 'normal':
                 fails += [(e.get('sign'), 'camera list entry is draft in a normal build (FR-47)')
                           for e in listed(d) if isinstance(e, dict) and e.get('state') != 'passed']
-    # S3-06b (F-241, F-428): shared/models/checker.json shape and camera-list cross-check (every build kind).
+    # S3-06b (F-241, F-428): shared/models/checker.json shape and camera-list cross-check (every build kind). An entry
+    # whose sign is not on the camera list sits dormant: the camera list alone switches a sign on (OS-4, 2026-12-11).
     checker_path = root.resolve().parent / 'models' / 'checker.json'
     entries = {}
     if checker_path.exists():
@@ -183,14 +184,18 @@ def main():
                                         fails.append(('checker.json', 'signs.%s.%s is missing' % (sign, field)))
                             if isinstance(entry.get('lookAlikes'), list) and sign in entry['lookAlikes']:
                                 fails.append((sign, 'lists itself as a look-alike'))
+                            v2 = cd.get('version') == 2  # RG-5b: version 2 weighs its distances; version 1 must not
+                            for field in ('spread', 'depthWeight'):
+                                if (field in entry) != v2:
+                                    fails.append(('checker.json', 'signs.%s.%s is %s' % (
+                                        sign, field, 'missing' if v2 else 'only for version 2')))
+                            dw = entry.get('depthWeight')
+                            if type(dw) in (int, float) and dw > 1:  # the schema has no maximum
+                                fails.append(('checker.json', 'signs.%s.depthWeight is over 1' % sign))
     cam_entries = [e for e in listed(data.get('camera-list.json', ('', {}))[1]) if isinstance(e, dict)]
-    cam_signs = {e.get('sign') for e in cam_entries if isinstance(e.get('sign'), str)}
     for e in cam_entries:
         if e.get('state') == 'passed' and isinstance(e.get('sign'), str) and e['sign'] not in entries:
             fails.append((e['sign'], 'passed on the camera list and has no checker entry'))
-    for sign in entries:
-        if sign not in cam_signs:
-            fails.append((sign, 'has a checker entry but is not on the camera list'))
     # S2-18 (F-183, FR-22): the Alphabet card holds sign-a to sign-z, each once, in A to Z order across its lessons.
     by = {(s, d['id']): d for s, d in data.values() if isinstance(d.get('id'), str)}
     strs = lambda v: [x for x in v if isinstance(x, str)] if isinstance(v, list) else []

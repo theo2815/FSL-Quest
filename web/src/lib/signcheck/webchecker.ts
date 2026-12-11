@@ -30,9 +30,12 @@ const listOf = (v: unknown, size: number, item: (x: unknown) => boolean) => Arra
 // load.ts only casts the parsed file: its version, every look-alike as an own entry (never a prototype member), and
 // every number finite in lists of the sizes the judge reads (63 a frame, 16 [dx, dy] a path), and a hold of more than
 // 0 ms, so a bad file fails closed (RG-5): JSON reads 1e999 as Infinity, and a pass line of Infinity would pass any hand.
+// A version 2 entry carries the weights of its distances, 63 spreads of at least 1e-6 and a depthWeight from 0 to 1, so
+// every weight depthWeight / spread is finite; a version 1 entry carries neither (RG-5b).
 function wellFormed(file: CheckerFile | null | undefined): boolean {
-	if (file?.version !== 1 || typeof file.signs !== 'object' || file.signs === null) return false;
+	if ((file?.version !== 1 && file?.version !== 2) || typeof file.signs !== 'object' || file.signs === null) return false;
 	const signs = file.signs;
+	const v2 = file.version === 2;
 	return Object.values(signs).every(
 		(e) =>
 			typeof e === 'object' &&
@@ -55,7 +58,10 @@ function wellFormed(file: CheckerFile | null | undefined): boolean {
 					e.pathExamples.length > 0 &&
 					e.pathExamples.every((p) => listOf(p, 16, (q) => listOf(q, 2, num)))) &&
 			Array.isArray(e.lookAlikes) &&
-			e.lookAlikes.every((id) => Object.hasOwn(signs, id))
+			e.lookAlikes.every((id) => Object.hasOwn(signs, id)) &&
+			(v2
+				? listOf(e.spread, 63, (x) => num(x) && x >= 1e-6) && num(e.depthWeight) && e.depthWeight >= 0 && e.depthWeight <= 1
+				: e.spread === undefined && e.depthWeight === undefined)
 	);
 }
 
@@ -156,9 +162,16 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			collecting = taken;
 			// A hold sign passes as soon as a good run is long enough: more frames never break a run (judge.ts), so the
 			// early answer is the whole-window answer, only sooner. A poll that throws is left to the final judge below.
+			// A poll judges only the frames from holdMs before the last frame already polled: a run that newly reaches
+			// holdMs ends in a new frame and starts after that point, and whether a frame is good depends on it alone.
+			// Judging all frames every poll cost up to 388 ms a poll at 240 frames with a 6,571-example checker (RG-5b).
+			let polled = 0;
+			let held = false;
 			const heldAlready = () => {
+				const from = polled ? taken.findIndex((f) => f.t >= taken[polled - 1].t - entry.holdMs) : 0;
+				polled = taken.length;
 				try {
-					return judge(entry, taken, n, signs).kind === 'matched';
+					return (held = judge(entry, taken.slice(from), n, signs).kind === 'matched');
 				} catch {
 					return false;
 				}
@@ -178,6 +191,8 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				stop();
 				throw new CheckerError('stopped');
 			}
+			// held is set only by a poll that matched, and is read after the stop and camera checks above.
+			if (held) return { kind: 'matched' };
 			try {
 				return judge(entry, taken, n, signs);
 			} catch {

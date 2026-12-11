@@ -3,7 +3,7 @@
 import models from 'virtual:fslq-models';
 import type { SignEntry } from './judge.ts';
 
-export type CheckerFile = { version: 1; signs: Record<string, SignEntry> };
+export type CheckerFile = { version: 1 | 2; signs: Record<string, SignEntry> };
 export type ModelBundle = { hand: Uint8Array; checker: CheckerFile; wasmDir: string };
 
 // A plain GET with no body and no header; the bytes must hash to the 12 hex inside the address (<stem>.<hex>.<ext>).
