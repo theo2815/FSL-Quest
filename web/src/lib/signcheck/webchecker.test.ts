@@ -223,6 +223,8 @@ describe('webchecker', () => {
 			['an infinite passLine', (f) => (f.signs[matched.sign] = { ...e, passLine: Infinity })],
 			['a gap that is not a number', (f) => (f.signs[matched.sign] = { ...e, gap: NaN })],
 			['a holdMs under 0', (f) => (f.signs[matched.sign] = { ...e, holdMs: -1 })],
+			['a hold sign with holdMs 0 (one frame would pass)', (f) => (f.signs[matched.sign] = { ...e, holdMs: 0 })],
+			['a hold sign with a minMove', (f) => (f.signs[matched.sign] = { ...e, minMove: 0.5 })],
 			['an unknown kind', (f) => (f.signs[matched.sign] = { ...e, kind: 'wave' as 'hold' })],
 			['no example', (f) => (f.signs[matched.sign] = { ...e, examples: [] })],
 			['an example of 62 numbers', (f) => (f.signs[matched.sign] = { ...e, examples: [e.examples[0].slice(1)] })],

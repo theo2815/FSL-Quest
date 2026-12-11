@@ -28,8 +28,8 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const listOf = (v: unknown, size: number, item: (x: unknown) => boolean) => Array.isArray(v) && v.length === size && v.every(item);
 
 // load.ts only casts the parsed file: its version, every look-alike as an own entry (never a prototype member), and
-// every number finite in lists of the sizes the judge reads (63 a frame, 16 [dx, dy] a path), so a bad file fails
-// closed (RG-5): JSON reads 1e999 as Infinity, and a pass line of Infinity would pass any hand.
+// every number finite in lists of the sizes the judge reads (63 a frame, 16 [dx, dy] a path), and a hold of more than
+// 0 ms, so a bad file fails closed (RG-5): JSON reads 1e999 as Infinity, and a pass line of Infinity would pass any hand.
 function wellFormed(file: CheckerFile | null | undefined): boolean {
 	if (file?.version !== 1 || typeof file.signs !== 'object' || file.signs === null) return false;
 	const signs = file.signs;
@@ -43,16 +43,17 @@ function wellFormed(file: CheckerFile | null | undefined): boolean {
 			num(e.gap) &&
 			e.gap > 0 &&
 			num(e.holdMs) &&
-			e.holdMs >= 0 &&
+			(e.kind === 'move' ? e.holdMs >= 0 : e.holdMs > 0) &&
 			Array.isArray(e.examples) &&
 			e.examples.length > 0 &&
 			e.examples.every((r) => listOf(r, 63, num)) &&
-			(e.kind === 'hold' ||
-				(num(e.minMove) &&
+			(e.kind === 'hold'
+				? e.minMove === undefined && e.pathExamples === undefined
+				: num(e.minMove) &&
 					e.minMove > 0 &&
 					Array.isArray(e.pathExamples) &&
 					e.pathExamples.length > 0 &&
-					e.pathExamples.every((p) => listOf(p, 16, (q) => listOf(q, 2, num))))) &&
+					e.pathExamples.every((p) => listOf(p, 16, (q) => listOf(q, 2, num)))) &&
 			Array.isArray(e.lookAlikes) &&
 			e.lookAlikes.every((id) => Object.hasOwn(signs, id))
 	);

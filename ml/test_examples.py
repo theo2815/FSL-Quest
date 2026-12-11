@@ -185,6 +185,8 @@ def loader_checks(named):
     for why, signs in [('passLine inf', {x['sign']: {**e, 'passLine': float('inf')}}),
                        ('gap nan', {x['sign']: {**e, 'gap': float('nan')}}),
                        ('holdMs under 0', {x['sign']: {**e, 'holdMs': -1}}),
+                       ('a hold with holdMs 0', {x['sign']: {**e, 'holdMs': 0}}),
+                       ('a hold with a minMove', {x['sign']: {**e, 'minMove': 0.5}}),
                        ('kind', {x['sign']: {**e, 'kind': 'wave'}}),
                        ('no example', {x['sign']: {**e, 'examples': []}}),
                        ('62 numbers', {x['sign']: {**e, 'examples': [e['examples'][0][1:]]}}),

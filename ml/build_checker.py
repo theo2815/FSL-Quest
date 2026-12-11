@@ -225,6 +225,9 @@ def validate(data):
                     for i, r in enumerate(e['examples']) if isinstance(r, list) and len(r) != 63]
         if isinstance(e, dict) and e.get('kind') == 'move':
             bad += ['signs.%s.%s is missing' % (s, k) for k in ('pathExamples', 'minMove') if k not in e]
+        if isinstance(e, dict) and e.get('kind') == 'hold':  # a hold of 0 ms would pass on one good frame
+            bad += ['signs.%s.%s is only for kind move' % (s, k) for k in ('pathExamples', 'minMove') if k in e]
+            bad += ['signs.%s.holdMs is not above 0' % s] if not (is_num(e.get('holdMs')) and e['holdMs'] > 0) else []
     return bad
 
 
