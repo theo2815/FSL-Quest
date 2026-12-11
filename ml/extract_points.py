@@ -59,6 +59,11 @@ def private(folder):
         raise ValueError('a folder inside the code folder but outside ml/data/')
 
 
+def starts(z, info):
+    with z.open(info) as f:
+        return f.read(3)
+
+
 def extract_zip(archive, dest):
     """Extract into dest, a new or empty folder, after checking every member; ValueError and nothing written otherwise."""
     dest = Path(dest)
@@ -75,7 +80,7 @@ def extract_zip(archive, dest):
         if bad:
             raise ValueError('%d zip member(s) would leave the extract folder' % bad)
         dest.mkdir(parents=True, exist_ok=True)
-        jpegs = sorted(i.filename for i in infos if i.filename.lower().endswith(JPEG) and z.open(i).read(3) == JPEG_START)
+        jpegs = sorted(i.filename for i in infos if i.filename.lower().endswith(JPEG) and starts(z, i) == JPEG_START)
         z.extractall(dest, jpegs)
         return jpegs
 
