@@ -36,6 +36,7 @@ class Kaggle(unittest.TestCase):
         self.assertEqual(ex.source_group('Collated/A/1 - Copy.jpg'), ex.source_group('Collated/A/1-Copy_jpg.rf.ab.jpg'))
         self.assertEqual(ex.source_group('Collated/A/1 (2).jpg'), ex.source_group('Collated/A/1-2-_jpg.rf.cd.jpg'))
         self.assertNotEqual(ex.source_group('Collated/A/1 (2).jpg'), ex.source_group('Collated/A/1 (3).jpg'))
+        self.assertNotEqual(ex.source_group('Collated/A/\u00e91.jpg'), ex.source_group('Collated/A/\u00fc1.jpg'))
 
     def test_an_image_with_no_hand_is_skipped_and_counted(self):
         files = ['Collated/A/1.nohand.jpg', 'Collated/A/1.nohand_jpg.rf.aa.jpg', 'Collated/A/2.jpg', 'Collated/A/2_jpg.rf.bb.jpg']
@@ -43,6 +44,17 @@ class Kaggle(unittest.TestCase):
         self.assertEqual([(s, g) for s, g, _ in takes], [('sign-a', 'A/2')])  # one take per original, the copy unused
         self.assertEqual(counts[('sign-a', 'no-hand')], 2)
         self.assertEqual(counts[('sign-a', 'copy-unused')], 1)
+
+    def test_a_copy_stands_in_when_its_original_has_no_usable_frame(self):
+        dark = lambda p: {**still(p), 'light': 0.0} if p.endswith('/4.jpg') else still(p)
+        takes, counts = ex.kaggle_takes(['Collated/A/4.jpg', 'Collated/A/4_jpg.rf.dd.jpg'], dark)
+        self.assertEqual(([g for _, g, _ in takes], counts[('sign-a', 'no-usable-frame')]), (['A/4'], 1))
+
+    def test_a_file_named_jpg_that_is_not_jpeg_data_is_not_decoded(self):
+        with tempfile.TemporaryDirectory() as d:
+            png = Path(d) / '1.jpg'
+            png.write_bytes(b'\x89PNG\r\n\x1a\n' + b'0' * 64)
+            self.assertIsNone(ex.read_rgb(png))
 
     def test_a_copy_stands_in_when_its_original_has_no_hand(self):
         takes, counts = ex.kaggle_takes(['Collated/A/3_jpg.rf.cc.jpg', 'Collated/A/3.jpg'],
@@ -76,7 +88,7 @@ class Zip(unittest.TestCase):
         path = Path(folder) / 'a.zip'
         with zipfile.ZipFile(path, 'w') as z:
             for n in names:
-                z.writestr(n, b'x')
+                z.writestr(n, b'\xff\xd8\xff' if n.lower().endswith(('.jpg', '.jpeg')) else b'x')
         return path
 
     def test_a_member_leaving_the_extract_folder_is_refused_and_nothing_is_written(self):
@@ -103,6 +115,23 @@ class Zip(unittest.TestCase):
             self.assertEqual(names, ['Collated/A/1.jpg', 'Collated/B/2.JPEG'])
             self.assertTrue((dest / 'Collated/B/2.JPEG').is_file())
             self.assertFalse((dest / 'Collated/A/run.py').exists())
+
+    def test_a_member_named_jpg_holding_other_data_is_not_extracted(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'a.zip'
+            with zipfile.ZipFile(path, 'w') as z:
+                z.writestr('Collated/A/1.jpg', b'\xff\xd8\xff')
+                z.writestr('Collated/A/2.jpg', b'\x89PNG\r\n\x1a\n')
+            self.assertEqual(ex.extract_zip(path, Path(d) / 'new'), ['Collated/A/1.jpg'])
+            self.assertFalse((Path(d) / 'new/Collated/A/2.jpg').exists())
+
+    def test_a_used_out_folder_is_refused_before_the_long_pass(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'checker/drive').mkdir(parents=True)
+            (Path(d) / 'checker/drive/old.hands.json').write_text('x')
+            with self.assertRaises(ValueError):
+                ex.fresh(Path(d), 'drive')
+            ex.fresh(Path(d), 'kaggle')
 
     def test_a_folder_in_the_code_folder_but_outside_ml_data_is_refused(self):
         for bad in (ex.ROOT / 'ml/extract', ex.ROOT / 'shared/x', ex.ROOT / 'ml/data/../x'):
