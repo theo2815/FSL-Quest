@@ -268,6 +268,8 @@ describe('webchecker', () => {
 			['a spread of 62 numbers', (f) => (at(f).spread = ones(62))],
 			['a spread of 0', (f) => (at(f).spread = [0, ...ones(62)])],
 			['a spread of Infinity', (f) => (at(f).spread = [Infinity, ...ones(62)])],
+			['a spread under 1e-6 (its weight would overflow)', (f) => (at(f).spread = [1e-320, ...ones(62)])],
+			['a depthWeight over 1', (f) => (at(f).depthWeight = 2)],
 			['a depthWeight under 0', (f) => (at(f).depthWeight = -1)],
 			['a depthWeight NaN', (f) => (at(f).depthWeight = NaN)],
 			['a version 1 entry with spread', (f) => ((f as { version: number }).version = 1)]

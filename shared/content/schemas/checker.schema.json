@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "The checker file",
-  "description": "shared/models/checker.json: for each sign its kind, pass line, gap, hold time, look-alikes, saved examples and moving path examples (2026-12-08-fsl-alphabet-design). Built by ml/ from recordings. A sign may sit here dormant: the camera list alone switches it on (OS-4). Version 2 (RG-5b): every entry also carries spread and depthWeight, the weights of its distances (judge.ts); version 1 entries carry neither and measure plain distances.",
+  "description": "shared/models/checker.json: for each sign its kind, pass line, gap, hold time, look-alikes, saved examples and moving path examples (2026-12-08-fsl-alphabet-design). Built by ml/ from recordings. A sign may sit here dormant: the camera list alone switches it on (OS-4). Version 2 (RG-5b): every entry also carries spread (63 numbers, each at least 0.000001, so a weight never overflows) and depthWeight (0 to 1), the weights of its distances (judge.ts); version 1 entries carry neither and measure plain distances.",
   "type": "object",
   "required": [
     "version",
@@ -93,7 +93,7 @@
           "maxItems": 63,
           "items": {
             "type": "number",
-            "exclusiveMinimum": 0
+            "minimum": 0.000001
           }
         },
         "depthWeight": {

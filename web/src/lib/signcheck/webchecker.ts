@@ -30,8 +30,8 @@ const listOf = (v: unknown, size: number, item: (x: unknown) => boolean) => Arra
 // load.ts only casts the parsed file: its version, every look-alike as an own entry (never a prototype member), and
 // every number finite in lists of the sizes the judge reads (63 a frame, 16 [dx, dy] a path), and a hold of more than
 // 0 ms, so a bad file fails closed (RG-5): JSON reads 1e999 as Infinity, and a pass line of Infinity would pass any hand.
-// A version 2 entry carries the weights of its distances, 63 spreads above 0 and a depthWeight of 0 or more; a version 1
-// entry carries neither (RG-5b).
+// A version 2 entry carries the weights of its distances, 63 spreads of at least 1e-6 and a depthWeight from 0 to 1, so
+// every weight depthWeight / spread is finite; a version 1 entry carries neither (RG-5b).
 function wellFormed(file: CheckerFile | null | undefined): boolean {
 	if ((file?.version !== 1 && file?.version !== 2) || typeof file.signs !== 'object' || file.signs === null) return false;
 	const signs = file.signs;
@@ -60,7 +60,7 @@ function wellFormed(file: CheckerFile | null | undefined): boolean {
 			Array.isArray(e.lookAlikes) &&
 			e.lookAlikes.every((id) => Object.hasOwn(signs, id)) &&
 			(v2
-				? listOf(e.spread, 63, (x) => num(x) && x > 0) && num(e.depthWeight) && e.depthWeight >= 0
+				? listOf(e.spread, 63, (x) => num(x) && x >= 1e-6) && num(e.depthWeight) && e.depthWeight >= 0 && e.depthWeight <= 1
 				: e.spread === undefined && e.depthWeight === undefined)
 	);
 }
@@ -191,6 +191,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				stop();
 				throw new CheckerError('stopped');
 			}
+			// held is set only by a poll that matched, and is read after the stop and camera checks above.
 			if (held) return { kind: 'matched' };
 			try {
 				return judge(entry, taken, n, signs);

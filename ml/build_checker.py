@@ -234,6 +234,8 @@ def validate(data):
             v2 = data.get('version') == 2
             bad += ['signs.%s.%s is %s' % (s, k, 'missing' if v2 else 'only for version 2')
                     for k in ('spread', 'depthWeight') if (k in e) != v2]
+            # the schema has no maximum: a weight dw / spread stays finite with dw at most 1 (spread has its minimum)
+            bad += ['signs.%s.depthWeight is over 1' % s] if is_num(e.get('depthWeight')) and e['depthWeight'] > 1 else []
     return bad
 
 
@@ -292,15 +294,21 @@ def export(frozen):
     if missing:  # leaving a letter out would take its frames away from every other letter's rivals
         raise ValueError('%s have no thresholds' % ', '.join(missing))
     moves = frozen.get('moves') or {}
+    if not isinstance(moves, dict) or not all(isinstance(m, dict) for m in moves.values()):
+        raise ValueError('moves is not an object of objects')
     if any(m.get('paths') for m in moves.values()):
         raise ValueError('move signs with fit paths: this export has no rule for them yet')
+    labels, examples = frozen.get('labels'), frozen.get('examples')
+    if not (isinstance(labels, list) and isinstance(examples, list) and len(labels) == len(examples)
+            and all(type(x) is int and 0 <= x < len(classes) for x in labels)):
+        raise ValueError('every example needs one label, the index of a class')
     warns = ['WARN %s: no fit path, left out of checker.json; kept in Learn & Quiz only (FR-47)' % s for s in sorted(moves)]
     signs = {}
     for c, s in enumerate(classes):
         t = thresholds[s]
         signs[s] = {'kind': 'hold', 'passLine': t['cutoff'], 'gap': t['gap'], 'holdMs': t['holdMs'],
                     'lookAlikes': [o for o in classes if o != s],
-                    'examples': [e for e, label in zip(frozen['examples'], frozen['labels']) if label == c],
+                    'examples': [e for e, label in zip(examples, labels) if label == c],
                     'spread': frozen['std'], 'depthWeight': zw}
     return {'version': 2, 'signs': signs}, warns
 

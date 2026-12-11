@@ -189,6 +189,9 @@ def main():
                                 if (field in entry) != v2:
                                     fails.append(('checker.json', 'signs.%s.%s is %s' % (
                                         sign, field, 'missing' if v2 else 'only for version 2')))
+                            dw = entry.get('depthWeight')
+                            if type(dw) in (int, float) and dw > 1:  # the schema has no maximum
+                                fails.append(('checker.json', 'signs.%s.depthWeight is over 1' % sign))
     cam_entries = [e for e in listed(data.get('camera-list.json', ('', {}))[1]) if isinstance(e, dict)]
     for e in cam_entries:
         if e.get('state') == 'passed' and isinstance(e.get('sign'), str) and e['sign'] not in entries:

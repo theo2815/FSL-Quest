@@ -207,6 +207,8 @@ def loader_checks(named):
                         ('a spread of 62 numbers', {'spread': [1] * 62}),
                         ('a spread of 0', {'spread': [0] + [1] * 62}),
                         ('a spread of inf', {'spread': [float('inf')] + [1] * 62}),
+                        ('a spread under 1e-6 (its weight would overflow)', {'spread': [1e-320] + [1] * 62}),
+                        ('a depthWeight over 1', {'depthWeight': 2}),
                         ('a depthWeight under 0', {'depthWeight': -1}),
                         ('a depthWeight nan', {'depthWeight': float('nan')})]:
         e2 = {k: v for k, v in {**ok2['signs'][x['sign']], **change}.items() if v is not None}
@@ -246,7 +248,10 @@ def export_checks():
                         ('a depth weight of 0.5', {'zWeight': 0.5, 'weight': [1.0, 1.0, 0.5] * 21}),
                         ('a weight that is not the depth weight', {'weight': [1.0] * 63}),
                         ('a letter with no thresholds', {'thresholds': {s: thr for s in ('sign-a', 'sign-b')}}),
-                        ('a move with paths', {'moves': {'sign-j': {'line': 1.0, 'minMove': 1.0, 'paths': [[[0, 0]] * 16]}}})]:
+                        ('a move with paths', {'moves': {'sign-j': {'line': 1.0, 'minMove': 1.0, 'paths': [[[0, 0]] * 16]}}}),
+                        ('a move that is not an object', {'moves': {'sign-j': []}}),
+                        ('fewer labels than examples', {'labels': [0, 1, 0]}),
+                        ('a label of no class', {'labels': [0, 1, 0, 3]})]:
         try:
             build_checker.export({**freeze, **change})
             got = 'no error'

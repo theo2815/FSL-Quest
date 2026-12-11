@@ -221,10 +221,10 @@ def _check_entry(entry, label, shown, prefix, fails):
     if ('spread' in entry) != ('depthWeight' in entry):
         fails.append((shown, prefix + '%s: spread and depthWeight come together (version 2)' % label))
     sp = entry.get('spread', [1] * 63)
-    if not (isinstance(sp, list) and len(sp) == 63 and all(is_num(v) and v > 0 for v in sp)):
-        fails.append((shown, prefix + '%s.spread must be 63 numbers above 0' % label))
-    if 'depthWeight' in entry and not (is_num(entry['depthWeight']) and entry['depthWeight'] >= 0):
-        fails.append((shown, prefix + '%s.depthWeight must be a number 0 or above' % label))
+    if not (isinstance(sp, list) and len(sp) == 63 and all(is_num(v) and v >= 1e-6 for v in sp)):  # 1 / spread stays finite
+        fails.append((shown, prefix + '%s.spread must be 63 numbers of at least 0.000001' % label))
+    if 'depthWeight' in entry and not (is_num(entry['depthWeight']) and 0 <= entry['depthWeight'] <= 1):
+        fails.append((shown, prefix + '%s.depthWeight must be a number from 0 to 1' % label))
     if kind == 'hold':
         if not is_num(entry.get('holdMs')) or entry['holdMs'] <= 0:
             fails.append((shown, prefix + '%s.holdMs must be a number above 0' % label))
