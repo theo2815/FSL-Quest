@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HandFrame } from '#lib/signcheck/eyes.ts';
 import type { HandPoint } from '#lib/signcheck/judge.ts';
-import { createRecorder, framesWithHand, LETTER_GROUPS, recordingFile, type Recording } from './recorder.ts';
+import { CAMERA_CLAIMS, createRecorder, framesWithHand, LETTER_GROUPS, recordingFile, VIDEO_CLAIMS, type Recording } from './recorder.ts';
 
 const points = (): HandPoint[] => Array.from({ length: 21 }, (_, i) => [i / 21, 0.5, 0] as HandPoint);
 const frame = (t: number, hand = true): HandFrame => ({
@@ -144,5 +144,28 @@ describe('recorder', () => {
 		expect(recordingFile(rec).name).toBe('sign-b.1.internet-temp.hands.json');
 		expect((JSON.parse(recordingFile(rec).text) as Recording).hands).toBe('internet-temp');
 		expect(() => createRecorder('sign-b', 1, 3000, 'someone' as 'owner')).toThrow(/^recorder:/);
+	});
+
+	it('SR-17 recorder (RG-2, F-443): the camera says owner and a video internet-temp unless the researcher picks another claim', () => {
+		// Before RG-2 every camera take said owner, whoever stood in front of it.
+		expect(CAMERA_CLAIMS).toEqual(['owner', 'volunteer']);
+		expect(VIDEO_CLAIMS).toEqual(['internet-temp', 'os2c-drive']);
+	});
+
+	it('SR-17 recorder (RG-2): a volunteer or OS-2c take keeps its claim, and the claims of sign-a take 1 never share a file name', () => {
+		const names = (['owner', 'volunteer', 'internet-temp', 'os2c-drive', 'os2c-kaggle'] as const).map((hands) => {
+			const r = createRecorder('sign-a', 1, 3000, hands);
+			r.add(frame(0));
+			const rec = r.finish();
+			expect((JSON.parse(recordingFile(rec).text) as Recording).hands).toBe(hands);
+			return recordingFile(rec).name;
+		});
+		expect(names).toEqual([
+			'sign-a.1.hands.json',
+			'sign-a.1.volunteer.hands.json',
+			'sign-a.1.internet-temp.hands.json',
+			'sign-a.1.os2c-drive.hands.json',
+			'sign-a.1.os2c-kaggle.hands.json'
+		]);
 	});
 });

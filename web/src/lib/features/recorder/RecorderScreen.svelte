@@ -12,14 +12,41 @@
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import SignerBox from '#lib/ui/SignerBox.svelte';
-	import { createRecorder, framesWithHand, LETTER_GROUPS, recordingFile, STUDY_ONLY, TAKES_PER_HAND, TAKE_GRACE_MS, type Recording } from './recorder.ts';
+	import {
+		CAMERA_CLAIMS,
+		createRecorder,
+		framesWithHand,
+		LETTER_GROUPS,
+		recordingFile,
+		STUDY_ONLY,
+		TAKES_PER_HAND,
+		TAKE_GRACE_MS,
+		VIDEO_CLAIMS,
+		type Recording
+	} from './recorder.ts';
 
 	let { onClose }: { onClose: () => void } = $props();
 
 	const seconds = numbers.signCheck.tryWindowSeconds;
 	const WORDS = {
 		title: 'Record hand points',
-		notice: 'Your own hands only. Nothing is uploaded and no picture is saved: only hand points and one brightness number per frame.',
+		notice: 'Nothing is uploaded and no picture is saved: only hand points and one brightness number per frame.',
+		// Whose hands a take holds (RG-2, F-443): the researcher picks it, and it goes into the file.
+		whose: 'Whose hands',
+		claim: {
+			owner: 'My own hands',
+			volunteer: 'Consented volunteer',
+			'internet-temp': 'Internet video (temporary)',
+			'os2c-drive': 'Drive video (OS-2c)',
+			'os2c-kaggle': 'Kaggle set (OS-2c)'
+		} satisfies Record<Recording['hands'], string>,
+		claimNotice: {
+			owner: 'Your own hands only.',
+			volunteer: 'Only a volunteer who signed the consent, once OS-2b clears volunteers. Keep their files in a folder named by signer code, never by name.',
+			'internet-temp': 'Its points stay on this laptop and never build a checker.',
+			'os2c-drive': 'Only the Drive video cleared by OS-2c. It is never shown or saved.',
+			'os2c-kaggle': 'Only the Kaggle set cleared by OS-2c.'
+		} satisfies Record<Recording['hands'], string>,
 		lesson: (n: number, from: string, to: string) => `Lesson ${n} (${from}–${to})`,
 		trace: `Trace the letter within ${seconds} seconds`,
 		hold: 'Hold the letter in view',
@@ -43,6 +70,7 @@
 	const letter = (id: string) => id.slice('sign-'.length).toUpperCase();
 
 	let sign = $state('sign-a');
+	// The next take of each claim and sign: a volunteer's first take is take 1, as the owner's is.
 	let takes = $state<Record<string, number>>({});
 	let saved = $state(0);
 	let phase = $state<'idle' | 'running' | 'done' | 'failed'>('idle');
@@ -52,9 +80,13 @@
 	// The chosen video stays in memory: it is never shown, copied or saved, only its hand points are (plan log 2026-12-10).
 	let file = $state.raw<File | null>(null);
 	let startAt = $state('0');
+	let picked = $state<Recording['hands']>('owner');
 	let hand: ReturnType<typeof loadHand> | null = null;
 
-	const take = $derived(takes[sign] ?? 1);
+	// A camera take is the owner's and a video take internet-temp unless the researcher picks another claim of that input.
+	const claims = $derived<readonly Recording['hands'][]>(file ? VIDEO_CLAIMS : CAMERA_CLAIMS);
+	const claim = $derived(claims.includes(picked) ? picked : claims[0]);
+	const take = $derived(takes[`${claim}:${sign}`] ?? 1);
 	const moving = $derived(LETTER_GROUPS.some((g) => g.signs.some((s) => s.id === sign && s.moving)));
 	const startSecond = $derived(Math.max(0, Number(startAt) || 0));
 	const takeLine = $derived(file ? WORDS.takeVideo(take, startSecond) : WORDS.take(take, take <= TAKES_PER_HAND ? 'right' : 'left'));
@@ -86,7 +118,7 @@
 		last = null;
 		recording = null;
 		const chosen = file;
-		const recorder = createRecorder(sign, take, seconds * 1000, chosen ? 'internet-temp' : 'owner');
+		const recorder = createRecorder(sign, take, seconds * 1000, claim);
 		const taking = new AbortController();
 		cancel = () => taking.abort();
 		let camera: Camera | null = null;
@@ -177,7 +209,7 @@
 		// Later, not at once: some browsers read the file after click() returns.
 		setTimeout(() => URL.revokeObjectURL(url));
 		// The take of the recording, not of the letter chosen since.
-		takes[recording.sign] = recording.take + 1;
+		takes[`${recording.hands}:${recording.sign}`] = recording.take + 1;
 		saved += 1;
 		discard();
 	}
@@ -191,7 +223,7 @@
 
 <main class="recorder" data-study={STUDY_ONLY}>
 	<h1>{WORDS.title}</h1>
-	<p>{WORDS.notice}</p>
+	<p>{WORDS.claimNotice[claim]} {WORDS.notice}</p>
 
 	{#each LETTER_GROUPS as group (group.lesson)}
 		<section class="group">
@@ -221,6 +253,12 @@
 		{#if file}<Button label={WORDS.useCamera} kind="second" off={phase === 'running'} onclick={() => (file = null)} />{/if}
 	</div>
 	{#if file}<Field label={WORDS.startAt} kind="number" min={0} bind:value={startAt} />{/if}
+	<p>{WORDS.whose}</p>
+	<div class="row">
+		{#each claims as c (c)}
+			<Button label={WORDS.claim[c]} kind="second" chosen={c === claim} off={phase !== 'idle' && phase !== 'failed'} onclick={() => (picked = c)} />
+		{/each}
+	</div>
 
 	{#if phase === 'done' && recording}
 		<p>{WORDS.withHand(framesWithHand(recording), recording.frames.length)}</p>

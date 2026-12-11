@@ -445,10 +445,10 @@ def signcheck_write(root, change=None, name='planted.json'):
     signcheck_file(root, name, d)
 
 
-def signcheck_recording(root):
+def signcheck_recording(root, claim='synthetic'):
     frames = signcheck_good()['examples'][0]['input']['frames']
     signcheck_file(root, 'planted.hands.json', {
-        'version': 1, 'hands': 'synthetic', 'sign': 'sign-a', 'take': 1, 'fps': 15, 'frames': frames,
+        'version': 1, 'hands': claim, 'sign': 'sign-a', 'take': 1, 'fps': 15, 'frames': frames,
     })
 
 
@@ -482,6 +482,9 @@ SIGNCHECK = [  # S3-06a (F-240, F-263, F-428): (what, how, FAIL regex or None fo
      r'^FAIL signcheck/planted\.json: a held A matches: frames\[0\]\.hands\[0\]\.points has 20 points, needs 21'),
     ('a recording that claims synthetic hands', signcheck_recording,
      r'^FAIL signcheck/planted\.hands\.json: a recording must say hands owner'),
+    *((f'a recording that claims {claim} hands (RG-2)', lambda r, c=claim: signcheck_recording(r, c),
+       r'^FAIL signcheck/planted\.hands\.json: a recording must say hands owner')
+      for claim in ('volunteer', 'internet-temp', 'os2c-drive', 'os2c-kaggle')),
     ('a missed try with a hint, an empty run and a look-alike entry', lambda r: signcheck_write(r, signcheck_missed), None),
     ('a not-matched answer with no hint', lambda r: signcheck_write(r, lambda d: d['examples'][0].update(
         expect={'answer': 'not-matched'})),

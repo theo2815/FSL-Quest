@@ -32,11 +32,17 @@ export const LETTER_GROUPS: readonly {
 	})
 }));
 
-// owner: the owner's own hands, from the camera. internet-temp: a video file from the internet, used until his own
-// replaces it (plan log 2026-12-10); S3-06a refuses that claim wherever a file would enter the repo.
+// Who the hands are (RG-2, F-443); every claim but owner stays local: S3-06a refuses it wherever a file would enter the repo.
+// owner: the owner's own hands. volunteer: a consented development volunteer the researcher picks (OS-2b before any is
+// recorded). internet-temp: a video file from the internet (plan log 2026-12-10). os2c-drive and os2c-kaggle: the two
+// sources OS-2c cleared for a checker (owner, 2026-12-11); Kaggle stills are extracted outside this screen (RG-3a).
+// The first claim of each list is the one a take gets unless the researcher picks another.
+export const CAMERA_CLAIMS = ['owner', 'volunteer'] as const;
+export const VIDEO_CLAIMS = ['internet-temp', 'os2c-drive'] as const;
+const CLAIMS: readonly string[] = [...CAMERA_CLAIMS, ...VIDEO_CLAIMS, 'os2c-kaggle'];
 export type Recording = {
 	version: 1;
-	hands: 'owner' | 'internet-temp';
+	hands: (typeof CAMERA_CLAIMS)[number] | (typeof VIDEO_CLAIMS)[number] | 'os2c-kaggle';
 	sign: SignId;
 	take: number;
 	fps: number;
@@ -67,7 +73,7 @@ export function createRecorder(
 	windowMs: number,
 	hands: Recording['hands']
 ): { add(frame: HandFrame): boolean; finish(): Recording } {
-	if (hands !== 'owner' && hands !== 'internet-temp') throw new Error('recorder: hands is owner or internet-temp');
+	if (!CLAIMS.includes(hands)) throw new Error(`recorder: hands is one of ${CLAIMS.join(', ')}`);
 	const frames: HandFrame[] = [];
 	return {
 		add(frame) {
@@ -85,7 +91,7 @@ export function createRecorder(
 }
 
 export function recordingFile(r: Recording): { name: string; text: string } {
-	// A video take says so in its name too, so it never takes the name of the owner's own take.
+	// A claim other than owner says so in the name too, so no two claims' take of one sign share a file name.
 	const source = r.hands === 'owner' ? '' : `${r.hands}.`;
 	return { name: `${r.sign}.${r.take}.${source}hands.json`, text: JSON.stringify(r) };
 }
