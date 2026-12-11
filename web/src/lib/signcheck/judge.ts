@@ -19,10 +19,11 @@
  * lengths; pathDistance is the mean Euclidean distance over the 16 point pairs.
  *
  * Reasons (FR-51, no try used). A frame is usable when it has a hand, its light is at least tooDarkBelow, every x and y
- * of its main hand lies from edgeMargin to 1 - edgeMargin, and its main hand's size is at least tooFarBelow. With no
- * usable frame the answer is cant-see: no-hand when no frame has a hand; else too-dark when the mean light of all frames
- * is under tooDarkBelow; else partly-out when at least as many hand frames have a point outside the margin as have a
- * main hand under tooFarBelow; else too-far.
+ * of its main hand lies from edgeMargin to 1 - edgeMargin, and its main hand is near: its size is at least tooFarBelow
+ * and its s is above 0 (a hand of s 0 cannot be measured, RG-5). With no usable frame, or fewer than 2 for a move sign
+ * (one frame shows no path, RG-5), the answer is cant-see: no-hand when no frame has a hand; else too-dark when the mean
+ * light of all frames is under tooDarkBelow; else partly-out when at least as many hand frames have a point outside the
+ * margin as have a main hand that is not near; else too-far.
  *
  * Every look-alike must have an entry in others, or the judge throws 'no entry for look-alike <id>'.
  *
@@ -30,7 +31,7 @@
  * own <= passLine and, for every look-alike, (its nearest-example distance) - own >= gap. A run is good frames next to
  * each other in the list of all frames (an unusable frame breaks it too); matched when some run lasts t(last) - t(first) >= holdMs. One frame that is not good splits a run.
  *
- * Move (J, Z). Fewer than 2 usable frames: not-matched. Over the usable frames: bestOwnShape = the smallest own (bestFrame
+ * Move (J, Z). Over the usable frames: bestOwnShape = the smallest own (bestFrame
  * gives it), path = pathFromFrames(usable), len = pathLength(path), ownPath = the smallest pathDistance(path, ref) over
  * entry.pathExamples. A look-alike of kind move with path examples must have (its smallest path distance) - ownPath >=
  * gap; any other look-alike must have (bestFrame's distance to its examples) - bestOwnShape >= gap. Matched only when
@@ -39,7 +40,7 @@
  *
  * Hint of a not-matched (FR-52). Hold: slower when some frame was good (a run too short); else light when the mean light
  * of the usable frames is under HINT_MARGIN * tooDarkBelow; else distance. Move: light when that mean light is under
- * HINT_MARGIN * tooDarkBelow; else slower when there are fewer than 2 usable frames or len < minMove; else distance.
+ * HINT_MARGIN * tooDarkBelow; else slower when len < minMove; else distance.
  */
 import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
@@ -159,17 +160,21 @@ const mean = (v: readonly number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 export function judge(entry: SignEntry, frames: readonly HandFrame[], n: Signs, others: Others = {}): TryAnswer {
 	const inside = (h: Hand) =>
 		h.points.every((p) => p[0] >= n.edgeMargin && p[0] <= 1 - n.edgeMargin && p[1] >= n.edgeMargin && p[1] <= 1 - n.edgeMargin);
+	const near = (f: HandFrame, h: Hand) => size(h) >= n.tooFarBelow && scale(h, f.aspect ?? 1) > 0;
 	const isUsable = (f: HandFrame) => {
 		const h = mainHand(f);
-		return !!h && f.light >= n.tooDarkBelow && inside(h) && size(h) >= n.tooFarBelow;
+		return !!h && f.light >= n.tooDarkBelow && inside(h) && near(f, h);
 	};
 	const usable = frames.filter(isUsable);
-	if (usable.length === 0) {
-		const withHand = frames.map(mainHand).filter((h): h is Hand => !!h);
+	if (usable.length < (entry.kind === 'move' ? 2 : 1)) {
+		const withHand = frames.flatMap((f) => {
+			const h = mainHand(f);
+			return h ? [{ f, h }] : [];
+		});
 		if (withHand.length === 0) return { kind: 'cant-see', reason: 'no-hand' };
 		if (mean(frames.map((f) => f.light)) < n.tooDarkBelow) return { kind: 'cant-see', reason: 'too-dark' };
-		const out = withHand.filter((h) => !inside(h)).length;
-		const far = withHand.filter((h) => size(h) < n.tooFarBelow).length;
+		const out = withHand.filter(({ h }) => !inside(h)).length;
+		const far = withHand.filter(({ f, h }) => !near(f, h)).length;
 		return { kind: 'cant-see', reason: out >= far ? 'partly-out' : 'too-far' };
 	}
 	const alike = entry.lookAlikes.map((id) => {
@@ -211,7 +216,6 @@ function judgeHold(
 
 function judgeMove(entry: SignEntry, usable: readonly HandFrame[], alike: readonly SignEntry[], dim: boolean): TryAnswer {
 	const minMove = entry.minMove ?? 0;
-	if (usable.length < 2) return { kind: 'not-matched', hint: dim ? 'light' : 'slower' };
 	let bestOwnShape = Infinity;
 	let bestFrame: number[] = [];
 	for (const f of usable) {

@@ -94,14 +94,15 @@ def builder_checks(named, n):
     still = named['move-holding-still-fails-min-move']['input']['frames']
     got = (judge_mod.judge(ej, j[0], n, {'sign-z': ez})['kind'], judge_mod.judge(ej, still, n, {'sign-z': ez})['kind'])
     check('(ii) move judge', got == ('matched', 'not-matched'), got, ('matched', 'not-matched'))
-    # usable frames whose scale is 0 give no path: judge.ts answers not-matched (NaN distances), never a crash
+    # frames whose scale is 0 are not usable (RG-5 Do 2a), so one usable frame is left: cant-see, never a crash
     flat = [{**f, 'hands': [{**h, 'points': h['points'][:9] + [list(h['points'][0])] + h['points'][10:]} for h in f['hands']]}
             if k else f for k, f in enumerate(j[0])]
     try:
-        got = judge_mod.judge(ej, flat, n, {'sign-z': ez})['kind']
+        got = judge_mod.judge(ej, flat, n, {'sign-z': ez})
     except ZeroDivisionError:
         got = 'ZeroDivisionError'
-    check('(ii) move judge, no path', got == 'not-matched', got, 'not-matched')
+    want = {'kind': 'cant-see', 'reason': 'too-far'}
+    check('(ii) move judge, no path', got == want, got, want)
 
     # (iii) the same takes give the same JSON text
     counts['builder'] += 1
@@ -171,10 +172,37 @@ def builder_checks(named, n):
         check('(v) a renamed download', 'renamed' in str(got), got, 'ValueError: ... renamed ...')
 
 
+def loader_checks(named):
+    # (vi) a checker file with an unsupported version, a number that is not finite or a list of the wrong size is refused
+    # before a judge reads it (RG-5; evaluate_field.py reads checkers through build_checker.validate)
+    counts['builder'] += 1
+    x = named['hold-matches-inside-line-for-hold-time']['input']
+    e = x['checker']
+    path = [[0.0, 0.0] for _ in range(16)]
+    move = {**e, 'kind': 'move', 'minMove': 0.5, 'pathExamples': [path]}
+    ok = {'version': 1, 'signs': {**x['others'], x['sign']: e, 'sign-j': move}}
+    check('(vi) a well-formed checker', build_checker.validate(ok) == [], build_checker.validate(ok), [])
+    for why, signs in [('passLine inf', {x['sign']: {**e, 'passLine': float('inf')}}),
+                       ('gap nan', {x['sign']: {**e, 'gap': float('nan')}}),
+                       ('holdMs under 0', {x['sign']: {**e, 'holdMs': -1}}),
+                       ('kind', {x['sign']: {**e, 'kind': 'wave'}}),
+                       ('no example', {x['sign']: {**e, 'examples': []}}),
+                       ('62 numbers', {x['sign']: {**e, 'examples': [e['examples'][0][1:]]}}),
+                       ('a string', {x['sign']: {**e, 'examples': [e['examples'][0][1:] + ['0']]}}),
+                       ('a 15-point path', {'sign-j': {**move, 'pathExamples': [path[1:]]}}),
+                       ('no minMove', {'sign-j': {k: v for k, v in move.items() if k != 'minMove'}})]:
+        bad = build_checker.validate({**ok, 'signs': {**ok['signs'], **signs}})
+        check('(vi) refuses ' + why, bad != [], bad, 'a fault')
+    for version in (99, True, '1'):
+        bad = build_checker.validate({**ok, 'version': version})
+        check('(vi) refuses version %r' % (version,), bad != [], bad, 'a fault')
+
+
 def main():
     n = judge_mod.load_numbers()
     named = run_examples(n)
     builder_checks(named, n)
+    loader_checks(named)
     for p in problems:
         print(p)
     total = sum(counts.values())
