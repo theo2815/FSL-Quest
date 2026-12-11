@@ -122,7 +122,8 @@ describe('webchecker', () => {
 
 	it('webchecker: a move sign is not resolved early', async () => {
 		const file = fileOf(matched);
-		file.signs[matched.sign] = { ...matched.checker, kind: 'move' };
+		const pathExamples = [Array.from({ length: 16 }, () => [0, 0])];
+		file.signs[matched.sign] = { ...matched.checker, kind: 'move', minMove: 0.5, pathExamples };
 		const { checker, log } = rig({ file, takes: matchedTake });
 		await checker.start();
 		await checker.tryOnce(matched.sign, 8000);
@@ -211,6 +212,36 @@ describe('webchecker', () => {
 		const broken = rig({ file });
 		await expect(broken.checker.start()).rejects.toEqual(new CheckerError('load'));
 		expect(broken.log).toContain('camera.stop');
+	});
+
+	it('webchecker: a checker file with an unsupported version, a number that is not finite or a list of the wrong size fails the load (RG-5)', async () => {
+		const { checker: e } = matched;
+		const move = example('hold-matches-inside-line-for-hold-time').checker;
+		const path = Array.from({ length: 16 }, () => [0, 0]);
+		const cases: [string, (f: CheckerFile) => void][] = [
+			['version 99', (f) => ((f as { version: number }).version = 99)],
+			['an infinite passLine', (f) => (f.signs[matched.sign] = { ...e, passLine: Infinity })],
+			['a gap that is not a number', (f) => (f.signs[matched.sign] = { ...e, gap: NaN })],
+			['a holdMs under 0', (f) => (f.signs[matched.sign] = { ...e, holdMs: -1 })],
+			['a hold sign with holdMs 0 (one frame would pass)', (f) => (f.signs[matched.sign] = { ...e, holdMs: 0 })],
+			['a hold sign with a minMove', (f) => (f.signs[matched.sign] = { ...e, minMove: 0.5 })],
+			['an unknown kind', (f) => (f.signs[matched.sign] = { ...e, kind: 'wave' as 'hold' })],
+			['no example', (f) => (f.signs[matched.sign] = { ...e, examples: [] })],
+			['an example of 62 numbers', (f) => (f.signs[matched.sign] = { ...e, examples: [e.examples[0].slice(1)] })],
+			['an example holding a string', (f) => (f.signs[matched.sign] = { ...e, examples: [[...e.examples[0].slice(1), '0' as unknown as number]] })],
+			['a move with a 15-point path', (f) => (f.signs['sign-j'] = { ...move, kind: 'move', minMove: 0.5, pathExamples: [path.slice(1)] })],
+			['a move with no minMove', (f) => (f.signs['sign-j'] = { ...move, kind: 'move', pathExamples: [path] })]
+		];
+		for (const [what, change] of cases) {
+			const file = structuredClone(fileOf(matched));
+			change(file);
+			const { checker, log } = rig({ file });
+			await expect(checker.start(), what).rejects.toEqual(new CheckerError('load'));
+			expect(log, what).toContain('camera.stop');
+		}
+		const ok = structuredClone(fileOf(matched));
+		ok.signs['sign-j'] = { ...move, kind: 'move', minMove: 0.5, pathExamples: [path] };
+		await expect(rig({ file: ok }).checker.start()).resolves.toBeUndefined();
 	});
 
 	it('webchecker: the answer never names another sign (FR-41)', async () => {

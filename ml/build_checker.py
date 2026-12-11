@@ -31,7 +31,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
-from features import distance, frame_features, main_hand, median, nearest, path_distance, path_from_frames, path_length, size  # noqa: E402
+from features import (distance, frame_features, main_hand, median, nearest, path_distance, path_from_frames,  # noqa: E402
+                      path_length, scale, size)
 from judge import judge, load_numbers  # noqa: E402
 
 CLAIMS = ('owner', 'os2c-drive', 'os2c-kaggle')  # OS-2c (owner, 2026-12-11); internet-temp builds no checker since RG-2
@@ -79,13 +80,13 @@ def read_recording(source):
 
 
 def usable_frames(frames, n):
-    """The frames judge.py calls usable (a hand, enough light, inside the margin, near enough)."""
+    """The frames judge.py calls usable (a hand, enough light, inside the margin, near enough: a size and a scale)."""
     m = n['edgeMargin']
 
     def ok(f):
         h = main_hand(f)
         return (h is not None and f['light'] >= n['tooDarkBelow'] and size(h) >= n['tooFarBelow']
-                and all(m <= p[0] <= 1 - m and m <= p[1] <= 1 - m for p in h['points']))
+                and scale(h, f.get('aspect', 1)) > 0 and all(m <= p[0] <= 1 - m and m <= p[1] <= 1 - m for p in h['points']))
     return [f for f in frames if ok(f)]
 
 
@@ -217,6 +218,16 @@ def validate(data):
     check(data, shape, shape['$defs'], '', bad)
     for s, e in data['signs'].items():
         check(e, {'$ref': '#/$defs/entry'}, shape['$defs'], 'signs.' + s, bad)
+        # what the schema's words cannot say (content.check has no allOf): the judge reads 63 numbers a frame, and a move
+        # needs its paths and minMove (RG-5: a checker fails closed before a judge reads it)
+        if isinstance(e, dict) and isinstance(e.get('examples'), list):
+            bad += ['signs.%s.examples[%d] has %d numbers, not 63' % (s, i, len(r))
+                    for i, r in enumerate(e['examples']) if isinstance(r, list) and len(r) != 63]
+        if isinstance(e, dict) and e.get('kind') == 'move':
+            bad += ['signs.%s.%s is missing' % (s, k) for k in ('pathExamples', 'minMove') if k not in e]
+        if isinstance(e, dict) and e.get('kind') == 'hold':  # a hold of 0 ms would pass on one good frame
+            bad += ['signs.%s.%s is only for kind move' % (s, k) for k in ('pathExamples', 'minMove') if k in e]
+            bad += ['signs.%s.holdMs is not above 0' % s] if not (is_num(e.get('holdMs')) and e['holdMs'] > 0) else []
     return bad
 
 

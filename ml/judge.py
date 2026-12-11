@@ -3,7 +3,7 @@ examples of shared/rules/signcheck/ unchanged (ml/test_examples.py)."""
 import json
 from pathlib import Path
 
-from features import frame_features, main_hand, nearest, path_distance, path_from_frames, path_length, size
+from features import frame_features, main_hand, nearest, path_distance, path_from_frames, path_length, scale, size
 
 # shortcut: a first guess, S3-31 retunes it with the other signCheck values (as judge.ts)
 HINT_MARGIN = 2
@@ -26,19 +26,22 @@ def judge(entry, frames, n, others=None):
         m = n['edgeMargin']
         return all(m <= p[0] <= 1 - m and m <= p[1] <= 1 - m for p in h['points'])
 
+    def near(f, h):
+        return size(h) >= n['tooFarBelow'] and scale(h, f.get('aspect', 1)) > 0
+
     def is_usable(f):
         h = main_hand(f)
-        return h is not None and f['light'] >= n['tooDarkBelow'] and inside(h) and size(h) >= n['tooFarBelow']
+        return h is not None and f['light'] >= n['tooDarkBelow'] and inside(h) and near(f, h)
 
     usable = [f for f in frames if is_usable(f)]
-    if not usable:
-        with_hand = [h for h in map(main_hand, frames) if h is not None]
+    if len(usable) < (2 if entry['kind'] == 'move' else 1):
+        with_hand = [(f, h) for f, h in ((f, main_hand(f)) for f in frames) if h is not None]
         if not with_hand:
             return {'kind': 'cant-see', 'reason': 'no-hand'}
         if mean([f['light'] for f in frames]) < n['tooDarkBelow']:
             return {'kind': 'cant-see', 'reason': 'too-dark'}
-        out = len([h for h in with_hand if not inside(h)])
-        far = len([h for h in with_hand if size(h) < n['tooFarBelow']])
+        out = len([h for _, h in with_hand if not inside(h)])
+        far = len([h for f, h in with_hand if not near(f, h)])
         return {'kind': 'cant-see', 'reason': 'partly-out' if out >= far else 'too-far'}
     alike = []
     for sign in entry['lookAlikes']:
@@ -77,8 +80,6 @@ def judge_hold(entry, frames, alike, is_usable, dim):
 
 def judge_move(entry, usable, alike, dim):
     min_move = entry.get('minMove', 0)
-    if len(usable) < 2:
-        return {'kind': 'not-matched', 'hint': 'light' if dim else 'slower'}
     best_own_shape = INF
     best_frame = []
     for f in usable:
