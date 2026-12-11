@@ -12,14 +12,44 @@
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import SignerBox from '#lib/ui/SignerBox.svelte';
-	import { createRecorder, framesWithHand, LETTER_GROUPS, recordingFile, STUDY_ONLY, TAKES_PER_HAND, TAKE_GRACE_MS, type Recording } from './recorder.ts';
+	import {
+		CAMERA_CLAIMS,
+		createRecorder,
+		framesWithHand,
+		LETTER_GROUPS,
+		recordingFile,
+		STUDY_ONLY,
+		TAKES_PER_HAND,
+		TAKE_GRACE_MS,
+		takeClaim,
+		VIDEO_CLAIMS,
+		type Recording
+	} from './recorder.ts';
 
 	let { onClose }: { onClose: () => void } = $props();
 
 	const seconds = numbers.signCheck.tryWindowSeconds;
 	const WORDS = {
 		title: 'Record hand points',
-		notice: 'Your own hands only. Nothing is uploaded and no picture is saved: only hand points and one brightness number per frame.',
+		notice: 'Nothing is uploaded and no picture is saved: only hand points and one brightness number per frame.',
+		// Whose hands a take holds (RG-2, F-443): the researcher picks it, and it goes into the file.
+		whose: 'Whose hands',
+		claim: {
+			owner: 'My own hands',
+			volunteer: 'Consented volunteer',
+			'internet-temp': 'Internet video (temporary)',
+			'os2c-drive': 'Drive video (OS-2c)',
+			'os2c-kaggle': 'Kaggle set (OS-2c)'
+		} satisfies Record<Recording['hands'], string>,
+		claimNotice: {
+			owner: 'Your own hands only.',
+			volunteer:
+				'Only a volunteer who signed the consent, once OS-2b clears volunteers. Move their files into a folder named by signer code, never by name, before the next volunteer starts.',
+			'internet-temp': 'Its points stay on this laptop and never build a checker.',
+			'os2c-drive': 'Only the Drive video cleared by OS-2c. It is never shown or saved.',
+			'os2c-kaggle': 'Only the Kaggle set cleared by OS-2c.'
+		} satisfies Record<Recording['hands'], string>,
+		nextVolunteer: 'Next volunteer',
 		lesson: (n: number, from: string, to: string) => `Lesson ${n} (${from}–${to})`,
 		trace: `Trace the letter within ${seconds} seconds`,
 		hold: 'Hold the letter in view',
@@ -43,6 +73,7 @@
 	const letter = (id: string) => id.slice('sign-'.length).toUpperCase();
 
 	let sign = $state('sign-a');
+	// The next take of each claim and sign: a volunteer's first take is take 1, as the owner's is.
 	let takes = $state<Record<string, number>>({});
 	let saved = $state(0);
 	let phase = $state<'idle' | 'running' | 'done' | 'failed'>('idle');
@@ -52,9 +83,12 @@
 	// The chosen video stays in memory: it is never shown, copied or saved, only its hand points are (plan log 2026-12-10).
 	let file = $state.raw<File | null>(null);
 	let startAt = $state('0');
+	let picked = $state<Recording['hands'] | null>(null);
 	let hand: ReturnType<typeof loadHand> | null = null;
 
-	const take = $derived(takes[sign] ?? 1);
+	const claims = $derived(file ? VIDEO_CLAIMS : CAMERA_CLAIMS);
+	const claim = $derived(takeClaim(file !== null, picked));
+	const take = $derived(takes[`${claim}:${sign}`] ?? 1);
 	const moving = $derived(LETTER_GROUPS.some((g) => g.signs.some((s) => s.id === sign && s.moving)));
 	const startSecond = $derived(Math.max(0, Number(startAt) || 0));
 	const takeLine = $derived(file ? WORDS.takeVideo(take, startSecond) : WORDS.take(take, take <= TAKES_PER_HAND ? 'right' : 'left'));
@@ -64,7 +98,11 @@
 		const input = document.createElement('input');
 		input.type = 'file';
 		input.accept = 'video/*';
-		input.onchange = () => (file = input.files?.[0] ?? null);
+		input.onchange = () => {
+			file = input.files?.[0] ?? null;
+			// A new input starts at its own first claim: a pick never carries from the camera to a video or back.
+			picked = null;
+		};
 		input.click();
 	}
 
@@ -86,7 +124,7 @@
 		last = null;
 		recording = null;
 		const chosen = file;
-		const recorder = createRecorder(sign, take, seconds * 1000, chosen ? 'internet-temp' : 'owner');
+		const recorder = createRecorder(sign, take, seconds * 1000, claim);
 		const taking = new AbortController();
 		cancel = () => taking.abort();
 		let camera: Camera | null = null;
@@ -148,8 +186,11 @@
 			phase = 'done';
 		} catch {
 			hand = null;
-			// A video that failed is dropped, so the next take can use the camera.
-			if (chosen) file = null;
+			// A video that failed is dropped, so the next take can use the camera, as the owner's.
+			if (chosen) {
+				file = null;
+				picked = null;
+			}
 			phase = 'failed';
 		} finally {
 			clearTimeout(timer);
@@ -177,7 +218,7 @@
 		// Later, not at once: some browsers read the file after click() returns.
 		setTimeout(() => URL.revokeObjectURL(url));
 		// The take of the recording, not of the letter chosen since.
-		takes[recording.sign] = recording.take + 1;
+		takes[`${recording.hands}:${recording.sign}`] = recording.take + 1;
 		saved += 1;
 		discard();
 	}
@@ -191,7 +232,7 @@
 
 <main class="recorder" data-study={STUDY_ONLY}>
 	<h1>{WORDS.title}</h1>
-	<p>{WORDS.notice}</p>
+	<p>{WORDS.claimNotice[claim]} {WORDS.notice}</p>
 
 	{#each LETTER_GROUPS as group (group.lesson)}
 		<section class="group">
@@ -218,9 +259,22 @@
 	<p>{takeLine}</p>
 	<div class="row">
 		<Button label={WORDS.openVideo} kind="second" off={phase === 'running'} onclick={openVideo} />
-		{#if file}<Button label={WORDS.useCamera} kind="second" off={phase === 'running'} onclick={() => (file = null)} />{/if}
+		{#if file}<Button label={WORDS.useCamera} kind="second" off={phase === 'running'} onclick={() => ((file = null), (picked = null))} />{/if}
 	</div>
 	{#if file}<Field label={WORDS.startAt} kind="number" min={0} bind:value={startAt} />{/if}
+	<p>{WORDS.whose}</p>
+	<div class="row">
+		{#each claims as c (c)}
+			<Button label={WORDS.claim[c]} kind="second" chosen={c === claim} off={phase !== 'idle' && phase !== 'failed'} onclick={() => (picked = c)} />
+		{/each}
+		<!-- Each volunteer's takes start at take 1, right hand first. -->
+		{#if claim === 'volunteer'}<Button
+				label={WORDS.nextVolunteer}
+				kind="second"
+				off={phase !== 'idle' && phase !== 'failed'}
+				onclick={() => (takes = Object.fromEntries(Object.entries(takes).filter(([k]) => !k.startsWith('volunteer:'))))}
+			/>{/if}
+	</div>
 
 	{#if phase === 'done' && recording}
 		<p>{WORDS.withHand(framesWithHand(recording), recording.frames.length)}</p>

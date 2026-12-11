@@ -2,9 +2,12 @@
 
 Usage: python -X utf8 ml/build_checker.py [data folder]   (from the code folder; the folder defaults to ml/data)
 
-A recording is ml/data/<sign>.<take>[.<claim>].hands.json from the study build's recorder (S3-16):
-{version: 1, hands: 'owner' | 'internet-temp', sign, take, fps, frames}. Any other claim is refused (F-263). A frame's
-aspect (the picture's width / height) is optional: 1 when absent, as in judge.ts.
+A recording is ml/data/[<batch>/]<sign>.<take>[.<claim>].hands.json from the study build's recorder (S3-16):
+{version: 1, hands, sign, take, fps, frames}. Only the owner's hands and the two OS-2c sources (os2c-drive, os2c-kaggle;
+owner, 2026-12-11) build a checker: internet-temp, volunteer and any other claim are refused (F-263, RG-2 F-443). Each
+folder is one batch (a source or a signer code, never a name), so two batches may each hold sign-a take 1; the same
+frames in two files are refused wherever they are. A frame's aspect (the picture's width / height) is optional: 1 when
+absent, as in judge.ts.
 Per sign, with judge.py's maths (judge.ts):
 - examples: one vector per take, the median number by number of the take's usable frames' 63 features.
 - lookAlikes: the sign's group below plus its NEAREST closest signs of the same kind (by take vectors).
@@ -19,6 +22,7 @@ Per sign, with judge.py's maths (judge.ts):
 Rates: accept% = own takes matched by the entry built without them; reject% = other signs' takes not matched.
 Only numbers leave ml/data/: take medians and 16-point paths, rounded to 6 places. No point list or path is printed.
 """
+import hashlib
 import json
 import math
 import sys
@@ -30,7 +34,7 @@ sys.path.insert(0, str(HERE))
 from features import distance, frame_features, main_hand, median, nearest, path_distance, path_from_frames, path_length, size  # noqa: E402
 from judge import judge, load_numbers  # noqa: E402
 
-CLAIMS = ('owner', 'internet-temp')  # plan log 2026-12-09 (later): the temporary video's takes may build draft numbers
+CLAIMS = ('owner', 'os2c-drive', 'os2c-kaggle')  # OS-2c (owner, 2026-12-11); internet-temp builds no checker since RG-2
 # shortcut: the Alphabet only; widen LETTERS when another card's signs are recorded
 LETTERS = ['sign-' + c for c in 'abcdefghijklmnopqrstuvwxyz']
 MOVE_SIGNS = ('sign-j', 'sign-z')
@@ -216,24 +220,44 @@ def validate(data):
     return bad
 
 
-def main():
-    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / 'data'
-    n = load_numbers()
-    takes, claims, seen = {}, set(), set()
+def load_takes(folder):
+    """Every recording under folder as ({sign: [frames]}, {claim}); ValueError on a refused file, a take twice in one batch or the
+    same frames twice (a copied file would count one take twice and read as a perfect left-out match)."""
+    takes, claims, same = {}, set(), {}
+    # a browser saves a second file of one name as "<name>.hands (1).json", which the glob below would skip unseen
+    renamed = sum(not p.name.endswith('.hands.json') for p in folder.glob('**/*.hands*.json'))
+    if renamed:
+        raise ValueError('%d recording file(s) renamed by the browser: give each batch its own folder' % renamed)
     for p in sorted(folder.glob('**/*.hands.json')):
         try:
             d = read_recording(p)
         except (OSError, ValueError, RecursionError) as e:
-            # an OSError's text holds the path, so only its kind is printed; no file name or point leaves ml/data/
-            print('FAIL a recording: %s' % (e if isinstance(e, ValueError) else type(e).__name__))
-            return 1
-        key = (d['sign'], d['take'], d['hands'])
-        if key in seen:  # a copied file would count one take twice and read as a perfect left-out match
-            print('FAIL %s: take %d (%s) twice' % key)
-            return 1
-        seen.add(key)
+            # an OSError's text holds the path, so only its kind is printed; no file or batch name or point leaves ml/data/
+            raise ValueError('a recording: %s' % (e if isinstance(e, ValueError) else type(e).__name__))
+        # the name the recorder gave it (recorder.ts recordingFile), so a renamed or mislabelled file shows; one folder
+        # (a batch) then cannot hold one sign, take and claim twice
+        take = '%s: take %d (%s)' % (d['sign'], d['take'], d['hands'])
+        if p.name != '%s.%d.%shands.json' % (d['sign'], d['take'], '' if d['hands'] == 'owner' else d['hands'] + '.'):
+            raise ValueError('%s: the file name says another sign, take or claim' % take)
+        # 1 and 1.0 are one number, so a copy saved by another tool is still the same frames
+        text = json.dumps(json.loads(json.dumps(d['frames']), parse_int=float), sort_keys=True)
+        frames = hashlib.sha256(text.encode('utf-8')).hexdigest()
+        if frames in same:
+            raise ValueError('%s has the same frames as %s' % (take, same[frames]))
+        same[frames] = take
         takes.setdefault(d['sign'], []).append(d['frames'])
         claims.add(d['hands'])
+    return takes, claims
+
+
+def main():
+    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / 'data'
+    n = load_numbers()
+    try:
+        takes, claims = load_takes(folder)
+    except ValueError as e:
+        print('FAIL %s' % e)
+        return 1
     short = ['FAIL %s: %d takes, %d needed' % (s, len(takes.get(s, [])), MIN_TAKES)
              for s in sorted(set(LETTERS) | set(takes)) if len(takes.get(s, [])) < MIN_TAKES]
     if short:

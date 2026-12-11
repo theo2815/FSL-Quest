@@ -4,6 +4,7 @@ Usage: python -X utf8 ml/test_examples.py   (standard library only; run by tools
 """
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -108,11 +109,13 @@ def builder_checks(named, n):
     twice = json.dumps(build_checker.build_entry('sign-a', a, {'sign-b': b}, n), sort_keys=True)
     check('(iii) same text twice', once == twice, 'two different texts', 'one text')
 
-    # (iv) a recording of anyone else's hands is refused (F-263)
+    # (iv) a checker is built from the owner's hands and the OS-2c sources only (F-263, RG-2 F-443)
     counts['builder'] += 1
-    ok = {'version': 1, 'hands': 'internet-temp', 'sign': 'sign-a', 'take': 1, 'fps': 30, 'frames': a[0]}
-    build_checker.read_recording(ok)
-    for why, change in [('claim', {'hands': 'someone'}), ('version', {'version': True}), ('sign', {'sign': 'sign-q2'}),
+    ok = {'version': 1, 'hands': 'owner', 'sign': 'sign-a', 'take': 1, 'fps': 30, 'frames': a[0]}
+    for claim in ('owner', 'os2c-drive', 'os2c-kaggle'):
+        build_checker.read_recording({**ok, 'hands': claim})
+    for why, change in [('claim', {'hands': 'someone'}), ('internet-temp claim', {'hands': 'internet-temp'}),
+                        ('volunteer claim', {'hands': 'volunteer'}), ('version', {'version': True}), ('sign', {'sign': 'sign-q2'}),
                         ('take', {'take': '1'}), ('frames', {'frames': 'x'}), ('points', {'frames': [{**a[0][0], 'hands': [
                             {'side': 'right', 'points': a[0][0]['hands'][0]['points'][:20]}]}]}),
                         ('aspect', {'frames': [{**a[0][0], 'aspect': 0}]})]:
@@ -121,6 +124,51 @@ def builder_checks(named, n):
             check('(iv) refuses a wrong ' + why, False, 'read', 'ValueError')
         except ValueError:
             pass
+
+    # (v) each folder is one batch: two batches may each hold sign-a take 1; a copied take is refused anywhere (RG-2)
+    counts['builder'] += 1
+    with tempfile.TemporaryDirectory() as tmp:
+        def put(batch, frames, claim='os2c-kaggle', take=1):
+            (Path(tmp) / batch).mkdir(exist_ok=True)
+            d = {**ok, 'hands': claim, 'take': take, 'frames': frames}
+            (Path(tmp) / batch / ('sign-a.%d.%s.hands.json' % (take, claim))).write_text(json.dumps(d), 'utf-8')
+
+        def load():
+            try:
+                return {s: len(t) for s, t in build_checker.load_takes(Path(tmp))[0].items()}  # counts, never points
+            except ValueError as e:
+                return 'ValueError: %s' % e
+        put('one', a[0])
+        put('two', a[1])
+        got = load()
+        check('(v) two batches keep both takes', isinstance(got, dict) and got == {'sign-a': 2}, got, {'sign-a': 2})
+        put('three', a[0])
+        got = load()
+        check('(v) a copy in another batch', 'same frames' in str(got), got, 'ValueError: ... same frames ...')
+        (Path(tmp) / 'three' / 'sign-a.1.os2c-kaggle.hands.json').unlink()
+        put('two', a[2], claim='internet-temp')
+        got = load()
+        check('(v) an internet-temp take in a batch', 'hands must be one of' in str(got), got, 'ValueError: hands must be one of ...')
+        (Path(tmp) / 'two' / 'sign-a.1.internet-temp.hands.json').unlink()
+        # the same frames written 1 or 1.0 are one take
+        put('three', json.loads(json.dumps(a[0]), parse_int=float))
+        got = load()
+        check('(v) a copy with 1.0 written 1', 'same frames' in str(got), got, 'ValueError: ... same frames ...')
+        (Path(tmp) / 'three' / 'sign-a.1.os2c-kaggle.hands.json').unlink()
+        # a file whose name says another claim, sign or take than its contents is refused (security review)
+        put('three', a[2], claim='owner')
+        (Path(tmp) / 'three' / 'sign-a.1.owner.hands.json').rename(Path(tmp) / 'three' / 'sign-a.1.os2c-drive.hands.json')
+        got = load()
+        check('(v) a name that says another claim', 'name' in str(got), got, 'ValueError: ... name ...')
+        (Path(tmp) / 'three' / 'sign-a.1.os2c-drive.hands.json').rename(Path(tmp) / 'three' / 'sign-a.2.hands.json')
+        got = load()
+        check('(v) a name that says another take', 'name' in str(got), got, 'ValueError: ... name ...')
+        (Path(tmp) / 'three' / 'sign-a.2.hands.json').rename(Path(tmp) / 'three' / 'sign-a.1.hands.json')
+        check('(v) an owner take named as the recorder names it', load() == {'sign-a': 3}, load(), {'sign-a': 3})
+        # a download the browser renamed is refused, not skipped (security review)
+        (Path(tmp) / 'three' / 'sign-a.1.hands.json').rename(Path(tmp) / 'three' / 'sign-a.1.hands (1).json')
+        got = load()
+        check('(v) a renamed download', 'renamed' in str(got), got, 'ValueError: ... renamed ...')
 
 
 def main():
