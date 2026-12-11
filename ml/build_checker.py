@@ -223,21 +223,28 @@ def validate(data):
 def load_takes(folder):
     """Every recording under folder as ({sign: [frames]}, {claim}); ValueError on a refused file, a take twice in one batch or the
     same frames twice (a copied file would count one take twice and read as a perfect left-out match)."""
-    takes, claims, seen, same = {}, set(), set(), set()
+    takes, claims, same = {}, set(), {}
+    # a browser saves a second file of one name as "<name>.hands (1).json", which the glob below would skip unseen
+    renamed = sum(not p.name.endswith('.hands.json') for p in folder.glob('**/*.hands*.json'))
+    if renamed:
+        raise ValueError('%d recording file(s) renamed by the browser: give each batch its own folder' % renamed)
     for p in sorted(folder.glob('**/*.hands.json')):
         try:
             d = read_recording(p)
         except (OSError, ValueError, RecursionError) as e:
             # an OSError's text holds the path, so only its kind is printed; no file or batch name or point leaves ml/data/
             raise ValueError('a recording: %s' % (e if isinstance(e, ValueError) else type(e).__name__))
-        key = (p.parent.relative_to(folder).as_posix(), d['sign'], d['take'], d['hands'])
-        if key in seen:
-            raise ValueError('%s: take %d (%s) twice in one batch' % key[1:])
-        frames = hashlib.sha256(json.dumps(d['frames'], sort_keys=True).encode('utf-8')).hexdigest()
+        # the name the recorder gave it (recorder.ts recordingFile), so a renamed or mislabelled file shows; one folder
+        # (a batch) then cannot hold one sign, take and claim twice
+        take = '%s: take %d (%s)' % (d['sign'], d['take'], d['hands'])
+        if p.name != '%s.%d.%shands.json' % (d['sign'], d['take'], '' if d['hands'] == 'owner' else d['hands'] + '.'):
+            raise ValueError('%s: the file name says another sign, take or claim' % take)
+        # 1 and 1.0 are one number, so a copy saved by another tool is still the same frames
+        text = json.dumps(json.loads(json.dumps(d['frames']), parse_int=float), sort_keys=True)
+        frames = hashlib.sha256(text.encode('utf-8')).hexdigest()
         if frames in same:
-            raise ValueError('%s: take %d (%s) has the same frames as another take' % key[1:])
-        seen.add(key)
-        same.add(frames)
+            raise ValueError('%s has the same frames as %s' % (take, same[frames]))
+        same[frames] = take
         takes.setdefault(d['sign'], []).append(d['frames'])
         claims.add(d['hands'])
     return takes, claims

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HandFrame } from '#lib/signcheck/eyes.ts';
 import type { HandPoint } from '#lib/signcheck/judge.ts';
-import { CAMERA_CLAIMS, createRecorder, framesWithHand, LETTER_GROUPS, recordingFile, VIDEO_CLAIMS, type Recording } from './recorder.ts';
+import { CAMERA_CLAIMS, createRecorder, framesWithHand, LETTER_GROUPS, recordingFile, takeClaim, VIDEO_CLAIMS, type Recording } from './recorder.ts';
 
 const points = (): HandPoint[] => Array.from({ length: 21 }, (_, i) => [i / 21, 0.5, 0] as HandPoint);
 const frame = (t: number, hand = true): HandFrame => ({
@@ -150,6 +150,14 @@ describe('recorder', () => {
 		// Before RG-2 every camera take said owner, whoever stood in front of it.
 		expect(CAMERA_CLAIMS).toEqual(['owner', 'volunteer']);
 		expect(VIDEO_CLAIMS).toEqual(['internet-temp', 'os2c-drive']);
+		// The claim a take gets: the pick when it belongs to that input, else the input's first claim.
+		expect(takeClaim(false, null)).toBe('owner');
+		expect(takeClaim(false, 'volunteer')).toBe('volunteer');
+		expect(takeClaim(false, 'os2c-drive')).toBe('owner');
+		expect(takeClaim(true, null)).toBe('internet-temp');
+		expect(takeClaim(true, 'os2c-drive')).toBe('os2c-drive');
+		for (const picked of ['owner', 'volunteer', 'os2c-kaggle'] as const) expect(takeClaim(true, picked)).toBe('internet-temp');
+		expect(takeClaim(false, 'os2c-kaggle')).toBe('owner');
 	});
 
 	it('SR-17 recorder (RG-2): a volunteer or OS-2c take keeps its claim, and the claims of sign-a take 1 never share a file name', () => {

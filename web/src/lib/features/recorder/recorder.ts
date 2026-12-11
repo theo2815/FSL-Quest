@@ -36,7 +36,6 @@ export const LETTER_GROUPS: readonly {
 // owner: the owner's own hands. volunteer: a consented development volunteer the researcher picks (OS-2b before any is
 // recorded). internet-temp: a video file from the internet (plan log 2026-12-10). os2c-drive and os2c-kaggle: the two
 // sources OS-2c cleared for a checker (owner, 2026-12-11); Kaggle stills are extracted outside this screen (RG-3a).
-// The first claim of each list is the one a take gets unless the researcher picks another.
 export const CAMERA_CLAIMS = ['owner', 'volunteer'] as const;
 export const VIDEO_CLAIMS = ['internet-temp', 'os2c-drive'] as const;
 const CLAIMS: readonly string[] = [...CAMERA_CLAIMS, ...VIDEO_CLAIMS, 'os2c-kaggle'];
@@ -48,6 +47,12 @@ export type Recording = {
 	fps: number;
 	frames: HandFrame[];
 };
+
+// A take's claim: the researcher's pick when it belongs to that input (a video file or the camera), else its first claim.
+export function takeClaim(video: boolean, picked: Recording['hands'] | null): Recording['hands'] {
+	const claims: readonly Recording['hands'][] = video ? VIDEO_CLAIMS : CAMERA_CLAIMS;
+	return picked && claims.includes(picked) ? picked : claims[0];
+}
 
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const exactKeys = (o: object, keys: string[]) => Object.keys(o).sort().join() === keys.join();

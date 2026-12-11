@@ -149,6 +149,26 @@ def builder_checks(named, n):
         put('two', a[2], claim='internet-temp')
         got = load()
         check('(v) an internet-temp take in a batch', 'hands must be one of' in str(got), got, 'ValueError: hands must be one of ...')
+        (Path(tmp) / 'two' / 'sign-a.1.internet-temp.hands.json').unlink()
+        # the same frames written 1 or 1.0 are one take
+        put('three', json.loads(json.dumps(a[0]), parse_int=float))
+        got = load()
+        check('(v) a copy with 1.0 written 1', 'same frames' in str(got), got, 'ValueError: ... same frames ...')
+        (Path(tmp) / 'three' / 'sign-a.1.os2c-kaggle.hands.json').unlink()
+        # a file whose name says another claim, sign or take than its contents is refused (security review)
+        put('three', a[2], claim='owner')
+        (Path(tmp) / 'three' / 'sign-a.1.owner.hands.json').rename(Path(tmp) / 'three' / 'sign-a.1.os2c-drive.hands.json')
+        got = load()
+        check('(v) a name that says another claim', 'name' in str(got), got, 'ValueError: ... name ...')
+        (Path(tmp) / 'three' / 'sign-a.1.os2c-drive.hands.json').rename(Path(tmp) / 'three' / 'sign-a.2.hands.json')
+        got = load()
+        check('(v) a name that says another take', 'name' in str(got), got, 'ValueError: ... name ...')
+        (Path(tmp) / 'three' / 'sign-a.2.hands.json').rename(Path(tmp) / 'three' / 'sign-a.1.hands.json')
+        check('(v) an owner take named as the recorder names it', load() == {'sign-a': 3}, load(), {'sign-a': 3})
+        # a download the browser renamed is refused, not skipped (security review)
+        (Path(tmp) / 'three' / 'sign-a.1.hands.json').rename(Path(tmp) / 'three' / 'sign-a.1.hands (1).json')
+        got = load()
+        check('(v) a renamed download', 'renamed' in str(got), got, 'ValueError: ... renamed ...')
 
 
 def main():

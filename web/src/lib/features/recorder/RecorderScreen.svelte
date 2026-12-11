@@ -21,6 +21,7 @@
 		STUDY_ONLY,
 		TAKES_PER_HAND,
 		TAKE_GRACE_MS,
+		takeClaim,
 		VIDEO_CLAIMS,
 		type Recording
 	} from './recorder.ts';
@@ -42,11 +43,13 @@
 		} satisfies Record<Recording['hands'], string>,
 		claimNotice: {
 			owner: 'Your own hands only.',
-			volunteer: 'Only a volunteer who signed the consent, once OS-2b clears volunteers. Keep their files in a folder named by signer code, never by name.',
+			volunteer:
+				'Only a volunteer who signed the consent, once OS-2b clears volunteers. Move their files into a folder named by signer code, never by name, before the next volunteer starts.',
 			'internet-temp': 'Its points stay on this laptop and never build a checker.',
 			'os2c-drive': 'Only the Drive video cleared by OS-2c. It is never shown or saved.',
 			'os2c-kaggle': 'Only the Kaggle set cleared by OS-2c.'
 		} satisfies Record<Recording['hands'], string>,
+		nextVolunteer: 'Next volunteer',
 		lesson: (n: number, from: string, to: string) => `Lesson ${n} (${from}–${to})`,
 		trace: `Trace the letter within ${seconds} seconds`,
 		hold: 'Hold the letter in view',
@@ -80,12 +83,11 @@
 	// The chosen video stays in memory: it is never shown, copied or saved, only its hand points are (plan log 2026-12-10).
 	let file = $state.raw<File | null>(null);
 	let startAt = $state('0');
-	let picked = $state<Recording['hands']>('owner');
+	let picked = $state<Recording['hands'] | null>(null);
 	let hand: ReturnType<typeof loadHand> | null = null;
 
-	// A camera take is the owner's and a video take internet-temp unless the researcher picks another claim of that input.
-	const claims = $derived<readonly Recording['hands'][]>(file ? VIDEO_CLAIMS : CAMERA_CLAIMS);
-	const claim = $derived(claims.includes(picked) ? picked : claims[0]);
+	const claims = $derived(file ? VIDEO_CLAIMS : CAMERA_CLAIMS);
+	const claim = $derived(takeClaim(file !== null, picked));
 	const take = $derived(takes[`${claim}:${sign}`] ?? 1);
 	const moving = $derived(LETTER_GROUPS.some((g) => g.signs.some((s) => s.id === sign && s.moving)));
 	const startSecond = $derived(Math.max(0, Number(startAt) || 0));
@@ -96,7 +98,11 @@
 		const input = document.createElement('input');
 		input.type = 'file';
 		input.accept = 'video/*';
-		input.onchange = () => (file = input.files?.[0] ?? null);
+		input.onchange = () => {
+			file = input.files?.[0] ?? null;
+			// A new input starts at its own first claim: a pick never carries from the camera to a video or back.
+			picked = null;
+		};
 		input.click();
 	}
 
@@ -180,8 +186,11 @@
 			phase = 'done';
 		} catch {
 			hand = null;
-			// A video that failed is dropped, so the next take can use the camera.
-			if (chosen) file = null;
+			// A video that failed is dropped, so the next take can use the camera, as the owner's.
+			if (chosen) {
+				file = null;
+				picked = null;
+			}
 			phase = 'failed';
 		} finally {
 			clearTimeout(timer);
@@ -250,7 +259,7 @@
 	<p>{takeLine}</p>
 	<div class="row">
 		<Button label={WORDS.openVideo} kind="second" off={phase === 'running'} onclick={openVideo} />
-		{#if file}<Button label={WORDS.useCamera} kind="second" off={phase === 'running'} onclick={() => (file = null)} />{/if}
+		{#if file}<Button label={WORDS.useCamera} kind="second" off={phase === 'running'} onclick={() => ((file = null), (picked = null))} />{/if}
 	</div>
 	{#if file}<Field label={WORDS.startAt} kind="number" min={0} bind:value={startAt} />{/if}
 	<p>{WORDS.whose}</p>
@@ -258,6 +267,13 @@
 		{#each claims as c (c)}
 			<Button label={WORDS.claim[c]} kind="second" chosen={c === claim} off={phase !== 'idle' && phase !== 'failed'} onclick={() => (picked = c)} />
 		{/each}
+		<!-- Each volunteer's takes start at take 1, right hand first. -->
+		{#if claim === 'volunteer'}<Button
+				label={WORDS.nextVolunteer}
+				kind="second"
+				off={phase !== 'idle' && phase !== 'failed'}
+				onclick={() => (takes = Object.fromEntries(Object.entries(takes).filter(([k]) => !k.startsWith('volunteer:'))))}
+			/>{/if}
 	</div>
 
 	{#if phase === 'done' && recording}
