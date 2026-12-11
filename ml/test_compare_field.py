@@ -8,6 +8,7 @@ import math
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -171,22 +172,32 @@ def path_take(xs, ys):
     return out
 
 
+class Rates(unittest.TestCase):
+    def test_left_out_letter_fails_accept_and_leaves_reject(self):
+        cells = {('A', 'correct'): Counter({'matched': 1}), ('A', 'wrong'): Counter({'not-matched': 4}),
+                 ('B', 'correct'): Counter({'not-matched': 1}), ('B', 'wrong'): Counter({'not-matched': 4})}
+        thr = {'A': {'cutoff': 1, 'gap': 1, 'holdMs': 1}, 'B': None}
+        self.assertEqual(cf.macro(cells, ['A', 'B', 'C'], 'correct', thr), (0.5, 2))
+        self.assertEqual(cf.macro(cells, ['A', 'B', 'C'], 'wrong', thr), (1.0, 1))
+        self.assertEqual(cf.pooled(cells, ['A', 'B', 'C'], 'wrong', thr), (4, 4))
+
+
 class Moves(unittest.TestCase):
     J = path_take(np.r_[np.zeros(6), np.linspace(0, -0.1, 6)], np.r_[np.linspace(0, 0.15, 6), np.full(6, 0.15)])
 
     J2 = path_take(np.r_[np.zeros(6), np.linspace(0, -0.12, 6)], np.r_[np.linspace(0, 0.14, 6), np.full(6, 0.14)])
 
     def test_stationary_j_is_refused(self):
-        ref = cf.move_ref([self.J, self.J2], N)
+        ref = cf.move_ref([self.J2], [self.J], N)
         self.assertEqual(cf.move_try(ref, path_take(np.zeros(12), np.zeros(12)), N), 'not-matched')
 
     def test_wrong_direction_is_refused_and_own_path_matched(self):
-        ref = cf.move_ref([self.J, self.J2], N)
+        ref = cf.move_ref([self.J2], [self.J], N)
         self.assertEqual(cf.move_try(ref, self.J, N), 'matched')
         self.assertEqual(cf.move_try(ref, self.J[::-1], N), 'not-matched')
 
-    def test_one_take_sets_no_line(self):
-        ref = cf.move_ref([self.J], N)
+    def test_no_fit_take_sets_no_line(self):
+        ref = cf.move_ref([], [self.J], N)
         self.assertIsNone(ref['line'])
         self.assertEqual(cf.move_try(ref, self.J, N), 'not-matched')
 
@@ -225,12 +236,21 @@ class Sources(unittest.TestCase):
         fit, cal, skipped = self.load(tmp)
         self.assertEqual((len(fit['sign-a']), skipped), (1, 2))
 
+    def test_wrong_intent_fit_row_is_left_out(self):
+        tmp = self.write([('checker', 'os2c-kaggle', 'fit', 'k', {}), ('checker', 'os2c-drive', 'calibration', 'd', {}),
+                          ('checker', 'os2c-kaggle', 'fit', 'k', {'requestedSign': 'sign-b', 'intent': 'wrong'})])
+        fit, cal, skipped = self.load(tmp)
+        self.assertEqual((len(fit['sign-a']), skipped), (1, 1))
+
     def test_refusals(self):
         cases = {
             'test split': [('checker', 'os2c-kaggle', 'fit', 'k', {}), ('checker', 'os2c-drive', 'test', 'd', {})],
             'unapproved claim': [('checker', 'internet-temp', 'fit', 'k', {}), ('checker', 'os2c-drive', 'calibration', 'd', {})],
             'signer in two splits': [('checker', 'os2c-kaggle', 'fit', 'k', {}), ('checker', 'os2c-drive', 'calibration', 'k', {})],
             'no calibration signer': [('checker', 'os2c-kaggle', 'fit', 'k', {})],
+            'no static letter to fit': [('checker', 'os2c-kaggle', 'fit', 'k', {'requestedSign': 'sign-b', 'performedSign': 'idle',
+                                                                                  'intent': 'wrong'}),
+                                        ('checker', 'os2c-drive', 'calibration', 'd', {})],
             'changed digest': [('checker', 'os2c-kaggle', 'fit', 'k', {'digest': '0' * 64}),
                                ('checker', 'os2c-drive', 'calibration', 'd', {})],
         }
@@ -248,7 +268,8 @@ class Sources(unittest.TestCase):
         out = io.StringIO()
         with redirect_stdout(out):
             code = cf.main([str(tmp / 'manifest.json'), str(tmp / 'checker')])
-        self.assertIn(code, (0, 1))
+        self.assertEqual(code, 0)
+        self.assertFalse((tmp / 'rg4-frozen.json').exists())  # outside ml/data/: never written
         for word in ('secret', 'g0', 'g1', 'hands.json', str(tmp)):
             self.assertNotIn(word, out.getvalue())
 

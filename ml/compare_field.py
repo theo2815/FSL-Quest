@@ -23,13 +23,18 @@ Thresholds per letter on the calibration tries of that letter, with build_checke
 PASS_SHARE quantile of the own score; gap = GAP_SHARE * the median margin to the nearest rival class; holdMs = HOLD_SHARE *
 the longest good run, at most HOLD_CAP_MS. A letter whose gap, cutoff or hold is not above 0 is left out (never matched).
 A try is matched when good frames (named the letter, score <= cutoff, margin >= gap) run for holdMs; no usable frame is
-cantSee, neither accept nor reject (F-449). J and Z: kept apart, as path checks (features.py paths, minMove).
-Only counts leave: no signer, source, take, file name or per-frame score is printed. The selected candidate's frozen
-settings go to rg4-frozen.json beside the manifest (inside the private data folder); only its SHA-256 is printed.
+cantSee, neither accept nor reject (F-449). A left-out letter fails its accept and is left out of the reject rates.
+J and Z: kept apart, as path checks (features.py paths): example paths from the fit signers, minMove and the path line
+from the calibration signers; tried with their own, backwards, still I or D, and the other move sign.
+Only counts leave: no signer, source, take, file name or per-frame score is printed. A row is one letter's tries of the
+calibration signers: with one calibration signer it is that person's tries, so keep the output private. The selected candidate's frozen
+settings go to rg4-frozen.json beside the manifest, only where git ignores it and never over an earlier one; only its
+SHA-256 is printed.
 """
 import hashlib
 import json
 import math
+import subprocess
 import sys
 import time
 from collections import Counter
@@ -53,6 +58,10 @@ CHAINS = [(0, 1, 2, 3, 4), (0, 5, 6, 7, 8), (0, 9, 10, 11, 12), (0, 13, 14, 15, 
 STEPS, RATE, L2 = 300, 0.5, 1e-3  # logistic
 GROUPS = [['sign-' + c for c in g] for g in ('asemnt', 'uvrk', 'ghpq', 'co')]  # the pairs RG-4 must examine
 CAPS = (30, 100)  # examples per letter, for the size of a nearest-example model
+FEATURE_ORDER = ('frame_features layout: 21 points wrist..pinky tip, each x, y, z. raw, aligned, bounded: 63 in that layout; '
+                 'aligned+palm: aligned, then where the hand points (3), where the palm faces (3); joints: 15 angles, '
+                 'thumb to pinky chains, each base to tip, then 5 tip distances thumb to pinky; joints+palm: joints, point '
+                 '(3), face (3)')
 
 
 # ---- features ----
@@ -144,7 +153,8 @@ def vote(D, labels, k):
     """Per row, the class with most of the k nearest; a tie goes to the tied class nearest among them."""
     out = []
     for row in D:
-        idx = np.argsort(row, kind='stable')[:k]
+        idx = np.argpartition(row, min(k, len(row)) - 1)[:k]
+        idx = idx[np.lexsort((idx, row[idx]))]
         counts = Counter(labels[idx].tolist())
         top = max(counts.values())
         out.append(next(lab for lab in labels[idx].tolist() if counts[lab] == top))
@@ -246,12 +256,14 @@ def judge_take(m, thr, letter, arr):
 
 # ---- moves (J, Z) ----
 
-def move_ref(takes, n):
-    """Paths of a move sign's takes; minMove as build_checker; the path line needs two takes (left-one-out)."""
-    paths = [p for p in (path_from_frames(usable_frames(t, n)) for t in takes) if p]
-    line = PASS_ROOM * max(min(path_distance(p, q) for j, q in enumerate(paths) if j != i) for i, p in enumerate(paths)) \
-        if len(paths) > 1 else None
-    return {'paths': paths, 'line': line, 'minMove': MOVE_SHARE * min(map(path_length, paths)) if paths else None}
+def move_ref(fit_takes, cal_takes, n):
+    """A move sign's example paths from the fit signers; minMove and the path line from the calibration signers, with
+    build_checker's shares. No line without both."""
+    def paths(takes):
+        return [p for p in (path_from_frames(usable_frames(t, n)) for t in takes) if p]
+    refs, own = paths(fit_takes), paths(cal_takes)
+    line = PASS_ROOM * max(min(path_distance(p, q) for q in refs) for p in own) if refs and own else None
+    return {'paths': refs, 'line': line, 'minMove': MOVE_SHARE * min(map(path_length, own)) if own else None}
 
 
 def move_try(ref, frames, n):
@@ -291,6 +303,9 @@ def load_sources(manifest, build):
             raise ValueError('a recording: %s' % type(e).__name__)
         if d['sign'] not in (r.get('requestedSign'), r.get('performedSign')):
             raise ValueError('a recording names another sign than its row')
+        if r.get('split') == 'fit' and r.get('intent') != 'correct':
+            skipped += 1  # a fit example is a correct try only: its label cannot be checked against its frames
+            continue
         used.append(r)
         frames.append(d['frames'])
     faults = integrity(used, [digest(f) for f in frames])
@@ -299,8 +314,9 @@ def load_sources(manifest, build):
     fit, cal = {}, {}
     for r, f in zip(used, frames):
         (fit if r['split'] == 'fit' else cal).setdefault(r['performedSign'], []).append(f)
-    if not fit or not cal:
-        raise ValueError('a fit and a calibration signer are both needed')
+    static = [s for s in LETTERS if s not in MOVE_SIGNS]
+    if not any(s in fit for s in static) or not any(s in cal for s in static):
+        raise ValueError('a fit and a calibration signer, each with a still letter, are both needed')
     return fit, cal, skipped
 
 
@@ -374,16 +390,21 @@ def rate(c, good):
     return c[good] / tries if tries else None
 
 
-def macro(cells, letters, intent):
+def judged(letters, intent, thr):
+    """A left-out letter fails its accept but is no evidence of a reject: it matches nothing."""
+    return [s for s in letters if intent == 'correct' or thr.get(s) is not None]
+
+
+def macro(cells, letters, intent, thr):
     good = 'matched' if intent == 'correct' else 'not-matched'
-    r = [rate(cells[(s, intent)], good) for s in letters if (s, intent) in cells]
+    r = [rate(cells[(s, intent)], good) for s in judged(letters, intent, thr) if (s, intent) in cells]
     r = [x for x in r if x is not None]
     return (sum(r) / len(r), len(r)) if r else (None, 0)
 
 
-def pooled(cells, letters, intent):
+def pooled(cells, letters, intent, thr):
     good = 'matched' if intent == 'correct' else 'not-matched'
-    c = sum((cells.get((s, intent), Counter()) for s in letters), Counter())
+    c = sum((cells.get((s, intent), Counter()) for s in judged(letters, intent, thr)), Counter())
     return c[good], c['matched'] + c['not-matched'] + c['cant-see']
 
 
@@ -404,6 +425,14 @@ def pct(x):
     return '-' if x is None else '%d%%' % int(100 * x)
 
 
+def ignored(path):
+    """True when git ignores the path, so a file of signers' numbers cannot be committed to the public repository."""
+    try:
+        return subprocess.run(['git', 'check-ignore', '-q', path.name], cwd=path.parent, capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
 def main(argv):
     if len(argv) != 2:
         print(__doc__.split('\n\n')[1])
@@ -417,8 +446,11 @@ def main(argv):
     fit_P, fit_labels = stack(fit_by, n)
     cal_P, cal_labels = stack(cal_by, n)
     cal_arrs = {s: [take_arrays(t, n) for t in takes] for s, takes in cal_by.items()}
+    fit_moves = {s: fit_by.get(s, []) for s in MOVE_SIGNS}
+    fit_count = sum(map(len, fit_by.values()))
+    del fit_by  # the static stills now live in fit_P
     print('sources: fit takes %d (frames %d, letters %d), calibration takes %d (frames %d), rows left out %d'
-          % (sum(map(len, fit_by.values())), len(fit_P), len(set(fit_labels)), sum(map(len, cal_by.values())),
+          % (fit_count, len(fit_P), len(set(fit_labels)), sum(map(len, cal_by.values())),
              sum(int(a['ok'].sum()) for v in cal_arrs.values() for a in v), skipped))
     long = sum(t[-1]['t'] - t[0]['t'] > 1000 * n['tryWindowSeconds'] for v in cal_by.values() for t in v if t)
     print('calibration takes longer than one %d s try window: %d' % (n['tryWindowSeconds'], long))
@@ -439,8 +471,8 @@ def main(argv):
                     print('row D->K %s %s frames %d named-right %d' % (name, s, t, k))
                 fa = sum(cells.get((x, 'fa'), Counter())[y] for g in GROUPS for x in g for y in g if x != y)
                 res = {'name': name, 'm': m, 'thr': thr, 'cells': cells, 'rev': rev, 'letters': letters,
-                       'acc': macro(cells, letters, 'correct'), 'rej': macro(cells, letters, 'wrong'),
-                       'pacc': pooled(cells, letters, 'correct'), 'prej': pooled(cells, letters, 'wrong'),
+                       'acc': macro(cells, letters, 'correct', thr), 'rej': macro(cells, letters, 'wrong', thr),
+                       'pacc': pooled(cells, letters, 'correct', thr), 'prej': pooled(cells, letters, 'wrong', thr),
                        'left': sum(thr.get(s) is None for s in letters), 'fa': fa, 'us': us,
                        'bytes': len(canonical(artifact(m, thr))), 'k2d': macro_top1(top1), 'd2k': macro_top1(rev[0])}
                 results.append(res)
@@ -456,13 +488,16 @@ def main(argv):
                    for r in results if r is not pick)
         print('pick 95%% intervals: accept %.2f-%.2f reject %.2f-%.2f; candidates the data cannot tell from it: %d of %d'
               % (*lo[0], *lo[1], same, len(results) - 1))
-        for g in GROUPS:
-            for x in g:
-                for y in g:
-                    if x != y and (x in pick['letters']):
-                        fa = pick['cells'].get((x, 'fa'), Counter())[y]
-                        conf = pick['rev'][1][(x, y)]
-                        print('pair asked %s signed %s: K->D false accept %d; D->K frames named %s %d' % (x, y, fa, y, conf))
+    shown = pick or results[0]  # with no pick, the pairs of the simplest candidate
+    print('pairs of %s:' % shown['name'])
+    for g in GROUPS:
+        for x in g:
+            for y in g:
+                if x != y and x in shown['letters']:
+                    fa = shown['cells'].get((x, 'fa'), Counter())[y]
+                    print('pair asked %s signed %s: K->D false accept %d; D->K frames named %s %d'
+                          % (x, y, fa, y, shown['rev'][1][(x, y)]))
+    if pick:
         if pick['m']['matcher'] != 'logistic':
             for cap in CAPS:
                 keep = [i for s in sorted(set(fit_labels)) for i in
@@ -470,42 +505,45 @@ def main(argv):
                 m = fit(pick['m']['kind'], pick['m']['zw'], pick['m']['matcher'], fit_P[keep], [fit_labels[i] for i in keep])
                 cells, top1, thr, us = k2d(m, cal_arrs)
                 print('cap %d per letter: accept %s reject %s K->D frame top-1 %s bytes %d us/frame %.1f'
-                      % (cap, pct(macro(cells, m['classes'], 'correct')[0]), pct(macro(cells, m['classes'], 'wrong')[0]),
+                      % (cap, pct(macro(cells, m['classes'], 'correct', thr)[0]), pct(macro(cells, m['classes'], 'wrong', thr)[0]),
                          pct(macro_top1(top1)), len(canonical(artifact(m, thr))), us))
     moves = {}
-    for s in MOVE_SIGNS:
-        ref = move_ref(cal_by.get(s, []), n)
-        moves[s] = {'minMove': ref['minMove'], 'line': ref['line'], 'takes': len(ref['paths'])}
-        print('move %s: takes %d, path length %s, minMove %s, line %s'
-              % (s, len(ref['paths']), *('%.3f' % v if v is not None else '-' for v in
-                                         (ref['minMove'] / MOVE_SHARE if ref['minMove'] else None, ref['minMove'], ref['line']))))
-        for still in {'sign-j': ('sign-i',), 'sign-z': ('sign-d',)}[s]:
-            for t in cal_by.get(still, []):
-                p = path_from_frames(usable_frames(t, n))
-                print('move %s asked, still %s signed: path length %.3f, refused by minMove: %s'
-                      % (s, still, path_length(p) if p else 0, not ref['minMove'] or path_length(p) < ref['minMove']))
-        if ref['paths']:
-            back = path_from_frames(usable_frames(cal_by[s][0], n)[::-1])
-            print('move %s backwards: path distance to own %.3f' % (s, path_distance(back, ref['paths'][0])))
+    for s, still, other in (('sign-j', 'sign-i', 'sign-z'), ('sign-z', 'sign-d', 'sign-j')):
+        ref = move_ref(fit_moves[s], cal_by.get(s, []), n)
+        moves[s] = {'minMove': ref['minMove'], 'line': ref['line'], 'paths': np.round(ref['paths'], 6).tolist()}
+        own = cal_by.get(s, [])
+        for what, takes in (('correct', own), ('backwards', [t[::-1] for t in own]), ('still ' + still, cal_by.get(still, [])),
+                            (other, cal_by.get(other, []))):
+            c = Counter(move_try(ref, t, n) for t in takes)
+            print('move %s asked, %s: tries %d matched %d notMatched %d cantSee %d'
+                  % (s, what, len(takes), c['matched'], c['not-matched'], c['cant-see']))
         if ref['line'] is None:
-            print('move %s: insufficient data: one take sets no path line; J/Z stay judged by the current checker' % s)
-    if len(cal_by.get('sign-j', [])) and len(cal_by.get('sign-z', [])):
-        pj = move_ref(cal_by['sign-j'], n)['paths']
-        pz = move_ref(cal_by['sign-z'], n)['paths']
-        if pj and pz:
-            print('move sign-z against sign-j: path distance %.3f' % path_distance(pz[0], pj[0]))
+            print('move %s: insufficient data: fit takes %d, calibration takes %d; no path line, so J/Z stay with the '
+                  'current checker' % (s, len(fit_moves[s]), len(own)))
+        if ref['minMove'] is not None:  # the half of the minMove check a calibration take alone can show
+            still_paths = [path_from_frames(usable_frames(t, n)) for t in cal_by.get(still, [])]
+            print('move %s: still %s under minMove (calibration only): %d of %d'
+                  % (s, still, sum(path_length(q) < ref['minMove'] for q in still_paths if q), len(still_paths)))
     # this tool never clears a model: development data has no unseen test signer (RG-7 and OS-3 do that)
     print('clearance: none. A release needs %d%% of at least %d tries by %d or more unseen signers (NFR-10, NFR-11); '
           'most calibration tries of one letter: %d; no unseen test signer. Accept is in-sample on the calibration '
           'signers; D->K top-1 is closed-set.' % (100 * GATE, MIN_TRIES, MIN_SIGNERS, max(map(len, cal_by.values()))))
     if pick:
         frozen = {**artifact(pick['m'], pick['thr']), 'moves': moves, 'boundDeg': BOUND_DEG,
-                  'rules': {'featureOrder': __doc__.split('Features')[1].split('Scales')[0].split(':', 1)[1].strip(),
+                  'rules': {'featureOrder': FEATURE_ORDER,
                             'angle': 'atan2(|u x v|, u . v), [0, pi], no wrap', 'zeroBone': 'pi (straight)',
                             'tie': 'nearest tied class among the 3 nearest', 'passShare': PASS_SHARE, 'passRoom': PASS_ROOM,
                             'gapShare': GAP_SHARE, 'holdShare': HOLD_SHARE, 'holdCapMs': HOLD_CAP_MS, 'moveShare': MOVE_SHARE}}
         text = canonical(frozen)
-        (Path(argv[0]).resolve().parent / 'rg4-frozen.json').write_text(text + '\n', 'utf-8')
+        target = Path(argv[0]).resolve().parent / 'rg4-frozen.json'
+        if not ignored(target):
+            print('frozen settings not written: the manifest folder is not ignored by git')
+        else:
+            try:
+                with open(target, 'x', encoding='utf-8') as fh:  # never over an earlier freeze (or a link at that name)
+                    fh.write(text + '\n')
+            except FileExistsError:
+                print('frozen settings not written: rg4-frozen.json exists; move it away to freeze again')
         print('frozen settings: sha256 %s, %d bytes' % (hashlib.sha256(text.encode('utf-8')).hexdigest(), len(text)))
     return 0
 
