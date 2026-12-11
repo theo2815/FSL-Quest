@@ -320,8 +320,10 @@ def export_main(path):
         return 1
     for w in warns:
         print(w)
-    text = json.dumps(data, sort_keys=True, separators=(',', ':')) + '\n'
-    (ROOT / 'shared/models/checker.json').write_text(text, 'utf-8', newline='\n')
+    # one line and no line end: a Windows checkout (core.autocrlf) has nothing to turn into CRLF, so the size and hash in
+    # shared/models/list.json (tools/size.py) hold on every machine
+    text = json.dumps(data, sort_keys=True, separators=(',', ':'))
+    (ROOT / 'shared/models/checker.json').write_text(text, 'utf-8')
     print('checker.json: version 2, %d signs, %d examples, %d bytes, from claims %s' % (
         len(data['signs']), sum(len(e['examples']) for e in data['signs'].values()), len(text.encode('utf-8')),
         ', '.join(frozen['claims'])))
