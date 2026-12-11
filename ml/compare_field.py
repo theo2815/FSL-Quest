@@ -1,8 +1,9 @@
 """Compare candidate features, matchers and rejection thresholds across signers (RG-4; F-441, F-444; FR-41, FR-47, FR-49,
 NFR-07, NFR-10, NFR-11). Local, offline development only; it writes no checker.json.
 
-Usage: python -X utf8 ml/compare_field.py <manifest.json> <build folder>   (numpy, from ml/requirements.txt)
-  e.g. ml/data/os2c/manifest.json ml/data/os2c/checker
+Usage: python -X utf8 ml/compare_field.py <manifest.json> <build folder> [<candidate>]   (numpy, from ml/requirements.txt)
+  e.g. ml/data/os2c/manifest.json ml/data/os2c/checker raw/z0/1nn
+  A named candidate (<features>/z<weight>/<matcher>) is the only one judged, and it is frozen whatever the gate says.
 
 Sources: the RG-1 manifest's fit and calibration rows whose recording lies inside the build folder (a row outside it, or
 with a formCheck flag, is left out and counted). A test row stops the run: settings are never chosen on the final cohort.
@@ -28,8 +29,9 @@ J and Z: kept apart, as path checks (features.py paths): example paths from the 
 from the calibration signers; tried with their own, backwards, still I or D, and the other move sign.
 Only counts leave: no signer, source, take, file name or per-frame score is printed. A row is one letter's tries of the
 calibration signers: with one calibration signer it is that person's tries, so keep the output private. The selected candidate's frozen
-settings go to rg4-frozen.json beside the manifest, only where git ignores it and never over an earlier one; only its
-SHA-256 is printed.
+settings go to rg4-frozen.json (a named candidate: frozen-<features>-z<weight>-<matcher>.json, RG-5) beside the
+manifest, only where git ignores it and never over an earlier one; only its SHA-256 is printed. The freeze names the
+recording claims it was built from, for build_checker.py's provenance check.
 """
 import hashlib
 import json
@@ -290,7 +292,7 @@ def load_sources(manifest, build):
         raise ValueError('the manifest is not a list of rows')
     if any(r.get('split') == 'test' for r in rows):
         raise ValueError('a test row: settings are never chosen on the final cohort')
-    used, frames, skipped = [], [], 0
+    used, frames, skipped, claims = [], [], 0, set()
     for r in rows:
         ref = r.get('recordingRef')
         path = (folder / ref).resolve() if isinstance(ref, str) else None
@@ -308,6 +310,7 @@ def load_sources(manifest, build):
             continue
         used.append(r)
         frames.append(d['frames'])
+        claims.add(d['hands'])
     faults = integrity(used, [digest(f) for f in frames])
     if faults:
         raise ValueError('; '.join(faults))
@@ -317,7 +320,7 @@ def load_sources(manifest, build):
     static = [s for s in LETTERS if s not in MOVE_SIGNS]
     if not any(s in fit for s in static) or not any(s in cal for s in static):
         raise ValueError('a fit and a calibration signer, each with a still letter, are both needed')
-    return fit, cal, skipped
+    return fit, cal, skipped, sorted(claims)
 
 
 # ---- the comparison ----
@@ -425,6 +428,11 @@ def pct(x):
     return '-' if x is None else '%d%%' % int(100 * x)
 
 
+def frozen_file(name):
+    """rg4-frozen.json for the gate's pick; frozen-<features>-z<weight>-<matcher>.json for a named candidate."""
+    return 'rg4-frozen.json' if name is None else 'frozen-%s.json' % name.replace('/', '-')
+
+
 def ignored(path):
     """True when git ignores the path, so a file of signers' numbers cannot be committed to the public repository."""
     try:
@@ -434,12 +442,14 @@ def ignored(path):
 
 
 def main(argv):
-    if len(argv) != 2:
+    names = ['%s/z%s/%s' % (kind, zw, matcher) for matcher in MATCHERS for kind in FEATURES for zw in Z_WEIGHTS]
+    if len(argv) not in (2, 3) or len(argv) == 3 and argv[2] not in names:
         print(__doc__.split('\n\n')[1])
         return 2
+    named = argv[2] if len(argv) == 3 else None
     n = load_numbers()
     try:
-        fit_by, cal_by, skipped = load_sources(argv[0], argv[1])
+        fit_by, cal_by, skipped, claims = load_sources(argv[0], argv[1])
     except (OSError, ValueError, RecursionError) as e:
         print('FAIL %s' % (e if isinstance(e, ValueError) else type(e).__name__))
         return 1
@@ -459,6 +469,8 @@ def main(argv):
         for kind in FEATURES:
             for zw in Z_WEIGHTS:
                 name = '%s/z%s/%s' % (kind, zw, matcher)
+                if named not in (None, name):
+                    continue
                 m = fit(kind, zw, matcher, fit_P, fit_labels)
                 cells, top1, thr, us = k2d(m, cal_arrs)
                 rev = d2k(fit(kind, zw, matcher, cal_P, cal_labels), fit_P, fit_labels) if len(cal_P) else ({}, Counter())
@@ -480,8 +492,12 @@ def main(argv):
                       'K->D frame top-1 %s D->K frame top-1 %s bytes %d us/frame %.1f'
                       % (name, pct(res['acc'][0]), *res['pacc'], pct(res['rej'][0]), *res['prej'], res['left'], fa,
                          pct(res['k2d']), pct(res['d2k']), res['bytes'], us))
-    pick = next((r for r in results if None not in (r['acc'][0], r['rej'][0]) and min(r['acc'][0], r['rej'][0]) >= GATE), None)
-    print('pick (simplest meeting %d%% macro accept and reject, K->D): %s' % (100 * GATE, pick['name'] if pick else 'none'))
+    if named:
+        pick = results[0]
+        print('pick (named): %s' % named)
+    else:
+        pick = next((r for r in results if None not in (r['acc'][0], r['rej'][0]) and min(r['acc'][0], r['rej'][0]) >= GATE), None)
+        print('pick (simplest meeting %d%% macro accept and reject, K->D): %s' % (100 * GATE, pick['name'] if pick else 'none'))
     if pick:
         lo = [wilson(*pick['pacc']), wilson(*pick['prej'])]
         same = sum(all(wilson(*r[k])[1] >= a and wilson(*r[k])[0] <= b for k, (a, b) in zip(('pacc', 'prej'), lo))
@@ -529,13 +545,13 @@ def main(argv):
           'most calibration tries of one letter: %d; no unseen test signer. Accept is in-sample on the calibration '
           'signers; D->K top-1 is closed-set.' % (100 * GATE, MIN_TRIES, MIN_SIGNERS, max(map(len, cal_by.values()))))
     if pick:
-        frozen = {**artifact(pick['m'], pick['thr']), 'moves': moves, 'boundDeg': BOUND_DEG,
+        frozen = {**artifact(pick['m'], pick['thr']), 'moves': moves, 'boundDeg': BOUND_DEG, 'claims': claims,
                   'rules': {'featureOrder': FEATURE_ORDER,
                             'angle': 'atan2(|u x v|, u . v), [0, pi], no wrap', 'zeroBone': 'pi (straight)',
                             'tie': 'nearest tied class among the 3 nearest', 'passShare': PASS_SHARE, 'passRoom': PASS_ROOM,
                             'gapShare': GAP_SHARE, 'holdShare': HOLD_SHARE, 'holdCapMs': HOLD_CAP_MS, 'moveShare': MOVE_SHARE}}
         text = canonical(frozen)
-        target = Path(argv[0]).resolve().parent / 'rg4-frozen.json'
+        target = Path(argv[0]).resolve().parent / frozen_file(named)
         if not ignored(target):
             print('frozen settings not written: the manifest folder is not ignored by git')
         else:
@@ -543,7 +559,7 @@ def main(argv):
                 with open(target, 'x', encoding='utf-8') as fh:  # never over an earlier freeze (or a link at that name)
                     fh.write(text + '\n')
             except FileExistsError:
-                print('frozen settings not written: rg4-frozen.json exists; move it away to freeze again')
+                print('frozen settings not written: %s exists; move it away to freeze again' % target.name)
         print('frozen settings: sha256 %s, %d bytes' % (hashlib.sha256(text.encode('utf-8')).hexdigest(), len(text)))
     return 0
 

@@ -226,20 +226,20 @@ class Sources(unittest.TestCase):
 
     def test_clean_sources_load(self):
         tmp = self.write([('checker', 'os2c-kaggle', 'fit', 'k', {}), ('checker', 'os2c-drive', 'calibration', 'd', {})])
-        fit, cal, skipped = self.load(tmp)
-        self.assertEqual((len(fit['sign-a']), len(cal['sign-a']), skipped), (1, 1, 0))
+        fit, cal, skipped, claims = self.load(tmp)
+        self.assertEqual((len(fit['sign-a']), len(cal['sign-a']), skipped, claims), (1, 1, 0, ['os2c-drive', 'os2c-kaggle']))
 
     def test_rows_outside_the_build_folder_or_flagged_stay_out(self):
         tmp = self.write([('checker', 'os2c-kaggle', 'fit', 'k', {}), ('checker', 'os2c-drive', 'calibration', 'd', {}),
                           ('formcheck', 'os2c-kaggle', 'fit', 'k', {}),
                           ('checker', 'os2c-kaggle', 'fit', 'k', {'formCheck': 'OS-2b'})])
-        fit, cal, skipped = self.load(tmp)
+        fit, cal, skipped, _ = self.load(tmp)
         self.assertEqual((len(fit['sign-a']), skipped), (1, 2))
 
     def test_wrong_intent_fit_row_is_left_out(self):
         tmp = self.write([('checker', 'os2c-kaggle', 'fit', 'k', {}), ('checker', 'os2c-drive', 'calibration', 'd', {}),
                           ('checker', 'os2c-kaggle', 'fit', 'k', {'requestedSign': 'sign-b', 'intent': 'wrong'})])
-        fit, cal, skipped = self.load(tmp)
+        fit, cal, skipped, _ = self.load(tmp)
         self.assertEqual((len(fit['sign-a']), skipped), (1, 1))
 
     def test_refusals(self):
@@ -272,6 +272,22 @@ class Sources(unittest.TestCase):
         self.assertFalse((tmp / 'rg4-frozen.json').exists())  # outside ml/data/: never written
         for word in ('secret', 'g0', 'g1', 'hands.json', str(tmp)):
             self.assertNotIn(word, out.getvalue())
+
+    def test_a_named_candidate_is_the_only_one_judged_and_frozen(self):
+        # RG-5: the owner's pick (raw/z0/1nn) is frozen under its own name, never over rg4-frozen.json
+        tmp = self.write([('checker', 'os2c-kaggle', 'fit', 'k', {}), ('checker', 'os2c-drive', 'calibration', 'd', {})])
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = cf.main([str(tmp / 'manifest.json'), str(tmp / 'checker'), 'raw/z0/1nn'])
+        lines = [l for l in out.getvalue().splitlines() if l.startswith('candidate ')]
+        self.assertEqual((code, len(lines)), (0, 1))
+        self.assertTrue(lines[0].startswith('candidate raw/z0/1nn '))
+        self.assertIn('pick (named): raw/z0/1nn', out.getvalue())
+        self.assertEqual(cf.frozen_file('raw/z0/1nn'), 'frozen-raw-z0-1nn.json')
+        self.assertEqual(cf.frozen_file(None), 'rg4-frozen.json')
+        for bad in ('raw/z2/1nn', 'raw/z0', '../x', 'raw/z0/1nn/'):
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(cf.main([str(tmp / 'manifest.json'), str(tmp / 'checker'), bad]), 2, bad)
 
 
 if __name__ == '__main__':
