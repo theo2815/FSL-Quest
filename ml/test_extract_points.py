@@ -32,6 +32,10 @@ class Kaggle(unittest.TestCase):
         self.assertEqual(ex.source_group('Collated/A/100_jpg.rf.4a2c7f39.jpg'), 'A/100')
         self.assertEqual(ex.source_group('Collated/A/100.jpg'), 'A/100')
         self.assertNotEqual(ex.source_group('Collated/B/100.jpg'), 'A/100')
+        # Roboflow writes each run of other characters as '-': '1 - Copy.jpg' gives 1-Copy_jpg.rf.<hash>.jpg
+        self.assertEqual(ex.source_group('Collated/A/1 - Copy.jpg'), ex.source_group('Collated/A/1-Copy_jpg.rf.ab.jpg'))
+        self.assertEqual(ex.source_group('Collated/A/1 (2).jpg'), ex.source_group('Collated/A/1-2-_jpg.rf.cd.jpg'))
+        self.assertNotEqual(ex.source_group('Collated/A/1 (2).jpg'), ex.source_group('Collated/A/1 (3).jpg'))
 
     def test_an_image_with_no_hand_is_skipped_and_counted(self):
         files = ['Collated/A/1.nohand.jpg', 'Collated/A/1.nohand_jpg.rf.aa.jpg', 'Collated/A/2.jpg', 'Collated/A/2_jpg.rf.bb.jpg']
@@ -55,6 +59,12 @@ class Kaggle(unittest.TestCase):
     def test_a_member_outside_a_letter_folder_is_counted_not_used(self):
         takes, counts = ex.kaggle_takes(['Collated/readme.jpg', 'Other/AB/1.jpg'], still)
         self.assertEqual((takes, counts[(None, 'unlabelled')]), ([], 2))
+
+    def test_a_file_that_is_not_a_jpeg_or_cannot_be_read_is_counted_not_used(self):
+        takes, counts = ex.kaggle_takes(['Collated/A/run.py', 'Collated/A/._1.jpg', 'Collated/A/2.jpg'],
+                                        lambda p: None if '._' in p else still(p))
+        self.assertEqual([g for _, g, _ in takes], ['A/2'])
+        self.assertEqual((counts[(None, 'not-a-jpeg')], counts[('sign-a', 'unreadable')]), (1, 1))
 
     def test_the_same_points_twice_are_one_take(self):
         takes, counts = ex.kaggle_takes(['Collated/A/7.jpg', 'Collated/A/8.jpg'], lambda p: still('same.jpg'))
@@ -86,12 +96,20 @@ class Zip(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ex.extract_zip(self.make(d, ['Collated/A/1.jpg']), dest)
 
-    def test_a_good_zip_is_extracted_and_listed(self):
+    def test_a_good_zip_is_extracted_and_listed_without_its_other_files(self):
         with tempfile.TemporaryDirectory() as d:
             dest = Path(d) / 'new'
-            names = ex.extract_zip(self.make(d, ['Collated/A/1.jpg', 'Collated/B/2.jpg']), dest)
-            self.assertEqual(names, ['Collated/A/1.jpg', 'Collated/B/2.jpg'])
-            self.assertTrue((dest / 'Collated/B/2.jpg').is_file())
+            names = ex.extract_zip(self.make(d, ['Collated/A/1.jpg', 'Collated/B/2.JPEG', 'Collated/A/run.py']), dest)
+            self.assertEqual(names, ['Collated/A/1.jpg', 'Collated/B/2.JPEG'])
+            self.assertTrue((dest / 'Collated/B/2.JPEG').is_file())
+            self.assertFalse((dest / 'Collated/A/run.py').exists())
+
+    def test_a_folder_in_the_code_folder_but_outside_ml_data_is_refused(self):
+        for bad in (ex.ROOT / 'ml/extract', ex.ROOT / 'shared/x', ex.ROOT / 'ml/data/../x'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                ex.private(bad)
+        ex.private(ex.ROOT / 'ml/data/os2c')
+        ex.private(Path(tempfile.gettempdir()) / 'elsewhere')
 
 
 class Video(unittest.TestCase):
@@ -107,7 +125,8 @@ class Video(unittest.TestCase):
         self.assertEqual(counts[('sign-a', 'no-hand-frame')], 0)
 
     def test_spans_that_overlap_or_name_no_letter_are_refused(self):
-        for spans in ({'sign-a': [[0, 2000]], 'sign-b': [[1500, 3000]]}, {'sign-?': [[0, 10]]}, {'sign-a': [[20, 10]]}):
+        for spans in ({'sign-a': [[0, 2000]], 'sign-b': [[1500, 3000]]}, {'sign-?': [[0, 10]]}, {'sign-a': [[20, 10]]},
+                      {}, {'sign-a': [['0', 10]]}, {'sign-a': [[0]]}, []):
             with self.subTest(spans=spans), self.assertRaises(ValueError):
                 ex.video_takes(self.FRAMES, spans)
 
@@ -118,17 +137,28 @@ class Output(unittest.TestCase):
         drive, _ = ex.video_takes(Video.FRAMES, {'sign-a': [[1000, 3000]], 'sign-j': [[5000, 6000]]})
         with tempfile.TemporaryDirectory() as d:
             out = Path(d).resolve()  # as evaluate_field.main gives read_frames
-            rows = ex.write_kaggle(kaggle, out) + ex.write_drive(drive, 60.0, out)
+            counts = ex.Counter()
+            rows = ex.write_kaggle(kaggle, out, counts) + ex.write_drive(drive, 60.0, out, counts)
             self.assertEqual({r['split'] for r in rows if r['signerKey'] == 'os2c-kaggle'}, {'fit'})
             self.assertEqual({r['split'] for r in rows if r['signerKey'] == 'os2c-drive'}, {'calibration'})
             self.assertEqual([r['requestedSign'] for r in rows if r.get('formCheck')], ['sign-e'])
-            self.assertTrue((out / 'kaggle-formcheck/sign-e.1.os2c-kaggle.hands.json').is_file())
+            self.assertTrue((out / 'formcheck/kaggle/sign-e.1.os2c-kaggle.hands.json').is_file())
             self.assertEqual(integrity(rows, [ex.digest(read_frames(out, r)) for r in rows]), [])
-            takes, claims = load_takes(out)  # build_checker reads them: the names and shape are a recording's
-            self.assertEqual((sorted(takes), claims), (['sign-a', 'sign-e', 'sign-j'], {'os2c-kaggle', 'os2c-drive'}))
-            j = json.loads((out / 'drive/sign-j.1.os2c-drive.hands.json').read_text('utf-8'))
+            # build_checker reads the checker folder: the names and shape are a recording's, and E waits for its form check
+            takes, claims = load_takes(out / 'checker')
+            self.assertEqual((sorted(takes), claims), (['sign-a', 'sign-j'], {'os2c-kaggle', 'os2c-drive'}))
+            j = json.loads((out / 'checker/drive/sign-j.1.os2c-drive.hands.json').read_text('utf-8'))
             self.assertEqual((j['fps'], len(j['frames'])), (60, 10))
-            self.assertEqual(json.loads((out / 'kaggle/sign-a.1.os2c-kaggle.hands.json').read_text('utf-8'))['fps'], 0)
+            self.assertEqual(json.loads((out / 'checker/kaggle/sign-a.1.os2c-kaggle.hands.json').read_text('utf-8'))['fps'], 0)
+            with self.assertRaises(ValueError):  # a rerun into the same folder would leave old takes beside the new
+                ex.write_kaggle(kaggle, out, counts)
+
+    def test_a_take_with_no_usable_frame_is_counted_not_written(self):
+        dark = [{**f, 'light': 0.0} for f in Video.FRAMES[10:30]]
+        with tempfile.TemporaryDirectory() as d:
+            counts = ex.Counter()
+            rows = ex.write_drive([('sign-a', [1000, 3000], dark)], 60.0, Path(d), counts)
+            self.assertEqual((rows, counts[('sign-a', 'no-usable-frame')]), ([], 1))
 
 
 if __name__ == '__main__':

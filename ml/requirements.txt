@@ -1,4 +1,7 @@
-# Dev-only (RG-3a): hand points for ml/extract_points.py; never a runtime dependency of the app.
+# Dev-only (RG-3a): hand points for ml/extract_points.py; never a runtime dependency of the app. OpenCV decodes the
+# untrusted images, so it is pinned too, at the version mediapipe 0.10.21 resolved to (2026-12-11).
 # Install in a virtual environment outside the code folder (.gitignore lets every *.py under ml/ in), on Python 3.12.
 # Not 1.3.0: Windows Smart App Control blocks its unsigned libmediapipe.dll (2026-12-11).
 mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+numpy==1.26.4

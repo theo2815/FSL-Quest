@@ -9,16 +9,20 @@ The out folder is ml/data/os2c (ignored). spans.json maps a sign to its performa
 Kaggle (os2c-kaggle, owner 2026-12-11): every member path is checked before anything is written. A letter folder's
 image and its Roboflow copies (<stem>_jpg.rf.<hash>.jpg) are one sourceGroup and give one take: the original when it has
 a hand, else the first copy that has one. Its other copies are not used, since they repeat one performance. A J or Z
-still is never a take (a moving sign is judged by its path, F-444). E, G and T go to kaggle-formcheck/ with formCheck
-set: they stay out of a shipped checker until the FSL form check (OS-2b) passes.
+still is never a take (a moving sign is judged by its path, F-444). E, G and T go to formcheck/kaggle/ with formCheck
+set: they stay out of a shipped checker until the FSL form check (OS-2b) passes. Every other take goes to
+checker/<source>/, the folder to give ml/build_checker.py. A take with no frame judge.py calls usable is not written
+(a builder refuses such a take), and a source's folders must be empty: a rerun goes into a new out folder.
 Drive video (os2c-drive): read in place, nothing of it is copied; one take per span, at the video's own aspect.
 Each source is one signerKey (its people are unknown) and one split: the Kaggle set fit, the video calibration, so the
 RG-1 integrity check (a signer in one split only) holds. A take is one frame or one span of frames in the recorder's
 shape ({t, light, aspect, hands}, light the mean brightness of a 16 by 16 copy as tracker.worker.ts), written as
-<source>/<sign>.<take>.<claim>.hands.json. The hand finder is shared/models/hand_landmarker.task with one hand, as the
-website. Only counts are printed: no point, digest or file name.
+<sign>.<take>.<claim>.hands.json. The hand finder is shared/models/hand_landmarker.task with one hand, as the website.
+Only counts are printed: no point, digest or file name. Then run the RG-1 integrity check:
+  python -X utf8 ml/evaluate_field.py <out folder>/manifest.json <checker.json>
 """
 import json
+import os
 import re
 import sys
 import zipfile
@@ -26,13 +30,17 @@ from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
-from build_checker import LETTERS, MOVE_SIGNS  # noqa: E402
+from build_checker import LETTERS, MOVE_SIGNS, is_num, usable_frames  # noqa: E402
 from evaluate_field import digest  # noqa: E402
+from judge import load_numbers  # noqa: E402
 
-MODEL = HERE.parent / 'shared/models/hand_landmarker.task'
+MODEL = ROOT / 'shared/models/hand_landmarker.task'
+JPEG = ('.jpg', '.jpeg')  # the set is jpgs only; any other member is never written, so no .py of it reaches git
 FORM_CHECK = ('sign-e', 'sign-g', 'sign-t')  # the forms the OS-2b reviewer sheet checks before a shipped checker
 MAX_MEMBERS, MAX_UNZIPPED = 50_000, 2_000_000_000  # the set is 11,700 images, about 0.14 GB
+os.environ['OPENCV_IO_MAX_IMAGE_PIXELS'] = str(40_000_000)  # set before cv2 loads: a jpg claiming more is unreadable
 SOURCES = {'kaggle': ('os2c-kaggle', 'fit', 'kaggle-stills'), 'drive': ('os2c-drive', 'calibration', 'drive-video')}
 
 
@@ -40,12 +48,20 @@ def source_group(member):
     """'Collated/A/100_jpg.rf.<hash>.jpg' and 'Collated/A/100.jpg' are both 'A/100'."""
     p = PurePosixPath(member)
     stem = re.sub(r'_[a-z]+\.rf\..*$', '', p.name) if '.rf.' in p.name else p.stem
-    return '%s/%s' % (p.parent.name, stem)
+    return '%s/%s' % (p.parent.name, re.sub(r'[^A-Za-z0-9_]+', '-', stem))  # Roboflow's renaming: '1 (2)' is '1-2-'
+
+
+def private(folder):
+    """ValueError unless folder is under ml/data/ (ignored) or outside the code folder, so nothing written enters git."""
+    f = Path(folder).resolve()
+    if f.is_relative_to(ROOT) and not f.is_relative_to(ROOT / 'ml/data'):
+        raise ValueError('a folder inside the code folder but outside ml/data/')
 
 
 def extract_zip(archive, dest):
     """Extract into dest, a new or empty folder, after checking every member; ValueError and nothing written otherwise."""
     dest = Path(dest)
+    private(dest)
     if dest.exists() and any(dest.iterdir()):
         raise ValueError('the extract folder is not new and empty')
     with zipfile.ZipFile(archive) as z:
@@ -58,17 +74,21 @@ def extract_zip(archive, dest):
         if bad:
             raise ValueError('%d zip member(s) would leave the extract folder' % bad)
         dest.mkdir(parents=True, exist_ok=True)
-        z.extractall(dest)
-        return sorted(i.filename for i in infos if not i.is_dir())
+        jpegs = sorted(i.filename for i in infos if i.filename.lower().endswith(JPEG))
+        z.extractall(dest, jpegs)
+        return jpegs
 
 
 def kaggle_takes(members, detect):
-    """One (sign, sourceGroup, frame) per sourceGroup with a hand, and Counter{(sign, reason)}; detect(member) -> frame."""
+    """One (sign, sourceGroup, frame) per sourceGroup with a hand, and Counter{(sign, reason)}; detect(member) -> frame,
+    or None for an image that cannot be read."""
     groups, counts = defaultdict(list), Counter()
     for m in members:
         letter = PurePosixPath(m).parent.name
         sign = 'sign-' + letter.lower()
-        if len(letter) != 1 or sign not in LETTERS:
+        if not m.lower().endswith(JPEG):
+            counts[(None, 'not-a-jpeg')] += 1
+        elif len(letter) != 1 or sign not in LETTERS:
             counts[(None, 'unlabelled')] += 1
         elif sign in MOVE_SIGNS:
             counts[(sign, 'still-of-a-moving-sign')] += 1
@@ -79,6 +99,9 @@ def kaggle_takes(members, detect):
         ms.sort(key=lambda m: ('.rf.' in m, m))  # the original first
         for i, m in enumerate(ms):
             frame = detect(m)
+            if frame is None:
+                counts[(sign, 'unreadable')] += 1
+                continue
             if not frame['hands']:
                 counts[(sign, 'no-hand')] += 1
                 continue
@@ -93,13 +116,22 @@ def kaggle_takes(members, detect):
     return takes, counts
 
 
+def check_spans(spans):
+    """The spans as sorted (start, end, sign); ValueError for no span, a span naming no letter, empty or overlapping."""
+    try:
+        flat = sorted((s, e, sign) for sign, ss in spans.items() for s, e in ss)
+        good = flat and all(sign in LETTERS and is_num(s) and is_num(e) and 0 <= s < e for s, e, sign in flat)
+    except (AttributeError, TypeError, ValueError):
+        good = False
+    if not good or any(b[0] < a[1] for a, b in zip(flat, flat[1:])):
+        raise ValueError('no span, or a span names no letter, is empty or overlaps another')
+    return flat
+
+
 def video_takes(frames, spans):
     """One (sign, [start, end], frames) per span with a hand in some frame, and Counter{(sign, reason)}."""
-    flat = sorted((s, e, sign) for sign, ss in spans.items() for s, e in ss)
-    if any(sign not in LETTERS or not 0 <= s < e for s, e, sign in flat) or any(b[0] < a[1] for a, b in zip(flat, flat[1:])):
-        raise ValueError('a span names no letter, is empty or overlaps another')
     takes, counts = [], Counter()
-    for s, e, sign in flat:
+    for s, e, sign in check_spans(spans):
         mine = [f for f in frames if s <= f['t'] < e]
         counts[(sign, 'no-hand-frame')] += sum(not f['hands'] for f in mine)
         if any(f['hands'] for f in mine):
@@ -109,13 +141,21 @@ def video_takes(frames, spans):
     return takes, counts
 
 
-def write_takes(takes, source, out, fps=0):
-    """Write each (sign, sourceGroup or interval, frames) as a recording; return its manifest rows."""
+def write_takes(takes, source, out, counts, fps=0):
+    """Write each (sign, sourceGroup or interval, frames) with a usable frame as a recording, counting the others in
+    counts; return the manifest rows. ValueError when a folder of this source already holds a file."""
     claim, split, device = SOURCES[source]
+    folders = ['checker/' + source] + (['formcheck/' + source] if source == 'kaggle' else [])
+    if any((out / f).is_dir() and any((out / f).iterdir()) for f in folders):
+        raise ValueError('the out folder already holds %s takes: use a new out folder' % source)
+    n = load_numbers()
     rows, numbers = [], Counter()
     for sign, where, frames in takes:
+        if not usable_frames(frames, n):
+            counts[(sign, 'no-usable-frame')] += 1
+            continue
         numbers[sign] += 1
-        folder = '%s-formcheck' % source if source == 'kaggle' and sign in FORM_CHECK else source
+        folder = folders[1] if source == 'kaggle' and sign in FORM_CHECK else folders[0]
         ref = '%s/%s.%d.%s.hands.json' % (folder, sign, numbers[sign], claim)
         (out / folder).mkdir(parents=True, exist_ok=True)
         rec = {'version': 1, 'hands': claim, 'sign': sign, 'take': numbers[sign], 'fps': fps, 'frames': frames}
@@ -123,18 +163,18 @@ def write_takes(takes, source, out, fps=0):
         row = {'signerKey': claim, 'sourceGroup': where if source == 'kaggle' else 'drive-video', 'takeId': ref,
                'intervalMs': [0, 1] if source == 'kaggle' else where, 'digest': digest(frames), 'split': split,
                'device': device, 'requestedSign': sign, 'performedSign': sign, 'intent': 'correct', 'recordingRef': ref}
-        if folder.endswith('-formcheck'):
+        if folder.startswith('formcheck/'):
             row['formCheck'] = 'OS-2b'
         rows.append(row)
     return rows
 
 
-def write_kaggle(takes, out):
-    return write_takes([(s, g, [f]) for s, g, f in takes], 'kaggle', Path(out))
+def write_kaggle(takes, out, counts):
+    return write_takes([(s, g, [f]) for s, g, f in takes], 'kaggle', Path(out), counts)
 
 
-def write_drive(takes, video_fps, out):
-    return write_takes(takes, 'drive', Path(out), round(video_fps))
+def write_drive(takes, video_fps, out, counts):
+    return write_takes(takes, 'drive', Path(out), counts, round(video_fps))
 
 
 def light_of(rgb):
@@ -159,10 +199,11 @@ def landmarker(video):
 def read_rgb(path):
     import cv2
     import numpy as np
-    bgr = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)  # imread cannot open every Windows path
-    if bgr is None:
-        raise ValueError('an image that cannot be read')
-    return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    try:  # imread cannot open every Windows path; an error's text would hold the path, so it gives None
+        bgr = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)
+    except (OSError, cv2.error):
+        return None
+    return None if bgr is None else cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
 
 def run_kaggle(archive, dest, out):
@@ -171,31 +212,32 @@ def run_kaggle(archive, dest, out):
     with landmarker(False) as finder:
         def detect(m):
             rgb = read_rgb(Path(dest) / m)
-            return frame_of(rgb, finder.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)), 0)
+            return None if rgb is None else frame_of(rgb, finder.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)), 0)
         takes, counts = kaggle_takes(members, detect)
-    return write_kaggle(takes, out), counts
+    return write_kaggle(takes, out, counts), counts
 
 
 def run_video(video, spans_path, out):
     import cv2
     import mediapipe as mp
     spans = json.loads(Path(spans_path).read_text('utf-8'))
-    end = max(e for ss in spans.values() for _, e in ss)
+    end = check_spans(spans)[-1][1]  # checked before the long pass
     cap = cv2.VideoCapture(str(video))
     cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)  # upright, as a player shows it: the Drive video is stored turned 270
-    fps, frames, i = cap.get(cv2.CAP_PROP_FPS), [], 0
+    fps, frames = cap.get(cv2.CAP_PROP_FPS), []
+    if not fps > 0:
+        raise ValueError('the video cannot be read')
     with landmarker(True) as finder:
         while True:
             ok, bgr = cap.read()
-            t = round(1000 * i / fps, 3)
+            t = round(cap.get(cv2.CAP_PROP_POS_MSEC), 3)  # the frame's own time, right for a variable frame rate too
             if not ok or t >= end:
                 break
             rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
             frames.append(frame_of(rgb, finder.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(t)), t))
-            i += 1
     cap.release()
     takes, counts = video_takes(frames, spans)
-    return write_drive(takes, fps, out), counts
+    return write_drive(takes, fps, out, counts), counts
 
 
 def inventory(rows, counts):
@@ -219,6 +261,7 @@ def main(argv):
         return 2
     source = 'kaggle' if argv[0] == 'kaggle' else 'drive'
     out = Path(argv[3])
+    private(out)
     rows, counts = run_kaggle(argv[1], argv[2], out) if source == 'kaggle' else run_video(argv[1], argv[2], out)
     claim = SOURCES[source][0]
     (out / ('%s.rows.json' % source)).write_text(json.dumps(rows, indent=1), 'utf-8')
