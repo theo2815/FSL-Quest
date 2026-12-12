@@ -342,13 +342,14 @@ test('camera step: "Skip for now" sits under the frame, never on it', async ({ p
 test('camera frame: the picture layer is mirrored and the words on top are not (FR-50)', async ({ page }) => {
 	await page.goto('/gallery/ui/CameraFrame');
 	await page.locator('[data-entry]').waitFor();
-	const layers = page.locator('[data-entry] [data-camera-picture]');
-	await expect(layers, 'one picture layer in the CameraFrame entry').toHaveCount(1);
-	const layer = layers.first();
-	const transform = await layer.evaluate((el) => getComputedStyle(el).transform);
-	expect(transform, 'picture layer is mirrored horizontally').toBe('matrix(-1, 0, 0, 1, 0, 0)');
-	const frame = page.locator('[data-entry] [data-camera]').filter({ has: page.locator('[data-camera-picture]') });
+	// The live states (LH-6) put plain backdrops in the picture layer too: every layer is mirrored, and the frame with the
+	// plain element is the one measured here.
+	const transforms = await page.locator('[data-entry] [data-camera-picture]').evaluateAll((els) => els.map((el) => getComputedStyle(el).transform));
+	expect(transforms.length, 'picture layers in the CameraFrame entry').toBeGreaterThan(0);
+	for (const transform of transforms) expect(transform, 'picture layer is mirrored horizontally').toBe('matrix(-1, 0, 0, 1, 0, 0)');
+	const frame = page.locator('[data-entry] [data-camera]').filter({ has: page.locator('[data-plain-picture]') });
 	await expect(frame).toHaveCount(1);
+	const layer = frame.locator('[data-camera-picture]');
 	const state = await frame.getAttribute('data-camera');
 	expect(['ready', 'signing']).toContain(state);
 	await expect(frame, 'Mirror view tag stays in the frame').toContainText('Mirror view');
@@ -412,7 +413,57 @@ test('camera pieces: one width for Skip, one tag row, no ring', async ({ page })
 		expect(tops.length, 'two tags in the top row').toBe(2);
 		expect(Math.abs(tops[0] - tops[1]), 'the two tags share one row').toBeLessThan(16);
 	}
-	await expect(page.locator('[data-entry] .ring, [data-entry] .guide'), 'no hold ring and no guide box').toHaveCount(0);
+	await expect(page.locator('[data-entry] .guide'), 'no guide box').toHaveCount(0);
+	// The hold ring shows only with a live match (LH-6, F-481); a frame with no live layer draws none.
+	await expect(page.locator('[data-entry] [data-camera]:not([data-live]) :is(.ring, .hold-ring, .ring-sample, [data-ring])'), 'no hold ring with no live match').toHaveCount(0);
+});
+
+// The live bubble (LH-6, F-484; FR-50): inside the frame, in its own top corner, clear of the tags and the strip, at
+// 320 px with normal and 200% text; the ring sits in the strip beside the words, hidden from screen readers.
+test('camera frame live: the bubble sits in its corner clear of the tags and the strip, the ring in the strip', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	for (const big of [false, true]) {
+		await page.goto('/gallery/ui/CameraFrame');
+		await page.locator('[data-entry]').waitFor();
+		if (big) await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+		const frames = page.locator('[data-entry] [data-camera]').filter({ has: page.locator('.live-bubble') });
+		expect(await frames.count(), 'live frames with a bubble').toBeGreaterThanOrEqual(4);
+		const where = big ? '320 px at 200% text' : '320 px';
+		for (const frame of await frames.all()) {
+			const corner = (await frame.locator('.live-layer').getAttribute('class'))!.includes('right') ? 'right' : 'left';
+			const [b, f, others] = await frame.evaluate((el) => {
+				const box = (e: Element) => e.getBoundingClientRect().toJSON() as DOMRect;
+				return [box(el.querySelector('.live-bubble')!), box(el), [...el.querySelectorAll('.top, .strip, .tag')].map(box)] as const;
+			});
+			expect(b.left >= f.left - 1 && b.right <= f.right + 1 && b.top >= f.top - 1 && b.bottom <= f.bottom + 1, `${where}: the bubble is inside the frame`).toBe(true);
+			for (const o of others) {
+				const apart = b.right <= o.left || o.right <= b.left || b.bottom <= o.top || o.bottom <= b.top;
+				expect(apart, `${where}: the bubble is clear of the tags and the strip`).toBe(true);
+			}
+			const gap = corner === 'left' ? b.left - f.left : f.right - b.right;
+			expect(gap, `${where}: the ${corner} bubble sits at its own side`).toBeLessThan(f.width / 4);
+			expect(b.width, `${where}: the bubble keeps a width cap`).toBeLessThan(f.width);
+		}
+	}
+	// Back at normal text: the ring never makes the strip wrap off the tries tag's line (F-478).
+	await page.goto('/gallery/ui/CameraFrame');
+	await page.locator('[data-entry]').waitFor();
+	const oneRow = (frame: Locator) =>
+		frame.evaluate((el) => {
+			const [strip, tag] = [el.querySelector('.strip')!, el.querySelector('.bottom .tag')!].map((e) => e.getBoundingClientRect());
+			return strip.bottom > tag.top && tag.bottom > strip.top;
+		});
+	const plain = page.locator('[data-entry] [data-camera="signing"]:not([data-live])');
+	await expect(plain, 'one plain signing frame').toHaveCount(1);
+	const plainRow = await oneRow(plain);
+	const live = page.locator('[data-entry] [data-camera][data-live]');
+	for (const frame of await live.all()) {
+		expect(await oneRow(frame), '320 px: the ring keeps the strip on the line of the plain signing frame').toBe(plainRow);
+		const slot = frame.locator('.strip [data-ring]');
+		await expect(slot, 'the ring sits in the strip').toHaveCount(1);
+		await expect(slot, 'the ring is hidden from screen readers').toHaveAttribute('aria-hidden', 'true');
+		await expect(frame.getByRole('status'), 'one polite status region per frame').toHaveCount(1);
+	}
 });
 
 // Camera trouble (AF-29, audit L614, L623, L895): the website shows only its own fix for a blocked camera, never the
