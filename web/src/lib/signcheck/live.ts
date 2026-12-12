@@ -3,7 +3,7 @@
 // Points live only in the frame handed to the callbacks and the last half second of the try: nothing is stored, logged
 // or sent, and close() lets go of all of it (FR-42).
 import type { Numbers } from '#lib/core/numbers.ts';
-import { cantSeeReason, HOLD_START, holdStep, type FrameMark, type HandFrame, type HoldRun } from './judge.ts';
+import { cantSeeReason, HOLD_START, holdStep, type FrameMark, type HandFrame, type HandPoint, type HoldRun } from './judge.ts';
 import type { LiveCue, LiveFeed, LiveFrame } from './signchecker.ts';
 
 // Suggested values (LH-2). A cue must stay the same this long before it goes out: one stray frame never flickers the
@@ -81,8 +81,9 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 			recent.push({ f, usable: m.usable });
 		}
 		while (recent.length && recent[0].f.t <= f.t - LIVE_REASON_MS) recent.shift();
-		// The tracker finds one hand (numHands 1 in tracker.worker.ts): the one the judge reads.
-		const hand = f.hands[0]?.points ?? null;
+		// The tracker finds one hand (numHands 1 in tracker.worker.ts): the one the judge reads. A copy, so a screen that
+		// changes a point never changes the try's answer.
+		const hand = f.hands[0]?.points.map((p): HandPoint => [p[0], p[1], p[2]]) ?? null;
 		// The picture is mirrored: a hand on the image's right shows on the screen's left, so the far corner is the right.
 		if (hand) corner = hand.reduce((s, p) => s + p[0], 0) / hand.length > 0.5 ? 'right' : 'left';
 		const ring = run.passedAt !== null ? 1 : run.start === null || !now ? 0 : Math.min(1, Math.max(0, (f.t - run.start) / now.holdMs));

@@ -139,6 +139,16 @@ describe('live', () => {
 		expect(got).toEqual([1, 2, 2]);
 	});
 
+	it("live: a screen that changes the points it got never changes the try's frame (F-488)", () => {
+		const live = createLive(n);
+		live.feed.onFrame((f) => {
+			(f.hand as HandPoint[])[0][0] = 9;
+		});
+		const f = frame(0);
+		live.frame(f, null);
+		expect(f.hands[0].points).toEqual(handAt(0.5));
+	});
+
 	it('live: close tells its owner once, so the checker lets the feed go', () => {
 		let closed = 0;
 		const live = createLive(n, () => closed++);

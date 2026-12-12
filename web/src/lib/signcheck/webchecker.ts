@@ -79,9 +79,9 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 	let dropFrames: (() => void) | null = null;
 	// One collector per try in flight, so tries at the same time each get every frame.
 	const collecting = new Set<(f: HandFrame) => void>();
-	// The open live feeds, and the newest try in flight they follow (F-455): stop() closes every feed (F-494).
+	// The open live feeds, and the tries in flight: the feeds follow the newest (F-455). stop() closes every feed (F-494).
 	const lives = new Set<ReturnType<typeof createLive>>();
-	let newest: LiveTry | null = null;
+	const trying: LiveTry[] = [];
 	// Counts stop() calls, so a start or a try still waiting knows it was stopped meanwhile.
 	let stops = 0;
 
@@ -100,7 +100,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 		camera.stop();
 		file = null;
 		collecting.clear();
-		newest = null;
+		trying.length = 0;
 		for (const l of [...lives]) l.feed.close();
 		setState('loading');
 	}
@@ -129,8 +129,13 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			dropFrames = e.onFrame((f) => {
 				for (const take of collecting) take(f);
 				setState(f.hands.length > 0 ? 'hands-seen' : 'ready');
-				// After the tries took the frame, so the feed reads this frame's own mark.
-				for (const l of lives) l.frame(f, newest);
+				// After the tries took the frame, so the feed reads this frame's own mark; a feed's fault never reaches the eyes.
+				for (const l of lives)
+					try {
+						l.frame(f, trying.at(-1) ?? null);
+					} catch {
+						// The try's frame is already taken: only this frame's live view is lost.
+					}
 			});
 			try {
 				await e.start(stream);
@@ -187,7 +192,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				}
 			};
 			collecting.add(take);
-			newest = now;
+			trying.push(now);
 			// A hold sign passes as soon as its run reaches holdMs: more frames never break a run that passed (judge.ts),
 			// so the early answer is the whole-window answer, only sooner. Each poll steps the run over the new marks only.
 			let run = HOLD_START;
@@ -204,7 +209,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				}
 			} finally {
 				collecting.delete(take);
-				if (newest === now) newest = null;
+				if (trying.includes(now)) trying.splice(trying.indexOf(now), 1);
 			}
 			if (stops !== asked) throw new CheckerError('stopped');
 			// The camera ends itself on pagehide, a track that ends or a permission taken back: the try says so.

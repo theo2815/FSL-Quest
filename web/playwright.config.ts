@@ -32,7 +32,9 @@ export default defineConfig({
 					{
 						command: 'npm run build:camera && npm run preview:camera',
 						port: 4175,
-						env: { FSLQ_CHECKER: 'standin', FSLQ_CAMERA_LIST: 'tests/fixtures/camera-list.json' }
+						// A study build, so accuracy-no-live.spec.ts sees the real Accuracy Test screen (LH-2); dev and study differ
+						// only in the study-only code being there (vite-plugins/study-only.ts).
+						env: { FSLQ_CHECKER: 'standin', FSLQ_CAMERA_LIST: 'tests/fixtures/camera-list.json', FSLQ_BUILD: 'study' }
 					},
 					// The built site, served as static files the way it ships.
 					{ command: 'npm run build && npm run preview', port: 4173 }
