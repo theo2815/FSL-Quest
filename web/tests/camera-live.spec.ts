@@ -62,14 +62,14 @@ test('camera-live: F-469 F-485 the skeleton sits in the picture layer of Ready a
 	await playToCamera(page);
 	await button(page, 's16.on').click();
 
-	// Ready: one canvas inside the frame's picture layer, mirrored once by that layer, beside the picture and no second video.
+	// Ready: one canvas inside the frame's picture layer, mirrored once by that layer. The stand-in has no stream, so no
+	// video here: camera-picture.spec.ts counts the videos and their mirroring on a real stream, with this canvas beside them.
 	const skeleton = page.locator('[data-camera] [data-camera-picture] canvas.live-skeleton');
 	await expect(skeleton).toHaveCount(1);
 	await expect(page.locator('[data-camera] canvas')).toHaveCount(1);
-	expect(await page.locator('[data-camera] video').count()).toBeLessThanOrEqual(1);
 	const mirrors = () =>
 		page.evaluate(() =>
-			[...document.querySelectorAll('[data-camera] video, [data-camera] canvas')].map((el) => {
+			[...document.querySelectorAll('[data-camera] canvas')].map((el) => {
 				let count = 0;
 				for (let at: Element | null = el; at; at = at.parentElement) {
 					if (getComputedStyle(at).transform === 'matrix(-1, 0, 0, 1, 0, 0)') count++;
@@ -78,14 +78,14 @@ test('camera-live: F-469 F-485 the skeleton sits in the picture layer of Ready a
 				return count;
 			})
 		);
-	expect((await mirrors()).every((n) => n === 1)).toBe(true);
+	expect(await mirrors()).toEqual([1]);
 	// The stand-in sends frames only during a try, so Ready draws nothing yet (outside a try every frame is white: live.test.ts).
 	expect(await inks(page)).toEqual({ white: 0, green: 0 });
 
 	await button(page, 'btn.start').click();
 	await expect(page.locator('[data-camera]')).toHaveAttribute('data-camera', 'signing');
 	await expect(skeleton).toHaveCount(1);
-	expect((await mirrors()).every((n) => n === 1)).toBe(true);
+	expect(await mirrors()).toEqual([1]);
 	// Seen but not matching: white, with no glow.
 	await expect.poll(async () => (await inks(page)).white).toBeGreaterThan(50);
 	expect((await inks(page)).green).toBe(0);

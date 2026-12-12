@@ -34,9 +34,9 @@
 			raf = 0;
 			if (!ctx || !el) return;
 			ctx.clearRect(0, 0, el.width, el.height);
-			// Nothing before the box has a size, and nothing with no hand.
+			// Nothing before the box has a size, nothing with no hand, and nothing from a frame that is not a whole hand.
 			const f = last;
-			if (!f?.hand || w === 0 || h === 0) return;
+			if (!f?.hand || f.hand.length < 21 || !(f.aspect > 0) || !Number.isFinite(f.aspect) || w === 0 || h === 0) return;
 			const scale = el.width / w;
 			const at = f.hand.map((p) => coverPoint(p[0], p[1], f.aspect, w, h).map((v) => v * scale));
 			const unit = Math.max(1.5, Math.min(w, h) / 160) * scale;
@@ -90,6 +90,8 @@
 			off();
 			sizer.disconnect();
 			cancelAnimationFrame(raf);
+			// A feed that ends while the screen stays leaves no hand behind.
+			ctx.clearRect(0, 0, el.width, el.height);
 			last = null;
 			matching = false;
 		};

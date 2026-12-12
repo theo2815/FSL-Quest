@@ -253,6 +253,20 @@ export default defineConfig(
 		files: NO_LIVE_FEATURES.map((f) => `src/lib/features/${f}/**`),
 		rules: { 'no-restricted-syntax': ['error', ...LIB_SYNTAX, ...NO_OPEN_LIVE] }
 	},
+	// The recorder's route gets the same wall as its feature: no live part, no live feed (FR-129, F-489).
+	{
+		files: ['src/routes/record/**'],
+		rules: {
+			'no-restricted-imports': ['error', { patterns: [NO_SUPABASE, NO_LIVE_IMPORT, signcheckOnly(['index.ts'])] }],
+			'no-restricted-syntax': [
+				'error',
+				{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message },
+				{ selector: 'ImportExpression[source.value=/^#lib\\/signcheck\\//]', message: LIVE_MESSAGE },
+				LITERAL_DYNAMIC,
+				...NO_OPEN_LIVE
+			]
+		}
+	},
 	{
 		files: ['src/routes/accuracy-test/**'],
 		rules: {
@@ -316,6 +330,21 @@ export default defineConfig(
 			],
 			'no-restricted-properties': ['error', ...SIGNCHECK_PROPERTIES],
 			'no-restricted-syntax': ['error', ...SIGNCHECK_SYNTAX]
+		}
+	},
+	// The skeleton's canvas is never read back, so no hand drawing can be saved or sent (LH-5, FR-42).
+	{
+		files: ['src/lib/signcheck/HandSkeleton.svelte'],
+		linterOptions: { noInlineConfig: true },
+		rules: {
+			'no-restricted-properties': [
+				'error',
+				...SIGNCHECK_PROPERTIES,
+				...['toDataURL', 'toBlob', 'getImageData', 'captureStream', 'transferToImageBitmap'].map((property) => ({
+					property,
+					message: 'The skeleton canvas is never read back, saved or sent (FR-42).'
+				}))
+			]
 		}
 	},
 	// camera.ts is the one file that may open the camera (S3-15d).
