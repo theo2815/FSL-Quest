@@ -1,6 +1,7 @@
 <script lang="ts">
 	// SCR-19 Sign Check, ready (F-12; FR-39, FR-50, FR-54): the sign's name and the signer's demo come first, then the
-	// mirror view with a plain box as the hand guide (never a drawn hand, FR-21) and the camera-on mark. The character
+	// mirror view with the guide words in its bottom strip and the camera-on mark (no drawn hand that teaches or shows a
+	// sign, FR-21; the user's own tracked hand may be drawn, FR-135). The character
 	// points at the guide from outside the camera view. An exam item (SCR-56) says its 3 tries first and shows no
 	// character (FR-101); a redo (SCR-62) is that one item only, with no count, and the new result replaces the skip; if
 	// it does not pass, the better of the two results stays, and the screen says so before Start (FR-100).

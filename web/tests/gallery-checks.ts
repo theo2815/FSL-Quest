@@ -182,7 +182,7 @@ async function sound(page: Page) {
 	]);
 }
 
-// Under reduced motion nothing still moves (NFR-27). shortcut: sees CSS and Web Animations only, not motion drawn by a
+// Under reduced motion nothing still moves (FR-135). shortcut: sees CSS and Web Animations only, not motion drawn by a
 // script frame by frame; add a check when a piece draws motion in a script.
 async function motion(page: Page) {
 	await page.waitForTimeout(300);
