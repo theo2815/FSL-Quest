@@ -337,12 +337,14 @@ describe('standin live feed (LH-3, F-460)', () => {
 			await vi.advanceTimersByTimeAsync(STANDIN_HOLD_MS);
 			await first;
 			const firstCount = seen.shots.length;
-			expect(seen.shots.at(-1)?.ring).toBeGreaterThan(0.3);
+			expect(seen.shots.at(-2)?.ring).toBeGreaterThan(0.3);
+			// After the answer one frame with no try in flight lets go of the ring.
+			expect(seen.shots.at(-1)).toMatchObject({ matching: false, ring: 0 });
 			const second = checker.tryOnce('sign-a', 3000);
 			await vi.advanceTimersByTimeAsync(STANDIN_HOLD_MS);
 			await second;
 			expect(seen.shots[firstCount].ring).toBe(0);
-			expect(seen.shots.at(-1)?.ring).toBeLessThan(1);
+			expect(seen.shots.at(-2)?.ring).toBeLessThan(1);
 		} finally {
 			vi.useRealTimers();
 		}
@@ -377,6 +379,27 @@ describe('standin live feed (LH-3, F-460)', () => {
 		await expect(checker.tryOnce('sign-a', 3000)).resolves.toEqual({ kind: 'matched' });
 		await new Promise((r) => setTimeout(r, 100));
 		expect(seen).toEqual({ shots: [], cues: [] });
+	});
+
+	it('with two tries at once only the newest one\'s frames go out', async () => {
+		vi.useFakeTimers();
+		try {
+			const long: StandInStep = { kind: 'matched', live: [{ show: 'match', ms: STANDIN_HOLD_MS + 400 }] };
+			const checker = createStandInChecker([long, long]);
+			await checker.start();
+			const seen = watch(checker.openLive());
+			const first = checker.tryOnce('sign-a', 3000);
+			await vi.advanceTimersByTimeAsync(200);
+			const second = checker.tryOnce('sign-a', 3000);
+			await vi.advanceTimersByTimeAsync(3000);
+			await Promise.all([first, second]);
+			const rings = seen.shots.filter((f) => f.matching).map((f) => f.ring);
+			expect(rings.at(-1)).toBe(1);
+			const after = rings.slice(rings.indexOf(0, 1));
+			expect(after).toEqual([...after].sort((a, b) => a - b));
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('stop() ends a playing try and closes the feed', async () => {

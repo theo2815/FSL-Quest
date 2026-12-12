@@ -7,7 +7,9 @@
 //   "away"  - the made-up hand is seen and usable, not matching the asked sign;
 //   "match" - the hand matches: the ring rises and is full after STANDIN_HOLD_MS of matching;
 //   "gone"  - no hand in the picture (a can't-see stretch: the cue says no-hand).
-// The stand-in only scripts each frame's mark; the run, the ring and the cues are live.ts's own (rule 2). A step with no
+// A gone stretch shows the no-hand cue only after about 0.5 s and a match stretch the hold cue only after about 0.3 s:
+// live.ts's own steadiness. After the answer one frame with no try in flight goes out, so the ring and cue reset; with two
+// tries at once only the newest one's frames go out. The stand-in only scripts each frame's mark; the run, the ring and the cues are live.ts's own (rule 2). A step with no
 // live answers at once and its try sends nothing, so without a live script the stand-in draws nothing.
 import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
@@ -75,6 +77,7 @@ export function createStandInChecker(
 	const lives = new Set<ReturnType<typeof createLive>>();
 	const playing = new Set<() => void>();
 	let clock = 0;
+	let newest: LiveTry | null = null;
 	const listeners = new Set<(s: CheckerState) => void>();
 	const asked: SignId[] = [];
 	let state: CheckerState = 'loading';
@@ -161,25 +164,37 @@ export function createStandInChecker(
 			const now: LiveTry = { holdMs: STANDIN_HOLD_MS, mark: null };
 			return new Promise<TryAnswer>((resolve, reject) => {
 				let timer: ReturnType<typeof setTimeout>;
+				let ended = false;
+				newest = now;
+				// Sends a frame to every open feed, only for the newest try, as the real checker does (webchecker.ts).
+				const send = (show: LiveShow, mark: LiveTry | null) => {
+					if (newest !== now) return;
+					clock += STANDIN_FRAME_MS;
+					const seen = show !== 'gone';
+					const f: HandFrame = { t: clock, light: 0.8, hands: seen ? [{ side: 'right', points: HAND.map((p): HandPoint => [p[0], p[1], p[2]]) }] : [] };
+					if (mark) mark.mark = { t: f.t, light: f.light, usable: seen, good: show === 'match' };
+					for (const l of [...lives]) l.frame(f, mark);
+				};
+				let i = 0;
 				const end = () => {
+					ended = true;
 					clearTimeout(timer);
 					playing.delete(end);
 					reject(new CheckerError('stopped'));
 				};
 				playing.add(end);
-				const tick = (i: number) => {
+				const tick = () => {
 					if (i === marks.length) {
 						playing.delete(end);
+						// One frame with no try in flight, so the feed lets go of the ring and the cue as the real one does.
+						send(marks[i - 1], null);
 						return resolve(copyStep(answer));
 					}
-					clock += STANDIN_FRAME_MS;
-					const seen = marks[i] !== 'gone';
-					const f: HandFrame = { t: clock, light: 0.8, hands: seen ? [{ side: 'right', points: HAND.map((p): HandPoint => [p[0], p[1], p[2]]) }] : [] };
-					now.mark = { t: f.t, light: f.light, usable: seen, good: marks[i] === 'match' };
-					for (const l of [...lives]) l.frame(f, now);
-					timer = setTimeout(() => tick(i + 1), STANDIN_FRAME_MS);
+					send(marks[i], now);
+					i += 1;
+					if (!ended) timer = setTimeout(tick, STANDIN_FRAME_MS);
 				};
-				tick(0);
+				tick();
 			});
 		},
 		openLive() {
