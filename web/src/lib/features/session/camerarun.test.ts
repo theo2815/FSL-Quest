@@ -7,7 +7,16 @@ import { startRun } from '#lib/core/engine/step.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { setLang } from '#lib/data/text.svelte.ts';
-import { CheckerError, NO_LIVE, type CantSeeReason, type CheckerFailure, type SignChecker, type TryAnswer } from '#lib/signcheck/index.ts';
+import {
+	CheckerError,
+	NO_LIVE,
+	type CantSeeReason,
+	type CheckerFailure,
+	type LiveCue,
+	type LiveFeed,
+	type SignChecker,
+	type TryAnswer
+} from '#lib/signcheck/index.ts';
 import { createStandInChecker, type StandInStep } from '#lib/signcheck/standin.ts';
 import {
 	afterOutcome,
@@ -784,4 +793,143 @@ it("camerarun: live-picture FR-50 the ready, signing and missed views carry the 
 	expect(vEnded?.screen === 'sign-missed' && !vEnded.state.replay && vEnded.state.stream).toBeNull();
 	run.stop();
 	expect(run.stream).toBeNull();
+});
+
+/** A checker whose live feed is a spy: the test sends the cues itself. */
+function spyLive() {
+	const cueCbs = new Set<(c: LiveCue) => void>();
+	const feed: LiveFeed = {
+		onFrame: () => () => {},
+		onCue: (cb) => (cueCbs.add(cb), () => void cueCbs.delete(cb)),
+		close: vi.fn()
+	};
+	let answer!: (a: TryAnswer) => void;
+	const opened = vi.fn(() => feed);
+	const checker: SignChecker = {
+		state: 'ready',
+		stream: null,
+		onState: () => () => {},
+		start: () => Promise.resolve(),
+		tryOnce: () => new Promise<TryAnswer>((r) => (answer = r)),
+		stop: () => {},
+		openLive: opened
+	};
+	return { feed, opened, checker, cue: (c: LiveCue) => [...cueCbs].forEach((cb) => cb(c)), answer: (a: TryAnswer) => answer(a), cueCbs };
+}
+
+it('camerarun: live F-487 the run opens the feed after start and closes it on stop, park and skip', async () => {
+	const s = spyLive();
+	const { run } = makeRun([], { factory: () => s.checker });
+	run.begin(['sign-a']);
+	run.allow();
+	expect(s.opened).not.toHaveBeenCalled();
+	expect(run.live).toBeNull();
+	await flush();
+	expect(s.opened).toHaveBeenCalledTimes(1);
+	expect(run.live).toBe(s.feed);
+	expect(s.cueCbs.size).toBe(1);
+	run.stop();
+	expect(s.feed.close).toHaveBeenCalledTimes(1);
+	expect(s.cueCbs.size).toBe(0);
+	expect(run.live).toBeNull();
+
+	// The page going hidden parks the run: the feed closes with the camera.
+	run.begin(['sign-a']);
+	await flush();
+	expect(s.opened).toHaveBeenCalledTimes(2);
+	docTarget.visibilityState = 'hidden';
+	docTarget.dispatchEvent(new Event('visibilitychange'));
+	expect(s.feed.close).toHaveBeenCalledTimes(2);
+	expect(run.live).toBeNull();
+
+	docTarget.visibilityState = 'visible';
+	run.allow();
+	await flush();
+	run.skip();
+	expect(s.feed.close).toHaveBeenCalledTimes(3);
+	expect(run.live).toBeNull();
+	await flush();
+});
+
+it('camerarun: live F-454 each cue (sent only on a change by the feed) reaches the view and enters no screen state', async () => {
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	const s = spyLive();
+	const { run } = makeRun([], { factory: () => s.checker });
+	const view = () => cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} })!;
+	run.begin(['sign-a']);
+	expect(view().live).toBeNull();
+	expect(view().cue).toEqual({ say: null, seen: false, corner: 'right' });
+	run.allow();
+	await flush();
+	run.startTry();
+	const changes = vi.fn();
+	run.onChange(changes);
+	const before = run.screen;
+	s.cue({ say: 'hold', seen: true, corner: 'left' });
+	expect(changes).toHaveBeenCalledTimes(1);
+	expect(run.screen).toEqual(before);
+	const v = view();
+	expect(v.screen).toBe('signing');
+	expect(v.live).toBe(s.feed);
+	expect(v.cue).toEqual({ say: 'hold', seen: true, corner: 'left' });
+	run.stop();
+	expect(run.cue).toEqual({ say: null, seen: false, corner: 'right' });
+	// A cue after the feed closed changes nothing.
+	s.cue({ say: 'no-hand', seen: false, corner: 'right' });
+	expect(run.cue).toEqual({ say: null, seen: false, corner: 'right' });
+});
+
+it("camerarun: live F-471 after a can't-see answer the next try keeps the can't-see look until the hand is seen", async () => {
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	const { run, outcomes } = makeRun([
+		{ kind: 'cant-see', reason: 'no-hand', live: [{ show: 'gone', ms: 800 }] },
+		{ kind: 'matched', live: [{ show: 'gone', ms: 400 }, { show: 'away', ms: 1000 }, { show: 'match', ms: 1200 }] }
+	]);
+	const view = () => cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} })!;
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await vi.advanceTimersByTimeAsync(900);
+	expect(run.screen).toEqual({ kind: 'signing', at: 0, tryNo: 1, cantSee: 'no-hand' });
+	expect(run.cue.seen).toBe(false);
+	// The second try's gone stretch: still the can't-see look.
+	await vi.advanceTimersByTimeAsync(300);
+	expect(run.screen).toEqual({ kind: 'signing', at: 0, tryNo: 1, cantSee: 'no-hand' });
+	// The hand is back and seen: after the cue's steadiness the strip asks for the sign again, still try 1.
+	await vi.advanceTimersByTimeAsync(600);
+	expect(run.cue.seen).toBe(true);
+	expect(run.screen).toEqual({ kind: 'signing', at: 0, tryNo: 1 });
+	const v = view();
+	expect(v.screen === 'signing' && v.state.cantSee).toBeUndefined();
+	await vi.advanceTimersByTimeAsync(2000);
+	expect(outcomes).toEqual([{ t: 'passed', sign: 'sign-a', tryNo: 1 }]);
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+	run.stop();
+});
+
+it('camerarun: live F-491 the screen, the outcomes and the run state carry nothing live', async () => {
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	const { run, outcomes } = makeRun([
+		{ kind: 'not-matched', hint: 'slower', live: [{ show: 'away', ms: 600 }, { show: 'gone', ms: 800 }] },
+		{ kind: 'matched', live: [{ show: 'match', ms: 1200 }] }
+	]);
+	const screens: unknown[] = [];
+	let changes = 0;
+	run.onChange(() => (changes += 1, screens.push(run.screen)));
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await vi.advanceTimersByTimeAsync(1500);
+	run.tryAgain();
+	await vi.advanceTimersByTimeAsync(1500);
+	expect(outcomes.map((o) => o.t)).toEqual(['missed', 'passed']);
+	// About 70 frames went by; the run changed only on its own steps and a few cue changes.
+	expect(changes).toBeLessThan(15);
+	let s: RunState = state;
+	for (const o of outcomes) s = afterOutcome(plan, s, o, NOW);
+	const LIVE_KEYS = /"(hand|hands|points|ring|matching|cue|say|seen|corner|live|aspect|mark)"/;
+	for (const x of [...screens, ...outcomes, s]) expect(JSON.stringify(x)).not.toMatch(LIVE_KEYS);
+	run.stop();
 });

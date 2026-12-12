@@ -1,7 +1,8 @@
 // The camera-run helper shared by the lesson, Challenge, Final Quest, Practice and camera-only holders (S3-12a; F-191,
 // F-192, F-211, F-280, F-418). Owns when the checker starts and stops, the signing countdown, page-hide teardown and
 // mapping the run's screen to the seven camera screens plus ItemNotPassedScreen. Never stores or logs camera frames,
-// streams, hand points or brightness values (FR-42).
+// streams, hand points or brightness values (FR-42). The only caller that opens the live feed (LH-4, FR-129): it hands
+// the feed to the screens untouched and keeps only the last cue, outside the screen state (F-454, F-491).
 import type { Clock } from '#lib/core/clock.ts';
 import type { Content, Sign } from '#lib/core/content.ts';
 import type { Activity, Plan } from '#lib/core/engine/plan.ts';
@@ -16,6 +17,8 @@ import {
 	type CantSeeReason,
 	type CheckerFailure,
 	type Hint,
+	type LiveCue,
+	type LiveFeed,
 	type SignChecker,
 	type SignCheckerFactory
 } from '#lib/signcheck/index.ts';
@@ -52,6 +55,10 @@ export type CameraRun = {
 	readonly cameraOn: boolean;
 	/** The running checker's live picture, in memory only (FR-42); null unless the camera is on, and with the stand-in. */
 	readonly stream: MediaStream | null;
+	/** The open live feed, from start to stop; screens hand it to signcheck parts (LH-4). */
+	readonly live: LiveFeed | null;
+	/** The feed's last cue; NO_CUE while no feed is open. */
+	readonly cue: LiveCue;
 	begin: (signs: SignId[]) => void;
 	allow: () => void;
 	startTry: () => void;
@@ -62,7 +69,7 @@ export type CameraRun = {
 	onChange: (cb: () => void) => () => void;
 };
 
-export type CameraView =
+export type CameraView = (
 	| { screen: 'camera-permission'; state: CameraPermissionState; events: CameraPermissionEvents }
 	| { screen: 'checker-loading'; state: CheckerLoadingState; events: CheckerLoadingEvents }
 	| { screen: 'sign-check-ready'; state: SignCheckReadyState; events: SignCheckReadyEvents }
@@ -70,7 +77,10 @@ export type CameraView =
 	| { screen: 'sign-passed'; state: SignPassedState; events: SignPassedEvents }
 	| { screen: 'sign-missed'; state: SignMissedState; events: SignMissedEvents }
 	| { screen: 'camera-problem'; state: CameraProblemState; events: CameraProblemEvents }
-	| { screen: 'item-not-passed'; state: ItemNotPassedState; events: ItemNotPassedEvents };
+	| { screen: 'item-not-passed'; state: ItemNotPassedState; events: ItemNotPassedEvents }
+) & { live: LiveFeed | null; cue: LiveCue };
+
+const NO_CUE: LiveCue = { say: null, seen: false, corner: 'right' };
 
 const CAMERA_SCREENS: ReadonlySet<string> = new Set([
 	'camera-permission',
@@ -113,6 +123,9 @@ export function createCameraRun(opts: {
 	let checker: SignChecker | null = null;
 	let started = false;
 	let unsubState: (() => void) | null = null;
+	let live: LiveFeed | null = null;
+	let unsubCue: (() => void) | null = null;
+	let cue: LiveCue = NO_CUE;
 	let detachTracks: (() => void) | null = null;
 	let loadTimer: ReturnType<typeof setTimeout> | null = null;
 	let cantSeeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -175,6 +188,11 @@ export function createCameraRun(opts: {
 			unsubState();
 			unsubState = null;
 		}
+		unsubCue?.();
+		unsubCue = null;
+		live?.close();
+		live = null;
+		cue = NO_CUE;
 		started = false;
 		if (checker) {
 			const c = checker;
@@ -263,6 +281,14 @@ export function createCameraRun(opts: {
 				clearLoadTimer();
 				started = true;
 				attachStream(c.stream);
+				live = c.openLive();
+				unsubCue = live.onCue((next) => {
+					if (myGen !== gen) return;
+					cue = next;
+					// The hand is back in the try after a can't-see answer: ask for the sign again, still no try used (F-471).
+					if (next.seen && screen?.kind === 'signing' && screen.cantSee) screen = { kind: 'signing', at: screen.at, tryNo: screen.tryNo };
+					emit();
+				});
 				screen = { kind: 'ready', at, tryNo: batchTryNo(misses[at]), handsSeen: c.state === 'hands-seen' };
 				emit();
 			},
@@ -509,6 +535,12 @@ export function createCameraRun(opts: {
 		get stream() {
 			return isCameraOn() && checker ? checker.stream : null;
 		},
+		get live() {
+			return live;
+		},
+		get cue() {
+			return cue;
+		},
 		begin,
 		allow,
 		startTry,
@@ -541,8 +573,7 @@ export function outcomeNote(o: CameraOutcome): 'first-try-pass' | 'right' | 'mis
 	return undefined;
 }
 
-/** Draws the screen of the active camera-run state, or undefined when no camera screen is showing. */
-export function cameraView(a: {
+type ViewArgs = {
 	run: CameraRun;
 	c: Content;
 	plan: Plan;
@@ -551,7 +582,15 @@ export function cameraView(a: {
 	l: LangCode;
 	n: Numbers;
 	onClose: () => void;
-}): CameraView | undefined {
+};
+
+/** Draws the screen of the active camera-run state, or undefined when no camera screen is showing. */
+export function cameraView(a: ViewArgs): CameraView | undefined {
+	const v = screenView(a);
+	return v && { ...v, live: a.run.live, cue: a.run.cue };
+}
+
+function screenView(a: ViewArgs) {
 	const s = a.run.screen;
 	if (!s) return undefined;
 	const { run, header, onClose } = a;
