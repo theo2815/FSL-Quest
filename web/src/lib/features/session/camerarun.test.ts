@@ -7,7 +7,7 @@ import { startRun } from '#lib/core/engine/step.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { setLang } from '#lib/data/text.svelte.ts';
-import { CheckerError, type CantSeeReason, type CheckerFailure, type SignChecker, type TryAnswer } from '#lib/signcheck/index.ts';
+import { CheckerError, NO_LIVE, type CantSeeReason, type CheckerFailure, type SignChecker, type TryAnswer } from '#lib/signcheck/index.ts';
 import { createStandInChecker, type StandInStep } from '#lib/signcheck/standin.ts';
 import {
 	afterOutcome,
@@ -173,7 +173,8 @@ it('camerarun: a start that fails with load, too-old or stopped shows loading wi
 			onState: () => () => {},
 			start: () => Promise.reject(new CheckerError('constructor' as CheckerFailure)),
 			tryOnce: () => Promise.reject(new CheckerError('stopped')),
-			stop: () => {}
+			stop: () => {},
+			openLive: () => NO_LIVE
 		})
 	});
 	badStart.run.begin(['sign-a']);
@@ -187,7 +188,8 @@ it('camerarun: a start that fails with load, too-old or stopped shows loading wi
 			onState: () => () => {},
 			start: () => Promise.resolve(),
 			tryOnce: () => Promise.resolve({ kind: 'not-matched', hint: 'constructor' } as unknown as TryAnswer),
-			stop: () => {}
+			stop: () => {},
+			openLive: () => NO_LIVE
 		})
 	});
 	badTry.run.begin(['sign-a']);
@@ -217,7 +219,8 @@ it('camerarun: a matched try reports passed with tryNo 1 and shows passed', asyn
 		onState: () => () => {},
 		start: () => Promise.resolve(),
 		tryOnce: () => new Promise<TryAnswer>((r) => (resolveTry = r)),
-		stop: vi.fn()
+		stop: vi.fn(),
+		openLive: () => NO_LIVE
 	};
 	const { run, outcomes } = makeRun([], { factory: () => custom });
 	run.begin(['sign-a']);
@@ -421,7 +424,8 @@ it('camerarun: Skip for now on any screen reports skipped then item-over, stops 
 					onState: () => () => {},
 					start: () => Promise.resolve(),
 					tryOnce: () => new Promise<TryAnswer>(() => {}),
-					stop: () => (checkerStops += 1)
+					stop: () => (checkerStops += 1),
+					openLive: () => NO_LIVE
 				};
 			}
 			const c = createStandInChecker(
@@ -477,7 +481,8 @@ it('camerarun: stop stops the checker once, clears the screen and a second stop 
 		onState: () => () => {},
 		start: () => Promise.resolve(),
 		tryOnce: () => new Promise<TryAnswer>((r) => (resolveTry = r)),
-		stop: stopSpy
+		stop: stopSpy,
+		openLive: () => NO_LIVE
 	};
 	const { run, outcomes } = makeRun([], { factory: () => custom });
 	run.begin(['sign-a']);
@@ -616,7 +621,8 @@ it('camerarun: every camera view has onSkip', async () => {
 			onState: () => () => {},
 			start: () => new Promise<void>((r) => setTimeout(r, 100)),
 			tryOnce: () => new Promise<TryAnswer>((r) => (resolveTry = r)),
-			stop: () => {}
+			stop: () => {},
+			openLive: () => NO_LIVE
 		})
 	});
 	run.begin(['sign-a']);
@@ -682,7 +688,8 @@ it('camerarun: the signing view says camera on only while the camera is on', asy
 		tryOnce: () => new Promise<TryAnswer>(() => {}),
 		stop: () => {
 			trackTarget.readyState = 'ended';
-		}
+		},
+		openLive: () => NO_LIVE
 	};
 	const { run } = makeRun([], { factory: () => custom });
 	const changes = vi.fn();
@@ -752,7 +759,8 @@ it("camerarun: live-picture FR-50 the ready, signing and missed views carry the 
 			onState: () => () => {},
 			start: () => Promise.resolve(),
 			tryOnce: () => new Promise<TryAnswer>((r) => (answer = r)),
-			stop: () => {}
+			stop: () => {},
+			openLive: () => NO_LIVE
 		})
 	});
 	const view = () => cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} });

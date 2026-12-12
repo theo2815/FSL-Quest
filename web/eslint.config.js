@@ -26,6 +26,30 @@ const SIBLING_ACCURACY = '(^|/)accuracy(?:\\.ts)?(?:$|[?#])';
 const NO_SIBLING_ACCURACY = { regex: SIBLING_ACCURACY, message: NO_STUDY.message };
 const STUDY_DYNAMIC = { selector: `ImportExpression[source.value=/${STUDY_ONLY.replaceAll('/', '\\/')}/i]`, message: NO_STUDY.message };
 const LITERAL_DYNAMIC = { selector: 'ImportExpression:not([source.type="Literal"])', message: STATIC };
+const LIB_SYNTAX = [
+	{ selector: 'ImportExpression[source.value=/^#lib|\\.\\.|^\\//]', message: STATIC },
+	{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message },
+	STUDY_DYNAMIC,
+	LITERAL_DYNAMIC
+];
+// Features reach signcheck through its index.ts, so frame data and the live parts stay inside it (LH-2, F-492). The
+// files features already used before stay open: the stand-in, the picture, and the recorder's own camera and eyes.
+/** @param {string[]} open the signcheck files still allowed @returns {object} */
+const signcheckOnly = (open) => ({
+	regex: `^#lib/signcheck/(?!(${open.map((f) => f.replaceAll('.', '\\.')).join('|')})$)`,
+	message: 'Import signcheck through #lib/signcheck/index.ts (F-492).'
+});
+const FEATURE_SIGNCHECK = ['index.ts', 'standin.ts', 'Preview.svelte'];
+const RECORDER_SIGNCHECK = [...FEATURE_SIGNCHECK, 'camera.ts', 'eyes.ts', 'load.ts', 'judge.ts'];
+// The Accuracy Test and the recorder never open the live feed nor show a live part (LH-2, FR-129, F-488, F-489): every
+// live type and part that index.ts exports is named Live*.
+const LIVE_MESSAGE = 'The Accuracy Test and the recorder never open the live feed nor show a live part (FR-129, F-488).';
+const NO_LIVE_IMPORT = { regex: '^#lib/signcheck/', importNamePattern: '^Live', message: LIVE_MESSAGE };
+const NO_OPEN_LIVE = [
+	{ selector: "Identifier[name='openLive']", message: LIVE_MESSAGE },
+	{ selector: "Literal[value='openLive']", message: LIVE_MESSAGE }
+];
+const NO_LIVE_FEATURES = ['accuracytest', 'recorder'];
 
 /**
  * The import wall of one folder. A `..` or a root path would hide which part an import reaches.
@@ -160,13 +184,7 @@ export default defineConfig(
 		files: ['src/lib/**'],
 		rules: {
 			// The walls below read the import string, so an import on demand would slip past them.
-			'no-restricted-syntax': [
-				'error',
-				{ selector: 'ImportExpression[source.value=/^#lib|\\.\\.|^\\//]', message: STATIC },
-				{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message },
-				STUDY_DYNAMIC,
-				LITERAL_DYNAMIC
-			]
+			'no-restricted-syntax': ['error', ...LIB_SYNTAX]
 		}
 	},
 	{
@@ -210,7 +228,10 @@ export default defineConfig(
 		}
 	},
 	...features.map((f) =>
-		imports(`src/lib/features/${f}/**`, `the ${f} feature`, `^#lib/features/(?!${f}/)`, true, f === 'accuracytest' || f === 'recorder')
+		imports(`src/lib/features/${f}/**`, `the ${f} feature`, `^#lib/features/(?!${f}/)`, true, NO_LIVE_FEATURES.includes(f), [
+			signcheckOnly(f === 'recorder' ? RECORDER_SIGNCHECK : FEATURE_SIGNCHECK),
+			...(NO_LIVE_FEATURES.includes(f) ? [NO_LIVE_IMPORT] : [])
+		])
 	),
 	{
 		files: ['src/*', 'src/lib/*', 'src/lib/features/*', 'src/routes/**', 'src/service-worker/**'],
@@ -224,6 +245,26 @@ export default defineConfig(
 				LITERAL_DYNAMIC
 			]
 		}
+	},
+	{
+		files: NO_LIVE_FEATURES.map((f) => `src/lib/features/${f}/**`),
+		rules: { 'no-restricted-syntax': ['error', ...LIB_SYNTAX, ...NO_OPEN_LIVE] }
+	},
+	{
+		files: ['src/routes/accuracy-test/**'],
+		rules: {
+			'no-restricted-imports': ['error', { patterns: [NO_SUPABASE, NO_LIVE_IMPORT, signcheckOnly(['index.ts'])] }],
+			'no-restricted-syntax': [
+				'error',
+				{ selector: 'ImportExpression[source.value=/^@supabase\\//]', message: NO_SUPABASE.message },
+				...NO_OPEN_LIVE
+			]
+		}
+	},
+	// Nothing in signcheck or the session feature logs: a hand point or a live state never reaches the console (F-492).
+	{
+		files: ['src/lib/signcheck/**', 'src/lib/features/session/**'],
+		rules: { 'no-console': 'error' }
 	},
 	{
 		files: ['src/**'],

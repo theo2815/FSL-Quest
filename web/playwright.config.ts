@@ -46,7 +46,7 @@ export default defineConfig({
 				{ name: 'gallery', testMatch: ['gallery.spec.ts', 'bao-lesson.spec.ts', 'bao-screens.spec.ts', 'island-map.spec.ts', 'flows.spec.ts'], use: { baseURL: 'http://localhost:4174' } },
 				{
 					name: 'camera',
-					testMatch: 'camera*.spec.ts',
+					testMatch: ['camera*.spec.ts', 'accuracy-no-live.spec.ts'],
 					use: {
 						baseURL: 'http://localhost:4175',
 						permissions: ['camera'],

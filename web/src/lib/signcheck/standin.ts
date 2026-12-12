@@ -3,6 +3,7 @@
 import type { SignId } from '#lib/core/ids.ts';
 import {
 	CheckerError,
+	NO_LIVE,
 	type CantSeeReason,
 	type CheckerFailure,
 	type CheckerState,
@@ -124,6 +125,8 @@ export function createStandInChecker(
 			}
 			return Promise.resolve(copyStep(steps[nextStep++]));
 		},
+		// The live feed is scripted by LH-3; till then it never calls back.
+		openLive: () => NO_LIVE,
 		stop() {
 			stops += 1;
 			startEpoch += 1;

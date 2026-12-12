@@ -1,6 +1,6 @@
 // The real checker of the website (S3-18b): the camera, the eyes and the judge behind the one SignChecker plug (AR-4).
-// A frame lives only in the local array of one tryOnce and is dropped when it returns: nothing is stored, logged or
-// sent (FR-42). The ten-second load limit is the camera-run helper's (S3-12a), not this file's.
+// A frame lives only in the local array of one tryOnce and is dropped when it returns, and in an open live feed
+// (live.ts) until it closes: nothing is stored, logged or sent (FR-42). The ten-second load limit is the camera-run helper's (S3-12a), not this file's.
 import type { Numbers } from '#lib/core/numbers.ts';
 import numbersJson from '#shared/rules/numbers.json';
 
@@ -8,6 +8,7 @@ const numbers: Numbers = numbersJson;
 import { createCamera } from './camera.ts';
 import { createEyes } from './eyes.ts';
 import { answerFromMarks, frameTest, HOLD_START, holdStep, judge, type FrameMark, type HandFrame } from './judge.ts';
+import { createLive, type LiveTry } from './live.ts';
 import { loadModels, type CheckerFile } from './load.ts';
 import { CheckerError, type CheckerFailure, type CheckerState, type SignChecker } from './signchecker.ts';
 
@@ -78,6 +79,9 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 	let dropFrames: (() => void) | null = null;
 	// One collector per try in flight, so tries at the same time each get every frame.
 	const collecting = new Set<(f: HandFrame) => void>();
+	// The open live feeds, and the newest try in flight they follow (F-455): stop() closes every feed (F-494).
+	const lives = new Set<ReturnType<typeof createLive>>();
+	let newest: LiveTry | null = null;
 	// Counts stop() calls, so a start or a try still waiting knows it was stopped meanwhile.
 	let stops = 0;
 
@@ -96,6 +100,8 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 		camera.stop();
 		file = null;
 		collecting.clear();
+		newest = null;
+		for (const l of [...lives]) l.feed.close();
 		setState('loading');
 	}
 
@@ -123,6 +129,8 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			dropFrames = e.onFrame((f) => {
 				for (const take of collecting) take(f);
 				setState(f.hands.length > 0 ? 'hands-seen' : 'ready');
+				// After the tries took the frame, so the feed reads this frame's own mark.
+				for (const l of lives) l.frame(f, newest);
 			});
 			try {
 				await e.start(stream);
@@ -166,16 +174,20 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			const test = entry.kind === 'hold' ? frameTest(entry, n, signs) : null;
 			const marks: FrameMark[] = [];
 			let broken = false;
+			// The live feed reads each frame's mark here, never a second test (F-455).
+			const now: LiveTry = { holdMs: entry.holdMs, mark: null };
 			const take = (f: HandFrame) => {
 				taken.push(f);
+				now.mark = null;
 				if (!test || broken) return;
 				try {
-					marks.push(test(f));
+					marks.push((now.mark = test(f)));
 				} catch {
 					broken = true;
 				}
 			};
 			collecting.add(take);
+			newest = now;
 			// A hold sign passes as soon as its run reaches holdMs: more frames never break a run that passed (judge.ts),
 			// so the early answer is the whole-window answer, only sooner. Each poll steps the run over the new marks only.
 			let run = HOLD_START;
@@ -192,6 +204,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				}
 			} finally {
 				collecting.delete(take);
+				if (newest === now) newest = null;
 			}
 			if (stops !== asked) throw new CheckerError('stopped');
 			// The camera ends itself on pagehide, a track that ends or a permission taken back: the try says so.
@@ -207,6 +220,11 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				throw new CheckerError('load'); // a look-alike with no entry: a broken checker file
 			}
 		},
-		stop
+		stop,
+		openLive() {
+			const l = createLive(n, () => lives.delete(l));
+			lives.add(l);
+			return l.feed;
+		}
 	};
 }

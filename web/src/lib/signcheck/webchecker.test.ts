@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { SignId } from '#lib/core/ids.ts';
 import type { Camera } from './camera.ts';
 import type { Eyes } from './eyes.ts';
-import type { HandFrame, SignEntry } from './judge.ts';
+import numbersJson from '#shared/rules/numbers.json';
+import { frameTest, type HandFrame, type SignEntry } from './judge.ts';
 import type { CheckerFile, ModelBundle } from './load.ts';
-import { CheckerError, type CheckerState } from './signchecker.ts';
+import { CheckerError, type CheckerState, type LiveFrame } from './signchecker.ts';
 import { createWebChecker } from './webchecker.ts';
 
 // Synthetic examples only: the real takes of S3-17 are internet-temp and never enter git (plan log 2026-12-09 later).
@@ -326,5 +327,62 @@ describe('webchecker', () => {
 			const a = await checker.tryOnce(x.sign, 3000);
 			for (const k of Object.keys(a)) expect(['kind', 'hint', 'reason']).toContain(k);
 		}
+	});
+
+	// A tryOnce with the frames of a take handed in six a poll, so a pass lands on a later poll; with no feed, an open
+	// feed, or a feed whose subscribers throw (F-488).
+	async function tryWith(x: Example['input'], take: readonly HandFrame[], feed: 'none' | 'open' | 'throws') {
+		let polls = 0;
+		const r = rig({ file: fileOf(x), duringWait: () => take.slice(6 * polls, 6 * ++polls).forEach(r.emit) });
+		await r.checker.start();
+		if (feed !== 'none') {
+			const f = r.checker.openLive();
+			const cb = () => {
+				if (feed === 'throws') throw new Error('a broken screen');
+			};
+			f.onFrame(cb);
+			f.onCue(cb);
+		}
+		const answer = await r.checker.tryOnce(x.sign, 3000);
+		return { answer, polls: r.log.filter((l) => l.startsWith('wait ')) };
+	}
+
+	it('webchecker: tryOnce gives the same answer at the same poll with no feed, an open feed and a throwing one (F-488)', async () => {
+		for (const [x, take] of [
+			[matched, matchedTake],
+			[lookAlike, lookAlikeTake]
+		] as const) {
+			const none = await tryWith(x, take, 'none');
+			expect(await tryWith(x, take, 'open')).toEqual(none);
+			expect(await tryWith(x, take, 'throws')).toEqual(none);
+		}
+		expect((await tryWith(matched, matchedTake, 'none')).polls.length).toBeGreaterThan(1);
+	});
+
+	it("webchecker: the live feed gets every frame, matching by the try's own marks, the ring full at the pass, nothing outside a try", async () => {
+		const { checker, emit } = rig({ takes: matchedTake });
+		await checker.start();
+		const got: LiveFrame[] = [];
+		checker.openLive().onFrame((f) => got.push(f));
+		emit(matchedTake[0]);
+		expect(got).toEqual([{ hand: matchedTake[0].hands[0].points, aspect: matchedTake[0].aspect ?? 1, matching: false, ring: 0 }]);
+		expect(await checker.tryOnce(matched.sign, 3000)).toEqual({ kind: 'matched' });
+		const inTry = got.slice(1);
+		const marks = matchedTake.map(frameTest(matched.checker, numbersJson.signCheck, matched.others));
+		expect(inTry.map((f) => f.matching)).toEqual(marks.map((m) => m.good));
+		expect(inTry.at(-1)?.ring).toBe(1);
+		emit(matchedTake[0]);
+		expect(got.at(-1)).toMatchObject({ matching: false, ring: 0 });
+	});
+
+	it('webchecker: stop closes every live feed, so a restarted camera never calls an old screen (F-494)', async () => {
+		const { checker, emit } = rig();
+		await checker.start();
+		const got: LiveFrame[] = [];
+		checker.openLive().onFrame((f) => got.push(f));
+		checker.stop();
+		await checker.start();
+		emit(matchedTake[0]);
+		expect(got).toEqual([]);
 	});
 });
