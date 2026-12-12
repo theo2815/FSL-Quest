@@ -7,6 +7,11 @@ import type { WorkerIn, WorkerOut } from './tracker.worker.ts';
 // comes back as numbers only (FR-42). They never stop the camera's tracks: the camera owns them (S3-15d).
 export type Eyes = { start(stream: MediaStream): Promise<void>; onFrame(cb: (f: HandFrame) => void): () => void; stop(): void };
 
+// Frames the tracker handed over to the callbacks since the page loaded, of every eyes: a number only, no frame kept.
+// A probe reads it twice and divides by the time between, for frames a second (LH-9, NFR-07).
+let handed = 0;
+export const framesHanded = () => handed;
+
 export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes {
 	const callbacks = new Set<(f: HandFrame) => void>();
 	let video: HTMLVideoElement | null = null;
@@ -52,7 +57,10 @@ export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes 
 					if (data.type === 'ready') return resolve();
 					busy = false;
 					if (data.type === 'error') reject(new Error(data.reason));
-					else callbacks.forEach((cb) => cb(data.frame));
+					else {
+						handed++;
+						callbacks.forEach((cb) => cb(data.frame));
+					}
 				};
 				send({ type: 'init', wasmDir: models.wasmDir, hand: models.hand });
 			});
