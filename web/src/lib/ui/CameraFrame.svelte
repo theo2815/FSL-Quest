@@ -42,6 +42,10 @@
 			{#key bubble.words}<div class="live-bubble {bubble.tone}"><InlineStatus icon={BUBBLE_ICON[bubble.tone]} status="live-{bubble.tone}" text={bubble.words} /></div>{/key}
 		</div>
 	{/if}
+	{#if bubble?.tone === 'nice' && !off}
+		<!-- A green flash and a few pieces of confetti inside the frame, once (LH-8, F-479); none under reduced motion (F-477). -->
+		<div class="live-confetti" aria-hidden="true">{#each [0, 1, 2, 3, 4, 5, 6, 7] as i (i)}<i style:--i={i}></i>{/each}</div>
+	{/if}
 	{#if say !== undefined}<p class="say" role="status">{say}</p>{/if}
 	<div class="row top">
 		{#if mirror && !off}<span class="tag"><Icon name="eye" />{mirror}</span>{/if}
@@ -212,6 +216,65 @@
 		from {
 			scale: 0.6;
 			opacity: 0;
+		}
+	}
+	/* The flash and the confetti are motion only: with reduced motion they are not drawn at all; the bubble says "Nice!". */
+	.live-confetti {
+		display: none;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.live-confetti {
+			position: absolute;
+			inset: 0;
+			display: block;
+			overflow: hidden;
+			border-radius: inherit;
+			pointer-events: none;
+			animation: live-flash var(--dur-slow) var(--ease-out) both;
+		}
+		.live-confetti i {
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-start: calc(8% + var(--i) * 12%);
+			inline-size: 0.5rem;
+			block-size: 0.875rem;
+			border: 0.0625rem solid var(--c-text);
+			border-radius: 0.125rem;
+			background: var(--c-island-5);
+			opacity: 0;
+			animation: live-fall calc(var(--dur-slow) * 1.6) var(--ease-out) calc(var(--i) * 20ms) both;
+		}
+		.live-confetti i:nth-child(4n + 2) {
+			background: var(--c-island-2);
+		}
+		.live-confetti i:nth-child(4n + 3) {
+			background: var(--c-island-3);
+		}
+		.live-confetti i:nth-child(4n + 4) {
+			background: var(--c-right-fill);
+		}
+	}
+	@keyframes live-flash {
+		from {
+			box-shadow: inset 0 0 0 0.5rem var(--c-right-fill);
+		}
+		to {
+			box-shadow: inset 0 0 0 0 var(--c-right-fill);
+		}
+	}
+	@keyframes live-fall {
+		from {
+			opacity: 1;
+			translate: 0 -1rem;
+			rotate: 0deg;
+		}
+		70% {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
+			translate: calc((var(--i) - 3.5) * 0.375rem) 9rem;
+			rotate: calc(120deg + var(--i) * 45deg);
 		}
 	}
 	/* Heard, not seen: the bubble and the strip already show the words. */

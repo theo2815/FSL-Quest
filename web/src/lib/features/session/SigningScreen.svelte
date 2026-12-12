@@ -31,8 +31,11 @@
 	const sign = $derived({ sign: state.sign.word });
 	// While the strip says what it cannot see, the bubble stays empty: the same line twice would only repeat it (F-482).
 	const say = $derived(state.cantSee ? null : (cue?.say ?? null));
+	// "Nice!" comes only from the try's saved answer, never from the feed (F-457): the run sets `nice` (LH-8).
 	const bubble = $derived(
-		say && cue
+		state.nice
+			? { words: t('s20.live.nice'), tone: 'nice' as const, corner: cue?.corner ?? 'right' }
+			: say && cue
 			? say === 'hold'
 				? { words: t('s20.live.hold'), tone: 'hold' as const, corner: cue.corner }
 				: { words: t(cantSeeKey[say]), tone: 'cant-see' as const, corner: cue.corner }
@@ -64,8 +67,8 @@
 					tries={state.cantSee ? t('cam.notry') : t('cam.try1', state.tries)}
 					picture={state.stream === undefined && !backdrop ? undefined : live}
 					{bubble}
-					ring={feed ? ring : undefined}
-					say={feed ? (say === 'hold' ? t('s20.live.sayhold') : bubble ? bubble.words : '') : undefined}
+					ring={feed && !state.nice ? ring : undefined}
+					say={state.nice ? t('s20.live.saypassed') : feed ? (say === 'hold' ? t('s20.live.sayhold') : bubble ? bubble.words : '') : undefined}
 				/>
 			{/if}
 			<!-- The frames stay on this device (FR-42); a line under the frame, as on SCR-18a, since a longer camera-on tag wraps. -->

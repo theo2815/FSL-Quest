@@ -142,3 +142,46 @@ test('camera-live: F-485 FR-50 the bubble, the spoken line and the ring follow t
 	await expect(page.locator('.hold-ring')).toHaveCount(0);
 	await expect(page.getByText(say('s20.live.hold'))).toHaveCount(0);
 });
+
+test('camera-live: F-473 F-476 a pass holds "Nice!" in the same frame, says Passed once, then opens the passed screen', async ({ page }) => {
+	await setStandIn(page, [{ kind: 'matched', live: [{ show: 'match', ms: 1500 }] }]);
+	await playToCamera(page);
+	await button(page, 's16.on').click();
+	await button(page, 'btn.start').click();
+	const cam = page.locator('[data-camera]');
+	await expect(cam).toHaveAttribute('data-camera', 'signing');
+	const frame = await cam.elementHandle();
+
+	// The answer, not the feed: "Nice!", the spoken "Passed", no ring, in the frame that was already there.
+	await expect(cam.locator('.live-bubble.nice')).toHaveText(say('s20.live.nice'), { timeout: 10_000 });
+	await expect(cam.locator('[role="status"]')).toHaveText(say('s20.live.saypassed'));
+	await expect(cam.locator('[data-ring]')).toHaveCount(0);
+	await expect(cam.locator('.live-confetti')).toHaveCount(1);
+	expect(await frame!.evaluate((el) => el.isConnected), 'the camera frame stayed mounted').toBe(true);
+	await expect(button(page, 'btn.skip')).toBeVisible();
+
+	// Then the passed screen opens by itself.
+	await expect(button(page, 'btn.next')).toBeVisible();
+	await expect(page.locator('.live-bubble, .live-confetti')).toHaveCount(0);
+});
+
+test('camera-live: F-473 FR-45 Skip for now during "Nice!" lands on the passed screen and the pass stands', async ({ page }) => {
+	await setStandIn(page, [{ kind: 'matched', live: [{ show: 'match', ms: 1500 }] }]);
+	await playToCamera(page);
+	await button(page, 's16.on').click();
+	// Tap Skip in the same moment "Nice!" appears, so the tap can never land after the moment ends.
+	await page.evaluate((skip) => {
+		new MutationObserver((_, obs) => {
+			if (!document.querySelector('.live-bubble.nice')) return;
+			obs.disconnect();
+			[...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === skip)?.click();
+			document.body.dataset.skipped = '';
+		}).observe(document.body, { childList: true, subtree: true });
+	}, say('btn.skip'));
+	await button(page, 'btn.start').click();
+	await expect(page.locator('body')).toHaveAttribute('data-skipped', '', { timeout: 10_000 });
+
+	// The passed screen, not the next step: the Skip recorded nothing.
+	await expect(page.getByText(say('s21.word'), { exact: true })).toBeVisible();
+	await expect(button(page, 'btn.next')).toBeVisible();
+});

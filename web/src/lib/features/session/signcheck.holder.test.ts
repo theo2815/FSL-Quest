@@ -63,6 +63,8 @@ async function started(d: SignCheckLaterDeps, best: Best | null = quizPassed, id
 }
 
 function viewOf<S extends SignCheckLaterView['screen']>(h: SignCheckLaterHolder, screen: S): Extract<SignCheckLaterView, { screen: S }> {
+	// The "Nice!" moment (LH-8) holds the signing screen for NICE_MS; its Skip moves on to the passed screen at once.
+	if (screen === 'sign-passed' && h.view.screen === 'signing' && h.view.state.nice) h.view.events.onSkip();
 	expect(h.view.screen).toBe(screen);
 	return h.view as Extract<SignCheckLaterView, { screen: S }>;
 }

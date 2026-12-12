@@ -45,6 +45,7 @@ export type CameraScreen =
 	| { kind: 'problem'; problem: 'refused' | 'missing' | 'in-use' | 'blocked' }
 	| { kind: 'ready'; at: number; tryNo: number; handsSeen: boolean }
 	| { kind: 'signing'; at: number; tryNo: number; cantSee?: CantSeeReason }
+	| { kind: 'nice'; at: number; tryNo: number }
 	| { kind: 'passed'; at: number }
 	| { kind: 'missed'; at: number; tryNo?: number; hint?: Hint; replay?: true; only?: 'skip' }
 	| { kind: 'not-passed'; at: number };
@@ -80,6 +81,9 @@ type ScreenView =
 	| { screen: 'item-not-passed'; state: ItemNotPassedState; events: ItemNotPassedEvents };
 
 export type CameraView = ScreenView & { live: LiveFeed | null; cue: LiveCue };
+
+// Suggested (LH-8, F-499): long enough to see "Nice!", under a second so the flow never feels slower (design § Q2).
+export const NICE_MS = 800;
 
 const NO_CUE: LiveCue = { say: null, seen: false, corner: 'right' };
 
@@ -130,6 +134,10 @@ export function createCameraRun(opts: {
 	let detachTracks: (() => void) | null = null;
 	let loadTimer: ReturnType<typeof setTimeout> | null = null;
 	let cantSeeTimer: ReturnType<typeof setTimeout> | null = null;
+	let niceTimer: ReturnType<typeof setTimeout> | null = null;
+	// A pass is being saved: a Skip tap now would land on the next sign, so it waits for the passed screen (F-473).
+	let saving = false;
+	let skipWhileSaving = false;
 	let exitListenersOn = false;
 	let skipping = false;
 	let gen = 0;
@@ -152,6 +160,13 @@ export function createCameraRun(opts: {
 		if (cantSeeTimer !== null) {
 			clearTimeout(cantSeeTimer);
 			cantSeeTimer = null;
+		}
+	};
+
+	const clearNiceTimer = () => {
+		if (niceTimer !== null) {
+			clearTimeout(niceTimer);
+			niceTimer = null;
 		}
 	};
 
@@ -184,6 +199,7 @@ export function createCameraRun(opts: {
 		gen += 1;
 		clearLoadTimer();
 		clearCantSeeTimer();
+		clearNiceTimer();
 		detachStream();
 		if (unsubState) {
 			unsubState();
@@ -204,7 +220,7 @@ export function createCameraRun(opts: {
 
 	const park = () => {
 		if (!screen || skipping || screen.kind === 'not-passed') return;
-		if (screen.kind === 'passed') {
+		if (screen.kind === 'passed' || screen.kind === 'nice') {
 			stopChecker();
 			if (at + 1 < signs.length) {
 				at += 1;
@@ -363,14 +379,18 @@ export function createCameraRun(opts: {
 				}
 				if (a.kind === 'matched') {
 					const totalTryNo = misses[at] + 1;
+					saving = true;
+					skipWhileSaving = false;
 					try {
 						await opts.onOutcome({ t: 'passed', sign, tryNo: totalTryNo });
 					} catch {
+						saving = false;
 						if (myCancelGen !== cancelGen) return;
 						stopChecker();
 						failWith(new CheckerError('stopped'));
 						return;
 					}
+					saving = false;
 					if (myCancelGen !== cancelGen) return;
 					if (myGen !== gen) {
 						// Parked while saving the passed answer: advance past this sign or stay on passed with camera off.
@@ -383,8 +403,19 @@ export function createCameraRun(opts: {
 						emit();
 						return;
 					}
-					screen = { kind: 'passed', at };
+					if (skipWhileSaving) {
+						screen = { kind: 'passed', at };
+						emit();
+						return;
+					}
+					screen = { kind: 'nice', at, tryNo };
 					emit();
+					niceTimer = setTimeout(() => {
+						niceTimer = null;
+						if (myGen !== gen || screen?.kind !== 'nice') return;
+						screen = { kind: 'passed', at };
+						emit();
+					}, NICE_MS);
 					return;
 				}
 				if (a.kind !== 'not-matched' || !isValidHint(a.hint)) {
@@ -490,6 +521,17 @@ export function createCameraRun(opts: {
 
 	function skip() {
 		if (!screen || skipping) return;
+		// The pass is saved or being saved: Skip (and close) only move on to the passed screen; no skip is recorded (F-473).
+		if (saving) {
+			skipWhileSaving = true;
+			return;
+		}
+		if (screen.kind === 'nice') {
+			clearNiceTimer();
+			screen = { kind: 'passed', at: screen.at };
+			emit();
+			return;
+		}
 		skipping = true;
 		cancelGen += 1;
 		stopChecker();
@@ -513,6 +555,7 @@ export function createCameraRun(opts: {
 	}
 
 	function stop() {
+		saving = false;
 		const hadActivity = screen !== null || checker !== null || exitListenersOn || skipping;
 		if (!hadActivity) return;
 		skipping = false;
@@ -653,7 +696,7 @@ function screenView(a: ViewArgs): ScreenView | undefined {
 			events: { onClose, onStart: run.startTry, onSkip: run.skip }
 		};
 	}
-	if (s.kind === 'signing') {
+	if (s.kind === 'signing' || s.kind === 'nice') {
 		return {
 			screen: 'signing',
 			state: {
@@ -663,10 +706,10 @@ function screenView(a: ViewArgs): ScreenView | undefined {
 				tries: { n: s.tryNo, total: a.n.tries.base },
 				camera: run.cameraOn ? 'on' : 'off',
 				stream: run.stream,
-				...(s.cantSee ? { cantSee: s.cantSee } : {}),
+				...(s.kind === 'nice' ? { nice: true } : s.cantSee ? { cantSee: s.cantSee } : {}),
 				...(row ? { row } : {})
 			},
-			events: { onClose, onSkip: run.skip }
+			events: s.kind === 'nice' ? { onClose: run.skip, onSkip: run.skip } : { onClose, onSkip: run.skip }
 		};
 	}
 	if (s.kind === 'passed') {
