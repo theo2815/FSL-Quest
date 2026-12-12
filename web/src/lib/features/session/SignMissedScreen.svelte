@@ -11,6 +11,7 @@
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import Preview from '#lib/signcheck/Preview.svelte';
+	import { LiveHandSkeleton, type LiveFeed } from '#lib/signcheck/index.ts';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Note from '#lib/ui/Note.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
@@ -20,12 +21,12 @@
 	import { countKey, skipWords } from './main.ts';
 	import { hintKey, type SignMissedEvents, type SignMissedState } from './SignMissedScreen.state.ts';
 
-	let { state, onClose, onTryAgain, onSkip }: { state: SignMissedState } & SignMissedEvents = $props();
+	let { state, feed = null, onClose, onTryAgain, onSkip }: { state: SignMissedState; feed?: LiveFeed | null } & SignMissedEvents = $props();
 
 	const sign = $derived({ sign: state.sign.word });
 </script>
 
-{#snippet live()}<Preview stream={!state.replay && state.stream ? state.stream : null} />{/snippet}
+{#snippet live()}<Preview stream={!state.replay && state.stream ? state.stream : null} /><LiveHandSkeleton {feed} />{/snippet}
 {#snippet tryAgain()}<Button kind="go" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} />{/snippet}
 
 <AppFrame>
