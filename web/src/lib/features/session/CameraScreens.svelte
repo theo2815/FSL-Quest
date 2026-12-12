@@ -18,13 +18,13 @@
 {:else if view.screen === 'checker-loading'}
 	<CheckerLoadingScreen state={view.state} {...view.events} />
 {:else if view.screen === 'sign-check-ready'}
-	<SignCheckReadyScreen state={view.state} {...view.events} />
+	<SignCheckReadyScreen state={view.state} feed={view.live} {...view.events} />
 {:else if view.screen === 'signing'}
-	<SigningScreen state={view.state} {...view.events} />
+	<SigningScreen state={view.state} feed={view.live} {...view.events} />
 {:else if view.screen === 'sign-passed'}
 	<SignPassedScreen state={view.state} {...view.events} />
 {:else if view.screen === 'sign-missed'}
-	<SignMissedScreen state={view.state} {...view.events} />
+	<SignMissedScreen state={view.state} feed={view.live} {...view.events} />
 {:else if view.screen === 'camera-problem'}
 	<CameraProblemScreen state={view.state} {...view.events} />
 {:else}

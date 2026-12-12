@@ -10,6 +10,7 @@
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import Preview from '#lib/signcheck/Preview.svelte';
+	import { LiveHandSkeleton, type LiveFeed } from '#lib/signcheck/index.ts';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import SessionTop from './SessionTop.svelte';
@@ -17,12 +18,12 @@
 	import { countKey, skipWords } from './main.ts';
 	import { cantSeeKey, type SigningEvents, type SigningState } from './SigningScreen.state.ts';
 
-	let { state, onClose, onSkip }: { state: SigningState } & SigningEvents = $props();
+	let { state, feed = null, onClose, onSkip }: { state: SigningState; feed?: LiveFeed | null } & SigningEvents = $props();
 
 	const sign = $derived({ sign: state.sign.word });
 </script>
 
-{#snippet live()}<Preview stream={state.stream ?? null} />{/snippet}
+{#snippet live()}<Preview stream={state.stream ?? null} /><LiveHandSkeleton {feed} />{/snippet}
 
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
