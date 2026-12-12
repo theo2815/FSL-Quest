@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The camera frame of Sign Check (design-system.md § Part B; FR-50, FR-51, FR-54). ui draws the slot; the camera
 	// itself belongs to signcheck, handed in through the `picture` snippet. There is no guide box (owner, 2026-12-11): the
-	// words sit in a solid strip along the bottom edge and never cover the middle. Never a drawn hand (FR-21). The camera-on mark shows the whole time the camera is on. Put it in a CameraStep, which draws "Skip for now" under it.
+	// words sit in a solid strip along the bottom edge and never cover the middle. No drawn hand that teaches or shows a sign (FR-21); the user's own tracked hand may be drawn (FR-135). The camera-on mark shows the whole time the camera is on. Put it in a CameraStep, which draws "Skip for now" under it.
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import InlineStatus from './InlineStatus.svelte';
