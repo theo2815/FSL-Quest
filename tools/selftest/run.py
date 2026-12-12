@@ -486,6 +486,11 @@ def signcheck_missed(d):
     ex['expect'] = {'answer': 'not-matched', 'hint': 'slower'}
 
 
+def signcheck_frames(d, **expect):
+    d['examples'][0]['input']['op'] = 'frames'
+    d['examples'][0]['expect'] = {'usable': [True], 'good': [True], 'passedAt': None, **expect}
+
+
 SIGNCHECK = [  # S3-06a (F-240, F-263, F-428): (what, how, FAIL regex or None for pass)
     ('an example file by the owner', lambda r: signcheck_write(r), None),
     ('a synthetic features example', lambda r: signcheck_write(r, lambda d: (
@@ -537,6 +542,14 @@ SIGNCHECK = [  # S3-06a (F-240, F-263, F-428): (what, how, FAIL regex or None fo
     ('a move pathExample with 15 points instead of 16', lambda r: signcheck_write(r, lambda d: d['examples'][0]['input']['checker'].update(
         kind='move', holdMs=0, minMove=0.12, pathExamples=[[[0.0, 0.0] for _ in range(15)]])),
      r'^FAIL signcheck/planted\.json: a held A matches: checker\.pathExamples\[0\] has 15 points, needs 16'),
+    # LH-1 (F-452): op frames expects a usable and a good boolean per frame, and passedAt null or the t of a frame.
+    ('a frames example', lambda r: signcheck_write(r, signcheck_frames), None),
+    ('a frames example with one good too few', lambda r: signcheck_write(r, lambda d: signcheck_frames(d, good=[])),
+     r'^FAIL signcheck/planted\.json: a held A matches: expect\.good must be a list of 1 booleans, one per frame$'),
+    ('a frames example passing at a t no frame has', lambda r: signcheck_write(r, lambda d: signcheck_frames(d, passedAt=5)),
+     r'^FAIL signcheck/planted\.json: a held A matches: expect\.passedAt must be null or the t of one of the frames$'),
+    ('a frames example with an answer', lambda r: signcheck_write(r, lambda d: signcheck_frames(d, answer='matched')),
+     r'^FAIL signcheck/planted\.json: a held A matches: expect\.answer is a field the shape does not name$'),
     # S3-06a review/security hardening cases
     ('a signcheck file containing null', lambda r: write_text(r, R + 'signcheck/planted.json', 'null\n'),
      r'^FAIL signcheck/planted\.json: is not an object'),

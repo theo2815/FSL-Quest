@@ -325,13 +325,13 @@ def _signcheck_examples(d, shown, fails):
                 fails.append((shown, prefix + 'input.%s is a field the shape does not name' % field))
             if 'op' in inp:
                 op = inp['op']
-                if op not in ('judge', 'features'):
-                    fails.append((shown, prefix + 'op is %s, not judge or features' % json.dumps(op)))
+                if op not in ('judge', 'features', 'frames'):
+                    fails.append((shown, prefix + 'op is %s, not judge, features or frames' % json.dumps(op)))
             if not isinstance(inp.get('sign'), str) or not SIGN_ID.fullmatch(inp['sign']):
                 fails.append((shown, prefix + 'sign is %s, not a sign ID' % json.dumps(inp.get('sign'))))
             if 'checker' in inp:
                 _check_entry(inp['checker'], 'checker', shown, prefix, fails)
-            elif op == 'judge':
+            elif op in ('judge', 'frames'):
                 fails.append((shown, prefix + 'checker is missing'))
             others = inp.get('others')
             sign_id = inp.get('sign')
@@ -350,7 +350,7 @@ def _signcheck_examples(d, shown, fails):
             if isinstance(inp.get('checker'), dict) and isinstance(inp['checker'].get('lookAlikes'), list):
                 if isinstance(sign_id, str) and sign_id in inp['checker']['lookAlikes']:
                     fails.append((shown, prefix + 'checker.lookAlikes must not name %s itself' % sign_id))
-                if op == 'judge':
+                if op in ('judge', 'frames'):
                     others_map = others if isinstance(others, dict) else {}
                     for la in inp['checker']['lookAlikes']:
                         if isinstance(la, str) and la != sign_id and la not in others_map:
@@ -383,6 +383,17 @@ def _signcheck_examples(d, shown, fails):
                             json.dumps(exp['hint']), ', '.join(HINTS))))
                 elif 'hint' in exp:
                     fails.append((shown, prefix + 'hint is only for not-matched'))
+            elif op == 'frames':
+                for field in sorted(set(exp) - {'usable', 'good', 'passedAt'}):
+                    fails.append((shown, prefix + 'expect.%s is a field the shape does not name' % field))
+                frames = inp.get('frames') if isinstance(inp, dict) and isinstance(inp.get('frames'), list) else []
+                for field in ('usable', 'good'):
+                    marks = exp.get(field)
+                    if not isinstance(marks, list) or len(marks) != len(frames) or not all(type(m) is bool for m in marks):
+                        fails.append((shown, prefix + 'expect.%s must be a list of %d booleans, one per frame' % (field, len(frames))))
+                at = exp.get('passedAt', 'missing')
+                if at is not None and not (is_num(at) and any(isinstance(f, dict) and f.get('t') == at for f in frames)):
+                    fails.append((shown, prefix + 'expect.passedAt must be null or the t of one of the frames'))
             elif op == 'features':
                 for field in sorted(set(exp) - {'features'}):
                     fails.append((shown, prefix + 'expect.%s is a field the shape does not name' % field))

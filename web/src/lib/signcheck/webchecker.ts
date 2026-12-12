@@ -7,7 +7,7 @@ import numbersJson from '#shared/rules/numbers.json';
 const numbers: Numbers = numbersJson;
 import { createCamera } from './camera.ts';
 import { createEyes } from './eyes.ts';
-import { judge, type HandFrame } from './judge.ts';
+import { answerFromMarks, frameTest, HOLD_START, holdStep, judge, type FrameMark, type HandFrame } from './judge.ts';
 import { loadModels, type CheckerFile } from './load.ts';
 import { CheckerError, type CheckerFailure, type CheckerState, type SignChecker } from './signchecker.ts';
 
@@ -19,7 +19,7 @@ export type WebCheckerParts = {
 	numbers?: Numbers['signCheck'];
 };
 
-// How often a hold sign is judged on the frames so far: short enough to feel instant, long enough to cost little.
+// How often a hold sign's run is stepped over the frames marked so far: short enough to feel instant, long enough to cost little.
 const POLL_MS = 250;
 
 const EYES_FAILURES: ReadonlySet<string> = new Set<CheckerFailure>(['too-old', 'stopped']);
@@ -76,7 +76,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 	let file: CheckerFile | null = null;
 	let eyes: ReturnType<typeof createEyes> | null = null;
 	let dropFrames: (() => void) | null = null;
-	let collecting: HandFrame[] | null = null;
+	let collecting: ((f: HandFrame) => void) | null = null;
 	// Counts stop() calls, so a start or a try still waiting knows it was stopped meanwhile.
 	let stops = 0;
 
@@ -120,7 +120,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			if (!wellFormed(bundle.checker)) throw new CheckerError('load');
 			const e = (eyes = makeEyes(bundle));
 			dropFrames = e.onFrame((f) => {
-				collecting?.push(f);
+				collecting?.(f);
 				setState(f.hands.length > 0 ? 'hands-seen' : 'ready');
 			});
 			try {
@@ -159,22 +159,28 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			const asked = stops;
 			// Not named frames: that name is walled inside signcheck (eslint.config.js).
 			const taken: HandFrame[] = [];
-			collecting = taken;
-			// A hold sign passes as soon as a good run is long enough: more frames never break a run (judge.ts), so the
-			// early answer is the whole-window answer, only sooner. A poll that throws is left to the final judge below.
-			// A poll judges only the frames from holdMs before the last frame already polled: a run that newly reaches
-			// holdMs ends in a new frame and starts after that point, and whether a frame is good depends on it alone.
-			// Judging all frames every poll cost up to 388 ms a poll at 240 frames with a 6,571-example checker (RG-5b).
-			let polled = 0;
-			let held = false;
-			const heldAlready = () => {
-				const from = polled ? taken.findIndex((f) => f.t >= taken[polled - 1].t - entry.holdMs) : 0;
-				polled = taken.length;
+			// A hold sign's frames are marked once each, as they come (F-461): the poll and the answer read the same marks.
+			// A throw while marking (a look-alike with no entry: a broken checker file) is kept and ends the try in load.
+			const test = entry.kind === 'hold' ? frameTest(entry, n, signs) : null;
+			const marks: FrameMark[] = [];
+			let broken = false;
+			const take = (f: HandFrame) => {
+				taken.push(f);
+				if (!test || broken) return;
 				try {
-					return (held = judge(entry, taken.slice(from), n, signs).kind === 'matched');
+					marks.push(test(f));
 				} catch {
-					return false;
+					broken = true;
 				}
+			};
+			collecting = take;
+			// A hold sign passes as soon as its run reaches holdMs: more frames never break a run that passed (judge.ts),
+			// so the early answer is the whole-window answer, only sooner. Each poll steps the run over the new marks only.
+			let run = HOLD_START;
+			let stepped = 0;
+			const heldAlready = () => {
+				for (; stepped < marks.length && run.passedAt === null; stepped++) run = holdStep(run, marks[stepped], entry.holdMs);
+				return run.passedAt !== null;
 			};
 			try {
 				// One step loop for both kinds: it ends early when the camera ends; only a hold sign is judged early.
@@ -183,7 +189,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 					if (entry.kind === 'hold' && heldAlready()) break;
 				}
 			} finally {
-				if (collecting === taken) collecting = null;
+				if (collecting === take) collecting = null;
 			}
 			if (stops !== asked) throw new CheckerError('stopped');
 			// The camera ends itself on pagehide, a track that ends or a permission taken back: the try says so.
@@ -191,8 +197,8 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				stop();
 				throw new CheckerError('stopped');
 			}
-			// held is set only by a poll that matched, and is read after the stop and camera checks above.
-			if (held) return { kind: 'matched' };
+			if (broken) throw new CheckerError('load');
+			if (entry.kind === 'hold') return answerFromMarks(entry, taken, marks, n);
 			try {
 				return judge(entry, taken, n, signs);
 			} catch {

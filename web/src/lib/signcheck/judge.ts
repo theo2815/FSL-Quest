@@ -32,6 +32,8 @@
  * Hold. own = the distance of a frame's 63 numbers to the nearest of entry.examples. A usable frame is good when
  * own <= passLine and, for every look-alike, (its nearest-example distance) - own >= gap. A run is good frames next to
  * each other in the list of all frames (an unusable frame breaks it too); matched when some run lasts t(last) - t(first) >= holdMs. One frame that is not good splits a run.
+ * Per frame (F-450, F-461): frameTest marks one frame usable and good, holdStep steps the run by one mark, and
+ * answerFromMarks answers from the marks; judge of a hold sign is exactly these three, and the live layer reads them.
  *
  * Move (J, Z). Over the usable frames: bestOwnShape = the smallest own (bestFrame
  * gives it), path = pathFromFrames(usable), len = pathLength(path), ownPath = the smallest pathDistance(path, ref) over
@@ -46,7 +48,7 @@
  */
 import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
-import type { TryAnswer } from './signchecker.ts';
+import type { CantSeeReason, TryAnswer } from './signchecker.ts';
 
 // shortcut: a first guess, S3-31 retunes it with the other signCheck values
 const HINT_MARGIN = 2;
@@ -169,63 +171,82 @@ export function pathDistance(a: readonly number[][], b: readonly number[][]): nu
 
 const mean = (v: readonly number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 
-export function judge(entry: SignEntry, frames: readonly HandFrame[], n: Signs, others: Others = {}): TryAnswer {
-	const inside = (h: Hand) =>
-		h.points.every((p) => p[0] >= n.edgeMargin && p[0] <= 1 - n.edgeMargin && p[1] >= n.edgeMargin && p[1] <= 1 - n.edgeMargin);
-	const near = (f: HandFrame, h: Hand) => size(h) >= n.tooFarBelow && scale(h, f.aspect ?? 1) > 0;
-	const isUsable = (f: HandFrame) => {
+const inside = (h: Hand, n: Signs) =>
+	h.points.every((p) => p[0] >= n.edgeMargin && p[0] <= 1 - n.edgeMargin && p[1] >= n.edgeMargin && p[1] <= 1 - n.edgeMargin);
+const near = (f: HandFrame, h: Hand, n: Signs) => size(h) >= n.tooFarBelow && scale(h, f.aspect ?? 1) > 0;
+
+function isUsable(f: HandFrame, n: Signs): boolean {
+	const h = mainHand(f);
+	return !!h && f.light >= n.tooDarkBelow && inside(h, n) && near(f, h, n);
+}
+
+export function cantSeeReason(frames: readonly HandFrame[], n: Signs): CantSeeReason {
+	const withHand = frames.flatMap((f) => {
 		const h = mainHand(f);
-		return !!h && f.light >= n.tooDarkBelow && inside(h) && near(f, h);
-	};
-	const usable = frames.filter(isUsable);
-	if (usable.length < (entry.kind === 'move' ? 2 : 1)) {
-		const withHand = frames.flatMap((f) => {
-			const h = mainHand(f);
-			return h ? [{ f, h }] : [];
-		});
-		if (withHand.length === 0) return { kind: 'cant-see', reason: 'no-hand' };
-		if (mean(frames.map((f) => f.light)) < n.tooDarkBelow) return { kind: 'cant-see', reason: 'too-dark' };
-		const out = withHand.filter(({ h }) => !inside(h)).length;
-		const far = withHand.filter(({ f, h }) => !near(f, h)).length;
-		return { kind: 'cant-see', reason: out >= far ? 'partly-out' : 'too-far' };
-	}
-	const alike = entry.lookAlikes.map((id) => {
+		return h ? [{ f, h }] : [];
+	});
+	if (withHand.length === 0) return 'no-hand';
+	if (mean(frames.map((f) => f.light)) < n.tooDarkBelow) return 'too-dark';
+	const out = withHand.filter(({ h }) => !inside(h, n)).length;
+	const far = withHand.filter(({ f, h }) => !near(f, h, n)).length;
+	return out >= far ? 'partly-out' : 'too-far';
+}
+
+function lookAlikes(entry: SignEntry, others: Others): SignEntry[] {
+	return entry.lookAlikes.map((id) => {
 		const o = others[id];
 		if (!o) throw new Error(`no entry for look-alike ${id}`);
 		return o;
 	});
-	const dim = mean(usable.map((f) => f.light)) < HINT_MARGIN * n.tooDarkBelow;
-	const w = weights(entry); // the asked entry's, for its look-alikes' examples too
-	return entry.kind === 'hold' ? judgeHold(entry, frames, alike, isUsable, dim, w) : judgeMove(entry, usable, alike, dim, w);
 }
 
-function judgeHold(
-	entry: SignEntry,
-	frames: readonly HandFrame[],
-	alike: readonly SignEntry[],
-	isUsable: (f: HandFrame) => boolean,
-	dim: boolean,
-	w: readonly number[] | null
-): TryAnswer {
-	const good = (f: HandFrame) => {
-		if (!isUsable(f)) return false;
+export type FrameMark = { readonly t: number; readonly light: number; readonly usable: boolean; readonly good: boolean };
+export type HoldRun = { readonly start: number | null; readonly anyGood: boolean; readonly passedAt: number | null };
+export const HOLD_START: HoldRun = { start: null, anyGood: false, passedAt: null };
+
+// Called once per try. The look-alikes and weights are built on the try's first usable frame, so a missing look-alike
+// throws only then, as judge does (a try with no usable frame still answers can't-see).
+export function frameTest(entry: SignEntry, n: Signs, others: Others = {}): (f: HandFrame) => FrameMark {
+	let built: { alike: readonly SignEntry[]; w: readonly number[] | null } | undefined;
+	return (f) => {
+		const usable = isUsable(f, n);
+		if (!usable) return { t: f.t, light: f.light, usable, good: false };
+		built ??= { alike: lookAlikes(entry, others), w: weights(entry) }; // the asked entry's weights, for its look-alikes' examples too
+		const { alike, w } = built;
 		const feats = frameFeatures(f);
-		if (!feats) return false;
-		const own = nearest(feats, entry.examples, w);
-		return own <= entry.passLine && alike.every((o) => nearest(feats, o.examples, w) - own >= entry.gap);
+		const own = feats ? nearest(feats, entry.examples, w) : Infinity;
+		const good = !!feats && own <= entry.passLine && alike.every((o) => nearest(feats, o.examples, w) - own >= entry.gap);
+		return { t: f.t, light: f.light, usable, good };
 	};
-	let anyGood = false;
-	let start: number | null = null;
-	for (const f of frames) {
-		if (!good(f)) {
-			start = null;
-			continue;
-		}
-		anyGood = true;
-		start ??= f.t;
-		if (f.t - start >= entry.holdMs) return { kind: 'matched' };
+}
+
+// One mark further along the run: a frame that is not good resets it; a pass, once reached, is kept.
+export function holdStep(run: HoldRun, m: FrameMark, holdMs: number): HoldRun {
+	if (run.passedAt !== null) return run;
+	if (!m.good) return { ...run, start: null };
+	const start = run.start ?? m.t;
+	return { start, anyGood: true, passedAt: m.t - start >= holdMs ? m.t : null };
+}
+
+export function answerFromMarks(entry: SignEntry, frames: readonly HandFrame[], marks: readonly FrameMark[], n: Signs): TryAnswer {
+	const usable = marks.filter((m) => m.usable);
+	if (usable.length === 0) return { kind: 'cant-see', reason: cantSeeReason(frames, n) };
+	let run = HOLD_START;
+	for (const m of marks) {
+		run = holdStep(run, m, entry.holdMs);
+		if (run.passedAt !== null) return { kind: 'matched' };
 	}
-	return { kind: 'not-matched', hint: anyGood ? 'slower' : dim ? 'light' : 'distance' };
+	const dim = mean(usable.map((m) => m.light)) < HINT_MARGIN * n.tooDarkBelow;
+	return { kind: 'not-matched', hint: run.anyGood ? 'slower' : dim ? 'light' : 'distance' };
+}
+
+export function judge(entry: SignEntry, frames: readonly HandFrame[], n: Signs, others: Others = {}): TryAnswer {
+	if (entry.kind === 'hold') return answerFromMarks(entry, frames, frames.map(frameTest(entry, n, others)), n);
+	const usable = frames.filter((f) => isUsable(f, n));
+	if (usable.length < 2) return { kind: 'cant-see', reason: cantSeeReason(frames, n) };
+	const alike = lookAlikes(entry, others);
+	const dim = mean(usable.map((f) => f.light)) < HINT_MARGIN * n.tooDarkBelow;
+	return judgeMove(entry, usable, alike, dim, weights(entry)); // the asked entry's weights, for its look-alikes' examples too
 }
 
 function judgeMove(
