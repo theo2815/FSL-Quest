@@ -20,7 +20,7 @@
 {:else if view.screen === 'sign-check-ready'}
 	<SignCheckReadyScreen state={view.state} feed={view.live} {...view.events} />
 {:else if view.screen === 'signing'}
-	<SigningScreen state={view.state} feed={view.live} {...view.events} />
+	<SigningScreen state={view.state} feed={view.live} cue={view.cue} {...view.events} />
 {:else if view.screen === 'sign-passed'}
 	<SignPassedScreen state={view.state} {...view.events} />
 {:else if view.screen === 'sign-missed'}

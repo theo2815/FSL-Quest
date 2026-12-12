@@ -1,6 +1,7 @@
 // The gallery's sample states of SCR-20 (never imported by the app). The sign and the counts are
 // samples. Once the window ends the app moves on to SCR-21 or SCR-22 by itself; the gallery opens those from its list.
 import { t } from '#lib/data/text.svelte.ts';
+import { LiveStill, type LiveSay } from '#lib/signcheck/index.ts';
 import type { SigningState } from './SigningScreen.state.ts';
 
 const base = () => ({
@@ -11,6 +12,19 @@ const base = () => ({
 	camera: 'on'
 }) as const;
 const leads = { onClose: 'scr-10a', onSkip: 'scr-23' } as const;
+
+// The live states (LH-7, F-483): a still made-up hand (never a person's) and a cue, over a plain light or dark backdrop.
+// Each entry keeps a literal `mockup:`, which the gallery checks and tools/states.py read; Object.assign keeps the
+// getters, so the words follow the language.
+const live = (look: Parameters<typeof LiveStill>[0], say: LiveSay | null, backdrop: 'light' | 'dark') => ({
+	get state() {
+		return base() satisfies SigningState;
+	},
+	get props() {
+		return { feed: LiveStill(look), cue: { say, seen: look !== 'gone', corner: 'left' as const }, backdrop };
+	},
+	leads
+});
 
 export const samples = {
 	marker: 'FSLQ-SAMPLE',
@@ -57,6 +71,13 @@ export const samples = {
 			},
 			leads
 		},
+		Object.assign(live('away', null, 'light'), { mockup: 'scr-20g' }),
+		Object.assign(live('half', 'hold', 'light'), { mockup: 'scr-20h' }),
+		Object.assign(live('full', 'hold', 'dark'), { mockup: 'scr-20i' }),
+		Object.assign(live('gone', 'no-hand', 'dark'), { mockup: 'scr-20j' }),
+		Object.assign(live('away', 'partly-out', 'light'), { mockup: 'scr-20k' }),
+		Object.assign(live('away', 'too-dark', 'dark'), { mockup: 'scr-20l' }),
+		Object.assign(live('away', 'too-far', 'light'), { mockup: 'scr-20m' }),
 		{
 			// SCR-27: A is passed, B is checked now, C waits (FR-34).
 			mockup: 'scr-27c',

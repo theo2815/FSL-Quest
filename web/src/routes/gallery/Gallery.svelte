@@ -79,7 +79,7 @@
 		{#key entry}{#await entry.load() then Shown}
 			{#if entry.kind === 'screen'}
 				<div data-entry={entry.path} data-screen={entry.screen}>
-					<Shown state={entry.sample?.state} {...events} />
+					<Shown state={entry.sample?.state} {...entry.sample?.props} {...events} />
 				</div>
 			{:else}
 				<main class="piece" data-entry={entry.path}>
