@@ -21,14 +21,28 @@
 		tries?: string;
 		/** The live picture, put behind the words. It is mirrored here, by CSS (FR-50); ui draws no video itself, a feature hands in the snippet. */
 		picture?: Snippet;
+		/** A live bubble (LH-6, FR-50): short words in the top corner of the picture farthest from the hand, under the tags. Never names a sign (FR-41). */
+		bubble?: { words: string; tone: 'hold' | 'cant-see' | 'nice'; corner: 'left' | 'right' } | null;
+		/** The hold ring, drawn by signcheck, put beside the signing words; hidden from screen readers, the words carry the meaning. */
+		ring?: Snippet;
+		/** What a screen reader hears when the live words change, in one polite status region. */
+		say?: string;
 	};
-	let { state, text, camera, mirror, tries, picture }: Props = $props();
+	let { state, text, camera, mirror, tries, picture, bubble = null, ring, say }: Props = $props();
+	const BUBBLE_ICON = { hold: 'circle-dot', 'cant-see': 'eye-off', nice: 'sparkles' } as const;
 	const off = $derived(state === 'off');
 	const showPicture = $derived(Boolean(picture) && !off && state !== 'getting-ready');
 </script>
 
-<div class="cam" class:off data-camera={state}>
+<div class="cam" class:off data-camera={state} data-live={(bubble || ring) && !off ? '' : undefined}>
 	{#if showPicture && picture}<div class="picture" data-camera-picture aria-hidden="true">{@render picture()}</div>{/if}
+	{#if bubble && !off}
+		<!-- Not mirrored, so the words read the right way round; the corner comes from the mirrored hand (F-470). -->
+		<div class="live-layer {bubble.corner}">
+			{#key bubble.words}<div class="live-bubble {bubble.tone}"><InlineStatus icon={BUBBLE_ICON[bubble.tone]} status="live-{bubble.tone}" text={bubble.words} /></div>{/key}
+		</div>
+	{/if}
+	{#if say !== undefined}<p class="say" role="status">{say}</p>{/if}
 	<div class="row top">
 		{#if mirror && !off}<span class="tag"><Icon name="eye" />{mirror}</span>{/if}
 		<StatusChip status={off ? 'camera-off' : 'camera-on'} text={camera} />
@@ -41,6 +55,8 @@
 				<InlineStatus icon="eye" tone="right" status="hands-seen" {text} />
 			{:else if state === 'getting-ready'}
 				<Loading {text} />
+			{:else if ring && state === 'signing'}
+				<span class="with-ring"><span class="ring-slot" aria-hidden="true" data-ring>{@render ring()}</span><span>{text}</span></span>
 			{:else}
 				{text}
 			{/if}
@@ -138,6 +154,75 @@
 		background: var(--c-surface);
 		color: var(--c-text);
 		text-align: start;
+	}
+	/* The ring sits before the words; it never widens the strip, so the strip and the tries tag keep their line (F-478). */
+	.with-ring {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-2);
+	}
+	.ring-slot {
+		display: inline-flex;
+		flex: none;
+	}
+	/* The middle row, above the picture: a bubble starts under the tags and never reaches the strip (F-475, F-484). */
+	.live-layer {
+		position: relative;
+		z-index: 1;
+		grid-row: 2;
+		display: flex;
+		align-items: flex-start;
+		min-inline-size: 0;
+	}
+	.live-layer.right {
+		justify-content: flex-end;
+	}
+	/* Solid, with an ink edge, so the words keep their contrast on a bright or a dark picture (NFR-24). */
+	.live-bubble {
+		box-sizing: border-box;
+		max-inline-size: min(100%, max(65%, 11rem));
+		padding: var(--space-2) var(--space-3);
+		border: 0.125rem solid var(--c-text);
+		border-radius: var(--radius-md);
+		background: var(--c-surface);
+		color: var(--c-text);
+		font: var(--weight-strong) var(--text-md) / var(--leading-tight) var(--font-body);
+	}
+	.live-bubble.hold,
+	.live-bubble.nice {
+		background: var(--c-right-fill);
+	}
+	.live-bubble :global(.status) {
+		color: inherit;
+	}
+	.right .live-bubble {
+		transform-origin: top right;
+	}
+	.left .live-bubble {
+		transform-origin: top left;
+	}
+	/* Pops in once when its words change (NFR-23); under reduced motion it is simply there. */
+	@media (prefers-reduced-motion: no-preference) {
+		.live-bubble {
+			animation: live-pop var(--dur-move) var(--ease-bounce) both;
+		}
+	}
+	@keyframes live-pop {
+		from {
+			scale: 0.6;
+			opacity: 0;
+		}
+	}
+	/* Heard, not seen: the bubble and the strip already show the words. */
+	.say {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.strip :global(.status),
 	.strip :global([data-status='loading']) {
