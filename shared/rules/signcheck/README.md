@@ -3,7 +3,7 @@
 Each file here is hand points and the answer the judge must give (the judge is plain code, tested by both apps and by ml/).
 A file holds: version 1, rule "signcheck", about, hands, and examples. An example has name, input (op, sign, checker, others, frames) and expect.
 A frame is t in milliseconds, light from 0 to 1, an optional aspect (the picture's width / height, above 0; 1 when absent), and hands: each with side and 21 points of x, y, z.
-expect is answer (matched, not-matched or cant-see), a hint for not-matched (light, distance, slower) or a reason for cant-see (no-hand, partly-out, too-dark, too-far); or features, a list of numbers, for op "features".
+expect is answer (matched, not-matched or cant-see), a hint for not-matched (light, distance, slower) or a reason for cant-see (no-hand, partly-out, too-dark, too-far); or features, a list of numbers, for op "features"; or, for op "frames" (input as judge), usable and good, one boolean per frame (the judge's own per-frame marks), and passedAt, the t where the hold run first lasts holdMs, or null.
 hands says whose points they are. "owner" is the owner's own hands. "synthetic" is points built by hand or by maths, never a person.
 Nobody else's hand points may enter the repo (SR-17). A recording is <sign>.<take>.hands.json, hands "owner" only, and stays in ml/data/ (git-ignored).
 tools/rules.py fails a file with no hands claim, with another value, or in the wrong shape. It cannot know the claim is true: the owner checks that.

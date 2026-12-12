@@ -19,64 +19,95 @@ def mean(v):
     return sum(v) / len(v)
 
 
-def judge(entry, frames, n, others=None):
-    others = others or {}
+def inside(h, n):
+    m = n['edgeMargin']
+    return all(m <= p[0] <= 1 - m and m <= p[1] <= 1 - m for p in h['points'])
 
-    def inside(h):
-        m = n['edgeMargin']
-        return all(m <= p[0] <= 1 - m and m <= p[1] <= 1 - m for p in h['points'])
 
-    def near(f, h):
-        return size(h) >= n['tooFarBelow'] and scale(h, f.get('aspect', 1)) > 0
+def near(f, h, n):
+    return size(h) >= n['tooFarBelow'] and scale(h, f.get('aspect', 1)) > 0
 
-    def is_usable(f):
-        h = main_hand(f)
-        return h is not None and f['light'] >= n['tooDarkBelow'] and inside(h) and near(f, h)
 
-    usable = [f for f in frames if is_usable(f)]
-    if len(usable) < (2 if entry['kind'] == 'move' else 1):
-        with_hand = [(f, h) for f, h in ((f, main_hand(f)) for f in frames) if h is not None]
-        if not with_hand:
-            return {'kind': 'cant-see', 'reason': 'no-hand'}
-        if mean([f['light'] for f in frames]) < n['tooDarkBelow']:
-            return {'kind': 'cant-see', 'reason': 'too-dark'}
-        out = len([h for _, h in with_hand if not inside(h)])
-        far = len([h for f, h in with_hand if not near(f, h)])
-        return {'kind': 'cant-see', 'reason': 'partly-out' if out >= far else 'too-far'}
+def is_usable(f, n):
+    h = main_hand(f)
+    return h is not None and f['light'] >= n['tooDarkBelow'] and inside(h, n) and near(f, h, n)
+
+
+def cant_see_reason(frames, n):
+    with_hand = [(f, h) for f, h in ((f, main_hand(f)) for f in frames) if h is not None]
+    if not with_hand:
+        return 'no-hand'
+    if mean([f['light'] for f in frames]) < n['tooDarkBelow']:
+        return 'too-dark'
+    out = len([h for _, h in with_hand if not inside(h, n)])
+    far = len([h for f, h in with_hand if not near(f, h, n)])
+    return 'partly-out' if out >= far else 'too-far'
+
+
+def look_alikes(entry, others):
     alike = []
     for sign in entry['lookAlikes']:
         if sign not in others:
             raise ValueError('no entry for look-alike %s' % sign)
         alike.append(others[sign])
-    dim = mean([f['light'] for f in usable]) < HINT_MARGIN * n['tooDarkBelow']
-    w = weights(entry)  # the asked entry's, for its look-alikes' examples too
-    if entry['kind'] == 'hold':
-        return judge_hold(entry, frames, alike, is_usable, dim, w)
-    return judge_move(entry, usable, alike, dim, w)
+    return alike
 
 
-def judge_hold(entry, frames, alike, is_usable, dim, w):
-    def good(f):
-        if not is_usable(f):
-            return False
+HOLD_START = {'start': None, 'anyGood': False, 'passedAt': None}
+
+
+def frame_test(entry, n, others=None):
+    """Called once per try; the look-alikes and weights are built on the try's first usable frame (as judge.ts)."""
+    others = others or {}
+    built = []
+
+    def test(f):
+        usable = is_usable(f, n)
+        if not usable:
+            return {'t': f['t'], 'light': f['light'], 'usable': False, 'good': False}
+        if not built:
+            built.append((look_alikes(entry, others), weights(entry)))  # the asked entry's weights, for its look-alikes too
+        alike, w = built[0]
         feats = frame_features(f)
-        if feats is None:
-            return False
-        own = nearest(feats, entry['examples'], w)
-        return own <= entry['passLine'] and all(nearest(feats, o['examples'], w) - own >= entry['gap'] for o in alike)
+        own = nearest(feats, entry['examples'], w) if feats is not None else INF
+        good = feats is not None and own <= entry['passLine'] and all(
+            nearest(feats, o['examples'], w) - own >= entry['gap'] for o in alike)
+        return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': good}
+    return test
 
-    any_good = False
-    start = None
-    for f in frames:
-        if not good(f):
-            start = None
-            continue
-        any_good = True
-        if start is None:
-            start = f['t']
-        if f['t'] - start >= entry['holdMs']:
+
+def hold_step(run, m, hold_ms):
+    if run['passedAt'] is not None:
+        return run
+    if not m['good']:
+        return dict(run, start=None)
+    start = m['t'] if run['start'] is None else run['start']
+    return {'start': start, 'anyGood': True, 'passedAt': m['t'] if m['t'] - start >= hold_ms else None}
+
+
+def answer_from_marks(entry, frames, marks, n):
+    usable = [m for m in marks if m['usable']]
+    if not usable:
+        return {'kind': 'cant-see', 'reason': cant_see_reason(frames, n)}
+    run = HOLD_START
+    for m in marks:
+        run = hold_step(run, m, entry['holdMs'])
+        if run['passedAt'] is not None:
             return {'kind': 'matched'}
-    return {'kind': 'not-matched', 'hint': 'slower' if any_good else 'light' if dim else 'distance'}
+    dim = mean([m['light'] for m in usable]) < HINT_MARGIN * n['tooDarkBelow']
+    return {'kind': 'not-matched', 'hint': 'slower' if run['anyGood'] else 'light' if dim else 'distance'}
+
+
+def judge(entry, frames, n, others=None):
+    if entry['kind'] == 'hold':
+        test = frame_test(entry, n, others)
+        return answer_from_marks(entry, frames, [test(f) for f in frames], n)
+    usable = [f for f in frames if is_usable(f, n)]
+    if len(usable) < 2:
+        return {'kind': 'cant-see', 'reason': cant_see_reason(frames, n)}
+    alike = look_alikes(entry, others or {})
+    dim = mean([f['light'] for f in usable]) < HINT_MARGIN * n['tooDarkBelow']
+    return judge_move(entry, usable, alike, dim, weights(entry))  # the asked entry's weights, for its look-alikes too
 
 
 def judge_move(entry, usable, alike, dim, w):

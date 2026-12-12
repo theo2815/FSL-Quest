@@ -15,7 +15,7 @@ import judge as judge_mod  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / 'shared/rules/signcheck'
 problems = []
-counts = {'judge': 0, 'features': 0, 'builder': 0}
+counts = {'judge': 0, 'features': 0, 'frames': 0, 'builder': 0}
 
 
 def fail(file, name, gave, expected):
@@ -33,6 +33,16 @@ def run_examples(n):
                 got, want = features.normalize(inp['frames']), exp['features']
                 if len(got) != len(want) or any(abs(a - b) > 1e-9 for a, b in zip(got, want)):
                     fail(path.name, x['name'], 'features of %d numbers' % len(got), 'the %d listed' % len(want))
+                continue
+            if inp.get('op') == 'frames':
+                counts['frames'] += 1
+                marks = list(map(judge_mod.frame_test(inp['checker'], n, inp.get('others')), inp['frames']))
+                run = judge_mod.HOLD_START
+                for m in marks:
+                    run = judge_mod.hold_step(run, m, inp['checker']['holdMs'])
+                got = {'usable': [m['usable'] for m in marks], 'good': [m['good'] for m in marks], 'passedAt': run['passedAt']}
+                if got != exp:
+                    fail(path.name, x['name'], json.dumps(got), json.dumps(exp))
                 continue
             counts['judge'] += 1
             a = judge_mod.judge(inp['checker'], inp['frames'], n, inp.get('others'))
@@ -269,9 +279,9 @@ def main():
     for p in problems:
         print(p)
     total = sum(counts.values())
-    print('INFO %d checks: %d judge examples, %d features examples, %d builder checks'
-          % (total, counts['judge'], counts['features'], counts['builder']))
-    ok = not problems and counts['judge'] > 0 and counts['features'] > 0
+    print('INFO %d checks: %d judge examples, %d features examples, %d frames examples, %d builder checks'
+          % (total, counts['judge'], counts['features'], counts['frames'], counts['builder']))
+    ok = not problems and counts['judge'] > 0 and counts['features'] > 0 and counts['frames'] > 0
     print('RESULT PASS' if ok else 'RESULT FAIL')
     return 0 if ok else 1
 

@@ -1,12 +1,32 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Numbers } from '#lib/core/numbers.ts';
-import { judge, normalize, pathFromFrames, type HandFrame, type Others, type SignEntry } from './judge.ts';
+import {
+	answerFromMarks,
+	frameTest,
+	HOLD_START,
+	holdStep,
+	judge,
+	normalize,
+	pathFromFrames,
+	type FrameMark,
+	type HandFrame,
+	type Others,
+	type SignEntry
+} from './judge.ts';
 
 type Example = {
 	name: string;
-	input: { op?: 'judge' | 'features'; sign: string; checker?: SignEntry; others?: Others; frames: HandFrame[] };
-	expect: { answer?: string; reason?: string; hint?: string; features?: number[] };
+	input: { op?: 'judge' | 'features' | 'frames'; sign: string; checker?: SignEntry; others?: Others; frames: HandFrame[] };
+	expect: {
+		answer?: string;
+		reason?: string;
+		hint?: string;
+		features?: number[];
+		usable?: boolean[];
+		good?: boolean[];
+		passedAt?: number | null;
+	};
 };
 
 const folder = new URL('../../../../shared/rules/signcheck/', import.meta.url);
@@ -16,6 +36,8 @@ const files = readdirSync(folder)
 	.sort()
 	.map((f) => ({ file: f, examples: (JSON.parse(readFileSync(new URL(f, folder), 'utf8')) as { examples: Example[] }).examples }));
 const judged = files.flatMap(({ examples }) => examples.filter((x) => x.input.op !== 'features'));
+// The run over a try's marks, as the poll steps it.
+const runOver = (marks: readonly FrameMark[], holdMs: number) => marks.reduce((run, m) => holdStep(run, m, holdMs), HOLD_START);
 const find = (name: string) => judged.find((x) => x.name === name)!;
 
 describe('signcheck examples', () => {
@@ -27,6 +49,13 @@ describe('signcheck examples', () => {
 					const got = normalize(frames);
 					expect(got.length).toBe(x.expect.features!.length);
 					got.forEach((v, i) => expect(Math.abs(v - x.expect.features![i])).toBeLessThanOrEqual(1e-9));
+					return;
+				}
+				if (op === 'frames') {
+					const marks = frames.map(frameTest(checker!, n, others));
+					expect(marks.map((m) => m.usable)).toEqual(x.expect.usable);
+					expect(marks.map((m) => m.good)).toEqual(x.expect.good);
+					expect(runOver(marks, checker!.holdMs).passedAt).toBe(x.expect.passedAt);
 					return;
 				}
 				const a = judge(checker!, frames, n, others);
@@ -75,6 +104,36 @@ describe('judge', () => {
 		const others = { ...all };
 		delete others['sign-b'];
 		expect(() => judge(checker!, frames, n, others)).toThrow('no entry for look-alike sign-b');
+	});
+
+	it('judge: a hold sign answers the same as the per-frame path on every hold example (F-461)', () => {
+		const holds = files
+			.filter(({ file }) => ['hold-synthetic.json', 'reasons-synthetic.json', 'frames-synthetic.json'].includes(file))
+			.flatMap(({ examples }) => examples.filter((x) => x.input.op !== 'features' && x.input.checker!.kind === 'hold'));
+		expect(holds.length).toBeGreaterThan(30);
+		for (const { name, input } of holds) {
+			const { checker, others, frames } = input;
+			const marks = frames.map(frameTest(checker!, n, others));
+			expect(answerFromMarks(checker!, frames, marks, n), name).toEqual(judge(checker!, frames, n, others));
+		}
+	});
+
+	it('holdStep: a pass is kept, and only a good frame starts or carries a run', () => {
+		const mark = (t: number, good: boolean): FrameMark => ({ t, light: 0.6, usable: true, good });
+		const passed = runOver([mark(0, true), mark(100, true), mark(300, true)], 300);
+		expect(passed).toEqual({ start: 0, anyGood: true, passedAt: 300 });
+		expect(holdStep(passed, mark(400, false), 300)).toEqual(passed);
+		expect(runOver([mark(0, true), mark(100, false), mark(200, true), mark(400, true)], 300)).toEqual({ start: 200, anyGood: true, passedAt: null });
+		expect(runOver([mark(0, false)], 300)).toEqual(HOLD_START);
+	});
+
+	it('frameTest: a missing look-alike throws only when a usable frame is tested', () => {
+		const { checker, others: all, frames: take } = find('hold-matches-inside-line-for-hold-time').input;
+		const others = { ...all };
+		delete others['sign-b'];
+		const test = frameTest(checker!, n, others);
+		expect(test({ t: 0, light: 0.6, hands: [] })).toEqual({ t: 0, light: 0.6, usable: false, good: false });
+		expect(() => test(take[0])).toThrow('no entry for look-alike sign-b');
 	});
 
 	it('pathFromFrames: left-hand J path matches mirrored right-hand J path', () => {

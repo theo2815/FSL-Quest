@@ -155,6 +155,38 @@ describe('webchecker', () => {
 		await expect(checker.tryOnce(lookAlike.sign, 1000)).rejects.toEqual(new CheckerError('load'));
 	});
 
+	it('webchecker: a missing look-alike on a try with a usable frame rejects with load, never matched (LH-1 refused)', async () => {
+		const file = fileOf(matched);
+		const { checker, log } = rig({ file, takes: matchedTake });
+		await checker.start();
+		for (const k of matched.checker.lookAlikes) delete file.signs[k];
+		await expect(checker.tryOnce(matched.sign, 1000)).rejects.toEqual(new CheckerError('load'));
+		// The throw is kept, not mistaken for a pass: the whole window is waited, as before.
+		expect(log.filter((l) => l.startsWith('wait '))).toEqual(['wait 250', 'wait 250', 'wait 250', 'wait 250']);
+	});
+
+	it('webchecker: a missing look-alike on a try with no usable frame still answers cant-see', async () => {
+		const file = fileOf(matched);
+		const { checker } = rig({ file, takes: [noHand(0), noHand(100)] });
+		await checker.start();
+		for (const k of matched.checker.lookAlikes) delete file.signs[k];
+		expect(await checker.tryOnce(matched.sign, 1000)).toEqual({ kind: 'cant-see', reason: 'no-hand' });
+	});
+
+	it('webchecker: a frame that comes after the passing poll does not change a matched answer', async () => {
+		const r = rig({ takes: matchedTake, duringWait: () => r.emit(noHand(400)) });
+		await r.checker.start();
+		expect(await r.checker.tryOnce(matched.sign, 8000)).toEqual({ kind: 'matched' });
+	});
+
+	it('webchecker: two tries at once each get every frame', async () => {
+		const { checker, emit } = rig();
+		await checker.start();
+		const tries = [checker.tryOnce(matched.sign, 1000), checker.tryOnce(matched.sign, 1000)];
+		matchedTake.forEach(emit); // after both tries began, before their first poll
+		expect(await Promise.all(tries)).toEqual([{ kind: 'matched' }, { kind: 'matched' }]);
+	});
+
 	it('webchecker: tryOnce answers not-matched for a saved window of another letter', async () => {
 		const { checker } = rig({ file: fileOf(lookAlike), takes: lookAlikeTake });
 		await checker.start();
