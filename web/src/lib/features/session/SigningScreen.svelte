@@ -33,22 +33,14 @@
 		{#snippet media()}
 			{#if state.camera === 'off'}
 				<CameraFrame state="off" text={t('s16.f3')} camera={t('cam.off')} />
-			{:else if state.cantSee}
-				<CameraFrame
-					state="no-hands"
-					text={t(cantSeeKey[state.cantSee])}
-					camera={t('cam.on')}
-					mirror={t('cam.mirror')}
-					tries={t('cam.notry')}
-					picture={state.stream === undefined ? undefined : live}
-				/>
 			{:else}
+				<!-- One frame for the signing and can't-see looks: only the strip and tag words change, so the picture never remounts (F-472). -->
 				<CameraFrame
-					state="signing"
-					text={t('s20.now', sign)}
+					state={state.cantSee ? 'no-hands' : 'signing'}
+					text={state.cantSee ? t(cantSeeKey[state.cantSee]) : t('s20.now', sign)}
 					camera={t('cam.on')}
 					mirror={t('cam.mirror')}
-					tries={t('cam.try1', state.tries)}
+					tries={state.cantSee ? t('cam.notry') : t('cam.try1', state.tries)}
 					picture={state.stream === undefined ? undefined : live}
 				/>
 			{/if}
