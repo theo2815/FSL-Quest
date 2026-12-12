@@ -69,7 +69,7 @@ export type CameraRun = {
 	onChange: (cb: () => void) => () => void;
 };
 
-export type CameraView = (
+type ScreenView =
 	| { screen: 'camera-permission'; state: CameraPermissionState; events: CameraPermissionEvents }
 	| { screen: 'checker-loading'; state: CheckerLoadingState; events: CheckerLoadingEvents }
 	| { screen: 'sign-check-ready'; state: SignCheckReadyState; events: SignCheckReadyEvents }
@@ -77,8 +77,9 @@ export type CameraView = (
 	| { screen: 'sign-passed'; state: SignPassedState; events: SignPassedEvents }
 	| { screen: 'sign-missed'; state: SignMissedState; events: SignMissedEvents }
 	| { screen: 'camera-problem'; state: CameraProblemState; events: CameraProblemEvents }
-	| { screen: 'item-not-passed'; state: ItemNotPassedState; events: ItemNotPassedEvents }
-) & { live: LiveFeed | null; cue: LiveCue };
+	| { screen: 'item-not-passed'; state: ItemNotPassedState; events: ItemNotPassedEvents };
+
+export type CameraView = ScreenView & { live: LiveFeed | null; cue: LiveCue };
 
 const NO_CUE: LiveCue = { say: null, seen: false, corner: 'right' };
 
@@ -590,7 +591,7 @@ export function cameraView(a: ViewArgs): CameraView | undefined {
 	return v && { ...v, live: a.run.live, cue: a.run.cue };
 }
 
-function screenView(a: ViewArgs) {
+function screenView(a: ViewArgs): ScreenView | undefined {
 	const s = a.run.screen;
 	if (!s) return undefined;
 	const { run, header, onClose } = a;

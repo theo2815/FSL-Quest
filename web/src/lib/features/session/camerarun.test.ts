@@ -798,11 +798,8 @@ it("camerarun: live-picture FR-50 the ready, signing and missed views carry the 
 /** A checker whose live feed is a spy: the test sends the cues itself. */
 function spyLive() {
 	const cueCbs = new Set<(c: LiveCue) => void>();
-	const feed: LiveFeed = {
-		onFrame: () => () => {},
-		onCue: (cb) => (cueCbs.add(cb), () => void cueCbs.delete(cb)),
-		close: vi.fn()
-	};
+	const close = vi.fn();
+	const feed: LiveFeed = { onFrame: () => () => {}, onCue: (cb) => (cueCbs.add(cb), () => void cueCbs.delete(cb)), close };
 	let answer!: (a: TryAnswer) => void;
 	const opened = vi.fn(() => feed);
 	const checker: SignChecker = {
@@ -814,7 +811,7 @@ function spyLive() {
 		stop: () => {},
 		openLive: opened
 	};
-	return { feed, opened, checker, cue: (c: LiveCue) => [...cueCbs].forEach((cb) => cb(c)), answer: (a: TryAnswer) => answer(a), cueCbs };
+	return { feed, close, opened, checker, cue: (c: LiveCue) => [...cueCbs].forEach((cb) => cb(c)), answer: (a: TryAnswer) => answer(a), cueCbs };
 }
 
 it('camerarun: live F-487 the run opens the feed after start and closes it on stop, park and skip', async () => {
@@ -829,7 +826,7 @@ it('camerarun: live F-487 the run opens the feed after start and closes it on st
 	expect(run.live).toBe(s.feed);
 	expect(s.cueCbs.size).toBe(1);
 	run.stop();
-	expect(s.feed.close).toHaveBeenCalledTimes(1);
+	expect(s.close).toHaveBeenCalledTimes(1);
 	expect(s.cueCbs.size).toBe(0);
 	expect(run.live).toBeNull();
 
@@ -839,14 +836,14 @@ it('camerarun: live F-487 the run opens the feed after start and closes it on st
 	expect(s.opened).toHaveBeenCalledTimes(2);
 	docTarget.visibilityState = 'hidden';
 	docTarget.dispatchEvent(new Event('visibilitychange'));
-	expect(s.feed.close).toHaveBeenCalledTimes(2);
+	expect(s.close).toHaveBeenCalledTimes(2);
 	expect(run.live).toBeNull();
 
 	docTarget.visibilityState = 'visible';
 	run.allow();
 	await flush();
 	run.skip();
-	expect(s.feed.close).toHaveBeenCalledTimes(3);
+	expect(s.close).toHaveBeenCalledTimes(3);
 	expect(run.live).toBeNull();
 	await flush();
 });

@@ -35,7 +35,7 @@ test("camera-live: F-471 after a can't-see answer the next try says No try used 
 	await expect(strip).toHaveText(say('s20.now', 'en', { sign: 'Letter A' }));
 	await expect(cam.locator('.tag', { hasText: say('cam.try1', 'en', { n: 1, total: 3 }) })).toBeVisible();
 	await expect(tag).toHaveCount(0);
-	expect(await frame!.evaluate((el) => el.isConnected), 'the camera frame stayed mounted').toBe(true);
+	expect(await frame.evaluate((el) => el.isConnected), 'the camera frame stayed mounted').toBe(true);
 
 	await expect(button(page, 'btn.next')).toBeVisible({ timeout: 10_000 });
 });
