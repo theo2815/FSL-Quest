@@ -8,9 +8,19 @@ import {
 	createUnavailableChecker,
 	type CheckerFailure,
 	type CheckerState,
+	type LiveCue,
+	type LiveFeed,
+	type LiveFrame,
 	type TryAnswer
 } from './signchecker.ts';
-import { createStandInChecker, STANDIN_KEY, STANDIN_MARK, standInFromStorage, type StandInStep } from './standin.ts';
+import {
+	createStandInChecker,
+	STANDIN_HOLD_MS,
+	STANDIN_KEY,
+	STANDIN_MARK,
+	standInFromStorage,
+	type StandInStep
+} from './standin.ts';
 
 describe('signcheck plug and stand-in', () => {
 	it('unavailable: start() rejects with failure load, tryOnce() rejects and never gives matched, stop() is safe to call twice', async () => {
@@ -260,6 +270,147 @@ describe('signcheck plug and stand-in', () => {
 		];
 		for (const payload of badPayloads) {
 			expect(() => from(payload)).toThrow(STANDIN_MARK);
+		}
+	});
+});
+
+describe('standin live feed (LH-3, F-460)', () => {
+	type Seen = { shots: LiveFrame[]; cues: LiveCue[] };
+	const watch = (feed: LiveFeed): Seen => {
+		const seen: Seen = { shots: [], cues: [] };
+		feed.onFrame((f) => seen.shots.push(f));
+		feed.onCue((c) => seen.cues.push(c));
+		return seen;
+	};
+
+	it('plays not matching, then matching with the ring rising to full, then gives the scripted answer', async () => {
+		vi.useFakeTimers();
+		try {
+			const checker = createStandInChecker([
+				{ kind: 'matched', live: [{ show: 'away', ms: 400 }, { show: 'match', ms: STANDIN_HOLD_MS + 200 }] }
+			]);
+			await checker.start();
+			const seen = watch(checker.openLive());
+			let answer: TryAnswer | null = null;
+			void checker.tryOnce('sign-a', 3000).then((a) => (answer = a));
+			await vi.advanceTimersByTimeAsync(300);
+			expect(answer).toBeNull();
+			expect(seen.shots.length).toBeGreaterThan(0);
+			expect(seen.shots.every((f) => !f.matching && f.ring === 0 && f.hand?.length === 21)).toBe(true);
+			await vi.advanceTimersByTimeAsync(2000);
+			expect(answer).toEqual({ kind: 'matched' });
+			const matching = seen.shots.filter((f) => f.matching);
+			expect(matching.length).toBeGreaterThan(0);
+			const rings = matching.map((f) => f.ring);
+			expect(rings).toEqual([...rings].sort((a, b) => a - b));
+			expect(rings.at(-1)).toBe(1);
+			expect(seen.cues.some((c) => c.say === 'hold' && c.seen)).toBe(true);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('a can\'t-see stretch shows no hand and says no-hand', async () => {
+		vi.useFakeTimers();
+		try {
+			const checker = createStandInChecker([{ kind: 'cant-see', reason: 'no-hand', live: [{ show: 'gone', ms: 1000 }] }]);
+			await checker.start();
+			const seen = watch(checker.openLive());
+			const done = checker.tryOnce('sign-a', 3000);
+			await vi.advanceTimersByTimeAsync(1100);
+			await expect(done).resolves.toEqual({ kind: 'cant-see', reason: 'no-hand' });
+			expect(seen.shots.every((f) => f.hand === null && !f.matching && f.ring === 0)).toBe(true);
+			expect(seen.cues.at(-1)?.say).toBe('no-hand');
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('each try starts the ring over', async () => {
+		vi.useFakeTimers();
+		try {
+			const half: StandInStep = { kind: 'not-matched', hint: 'slower', live: [{ show: 'match', ms: STANDIN_HOLD_MS / 2 }] };
+			const checker = createStandInChecker([half, half]);
+			await checker.start();
+			const seen = watch(checker.openLive());
+			const first = checker.tryOnce('sign-a', 3000);
+			await vi.advanceTimersByTimeAsync(STANDIN_HOLD_MS);
+			await first;
+			const firstCount = seen.shots.length;
+			expect(seen.shots.at(-1)?.ring).toBeGreaterThan(0.3);
+			const second = checker.tryOnce('sign-a', 3000);
+			await vi.advanceTimersByTimeAsync(STANDIN_HOLD_MS);
+			await second;
+			expect(seen.shots[firstCount].ring).toBe(0);
+			expect(seen.shots.at(-1)?.ring).toBeLessThan(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('the answer comes at the same time with or without an open feed', async () => {
+		vi.useFakeTimers();
+		try {
+			const timeTo = async (open: boolean) => {
+				const checker = createStandInChecker([{ kind: 'matched', live: [{ show: 'match', ms: 600 }] }]);
+				await checker.start();
+				if (open) watch(checker.openLive());
+				let done = false;
+				void checker.tryOnce('sign-a', 3000).then(() => (done = true));
+				let ms = 0;
+				while (!done) {
+					await vi.advanceTimersByTimeAsync(10);
+					ms += 10;
+				}
+				return ms;
+			};
+			expect(await timeTo(true)).toBe(await timeTo(false));
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('without a live script the feed sends nothing and the answer comes at once', async () => {
+		const checker = createStandInChecker([{ kind: 'matched' }]);
+		await checker.start();
+		const seen = watch(checker.openLive());
+		await expect(checker.tryOnce('sign-a', 3000)).resolves.toEqual({ kind: 'matched' });
+		await new Promise((r) => setTimeout(r, 100));
+		expect(seen).toEqual({ shots: [], cues: [] });
+	});
+
+	it('stop() ends a playing try and closes the feed', async () => {
+		vi.useFakeTimers();
+		try {
+			const checker = createStandInChecker([{ kind: 'matched', live: [{ show: 'match', ms: 2000 }] }]);
+			await checker.start();
+			const seen = watch(checker.openLive());
+			const done = checker.tryOnce('sign-a', 3000);
+			const caught = expect(done).rejects.toSatisfy((e: unknown) => e instanceof CheckerError && e.failure === 'stopped');
+			await vi.advanceTimersByTimeAsync(200);
+			checker.stop();
+			await caught;
+			const count = seen.shots.length;
+			await vi.advanceTimersByTimeAsync(3000);
+			expect(seen.shots.length).toBe(count);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('standInFromStorage reads a live script and refuses a bad one', () => {
+		const from = (script: unknown[]) =>
+			standInFromStorage({ getItem: (key) => (key === STANDIN_KEY ? JSON.stringify({ script }) : null) });
+		expect(() => from([{ kind: 'matched', live: [{ show: 'away', ms: 100 }, { show: 'match', ms: 100 }, { show: 'gone', ms: 100 }] }])).not.toThrow();
+		for (const live of [
+			'match',
+			[{ show: 'wave', ms: 100 }],
+			[{ show: 'match', ms: 0 }],
+			[{ show: 'match', ms: 60_001 }],
+			[{ show: 'match', ms: 'long' }],
+			[{ show: 'match', ms: 100, sign: 'sign-b' }]
+		]) {
+			expect(() => from([{ kind: 'matched', live }])).toThrow(STANDIN_MARK);
 		}
 	});
 });
