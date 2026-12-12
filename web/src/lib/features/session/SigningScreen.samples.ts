@@ -16,9 +16,9 @@ const leads = { onClose: 'scr-10a', onSkip: 'scr-23' } as const;
 // The live states (LH-7, F-483): a still made-up hand (never a person's) and a cue, over a plain light or dark backdrop.
 // Each entry keeps a literal `mockup:`, which the gallery checks and tools/states.py read; Object.assign keeps the
 // getters, so the words follow the language.
-const live = (look: Parameters<typeof LiveStill>[0], say: LiveSay | null, backdrop: 'light' | 'dark') => ({
+const live = (look: Parameters<typeof LiveStill>[0], say: LiveSay | null, backdrop: 'light' | 'dark', nice?: true) => ({
 	get state() {
-		return base() satisfies SigningState;
+		return { ...base(), ...(nice ? { nice } : {}) } satisfies SigningState;
 	},
 	get props() {
 		return { feed: LiveStill(look), cue: { say, seen: look !== 'gone', corner: 'left' as const }, backdrop };
@@ -78,6 +78,9 @@ export const samples = {
 		Object.assign(live('away', 'partly-out', 'light'), { mockup: 'scr-20k' }),
 		Object.assign(live('away', 'too-dark', 'dark'), { mockup: 'scr-20l' }),
 		Object.assign(live('away', 'too-far', 'light'), { mockup: 'scr-20m' }),
+		// The "Nice!" moment (LH-8): the saved pass, before the passed screen; Skip and close then lead to SCR-21.
+		Object.assign(live('away', null, 'light', true), { mockup: 'scr-20n', leads: { onClose: 'scr-21', onSkip: 'scr-21' } }),
+		Object.assign(live('away', null, 'dark', true), { mockup: 'scr-20o', leads: { onClose: 'scr-21', onSkip: 'scr-21' } }),
 		{
 			// SCR-27: A is passed, B is checked now, C waits (FR-34).
 			mockup: 'scr-27c',

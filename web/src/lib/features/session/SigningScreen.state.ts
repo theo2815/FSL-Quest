@@ -21,6 +21,8 @@ export type SigningState = {
 	camera: 'on' | 'off';
 	/** The checker cannot see the hands, for one of four reasons: a plain message, and no try is used (FR-51). */
 	cantSee?: CantSeeReason;
+	/** The answer matched and the pass is saved: "Nice!" for a moment, then the passed screen (LH-8, F-473). */
+	nice?: true;
 	/** A Challenge item of 2 or 3 signs in a row, in order, each with its mark (FR-34); `sign` is the one now. */
 	row?: RowSign[];
 	/** The live camera picture, in memory only (FR-42): null with the stand-in checker, drawn as a plain box. Unset in the

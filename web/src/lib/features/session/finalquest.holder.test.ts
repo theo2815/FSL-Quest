@@ -38,6 +38,8 @@ async function started(d: FinalQuestDeps = deps(), id = FQ) {
 }
 
 function viewOf<S extends FinalQuestView['screen']>(h: FinalQuestHolder, screen: S): Extract<FinalQuestView, { screen: S }> {
+	// The "Nice!" moment (LH-8) holds the signing screen for NICE_MS; its Skip moves on to the passed screen at once.
+	if (screen === 'sign-passed' && h.view.screen === 'signing' && h.view.state.nice) h.view.events.onSkip();
 	expect(h.view.screen).toBe(screen);
 	return h.view as Extract<FinalQuestView, { screen: S }>;
 }
@@ -165,6 +167,7 @@ async function camera(h: FinalQuestHolder, how: 'pass' | 'skip' | 'miss') {
 		if (v.screen === 'camera-permission') await tap(how === 'skip' ? v.events.onSkip : v.events.onTurnOn);
 		else if (v.screen === 'sign-check-ready') await tap(how === 'skip' ? v.events.onSkip : v.events.onStart);
 		else if (v.screen === 'sign-passed' || v.screen === 'item-not-passed') await tap(v.events.onNext);
+		else if (v.screen === 'signing' && v.state.nice) await tap(v.events.onSkip); // past the "Nice!" moment (LH-8)
 		else if (v.screen === 'sign-missed') await tap(v.events.onTryAgain);
 		else await tick();
 	}
