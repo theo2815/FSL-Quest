@@ -1,0 +1,97 @@
+// The live feed (LH-2, F-454 to F-457): the hand and whether it matches the asked sign now, read from the judge's own
+// mark of each frame of the try and its own run (frameTest, holdStep): no second test, so a full ring and a pass agree.
+// Points live only in the frame handed to the callbacks and the last half second of the try: nothing is stored, logged
+// or sent, and close() lets go of all of it (FR-42).
+import type { Numbers } from '#lib/core/numbers.ts';
+import { cantSeeReason, HOLD_START, holdStep, type FrameMark, type HandFrame, type HandPoint, type HoldRun } from './judge.ts';
+import type { LiveCue, LiveFeed, LiveFrame } from './signchecker.ts';
+
+// Suggested values (LH-2). A cue must stay the same this long before it goes out: one stray frame never flickers the
+// bubble or the announcement.
+export const LIVE_STEADY_MS = 300;
+// A live can't-see reason reads the try's last half second, and only when it holds enough frames to be fair.
+export const LIVE_REASON_MS = 500;
+export const LIVE_REASON_MIN = 5;
+
+/** The try a frame belongs to: the sign's hold time and this frame's mark, set by tryOnce's collector (null: a move sign). */
+export type LiveTry = { readonly holdMs: number; mark: FrameMark | null };
+
+function tell<T>(cbs: Set<(x: T) => void>, x: T) {
+	for (const cb of [...cbs])
+		try {
+			cb(x);
+		} catch {
+			// A screen's mistake never stops the other screens or the try's frame collection (F-494).
+		}
+}
+
+const sameCue = (a: LiveCue, b: LiveCue) => a.say === b.say && a.seen === b.seen && a.corner === b.corner;
+
+export function createLive(n: Numbers['signCheck'], onClose: () => void = () => {}) {
+	const frameCbs = new Set<(f: LiveFrame) => void>();
+	const cueCbs = new Set<(c: LiveCue) => void>();
+	let closed = false;
+	// The try the state below belongs to: a new try, a new sign or the end of a try starts it over (F-456).
+	let at: LiveTry | null = null;
+	let run: HoldRun = HOLD_START;
+	let seen = false;
+	let recent: { f: HandFrame; usable: boolean }[] = [];
+	let corner: LiveCue['corner'] = 'right';
+	let shown: LiveCue = { say: null, seen: false, corner };
+	let pending: { cue: LiveCue; since: number } | null = null;
+
+	function steady(cue: LiveCue, t: number) {
+		if (sameCue(cue, shown)) return void (pending = null);
+		if (!pending || !sameCue(cue, pending.cue)) pending = { cue, since: t };
+		if (t - pending.since < LIVE_STEADY_MS) return;
+		shown = cue;
+		pending = null;
+		tell(cueCbs, cue);
+	}
+
+	const feed: LiveFeed = {
+		onFrame(cb) {
+			if (!closed) frameCbs.add(cb);
+			return () => void frameCbs.delete(cb);
+		},
+		onCue(cb) {
+			if (!closed) cueCbs.add(cb);
+			return () => void cueCbs.delete(cb);
+		},
+		close() {
+			if (closed) return;
+			closed = true;
+			frameCbs.clear();
+			cueCbs.clear();
+			at = null;
+			recent = [];
+			pending = null;
+			onClose();
+		}
+	};
+
+	/** Every tracked frame from start() to stop(); `now` is the try in flight, its mark already set for this frame. */
+	function frame(f: HandFrame, now: LiveTry | null) {
+		if (closed) return;
+		if (now !== at) [at, run, seen, recent] = [now, HOLD_START, false, []];
+		const m = now?.mark ?? null;
+		if (now && m) {
+			run = holdStep(run, m, now.holdMs);
+			seen ||= m.usable;
+			recent.push({ f, usable: m.usable });
+		}
+		while (recent.length && recent[0].f.t <= f.t - LIVE_REASON_MS) recent.shift();
+		// The tracker finds one hand (numHands 1 in tracker.worker.ts): the one the judge reads. A copy, so a screen that
+		// changes a point never changes the try's answer.
+		const hand = f.hands[0]?.points.map((p): HandPoint => [p[0], p[1], p[2]]) ?? null;
+		// The picture is mirrored: a hand on the image's right shows on the screen's left, so the far corner is the right.
+		if (hand) corner = hand.reduce((s, p) => s + p[0], 0) / hand.length > 0.5 ? 'right' : 'left';
+		const ring = run.passedAt !== null ? 1 : run.start === null || !now ? 0 : Math.min(1, Math.max(0, (f.t - run.start) / now.holdMs));
+		tell(frameCbs, { hand, aspect: f.aspect ?? 1, matching: m?.good ?? false, ring });
+		const blind = recent.length >= LIVE_REASON_MIN && !recent.some((r) => r.usable);
+		const say = run.start !== null ? 'hold' : blind ? cantSeeReason(recent.map((r) => r.f), n) : null;
+		steady({ say, seen, corner }, f.t);
+	}
+
+	return { feed, frame };
+}

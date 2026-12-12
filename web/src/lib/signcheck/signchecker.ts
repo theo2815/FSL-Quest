@@ -1,4 +1,5 @@
 import type { SignId } from '#lib/core/ids.ts';
+import type { HandPoint } from './judge.ts';
 
 export type CheckerState = 'loading' | 'ready' | 'hands-seen';
 export type CantSeeReason = 'no-hand' | 'partly-out' | 'too-dark' | 'too-far';
@@ -25,9 +26,22 @@ export type SignChecker = {
 	// Rejects with a CheckerError.
 	start(): Promise<void>;
 	tryOnce(sign: SignId, windowMs: number): Promise<TryAnswer>;
-	// Turns the camera off within a second (FR-54).
+	// Turns the camera off within a second (FR-54), and closes every live feed.
 	stop(): void;
+	// Opt-in: only the learner camera run opens it, never the Accuracy Test or the recorder (FR-129).
+	openLive(): LiveFeed;
 };
+
+// The live feed (LH-2): what the signing screen draws while the learner signs. A closed set: no sign, no free string, no
+// number but the ring, a drawing value never shown as text (FR-41, FR-52). A live part exported from index.ts is named
+// Live*, so the Accuracy Test's wall (eslint.config.js) refuses it by name (FR-129).
+export type LiveSay = 'hold' | CantSeeReason;
+export type LiveCue = { readonly say: LiveSay | null; readonly seen: boolean; readonly corner: 'left' | 'right' };
+export type LiveFrame = { readonly hand: readonly HandPoint[] | null; readonly aspect: number; readonly matching: boolean; readonly ring: number };
+export type LiveFeed = { onFrame(cb: (f: LiveFrame) => void): () => void; onCue(cb: (c: LiveCue) => void): () => void; close(): void };
+
+/** A feed that never calls back: for a checker with no live hand. */
+export const NO_LIVE: LiveFeed = { onFrame: () => () => {}, onCue: () => () => {}, close: () => {} };
 
 export type SignCheckerFactory = () => SignChecker;
 
@@ -38,6 +52,7 @@ export function createUnavailableChecker(): SignChecker {
 		onState: () => () => {},
 		start: () => Promise.reject(new CheckerError('load')),
 		tryOnce: () => Promise.reject(new CheckerError('load')),
-		stop: () => {}
+		stop: () => {},
+		openLive: () => NO_LIVE
 	};
 }

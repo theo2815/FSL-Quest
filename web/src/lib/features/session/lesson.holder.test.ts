@@ -11,7 +11,7 @@ import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { createStore, type Store } from '#lib/data/store.ts';
 import { setLang } from '#lib/data/text.svelte.ts';
-import type { SignChecker, TryAnswer } from '#lib/signcheck/index.ts';
+import { NO_LIVE, type SignChecker, type TryAnswer } from '#lib/signcheck/index.ts';
 import { createStandInChecker } from '#lib/signcheck/standin.ts';
 import { createLessonHolder, type LessonDeps, type LessonHolder, type LessonView } from './lesson.holder.svelte.ts';
 import { badgeWords } from './quizview.ts';
@@ -685,7 +685,8 @@ it('lesson: after the quiz result the next screen is the camera permission, neve
 		onState: () => () => {},
 		start: () => new Promise<void>((r) => (resolveStart = r)),
 		tryOnce: () => tries[call++](),
-		stop: vi.fn()
+		stop: vi.fn(),
+		openLive: () => NO_LIVE
 	};
 	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => custom });
 	const h = await toCameraStep(d);
@@ -933,7 +934,8 @@ it('lesson: the header and the Signing state say camera off once the camera stop
 		onState: () => () => {},
 		start: () => Promise.resolve(),
 		tryOnce: () => new Promise<TryAnswer>(() => {}),
-		stop: vi.fn()
+		stop: vi.fn(),
+		openLive: () => NO_LIVE
 	};
 	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => checker });
 	const h = await toCameraStep(d);
