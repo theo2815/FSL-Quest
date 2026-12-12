@@ -1,9 +1,23 @@
 // Made-up camera result for tests and the camera build only (S3-09c adds the wall and the plant).
 // Holds the marker FSLQ-STANDIN so a built file that accidentally pulls it in can be caught.
+//
+// The scripted live feed (LH-3, F-460), for the browser tests of the live hand. A step may carry
+// `live: [{ show, ms }, ...]`: while that try runs, the stand-in plays one made-up frame every STANDIN_FRAME_MS for each
+// stretch in order, then gives the step's answer. show is one of:
+//   "away"  - the made-up hand is seen and usable, not matching the asked sign;
+//   "match" - the hand matches: the ring rises and is full after STANDIN_HOLD_MS of matching;
+//   "gone"  - no hand in the picture (a can't-see stretch: the cue says no-hand).
+// A gone stretch shows the no-hand cue only after about 0.5 s and a match stretch the hold cue only after about 0.3 s:
+// live.ts's own steadiness. After the answer one frame with no try in flight goes out, so the ring and cue reset; with two
+// tries at once only the newest one's frames go out. The stand-in only scripts each frame's mark; the run, the ring and the cues are live.ts's own (rule 2). A step with no
+// live answers at once and its try sends nothing, so without a live script the stand-in draws nothing.
 import type { SignId } from '#lib/core/ids.ts';
+import type { Numbers } from '#lib/core/numbers.ts';
+import numbersJson from '#shared/rules/numbers.json' with { type: 'json' };
+import type { HandFrame, HandPoint } from './judge.ts';
+import { createLive, type LiveTry } from './live.ts';
 import {
 	CheckerError,
-	NO_LIVE,
 	type CantSeeReason,
 	type CheckerFailure,
 	type CheckerState,
@@ -12,9 +26,25 @@ import {
 	type TryAnswer
 } from './signchecker.ts';
 
-export type StandInStep = TryAnswer;
+export type LiveShow = 'away' | 'match' | 'gone';
+export type LiveStretch = { show: LiveShow; ms: number };
+export type StandInStep = TryAnswer & { live?: LiveStretch[] };
 export const STANDIN_MARK = 'FSLQ-STANDIN';
 export const STANDIN_KEY = 'fslq.standin';
+export const STANDIN_FRAME_MS = 40;
+export const STANDIN_HOLD_MS = 1000;
+const MAX_STRETCH_MS = 60_000;
+const SHOWS: ReadonlySet<string> = new Set<LiveShow>(['away', 'match', 'gone']);
+const numbers: Numbers = numbersJson;
+
+// A hand-built open hand (never a person's): the wrist, then four points up each of five fanned fingers, in the
+// tracker's order, in the middle of the picture.
+const HAND: readonly HandPoint[] = [
+	[0.5, 0.75, 0],
+	...[-2, -1, 0, 1, 2].flatMap((k) =>
+		[1, 2, 3, 4].map((j): HandPoint => [0.5 + k * 0.03 * (1 + j * 0.4), 0.7 - j * (k === -2 ? 0.04 : 0.06), 0])
+	)
+];
 
 const HINTS: ReadonlySet<string> = new Set<Hint>(['light', 'distance', 'slower']);
 const REASONS: ReadonlySet<string> = new Set<CantSeeReason>(['no-hand', 'partly-out', 'too-dark', 'too-far']);
@@ -28,7 +58,7 @@ const FAILURES: ReadonlySet<string> = new Set<CheckerFailure>([
 	'in-use'
 ]);
 
-const copyStep = (step: StandInStep): StandInStep => {
+const copyStep = (step: TryAnswer): TryAnswer => {
 	if (step.kind === 'matched') return { kind: 'matched' };
 	if (step.kind === 'not-matched') return { kind: 'not-matched', hint: step.hint };
 	return { kind: 'cant-see', reason: step.reason };
@@ -43,7 +73,11 @@ export function createStandInChecker(
 	readonly asked: SignId[];
 	handsSeen(on: boolean): void;
 } {
-	const steps = script.map(copyStep);
+	const steps = script.map((s) => ({ answer: copyStep(s), live: s.live?.map((l) => ({ ...l })) ?? [] }));
+	const lives = new Set<ReturnType<typeof createLive>>();
+	const playing = new Set<() => void>();
+	let clock = 0;
+	let newest: LiveTry | null = null;
 	const listeners = new Set<(s: CheckerState) => void>();
 	const asked: SignId[] = [];
 	let state: CheckerState = 'loading';
@@ -123,14 +157,57 @@ export function createStandInChecker(
 			if (nextStep >= steps.length) {
 				return Promise.reject(new Error(`${STANDIN_MARK}: the script is used up`));
 			}
-			return Promise.resolve(copyStep(steps[nextStep++]));
+			const { answer, live } = steps[nextStep++];
+			if (live.length === 0) return Promise.resolve(copyStep(answer));
+			// Played whether or not a feed is open, so the answer's timing never depends on one (rule 4).
+			const marks = live.flatMap(({ show, ms }) => Array<LiveShow>(Math.max(1, Math.round(ms / STANDIN_FRAME_MS))).fill(show));
+			const now: LiveTry = { holdMs: STANDIN_HOLD_MS, mark: null };
+			return new Promise<TryAnswer>((resolve, reject) => {
+				let timer: ReturnType<typeof setTimeout>;
+				let ended = false;
+				newest = now;
+				// Sends a frame to every open feed, only for the newest try, as the real checker does (webchecker.ts).
+				const send = (show: LiveShow, mark: LiveTry | null) => {
+					if (newest !== now) return;
+					clock += STANDIN_FRAME_MS;
+					const seen = show !== 'gone';
+					const f: HandFrame = { t: clock, light: 0.8, hands: seen ? [{ side: 'right', points: HAND.map((p): HandPoint => [p[0], p[1], p[2]]) }] : [] };
+					if (mark) mark.mark = { t: f.t, light: f.light, usable: seen, good: show === 'match' };
+					for (const l of [...lives]) l.frame(f, mark);
+				};
+				let i = 0;
+				const end = () => {
+					ended = true;
+					clearTimeout(timer);
+					playing.delete(end);
+					reject(new CheckerError('stopped'));
+				};
+				playing.add(end);
+				const tick = () => {
+					if (i === marks.length) {
+						playing.delete(end);
+						// One frame with no try in flight, so the feed lets go of the ring and the cue as the real one does.
+						send(marks[i - 1], null);
+						return resolve(copyStep(answer));
+					}
+					send(marks[i], now);
+					i += 1;
+					if (!ended) timer = setTimeout(tick, STANDIN_FRAME_MS);
+				};
+				tick();
+			});
 		},
-		// The live feed is scripted by LH-3; till then it never calls back.
-		openLive: () => NO_LIVE,
+		openLive() {
+			const l = createLive(numbers.signCheck, () => lives.delete(l));
+			lives.add(l);
+			return l.feed;
+		},
 		stop() {
 			stops += 1;
 			startEpoch += 1;
 			clearPending();
+			for (const end of [...playing]) end();
+			for (const l of [...lives]) l.feed.close();
 			setState('loading');
 		},
 		handsSeen(on: boolean) {
@@ -158,9 +235,29 @@ function assertOnlyKeys(obj: Record<string, unknown>, allowed: ReadonlySet<strin
 const MATCHED_KEYS = new Set(['kind']);
 const NOT_MATCHED_KEYS = new Set(['kind', 'hint']);
 const CANT_SEE_KEYS = new Set(['kind', 'reason']);
+const STRETCH_KEYS = new Set(['show', 'ms']);
+
+function parseStretch(raw: unknown): LiveStretch {
+	if (!isRecord(raw)) throw new Error(`${STANDIN_MARK}: each live stretch must be an object`);
+	assertOnlyKeys(raw, STRETCH_KEYS, 'live stretch');
+	if (typeof raw.show !== 'string' || !SHOWS.has(raw.show)) throw new Error(`${STANDIN_MARK}: unknown show ${JSON.stringify(raw.show)}`);
+	if (typeof raw.ms !== 'number' || !Number.isFinite(raw.ms) || raw.ms <= 0 || raw.ms > MAX_STRETCH_MS) {
+		throw new Error(`${STANDIN_MARK}: invalid live ms ${JSON.stringify(raw.ms)}`);
+	}
+	return { show: raw.show as LiveShow, ms: raw.ms };
+}
 
 function parseStep(raw: unknown): StandInStep {
 	if (!isRecord(raw)) throw new Error(`${STANDIN_MARK}: each step must be an object`);
+	if ('live' in raw) {
+		if (!Array.isArray(raw.live)) throw new Error(`${STANDIN_MARK}: live must be a list`);
+		const { live, ...answer } = raw;
+		return { ...parseAnswer(answer), live: live.map(parseStretch) };
+	}
+	return parseAnswer(raw);
+}
+
+function parseAnswer(raw: Record<string, unknown>): TryAnswer {
 	if (raw.kind === 'matched') {
 		assertOnlyKeys(raw, MATCHED_KEYS, 'step');
 		return { kind: 'matched' };
