@@ -179,6 +179,14 @@ describe('webchecker', () => {
 		expect(await r.checker.tryOnce(matched.sign, 8000)).toEqual({ kind: 'matched' });
 	});
 
+	it('webchecker: two tries at once each get every frame', async () => {
+		const { checker, emit } = rig();
+		await checker.start();
+		const tries = [checker.tryOnce(matched.sign, 1000), checker.tryOnce(matched.sign, 1000)];
+		matchedTake.forEach(emit); // after both tries began, before their first poll
+		expect(await Promise.all(tries)).toEqual([{ kind: 'matched' }, { kind: 'matched' }]);
+	});
+
 	it('webchecker: tryOnce answers not-matched for a saved window of another letter', async () => {
 		const { checker } = rig({ file: fileOf(lookAlike), takes: lookAlikeTake });
 		await checker.start();
