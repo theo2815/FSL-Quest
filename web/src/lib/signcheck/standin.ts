@@ -16,6 +16,7 @@ import type { Numbers } from '#lib/core/numbers.ts';
 import numbersJson from '#shared/rules/numbers.json' with { type: 'json' };
 import type { HandFrame, HandPoint } from './judge.ts';
 import { createLive, type LiveTry } from './live.ts';
+import { MADE_UP_HAND as HAND } from './still.ts';
 import {
 	CheckerError,
 	type CantSeeReason,
@@ -36,15 +37,6 @@ export const STANDIN_HOLD_MS = 1000;
 const MAX_STRETCH_MS = 60_000;
 const SHOWS: ReadonlySet<string> = new Set<LiveShow>(['away', 'match', 'gone']);
 const numbers: Numbers = numbersJson;
-
-// A hand-built open hand (never a person's): the wrist, then four points up each of five fanned fingers, in the
-// tracker's order, in the middle of the picture.
-const HAND: readonly HandPoint[] = [
-	[0.5, 0.75, 0],
-	...[-2, -1, 0, 1, 2].flatMap((k) =>
-		[1, 2, 3, 4].map((j): HandPoint => [0.5 + k * 0.03 * (1 + j * 0.4), 0.7 - j * (k === -2 ? 0.04 : 0.06), 0])
-	)
-];
 
 const HINTS: ReadonlySet<string> = new Set<Hint>(['light', 'distance', 'slower']);
 const REASONS: ReadonlySet<string> = new Set<CantSeeReason>(['no-hand', 'partly-out', 'too-dark', 'too-far']);

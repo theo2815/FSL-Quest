@@ -10,7 +10,7 @@
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import Preview from '#lib/signcheck/Preview.svelte';
-	import { LiveHandSkeleton, type LiveFeed } from '#lib/signcheck/index.ts';
+	import { LiveHandSkeleton, LiveHoldRing, type LiveCue, type LiveFeed } from '#lib/signcheck/index.ts';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import SessionTop from './SessionTop.svelte';
@@ -18,12 +18,32 @@
 	import { countKey, skipWords } from './main.ts';
 	import { cantSeeKey, type SigningEvents, type SigningState } from './SigningScreen.state.ts';
 
-	let { state, feed = null, onClose, onSkip }: { state: SigningState; feed?: LiveFeed | null } & SigningEvents = $props();
+	type Props = {
+		state: SigningState;
+		feed?: LiveFeed | null;
+		/** The feed's last cue (LH-7): the bubble and the spoken line. It names no sign (FR-41). */
+		cue?: LiveCue | null;
+		/** Gallery samples only: a plain backdrop in place of the camera picture, so contrast can be judged. */
+		backdrop?: 'light' | 'dark';
+	} & SigningEvents;
+	let { state, feed = null, cue = null, backdrop, onClose, onSkip }: Props = $props();
 
 	const sign = $derived({ sign: state.sign.word });
+	// While the strip says what it cannot see, the bubble stays empty: the same line twice would only repeat it (F-482).
+	const say = $derived(state.cantSee ? null : (cue?.say ?? null));
+	const bubble = $derived(
+		say && cue
+			? say === 'hold'
+				? { words: t('s20.live.hold'), tone: 'hold' as const, corner: cue.corner }
+				: { words: t(cantSeeKey[say]), tone: 'cant-see' as const, corner: cue.corner }
+			: null
+	);
 </script>
 
-{#snippet live()}<Preview stream={state.stream ?? null} /><LiveHandSkeleton {feed} />{/snippet}
+{#snippet live()}
+	{#if backdrop}<span class="backdrop {backdrop}"></span>{:else}<Preview stream={state.stream ?? null} />{/if}<LiveHandSkeleton {feed} />
+{/snippet}
+{#snippet ring()}<LiveHoldRing {feed} />{/snippet}
 
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
@@ -42,7 +62,10 @@
 					camera={t('cam.on')}
 					mirror={t('cam.mirror')}
 					tries={state.cantSee ? t('cam.notry') : t('cam.try1', state.tries)}
-					picture={state.stream === undefined ? undefined : live}
+					picture={state.stream === undefined && !backdrop ? undefined : live}
+					{bubble}
+					ring={feed ? ring : undefined}
+					say={feed ? (say === 'hold' ? t('s20.live.sayhold') : bubble ? bubble.words : '') : undefined}
 				/>
 			{/if}
 			<!-- The frames stay on this device (FR-42); a line under the frame, as on SCR-18a, since a longer camera-on tag wraps. -->
@@ -61,6 +84,16 @@
 </AppFrame>
 
 <style>
+	.backdrop {
+		display: block;
+		block-size: 100%;
+	}
+	.backdrop.light {
+		background: var(--c-surface);
+	}
+	.backdrop.dark {
+		background: var(--c-text);
+	}
 	.word {
 		margin: 0;
 		font: var(--weight-body) var(--text-2xl) / var(--leading-tight) var(--font-display);

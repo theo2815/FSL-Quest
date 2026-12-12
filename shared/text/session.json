@@ -1232,6 +1232,42 @@
     "ceb": "Balhin sa hayag. Ipakita ang imong mga kamot sa camera.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s20.live.hold": {
+    "screen": "SCR-20",
+    "kind": "message",
+    "icon": null,
+    "en": "Hold it!",
+    "fil": "Huwag gumalaw!",
+    "ceb": "Ayaw lihok!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s20.live.nice": {
+    "screen": "SCR-20",
+    "kind": "message",
+    "icon": null,
+    "en": "Nice!",
+    "fil": "Galing!",
+    "ceb": "Nindot!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s20.live.sayhold": {
+    "screen": "SCR-20",
+    "kind": "label",
+    "icon": null,
+    "en": "Your hand matches. Hold it.",
+    "fil": "Tugma ang kamay mo. Huwag gumalaw.",
+    "ceb": "Mohaum ang imong kamot. Ayaw lihok.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s20.live.saypassed": {
+    "screen": "SCR-20",
+    "kind": "label",
+    "icon": null,
+    "en": "Passed",
+    "fil": "Pasado",
+    "ceb": "Pasado",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s21.bubble": {
     "screen": "SCR-21",
     "kind": "message",

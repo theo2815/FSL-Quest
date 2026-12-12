@@ -5,8 +5,9 @@
 // - the self-test fixtures: web/tests/fixtures/<Name>.gallery.svelte, at /gallery/fixture/<Name> (not listed).
 import type { Component } from 'svelte';
 
-/** One sample state of a screen. `leads` names every event of the screen: the mockup state it opens, or null. */
-export type Sample = { mockup: string; state: unknown; leads?: Record<string, string | null> };
+/** One sample state of a screen. `leads` names every event of the screen: the mockup state it opens, or null. `props`
+ * are the screen's other props, kept out of its state, such as a still live feed (LH-7). */
+export type Sample = { mockup: string; state: unknown; leads?: Record<string, string | null>; props?: Record<string, unknown> };
 type SampleFile = { samples: { marker: 'FSLQ-SAMPLE'; list: Sample[] } };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a screen's own props are checked in its feature
 type Any = Component<any>;
