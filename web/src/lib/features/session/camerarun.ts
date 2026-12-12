@@ -84,6 +84,9 @@ export type CameraView = ScreenView & { live: LiveFeed | null; cue: LiveCue };
 
 // Suggested (LH-8, F-499): long enough to see "Nice!", under a second so the flow never feels slower (design § Q2).
 export const NICE_MS = 800;
+// Suggested (LH-8): a second Skip tap this soon after Skip moved on to the passed screen is the same tap twice, and
+// would skip the rest of a Challenge row the learner did not mean to skip.
+export const SKIP_TWICE_MS = 500;
 
 const NO_CUE: LiveCue = { say: null, seen: false, corner: 'right' };
 
@@ -135,9 +138,11 @@ export function createCameraRun(opts: {
 	let loadTimer: ReturnType<typeof setTimeout> | null = null;
 	let cantSeeTimer: ReturnType<typeof setTimeout> | null = null;
 	let niceTimer: ReturnType<typeof setTimeout> | null = null;
-	// A pass is being saved: a Skip tap now would land on the next sign, so it waits for the passed screen (F-473).
-	let saving = false;
+	// The cancelGen of the pass being saved, or null: a Skip tap then only moves on to the passed screen, since a skip
+	// recorded now would land on the next sign (F-473). A token, so an older run's save never clears a newer one's.
+	let saving: number | null = null;
 	let skipWhileSaving = false;
+	let movedOnAt = -Infinity;
 	let exitListenersOn = false;
 	let skipping = false;
 	let gen = 0;
@@ -225,6 +230,8 @@ export function createCameraRun(opts: {
 			if (at + 1 < signs.length) {
 				at += 1;
 				screen = { kind: 'permission' };
+			} else {
+				screen = { kind: 'passed', at };
 			}
 			emit();
 			return;
@@ -379,19 +386,21 @@ export function createCameraRun(opts: {
 				}
 				if (a.kind === 'matched') {
 					const totalTryNo = misses[at] + 1;
-					saving = true;
+					saving = myCancelGen;
 					skipWhileSaving = false;
 					try {
 						await opts.onOutcome({ t: 'passed', sign, tryNo: totalTryNo });
 					} catch {
-						saving = false;
+						if (saving === myCancelGen) saving = null;
 						if (myCancelGen !== cancelGen) return;
 						stopChecker();
 						failWith(new CheckerError('stopped'));
 						return;
 					}
-					saving = false;
+					if (saving === myCancelGen) saving = null;
 					if (myCancelGen !== cancelGen) return;
+					// Skip already showed the passed screen during the save; a park or Next since then has moved on from it.
+					if (skipWhileSaving) return;
 					if (myGen !== gen) {
 						// Parked while saving the passed answer: advance past this sign or stay on passed with camera off.
 						if (at + 1 < signs.length) {
@@ -400,11 +409,6 @@ export function createCameraRun(opts: {
 						} else {
 							screen = { kind: 'passed', at };
 						}
-						emit();
-						return;
-					}
-					if (skipWhileSaving) {
-						screen = { kind: 'passed', at };
 						emit();
 						return;
 					}
@@ -522,16 +526,16 @@ export function createCameraRun(opts: {
 	function skip() {
 		if (!screen || skipping) return;
 		// The pass is saved or being saved: Skip (and close) only move on to the passed screen; no skip is recorded (F-473).
-		if (saving) {
-			skipWhileSaving = true;
-			return;
-		}
-		if (screen.kind === 'nice') {
+		// The tap shows the passed screen at once, also when the save is slow or never ends (FR-45).
+		if ((saving === cancelGen && screen.kind === 'signing') || screen.kind === 'nice') {
+			if (screen.kind === 'signing') skipWhileSaving = true;
 			clearNiceTimer();
 			screen = { kind: 'passed', at: screen.at };
+			movedOnAt = Date.now();
 			emit();
 			return;
 		}
+		if (screen.kind === 'passed' && Date.now() - movedOnAt < SKIP_TWICE_MS) return;
 		skipping = true;
 		cancelGen += 1;
 		stopChecker();
@@ -555,7 +559,6 @@ export function createCameraRun(opts: {
 	}
 
 	function stop() {
-		saving = false;
 		const hadActivity = screen !== null || checker !== null || exitListenersOn || skipping;
 		if (!hadActivity) return;
 		skipping = false;

@@ -157,7 +157,7 @@ test('camera-live: F-473 F-476 a pass holds "Nice!" in the same frame, says Pass
 	await expect(cam.locator('[role="status"]')).toHaveText(say('s20.live.saypassed'));
 	await expect(cam.locator('[data-ring]')).toHaveCount(0);
 	await expect(cam.locator('.live-confetti')).toHaveCount(1);
-	expect(await frame!.evaluate((el) => el.isConnected), 'the camera frame stayed mounted').toBe(true);
+	expect(await frame.evaluate((el) => el.isConnected), 'the camera frame stayed mounted').toBe(true);
 	await expect(button(page, 'btn.skip')).toBeVisible();
 
 	// Then the passed screen opens by itself.

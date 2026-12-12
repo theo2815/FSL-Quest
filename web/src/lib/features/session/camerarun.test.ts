@@ -24,6 +24,7 @@ import {
 	createCameraRun,
 	isCameraView,
 	NICE_MS,
+	SKIP_TWICE_MS,
 	outcomeNote,
 	type CameraOutcome,
 	type CameraRun
@@ -1046,4 +1047,93 @@ it('camerarun: nice F-473 stop and page hide clear the Nice timer', async () => 
 	expect(b.run.screen).toEqual({ kind: 'permission' });
 	expect(b.outcomes).toEqual([{ t: 'passed', sign: 'sign-a', tryNo: 1 }]);
 	b.run.stop();
+});
+
+it('camerarun: nice F-473 hidden during the Nice moment on the last sign lands on passed, camera off', async () => {
+	const { run, outcomes } = makeRun([{ kind: 'matched' }]);
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await flush();
+	expect(run.screen?.kind).toBe('nice');
+	winTarget.dispatchEvent(new Event('pagehide'));
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+	expect(run.cameraOn).toBe(false);
+	expect(vi.getTimerCount()).toBe(0);
+	expect(outcomes).toEqual([{ t: 'passed', sign: 'sign-a', tryNo: 1 }]);
+	run.stop();
+});
+
+it('camerarun: nice F-473 FR-45 Skip during a save that never ends shows passed at once and records no skip', async () => {
+	const outcomes: CameraOutcome[] = [];
+	const { run } = makeRun([{ kind: 'matched' }], {
+		onOutcome: (o) => {
+			outcomes.push(o);
+			return o.t === 'passed' ? new Promise<void>(() => {}) : Promise.resolve();
+		}
+	});
+	run.begin(['sign-a', 'sign-b']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await flush();
+	expect(run.screen?.kind).toBe('signing');
+	run.skip();
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+	await vi.advanceTimersByTimeAsync(NICE_MS);
+	expect(outcomes).toEqual([{ t: 'passed', sign: 'sign-a', tryNo: 1 }]);
+	// Next still works from there.
+	run.next();
+	expect(run.screen).toEqual({ kind: 'ready', at: 1, tryNo: 1, handsSeen: false });
+	run.stop();
+});
+
+it('camerarun: nice F-473 a stopped run that finishes its old save never lets a Skip during the new save through', async () => {
+	const saves: (() => void)[] = [];
+	const outcomes: CameraOutcome[] = [];
+	const { run } = makeRun([{ kind: 'matched' }, { kind: 'matched' }], {
+		onOutcome: (o) => {
+			outcomes.push(o);
+			return o.t === 'passed' ? new Promise<void>((r) => saves.push(r)) : Promise.resolve();
+		}
+	});
+	run.begin(['sign-a', 'sign-b']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await flush();
+	// The first save hangs; the run begins again and reaches a second save.
+	run.begin(['sign-a', 'sign-b']);
+	await flush();
+	run.startTry();
+	await flush();
+	expect(saves.length).toBe(2);
+	saves[0]();
+	await flush();
+	run.skip();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+	expect(outcomes.filter((o) => o.t === 'skipped')).toEqual([]);
+	run.stop();
+});
+
+it('camerarun: nice F-473 a double Skip tap through the Nice moment records no skip; a later Skip does', async () => {
+	const { run, outcomes } = makeRun([{ kind: 'matched' }]);
+	run.begin(['sign-a', 'sign-b']);
+	run.allow();
+	await flush();
+	run.startTry();
+	await flush();
+	expect(run.screen?.kind).toBe('nice');
+	run.skip();
+	await vi.advanceTimersByTimeAsync(SKIP_TWICE_MS - 1);
+	run.skip();
+	await flush();
+	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
+	expect(outcomes).toEqual([{ t: 'passed', sign: 'sign-a', tryNo: 1 }]);
+	await vi.advanceTimersByTimeAsync(1);
+	run.skip();
+	await flush();
+	expect(outcomes.slice(1)).toEqual([{ t: 'skipped' }, { t: 'item-over' }]);
 });
