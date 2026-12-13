@@ -80,7 +80,7 @@ test('FR-50 eyes: the live picture is mirrored once inside the camera frame', as
 	expect(mirrored).toBe(1);
 });
 
-test('NFR-04 eyes: after the first lesson the model and the wasm are saved and still load offline', async ({ page, context, baseURL }) => {
+test('FR-43 NFR-04 eyes: after the first lesson the model and the wasm are saved and still load offline', async ({ page, context, baseURL }) => {
 	// The precache saves every file of the site, the tracker's among them, before it reports done.
 	test.slow();
 	const otherHosts = await blockOtherHosts(context, baseURL!);

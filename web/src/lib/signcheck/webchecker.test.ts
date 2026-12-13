@@ -100,7 +100,7 @@ describe('webchecker', () => {
 		expect(checker.state).toBe('ready');
 	});
 
-	it('webchecker: tryOnce collects frames for windowMs and answers matched for a saved window of the right letter', async () => {
+	it('FR-40 webchecker: tryOnce collects frames for windowMs and answers matched for a saved window of the right letter', async () => {
 		const { checker, log } = rig({ takes: matchedTake });
 		await checker.start();
 		expect(await checker.tryOnce(matched.sign, 3000)).toEqual({ kind: 'matched' });
@@ -188,7 +188,7 @@ describe('webchecker', () => {
 		expect(await Promise.all(tries)).toEqual([{ kind: 'matched' }, { kind: 'matched' }]);
 	});
 
-	it('webchecker: tryOnce answers not-matched for a saved window of another letter', async () => {
+	it('FR-40 webchecker: tryOnce answers not-matched for a saved window of another letter', async () => {
 		const { checker } = rig({ file: fileOf(lookAlike), takes: lookAlikeTake });
 		await checker.start();
 		expect(await checker.tryOnce(lookAlike.sign, 3000)).toEqual({ kind: 'not-matched', hint: 'distance' });

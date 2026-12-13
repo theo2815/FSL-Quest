@@ -100,7 +100,7 @@ function makePlan(activity: Activity, camera: string[] = ['sign-a']): { plan: Pl
 	return { plan, state: { ...startRun(plan, NOW), index, phase: 'camera' } };
 }
 
-it('camerarun: begin shows the permission screen the first time and starts no checker', () => {
+it('FR-46 camerarun: begin shows the permission screen the first time and starts no checker', () => {
 	const factory = vi.fn(() => createStandInChecker([]));
 	const { run } = makeRun([], { factory });
 	run.begin(['sign-a']);
@@ -247,7 +247,7 @@ it('camerarun: a matched try reports passed with tryNo 1 and shows passed', asyn
 	expect(run.screen).toEqual({ kind: 'passed', at: 0 });
 });
 
-it('camerarun: a not-matched try reports missed and shows missed with the hint', async () => {
+it('FR-52 camerarun: a not-matched try reports missed and shows missed with the hint', async () => {
 	const { run, outcomes } = makeRun([{ kind: 'not-matched', hint: 'light' }]);
 	run.begin(['sign-a']);
 	run.allow();
