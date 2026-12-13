@@ -16,7 +16,8 @@ export async function sendPolicy(context: BrowserContext, baseURL: string) {
 			const response = await route.fetch();
 			await route.fulfill({ response, headers: { ...response.headers(), ...headersFor(headersText, url.pathname) } });
 		} catch (e) {
-			if (String(e).includes('Test ended') || String(e).includes('has been closed')) return;
+			// A request cut short (the page closed, or went offline while the service worker still downloads) has no answer to fix.
+			if (['Test ended', 'has been closed', 'has been disposed'].some((cut) => String(e).includes(cut))) return;
 			throw e;
 		}
 	});

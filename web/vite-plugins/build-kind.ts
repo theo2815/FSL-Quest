@@ -2,9 +2,12 @@
 // (S3-09c, F-213, F-270, F-432, F-439): FSLQ_BUILD is dev (the default), study or normal, compiled in as __FSLQ_BUILD__
 // alongside __FSLQ_SUPABASE_URL__, __FSLQ_SUPABASE_KEY__, __FSLQ_BUILD_NO__, __FSLQ_TESTLOGIN__ and __FSLQ_CHECKER__.
 // FSLQ_CHECKER is real (default) or standin, and FSLQ_CAMERA_LIST replaces shared/content/camera-list.json for dev and
-// study builds; both stop a normal build unconditionally. A normal build first runs the content check, so it fails while
-// any sign is draft, lacks its SR-17 record or has a camera-list entry that has not passed. The gallery build is always
-// dev with test-only login and camera overrides off and checks nothing.
+// study builds; both stop a normal build unconditionally. With FSLQ_CAMERA_LIST unset, a dev or study build and dev
+// server read the website's own list web/camera-list.json instead (S3-31aw, F-431): the letters with a checker entry,
+// which tools/content.py checks. A normal build keeps the shared list, and so do the gallery build and Vitest (mode
+// test). A normal build first runs the content check, so it fails while any sign is draft, lacks its SR-17 record or has
+// a camera-list entry that has not passed. The gallery build is always dev with test-only login and camera overrides
+// off and checks nothing.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -95,7 +98,8 @@ export function buildKindPlugin(): Plugin {
 					: process.env;
 			const remote = remoteConstants(kind, env);
 			const camera = cameraPluginConfig(kind, env);
-			cameraList = camera.cameraList;
+			// Paths from web/, where every npm script runs.
+			cameraList = camera.cameraList ?? (mode === 'gallery' || mode === 'test' ? undefined : 'camera-list.json');
 			return {
 				define: {
 					__FSLQ_BUILD__: JSON.stringify(kind),

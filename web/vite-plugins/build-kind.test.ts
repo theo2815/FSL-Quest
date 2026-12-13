@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { buildKindPlugin, cameraPluginConfig, remoteConstants } from './build-kind.ts';
@@ -145,6 +147,41 @@ describe('build-kind camera & override guards', () => {
 			else process.env.FSLQ_CAMERA_LIST = prevList;
 			if (prevChecker === undefined) delete process.env.FSLQ_CHECKER;
 			else process.env.FSLQ_CHECKER = prevChecker;
+		}
+	});
+
+	it('build kind: FR-47 a dev or study build reads web/camera-list.json when FSLQ_CAMERA_LIST is unset; a normal or gallery build keeps the shared list', async () => {
+		const prevBuild = process.env.FSLQ_BUILD;
+		const prevList = process.env.FSLQ_CAMERA_LIST;
+		try {
+			delete process.env.FSLQ_CAMERA_LIST;
+			const targetId = 'C:\\repo\\shared\\content\\camera-list.json';
+			const website = JSON.parse(readFileSync(resolve(process.cwd(), 'camera-list.json'), 'utf-8')) as { signs: unknown[] };
+			expect(website.signs.length).toBeGreaterThan(0);
+
+			for (const [kind, mode, wanted] of [
+				['dev', 'development', website],
+				['dev', 'production', website],
+				['study', 'production', website],
+				['normal', 'production', undefined],
+				['dev', 'gallery', undefined],
+				['dev', 'test', undefined]
+			] as const) {
+				process.env.FSLQ_BUILD = kind;
+				const plugin = buildKindPlugin();
+				await callConfig(plugin, mode, mode === 'development' ? 'serve' : 'build');
+				const loaded = await callLoad(plugin, targetId);
+				expect(loaded === undefined ? undefined : JSON.parse(loaded as string), `${kind} build, mode ${mode}`).toEqual(wanted);
+			}
+			// And through the plugin: a normal build with the override set stops before it reads any list.
+			process.env.FSLQ_BUILD = 'normal';
+			process.env.FSLQ_CAMERA_LIST = 'camera-list.json';
+			expect(() => callConfig(buildKindPlugin(), 'production', 'build')).toThrow('build-kind: FSLQ_CAMERA_LIST cannot be set in a normal build');
+		} finally {
+			if (prevBuild === undefined) delete process.env.FSLQ_BUILD;
+			else process.env.FSLQ_BUILD = prevBuild;
+			if (prevList === undefined) delete process.env.FSLQ_CAMERA_LIST;
+			else process.env.FSLQ_CAMERA_LIST = prevList;
 		}
 	});
 });

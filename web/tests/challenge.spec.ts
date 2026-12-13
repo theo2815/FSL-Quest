@@ -10,8 +10,9 @@ import session from '../../shared/text/session.json' with { type: 'json' };
 import { expect, seed, test } from './app-fixture.ts';
 import { blockOtherHosts } from './gallery-checks.ts';
 
-// A Challenge and a Final Quest played in the built app, as a guest, with no camera step (S2-23; F-022, F-061; FR-31,
-// FR-35, FR-37, FR-48, FR-56, FR-58, FR-63). Every request stays on our own address (NFR-20).
+// A Challenge and a Final Quest played in the built app, as a guest (S2-23; F-022, F-061; FR-31, FR-35, FR-37, FR-38,
+// FR-48, FR-56, FR-58, FR-63). The build has the website's camera letters on and no camera (S3-31aw), so every camera
+// item gets "Skip for now" (FR-45). Every request stays on our own address (NFR-20).
 const TEXT = { ...certificate, ...common, ...progress, ...session } as Record<string, { en: string }>;
 const say = (key: string, slots: Record<string, string | number> = {}) => TEXT[key].en.replace(/\{(\w+)\}/g, (_, k: string) => String(slots[k]));
 const button = (page: Page, key: string) => page.getByRole('button', { name: say(key), exact: true });
@@ -66,17 +67,24 @@ async function match(page: Page, right: boolean) {
 	}
 }
 
-/** Opens the address, taps Start and answers `right` items right and the rest wrong, until the result shows. */
+/** Opens the address, taps Start, answers `right` quiz items right and the rest wrong, and skips every camera item,
+ *  until the result shows. */
 async function play(page: Page, path: string, right: number) {
 	await page.goto(path);
 	await button(page, 'btn.start').click();
 	const next = button(page, 'btn.next');
 	const isPick = page.getByText(say('s13.ins'));
 	const isMatch = page.getByText(say('s14.ins'));
+	const skip = page.getByRole('button', { name: say('btn.skip') }); // its name goes on: "Counts as not passed"
 	const result = page.getByText(say('s24.ins')).or(page.getByText(say('s28c.ins'))).or(page.getByText(say('s31a.ins'))).or(page.getByText(say('s31b.ins')));
 	for (let i = 0; ; i++) {
-		await expect(isPick.or(isMatch).or(result).first()).toBeVisible();
+		await expect(isPick.or(isMatch).or(skip).or(result).first()).toBeVisible();
 		if (await result.isVisible()) return;
+		if (await skip.isVisible() || !(await isPick.or(isMatch).first().isVisible())) {
+			if (await skip.isVisible()) await skip.click({ timeout: 1000 }).catch(() => undefined); // a skip may move on before this tap lands: look again
+			i--; // a camera item is not a quiz item
+			continue;
+		}
 		await ((await isMatch.isVisible()) ? match : pick)(page, i < right);
 		await next.click();
 		await expect(next).toHaveCount(0); // the next item or the result has no Next until it is answered
@@ -97,9 +105,9 @@ const bestRow = (page: Page, id: string) =>
 		id
 	);
 
-test('challenge: a guest finishes the Alphabet Challenge with no camera and the next stop opens', async ({ page }) => {
+test('FR-35: a guest finishes the Alphabet Challenge, skipping its camera items, and the next stop opens', async ({ page }) => {
 	await play(page, '/challenge/challenge-alphabet-1', 10);
-	await expect(page.getByText(say('s28a.title'))).toBeVisible(); // Mastered: no camera item, so the quiz decides (FR-48)
+	await expect(page.getByText(say('s28b.title'))).toBeVisible(); // Completed, not Mastered: its camera item was skipped (FR-48)
 	await expect(page.getByText(say('s24.opened', { lesson: lesson4.name.en }))).toBeVisible();
 	await button(page, 'btn.continue').click();
 	await expect(page).toHaveURL(/\/lesson\/lesson-alphabet-4$/);
@@ -110,15 +118,25 @@ test('challenge: a replay with a worse score keeps the best stars and points', a
 	await expect(page.getByText(say('s15b.points', { points: 100 }))).toBeVisible();
 	await button(page, 'btn.continue').click();
 	await play(page, '/challenge/challenge-alphabet-1', 6);
-	await expect(page.getByText(say('s28a.title'))).toBeVisible();
+	await expect(page.getByText(say('s28b.title'))).toBeVisible();
 	await expect(page.getByText(say('s15b.points', { points: 100 }))).toHaveCount(0); // a worse replay adds no points (FR-56)
 	expect(await bestRow(page, 'challenge-alphabet-1')).toMatchObject({ quiz: 10, stars: 3, points: 100, completed: true });
 });
 
-test('final-quest: a guest passes at 80% and sees a badge and the line that the certificate needs an account', async ({ page }) => {
-	await play(page, '/final-quest/final-alphabet', 16);
+test('FR-38: a guest who skips all 5 camera items in the Alphabet Final Quest gets 15 of 20 (75%) and does not pass', async ({ page }) => {
+	await play(page, '/final-quest/final-alphabet', 15);
+	await expect(page.getByText(say('s31b.title'))).toBeVisible();
+	await expect(page.getByText(say('s31b.ins'))).toBeVisible();
+	await expect(page.getByText(say('s31b.count', { n: 15, total: 20, need: 16 }))).toBeVisible();
+	await expect(page.getByText(say('s31b.skipped', { n: 5 }))).toBeVisible();
+	await expect(page.getByText(say('badge.alpha'), { exact: true })).toHaveCount(0);
+	await expect(page.getByText(say('s31a.cert'))).toHaveCount(0);
+});
+
+test('final-quest: a guest passes the Health Final Quest and sees a badge and the line that the certificate needs an account', async ({ page }) => {
+	await play(page, '/final-quest/final-health', 15); // no camera sign in Health
 	await expect(page.getByText(say('s21.word'))).toBeVisible();
-	await expect(page.getByText(say('badge.alpha'), { exact: true })).toBeVisible();
+	await expect(page.getByText(say('badge.health'), { exact: true })).toBeVisible();
 	await expect(page.getByText(say('s33.need'))).toBeVisible();
 	await expect(page.getByText(say('s31a.cert'))).toHaveCount(0);
 });

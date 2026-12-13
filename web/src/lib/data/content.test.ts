@@ -34,7 +34,7 @@ describe('content loader', () => {
 		expect(contentFrom({ 'shared/content/camera-list.json': { version: 1, signs: [] } }, 'dev').version).toBe(1);
 	});
 
-	it('content: F-270 the real camera list stays empty until the first-entry task (S3-31), which edits this test', () => {
+	it('content: F-270 the shared camera list stays empty until RG-7 switches letters on; unit tests read it, and the website list is tested in build-kind.test.ts', () => {
 		expect(c.camera).toEqual([]);
 	});
 

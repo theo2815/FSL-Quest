@@ -1,8 +1,7 @@
 <script lang="ts">
 	// Test fixture (S3-15c, S3-15d): runs the camera, the eyes and the tracker worker on Chrome's fake camera for
 	// camera-worker.spec.ts and camera-eyes.spec.ts, and draws the picture in the camera frame. It is never used by the
-	// app. It reads only the hand model, not loadModels(): there is no checker file in shared/models/ until S3-17, and
-	// loadModels() refuses a build without one.
+	// app. It reads only the hand model, not loadModels(), so it runs with or without a checker file in shared/models/.
 	import { onMount } from 'svelte';
 	import models from 'virtual:fslq-models';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';

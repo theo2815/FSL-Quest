@@ -7,8 +7,8 @@ import { STANDIN_KEY, type StandInStep } from '../src/lib/signcheck/standin.ts';
 export { expect, test } from '@playwright/test';
 
 /** Rows per store, one or a list; the settings row gets its key, a `best` row needs its `id`, a `run` row its `planId`, a
- *  `badges` row its `id` and `earnedAt`. */
-export type Rows = { settings?: object; best?: object | object[]; run?: object; badges?: object | object[] };
+ *  `badges` row its `id` and `earnedAt`, a `notes` row `{ sign, missed, missedAt, firstTryPass }` (src/lib/data/store.ts). */
+export type Rows = { settings?: object; best?: object | object[]; run?: object; badges?: object | object[]; notes?: object | object[] };
 
 /** Writes the rows straight into the app's IndexedDB, after the app made it, then reloads so the app reads them. The
  *  settings row says the browser warning was shown (S2-29b), so it does not cover Home; a test of the warning seeds

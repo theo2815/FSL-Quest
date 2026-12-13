@@ -18,15 +18,7 @@
       "state": "draft"
     },
     {
-      "sign": "sign-e",
-      "state": "draft"
-    },
-    {
       "sign": "sign-f",
-      "state": "draft"
-    },
-    {
-      "sign": "sign-g",
       "state": "draft"
     },
     {
@@ -35,10 +27,6 @@
     },
     {
       "sign": "sign-i",
-      "state": "draft"
-    },
-    {
-      "sign": "sign-j",
       "state": "draft"
     },
     {
@@ -78,10 +66,6 @@
       "state": "draft"
     },
     {
-      "sign": "sign-t",
-      "state": "draft"
-    },
-    {
       "sign": "sign-u",
       "state": "draft"
     },
@@ -99,10 +83,6 @@
     },
     {
       "sign": "sign-y",
-      "state": "draft"
-    },
-    {
-      "sign": "sign-z",
       "state": "draft"
     }
   ]

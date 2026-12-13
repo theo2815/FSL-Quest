@@ -70,10 +70,10 @@ test("camera: the camera build's fixture list gives Lesson 1 a Sign Check part",
 	await expect(page.getByText(say('part.check'))).toBeVisible();
 });
 
-test('camera: the default build holds no stand-in and its Lesson 1 has no Sign Check part', async ({ page }) => {
+test('camera: FR-47 the default build holds no stand-in and its Lesson 1 has a Sign Check part from web/camera-list.json', async ({ page }) => {
 	await page.goto(`${DEFAULT_APP_URL}/lesson/lesson-alphabet-1`);
 	await page.getByRole('button').first().waitFor();
 	const scripts = await joinedScriptText(page);
 	expect(scripts).not.toContain('FSLQ-STANDIN');
-	await expect(page.getByText(say('part.check'))).toHaveCount(0);
+	await expect(page.getByText(say('part.check'))).toBeVisible(); // S3-31aw: a dev build reads the website's list
 });
