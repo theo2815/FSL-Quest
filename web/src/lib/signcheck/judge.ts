@@ -50,7 +50,7 @@ import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import type { CantSeeReason, TryAnswer } from './signchecker.ts';
 
-// shortcut: a first guess, S3-31 retunes it with the other signCheck values
+// shortcut: a first guess, not tuned on live hands; retune it with the other signCheck values from Wave 3's hand-check numbers (S3-31b)
 const HINT_MARGIN = 2;
 const PATH_POINTS = 16;
 
