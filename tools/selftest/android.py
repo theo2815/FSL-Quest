@@ -91,6 +91,8 @@ WALLS = [
                          ('makes a random UUID', 'val u = java.util.UUID.randomUUID()'))],
     ('main code names the stand-in checker', put('app/src/main/kotlin/Stand.kt', 'package ph.fslquest.app\n\nval c = ph.fslquest.signcheck.ScriptedChecker(emptyList())\n'),
      r'^FAIL app/src/main/kotlin/Stand\.kt:3 .*stand-in'),
+    ('main java folder names the stand-in checker', put('signcheck/src/main/java/Stand.java', 'package ph.fslquest.signcheck;\n\nclass Stand { ScriptedChecker c; }\n'),
+     r'^FAIL signcheck/src/main/java/Stand\.java:3 .*stand-in'),
     ('signcheck imports java.net', put('signcheck/src/main/kotlin/Judge.kt', 'package ph.fslquest.signcheck\n\nimport java.net.URL\n'),
      r'^FAIL signcheck/src/main/kotlin/Judge\.kt:3 .*network'),
     ('data uses OkHttp', put('data/src/main/kotlin/Sync.kt', 'package ph.fslquest.data\n\nimport okhttp3.OkHttpClient\n'),

@@ -25,6 +25,12 @@ class SignCheckerTest {
         assertEquals(emptyList<String>(), fields(CheckAnswer.Matched::class.java))
         assertEquals(listOf("hint"), fields(CheckAnswer.NotMatched::class.java))
         assertEquals(listOf("reason"), fields(CheckAnswer.CannotSee::class.java))
+        // A property with no stored value (val score get() = 5) has a getter but no field.
+        fun getters(k: Class<*>) = k.declaredMethods.filter { !it.isSynthetic && it.parameterCount == 0 && it.name.startsWith("get") }
+            .map { it.name }.sorted()
+        assertEquals(emptyList<String>(), getters(CheckAnswer.Matched::class.java))
+        assertEquals(listOf("getHint"), getters(CheckAnswer.NotMatched::class.java))
+        assertEquals(listOf("getReason"), getters(CheckAnswer.CannotSee::class.java))
         // No else: a fourth kind of answer stops the build until this test looks at its fields.
         fun kind(a: CheckAnswer) = when (a) {
             CheckAnswer.Matched -> "matched"

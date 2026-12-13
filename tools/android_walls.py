@@ -148,7 +148,8 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     android = Path(sys.argv[1]).resolve()
-    kts = sorted(f for f in android.glob('*/src/*/kotlin/**/*.kt'))
+    # Gradle compiles src/*/java/ too, so a file there must not slip past the walls (S3-21a).
+    kts = sorted(f for d in ('kotlin', 'java') for ext in ('kt', 'java') for f in android.glob('*/src/*/%s/**/*.%s' % (d, ext)))
     builds = sorted(android.glob('*/build.gradle.kts')) + [android / 'build.gradle.kts', android / 'settings.gradle.kts']
     fails = [line for f in kts for line in kotlin(android, f)]
     fails += [line for f in builds for line in build_file(android, f)]
