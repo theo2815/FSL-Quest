@@ -173,6 +173,10 @@ describe('build-kind camera & override guards', () => {
 				const loaded = await callLoad(plugin, targetId);
 				expect(loaded === undefined ? undefined : JSON.parse(loaded as string), `${kind} build, mode ${mode}`).toEqual(wanted);
 			}
+			// And through the plugin: a normal build with the override set stops before it reads any list.
+			process.env.FSLQ_BUILD = 'normal';
+			process.env.FSLQ_CAMERA_LIST = 'camera-list.json';
+			expect(() => callConfig(buildKindPlugin(), 'production', 'build')).toThrow('build-kind: FSLQ_CAMERA_LIST cannot be set in a normal build');
 		} finally {
 			if (prevBuild === undefined) delete process.env.FSLQ_BUILD;
 			else process.env.FSLQ_BUILD = prevBuild;
