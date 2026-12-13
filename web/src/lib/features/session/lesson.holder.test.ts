@@ -294,7 +294,7 @@ it('lesson: under 60 percent shows the not passed result and retry restarts the 
 	expect(await d.store.best.get(L1)).toMatchObject({ quizPassed: false, completed: false });
 });
 
-it('lesson: a passed quiz in a lesson with no camera step completes the lesson and the header has noCamera', async () => {
+it('FR-48 lesson: a passed quiz in a lesson with no camera step completes the lesson and the header has noCamera', async () => {
 	const d = deps();
 	const h = await started(d);
 	await toQuiz(h);
@@ -309,7 +309,7 @@ it('lesson: a passed quiz in a lesson with no camera step completes the lesson a
 	expect(await d.store.best.get(L1)).toMatchObject({ quiz: 5, stars: 3, points: 50, completed: true, quizPassed: true });
 });
 
-it('lesson: with a one-sign camera list the plan ends with a camera step for that sign and the header drops noCamera', async () => {
+it('NFR-51 lesson: with a one-sign camera list the plan ends with a camera step for that sign and the header drops noCamera', async () => {
 	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') } });
 	const h = await started(d);
 	const intro = viewOf(h, 'intro');
@@ -721,7 +721,7 @@ it('lesson: after the quiz result the next screen is the camera permission, neve
 	h.stop();
 });
 
-it("lesson: Turn on the camera reaches the ready screen with the sign's word", async () => {
+it("FR-39 lesson: Turn on the camera reaches the ready screen with the sign's word", async () => {
 	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => createStandInChecker([{ kind: 'matched' }]) });
 	const h = await toCameraStep(d);
 	await tap(viewOf(h, 'camera-permission').events.onTurnOn);

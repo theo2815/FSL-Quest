@@ -225,7 +225,7 @@ it('final: three misses show the item-not-passed screen and then the result', as
 	h.stop();
 });
 
-it('final: a Final Quest with every camera item skipped can still be finished (F-273)', async () => {
+it('NFR-28 final: a Final Quest with every camera item skipped can still be finished (F-273)', async () => {
 	const d = camDeps(fiveSigns);
 	const h = await started(d);
 	await playQuiz(h, d, 15);
