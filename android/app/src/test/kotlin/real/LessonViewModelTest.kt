@@ -281,7 +281,7 @@ class LessonViewModelTest {
 
     @Test
     fun `a stand in sign gets a stand in box label`() {
-        val real = realContent()
+        val real = cameralessContent()
         assertNull(real.signs.getValue(SignId("sign-standin-1")).media)
         val c = testContainer(content = real.copy(signs = real.signs.mapValues { it.value.copy(media = null) }))
         val vm = started(c).apply { toQuiz() }
@@ -309,7 +309,7 @@ class LessonViewModelTest {
 
     @Test
     fun `a sign that is not draft gets no stand in label`() {
-        val real = realContent()
+        val real = cameralessContent()
         val c = testContainer(content = real.copy(signs = real.signs.mapValues { it.value.copy(draft = false, media = null) }))
         val vm = started(c).apply { toQuiz() }
         assertNull(vm.at<LessonView.WatchPick>().state.box)
@@ -386,7 +386,7 @@ class LessonViewModelTest {
         assertEquals("Letter A" to "Letra A", state.sign.others)
         assertEquals("Larawan ng signer para sa tanong 1", state.sign.box)
         assertEquals("Draft na linya 1, hindi pa nasusuri", state.sign.howTo.first)
-        val real = realContent()
+        val real = cameralessContent()
         val noMedia = testContainer(content = real.copy(signs = real.signs.mapValues { it.value.copy(media = null) }))
         val vmNoMedia = started(noMedia, lang = Lang.FIL).apply { tap { next() } }
         assertEquals("Pamalit: Letrang A", vmNoMedia.at<LessonView.Learn>().state.sign.box)
@@ -542,7 +542,7 @@ class LessonViewModelTest {
     @Test
     fun `next names the topic challenge for the last lesson of the topic and the next lesson otherwise`() {
         assertEquals("Lesson 2 · F to J", toSummary(testContainer()).at<LessonView.Summary>().state.next)
-        val real = realContent()
+        val real = cameralessContent()
         val topic = real.topics.getValue(TopicId("topic-alphabet-1"))
         val one = real.copy(topics = mapOf(topic.id to topic.copy(lessons = listOf(LessonId(L1)))))
         assertEquals("Next: Challenge, A to O", toSummary(testContainer(content = one)).at<LessonView.Summary>().state.next)

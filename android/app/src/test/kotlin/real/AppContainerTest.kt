@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,6 +24,9 @@ import ph.fslquest.core.rules.Best
 import ph.fslquest.data.FslDatabase
 import ph.fslquest.data.StoreMode
 import ph.fslquest.data.findLesson
+import ph.fslquest.signcheck.CheckState
+import ph.fslquest.signcheck.CheckerError
+import ph.fslquest.signcheck.CheckerFailure
 
 /** The app's one wiring place (F-012): what every state holder is handed, like the website's getDeps(). */
 @RunWith(RobolectricTestRunner::class)
@@ -49,6 +55,22 @@ class AppContainerTest {
     fun theContainerKeepsTheKindItIsGiven() {
         val c = AppContainer(app, BuildKind.NORMAL, clock, rng, FslDatabase.open(app, "kind-test.db"), flowOf(true))
         assertEquals(BuildKind.NORMAL, c.kind)
+    }
+
+    @Test
+    fun theDefaultCheckerIsUnavailableAndNeverFakesAPass() {
+        val checker = container("checker-default.db").checker()
+        assertEquals(CheckState.LOADING, checker.state)
+        val e = assertThrows(CheckerError::class.java) { runBlocking { checker.start() } }
+        assertEquals(CheckerFailure.LOAD, e.failure)
+    }
+
+    @Test
+    fun theContainerTakesTheCheckerItIsGivenAndANewOneOnEachCall() {
+        val c = AppContainer(app, clock = clock, rng = rng, opened = FslDatabase.open(app, "checker-given.db"), online = flowOf(true), checker = { FakeChecker(emptyList()) })
+        val first = c.checker()
+        assertTrue(first is FakeChecker)
+        assertNotSame(first, c.checker())
     }
 
     @Test

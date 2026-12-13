@@ -26,6 +26,8 @@ import ph.fslquest.data.RunStore
 import ph.fslquest.data.SettingsStore
 import ph.fslquest.data.StoreMode
 import ph.fslquest.data.Text
+import ph.fslquest.signcheck.SignCheckerFactory
+import ph.fslquest.signcheck.createUnavailableChecker
 
 /** The app reads the clock here, never in :core; written as the website's Clock writes it (2026-12-06T09:00:00.000Z). */
 private object SystemClock : Clock {
@@ -50,6 +52,10 @@ class AppContainer(
     val online: Flow<Boolean> = Connectivity(context).online,
     // shortcut: the database opens and content loads on the main thread at start, fine while it is one lesson and the letters; move both off when the real sign list arrives.
     val content: Content = ContentLoader.fromAssets(context.assets, kind),
+    // The one place a checker is made, per run and released by its holder (it holds the camera). The default never fakes a pass;
+    // a test hands in a FakeChecker; the real one comes in S3-28b. Not loaded here: the model loads on the first camera step,
+    // never at start (F-239).
+    val checker: SignCheckerFactory = ::createUnavailableChecker,
 ) {
     val numbers: Numbers = RulesLoader.numbersFromAssets(context.assets)
     val storeMode: StoreMode = opened.mode
