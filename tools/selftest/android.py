@@ -89,6 +89,8 @@ WALLS = [
                          ('reads the time by its full name', 'val t = java.time.Instant.now()'),
                          ('imports a random maker', 'import kotlin.random.Random'),
                          ('makes a random UUID', 'val u = java.util.UUID.randomUUID()'))],
+    ('main code names the stand-in checker', put('app/src/main/kotlin/Stand.kt', 'package ph.fslquest.app\n\nval c = ph.fslquest.signcheck.ScriptedChecker(emptyList())\n'),
+     r'^FAIL app/src/main/kotlin/Stand\.kt:3 .*stand-in'),
     ('signcheck imports java.net', put('signcheck/src/main/kotlin/Judge.kt', 'package ph.fslquest.signcheck\n\nimport java.net.URL\n'),
      r'^FAIL signcheck/src/main/kotlin/Judge\.kt:3 .*network'),
     ('data uses OkHttp', put('data/src/main/kotlin/Sync.kt', 'package ph.fslquest.data\n\nimport okhttp3.OkHttpClient\n'),
