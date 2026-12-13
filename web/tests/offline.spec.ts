@@ -99,5 +99,5 @@ test('nfr46: FR-120 NFR-46 a whole guest run, lesson to Final Quest, works while
 	await answerAll(page, result(page));
 	await play(page, '/challenge/challenge-alphabet-1');
 	await play(page, '/final-quest/final-alphabet');
-	await expect(page.getByText(say('s21.word'))).toBeVisible(); // passed
+	await expect(page.getByText(say('s31b.ins'))).toBeVisible(); // its 5 camera items skipped: 15 of 20 does not pass (FR-38)
 });

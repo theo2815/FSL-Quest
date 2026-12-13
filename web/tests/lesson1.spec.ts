@@ -9,7 +9,8 @@ import { expect, openLesson, seed, test } from './app-fixture.ts';
 import { blockOtherHosts } from './gallery-checks.ts';
 
 // Lesson 1 played in the built app, as a guest, from its intro to its summary (S2-10b; F-016, F-186, F-188; FR-31,
-// NFR-40), and S2's security line: a guest run sends nothing anywhere (NFR-20).
+// NFR-40), and S2's security line: a guest run sends nothing anywhere (NFR-20). The build has the website's camera
+// letters on and no camera (S3-31aw), so Lesson 1's camera steps get "Skip for now" (FR-45) and it ends Completed.
 const ID = 'lesson-alphabet-1';
 const CARDS = 5;
 type Lang = 'en' | 'fil' | 'ceb';
@@ -77,7 +78,7 @@ async function quiz(page: Page, lang: Lang, right: (i: number) => boolean) {
 	const next = button(page, 'btn.next', lang);
 	const isPick = page.getByText(say('s13.ins', lang));
 	const isMatch = page.getByText(say('s14.ins', lang));
-	const result = button(page, 'btn.continue', lang).or(button(page, 's15a.retry', lang));
+	const result = button(page, 's15b.go', lang).or(button(page, 's15a.retry', lang));
 	for (let i = 0; ; i++) {
 		await expect(isPick.or(isMatch).or(result).first()).toBeVisible();
 		if (await result.isVisible()) return;
@@ -96,14 +97,28 @@ async function tapThrough(screen: Locator, tap: Locator) {
 	}).toPass();
 }
 
+/** From the quiz result: Go to Sign Check, then Skip for now at each of Lesson 1's 4 camera steps (sign-a to sign-d;
+ *  sign-e has no checker entry), then the skipped screen's Continue, to the summary. */
+async function skipCamera(page: Page, lang: Lang = 'en') {
+	await tapThrough(page.getByText(say('s15b.ins', lang)), button(page, 's15b.go', lang));
+	const skip = page.getByRole('button', { name: say('btn.skip', lang) }); // its name goes on: "Counts as not passed"
+	const skipped = page.getByText(say('s23.title', lang));
+	for (;;) {
+		await expect(skip.or(skipped).first()).toBeVisible();
+		if (await skipped.isVisible()) break;
+		await skip.click({ timeout: 1000 }).catch(() => undefined); // a skip may move on before this tap lands: look again
+	}
+	await button(page, 'btn.continue', lang).click();
+	await expect(page.getByText(say('s24.ins', lang))).toBeVisible();
+}
+
 /** Opens Lesson 1 and plays it to its summary. */
 async function playLesson(page: Page, lang: Lang = 'en', right: (i: number) => boolean = () => true) {
 	await openLesson(page, ID);
 	await button(page, 'btn.start', lang).click();
 	await learnCards(page, lang);
 	await quiz(page, lang, right);
-	await tapThrough(page.getByText(say('s15c.ins', lang)), button(page, 'btn.continue', lang));
-	await expect(page.getByText(say('s24.ins', lang))).toBeVisible();
+	await skipCamera(page, lang);
 }
 
 /** Leaves the summary for Home (/home, S2-21). */
@@ -164,7 +179,7 @@ test('lesson1: FR-30 a quiz under 60 percent can be retried and a replay keeps t
 	await expect(page.getByText(say('s15a.head'))).toBeVisible();
 	await tapThrough(page.getByText(say('s15a.head')), button(page, 's15a.retry'));
 	await quiz(page, 'en', () => true);
-	await tapThrough(page.getByText(say('s15c.ins')), button(page, 'btn.continue'));
+	await skipCamera(page);
 	await expect(page.getByText(say('stars.3'))).toBeVisible();
 	await leaveSummary(page);
 	// The replay passes with 3 of 5 (one star): the summary keeps the best, and adds no points.

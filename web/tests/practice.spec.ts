@@ -12,7 +12,8 @@ import { expect, seed, test } from './app-fixture.ts';
 import { blockOtherHosts } from './gallery-checks.ts';
 
 // Practice and Progress in the built app, as a guest (S2-25; F-023, F-037, F-048, F-183; FR-65 to FR-69). Every request
-// stays on our own address (NFR-20).
+// stays on our own address (NFR-20). The build has the website's camera letters on and no camera (S3-31aw), so every
+// camera item gets "Skip for now" (FR-45).
 const TEXT = { ...common, ...practice, ...progress, ...session } as Record<string, { en: string }>;
 const say = (key: string, slots: Record<string, string | number> = {}) => TEXT[key].en.replace(/\{(\w+)\}/g, (_, k: string) => String(slots[k]));
 const NOW = '2026-12-06T09:00:00.000Z';
@@ -58,14 +59,21 @@ async function answer(page: Page, right: boolean): Promise<string> {
 	return sign;
 }
 
-/** Plays the set at the address to its end, `right(i)` saying how to answer question i; gives the signs asked. */
+/** Plays the set at the address to its end, `right(i)` saying how to answer question i and skipping every camera item;
+ *  gives the signs asked. */
 async function play(page: Page, path: string, right: (i: number) => boolean): Promise<string[]> {
 	await page.goto(path);
 	const done = page.getByRole('heading', { name: say('s37.done') });
+	const skip = page.getByRole('button', { name: say('btn.skip') }); // its name goes on: "Counts as not passed"
 	const signs: string[] = [];
 	for (let i = 0; ; i++) {
-		await expect(done.or(page.locator(SIGNER).first())).toBeVisible();
+		await expect(done.or(skip).or(page.locator(SIGNER).first()).first()).toBeVisible();
 		if (await done.isVisible()) return signs;
+		if (await skip.isVisible() || !(await page.locator(SIGNER).first().isVisible())) {
+			if (await skip.isVisible()) await skip.click({ timeout: 1000 }).catch(() => undefined); // a skip may move on before this tap lands: look again
+			i--; // a camera item is not a question
+			continue;
+		}
 		signs.push(await answer(page, right(i)));
 	}
 }

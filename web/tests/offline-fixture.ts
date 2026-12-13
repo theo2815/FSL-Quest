@@ -1,5 +1,6 @@
 // What install.spec.ts and offline.spec.ts share (S2-29b): the words, a first run, the wait for the offline download,
-// and a quiz played by reading the stand-in boxes.
+// and a quiz played by reading the stand-in boxes. A dev build switches the website's camera letters on (S3-31aw), and
+// these builds have no camera, so every camera step met gets "Skip for now" (FR-45).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -64,14 +65,20 @@ const signOf = (box: string) => box.slice(say('s13.standin', { sign: '' }).lengt
 const signFromAttrs = (src: string | null, label: string | null) =>
 	src ? PHOTO_SIGNS.get(src)! : signOf(label!);
 
-/** Answers every item on screen right, tapping Next after each, until `end` shows. */
+/** Answers every item on screen right, tapping Next after each, and skips every camera step, until `end` shows. */
 export async function answerAll(page: Page, end: ReturnType<Page['getByText']>) {
 	const next = button(page, 'btn.next');
 	const isPick = page.getByText(say('s13.ins'));
 	const isMatch = page.getByText(say('s14.ins'));
+	const skip = page.getByRole('button', { name: say('btn.skip') }); // its name goes on: "Counts as not passed"
 	for (;;) {
-		await expect(isPick.or(isMatch).or(end).first()).toBeVisible();
+		await expect(isPick.or(isMatch).or(skip).or(end).first()).toBeVisible();
 		if (await end.first().isVisible()) return;
+		if (await skip.isVisible()) {
+			await skip.click({ timeout: 1000 }).catch(() => undefined); // a skip may move on before this tap lands: look again
+			continue;
+		}
+		if (!(await isPick.or(isMatch).first().isVisible())) continue; // the camera step moved on to another screen
 		if (await isMatch.isVisible()) {
 			const tiles = page.locator('li > button').filter({ has: page.locator(SIGNER) });
 			const attrs = await tiles.locator(SIGNER).evaluateAll((els) =>
@@ -92,6 +99,6 @@ export async function answerAll(page: Page, end: ReturnType<Page['getByText']>) 
 	}
 }
 
-/** The result screens of a lesson quiz, a Challenge and a Final Quest. */
+/** The result screens of a lesson quiz (with a camera step next, or none), a Challenge and a Final Quest. */
 export const result = (page: Page) =>
-	page.getByText(say('s15c.ins')).or(page.getByText(say('s24.ins'))).or(page.getByText(say('s28c.ins'))).or(page.getByText(say('s31a.ins'))).or(page.getByText(say('s31b.ins')));
+	page.getByText(say('s15b.ins')).or(page.getByText(say('s15c.ins'))).or(page.getByText(say('s24.ins'))).or(page.getByText(say('s28c.ins'))).or(page.getByText(say('s31a.ins'))).or(page.getByText(say('s31b.ins')));

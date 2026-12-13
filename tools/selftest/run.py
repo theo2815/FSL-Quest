@@ -18,7 +18,8 @@ COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons',
         'ml/features.py', 'ml/judge.py', 'ml/build_checker.py', 'ml/test_examples.py',
         # what tools/gen_android.py writes (UB-08, CH-11G)
         'android/ui/src/main/kotlin/theme', 'android/ui/src/main/res/drawable', 'android/data/src/main/kotlin',
-        'android/ui/src/main/kotlin/BaoKeys.kt']
+        'android/ui/src/main/kotlin/BaoKeys.kt',
+        'web/camera-list.json']  # S3-31aw: the website's own camera list, which tools/content.py also checks
 
 
 def edit(root, key, change):
@@ -317,6 +318,11 @@ def checker_file(root, signs, version=1):
 
 def camera(root, signs):
     (root / C / 'camera-list.json').write_text(json.dumps({'version': 1, 'signs': signs}, indent=2) + '\n', 'utf-8')
+    (root / 'web/camera-list.json').unlink(missing_ok=True)  # the cross-check cases test the shared list alone
+
+
+def web_list(root, signs):
+    (root / 'web/camera-list.json').write_text(json.dumps({'version': 1, 'signs': signs}, indent=2) + '\n', 'utf-8')
 
 
 OK = {'kind': 'hold', 'passLine': 0.2, 'gap': 0.05, 'holdMs': 500, 'lookAlikes': ['sign-b'], 'examples': [[0.0, 0.1]]}
@@ -393,6 +399,16 @@ BUILDS = [
                 write_text(r, 'shared/models/checker.json',
                            json.dumps({'version': 1, 'signs': {'sign-a': {**OK, 'passLine': float('inf')}}}))), 'dev',
      r'^FAIL checker\.json: cannot be read as JSON'),
+    # S3-31aw (F-241, F-270): web/camera-list.json switches signs on for dev and study websites; each needs a checker entry.
+    ('a website list sign with its checker entry',
+     lambda r: (camera(r, []), web_list(r, [{'sign': 'sign-a', 'state': 'draft'}]), checker_file(r, {'sign-a': OK})), 'dev',
+     None),
+    ('a website list sign with no checker entry',
+     lambda r: (camera(r, []), web_list(r, [{'sign': 'sign-b', 'state': 'draft'}]), checker_file(r, {'sign-a': OK})), 'dev',
+     r'^FAIL web/camera-list\.json: sign-b has no checker entry'),
+    ('a website list sign with no file',
+     lambda r: (camera(r, []), web_list(r, [{'sign': 'sign-zz', 'state': 'draft'}]), checker_file(r, {'sign-a': OK})), 'dev',
+     r'^FAIL web/camera-list\.json: signs names sign-zz, which has no file'),
 ]
 
 
