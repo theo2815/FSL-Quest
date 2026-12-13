@@ -9,6 +9,9 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
   navigation); no Material 3 (it lives in :ui); no clickable, toggleable, selectable, BasicTextField, Dialog or Popup
   (the ui pieces own them); no sound class. The accuracy-test screens (features/accuracytest/) only under
   app/src/study/, so they exist only in a study build (S2-17, FR-129).
+- Kotlin outside signcheck/src/debug/, signcheck/src/testDebug/, app/src/test/ and app/src/debug/: never names the
+  stand-in checker (ScriptedChecker, or its mark FSLQ-STANDIN even in a string or a comment), a made-up camera result
+  (S3-21a, FR-40).
 - Build files: no module declares a library `api`; Material 3 only in :ui; every library and plugin comes from the
   version list (libs.*), which tools/deps.py checks.
 - The merged manifest of every variant built (each folder under merged_manifests/, S2-17) asks for one permission, ACCESS_NETWORK_STATE, to read
@@ -46,6 +49,7 @@ SOUND = re.compile(r'\b(MediaPlayer|SoundPool|AudioTrack|ToneGenerator|Ringtone|
 API = re.compile(r'\bapi\s*\(')
 MATERIAL_DEP = re.compile(r'material3')
 TYPED_DEP = re.compile(r'\b\w*([iI]mplementation|[aA]pi|[cC]ompileOnly|[rR]untimeOnly|kapt|ksp)\s*\(\s*"')
+STANDIN = re.compile(r'\bScriptedChecker\b|FSLQ-STANDIN')
 TYPED_PLUGIN = re.compile(r'\b(id|kotlin)\s*\(\s*"')
 NS = '{http://schemas.android.com/apk/res/android}'
 
@@ -77,6 +81,9 @@ def kotlin(android, f):
         finds += [(m.start(), 'sound (%s): the app never plays or needs a sound' % m.group(0)) for m in SOUND.finditer(code)]
         if own == 'accuracytest' and not rel.startswith('app/src/study/'):
             finds.append((0, 'the accuracy-test screens belong under app/src/study/: only a study build holds them'))
+    if not rel.startswith(('signcheck/src/debug/', 'signcheck/src/testDebug/', 'app/src/test/', 'app/src/debug/')):
+        finds += [(m.start(), 'the stand-in checker is only for signcheck/src/debug, tests and debug samples (%s)' % m.group(0))
+                  for m in STANDIN.finditer(src)]
     return ['FAIL %s:%d %s' % (rel, at(src, i), what) for i, what in sorted(finds)]
 
 
@@ -141,7 +148,8 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     android = Path(sys.argv[1]).resolve()
-    kts = sorted(f for f in android.glob('*/src/*/kotlin/**/*.kt'))
+    # Gradle compiles src/*/java/ too, so a file there must not slip past the walls (S3-21a).
+    kts = sorted(f for d in ('kotlin', 'java') for ext in ('kt', 'java') for f in android.glob('*/src/*/%s/**/*.%s' % (d, ext)))
     builds = sorted(android.glob('*/build.gradle.kts')) + [android / 'build.gradle.kts', android / 'settings.gradle.kts']
     fails = [line for f in kts for line in kotlin(android, f)]
     fails += [line for f in builds for line in build_file(android, f)]
