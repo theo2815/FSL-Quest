@@ -128,7 +128,7 @@ class PracticeViewModelTest {
 
     @Test
     fun `two lessons with the same name both show`() {
-        val real = realContent()
+        val real = cameralessContent()
         val same: Content = real.copy(lessons = real.lessons + (L2 to real.lessons.getValue(L2).copy(name = real.lessons.getValue(L1).name)))
         val c = testContainer(content = same)
         runBlocking { c.best.save(L1.v, done) }

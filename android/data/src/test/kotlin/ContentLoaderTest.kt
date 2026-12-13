@@ -11,6 +11,7 @@ import org.junit.Test
 import ph.fslquest.core.BuildKind
 import ph.fslquest.core.LessonId
 import ph.fslquest.core.SignId
+import ph.fslquest.core.cameraSigns
 
 /** The loader reads the real shared/content/ and shared/rules/numbers.json, as the build packs them (F-007, F-042). */
 class ContentLoaderTest {
@@ -39,8 +40,17 @@ class ContentLoaderTest {
     }
 
     @Test
-    fun theCameraListIsEmptyInEveryBuildKind() {
-        for (kind in BuildKind.entries) assertEquals(kind.name, emptyList<Any>(), ContentLoader.load(files, kind).camera)
+    fun aCameraLessListGivesNoCameraSignInAnyBuildKind() {
+        val none = files + ("camera-list.json" to """{"version":1,"signs":[]}""")
+        for (kind in BuildKind.entries) assertEquals(kind.name, emptyList<Any>(), ContentLoader.load(none, kind).camera)
+    }
+
+    @Test
+    fun aListWithOneDraftSignGivesItToDevAndStudyAndHidesItFromNormal() {
+        val one = files + ("camera-list.json" to """{"version":1,"signs":[{"sign":"sign-a","state":"draft"}]}""")
+        assertEquals(1, ContentLoader.load(one, BuildKind.DEV).camera.size)
+        assertEquals(1, ContentLoader.load(one, BuildKind.STUDY).camera.size)
+        assertEquals(emptySet<SignId>(), cameraSigns(ContentLoader.load(one, BuildKind.NORMAL), BuildKind.NORMAL))
     }
 
     @Test

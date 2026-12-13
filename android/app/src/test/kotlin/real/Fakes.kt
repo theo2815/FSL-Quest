@@ -6,12 +6,18 @@ import kotlinx.coroutines.flow.flowOf
 import org.robolectric.RuntimeEnvironment
 import ph.fslquest.app.AppContainer
 import ph.fslquest.core.BuildKind
+import ph.fslquest.core.CameraEntry
+import ph.fslquest.core.CameraState
 import ph.fslquest.core.Clock
 import ph.fslquest.core.Content
 import ph.fslquest.core.Rng
+import ph.fslquest.core.SignId
 import ph.fslquest.data.ContentLoader
 import ph.fslquest.data.FslDatabase
 import ph.fslquest.data.Opened
+import ph.fslquest.signcheck.ScriptedChecker
+import ph.fslquest.signcheck.SignCheckerFactory
+import ph.fslquest.signcheck.createUnavailableChecker
 
 // What a test of a real state holder is handed (S2-15b): S2-20, S2-22, S2-24 and S2-26 reuse it.
 
@@ -34,14 +40,35 @@ fun memoryDb(): Opened {
     return FslDatabase.open(RuntimeEnvironment.getApplication(), File(notAFolder, "x.db").path)
 }
 
-/** The real content and numbers the build packs into the assets (shared/content, shared/rules/numbers.json). */
+// The website's stand-in checker; ScriptedChecker is in :signcheck src/debug, which the one unit-test variant devDebug sees.
+typealias FakeChecker = ScriptedChecker
+
+/**
+ * The real content and numbers the build packs into the assets (shared/content, shared/rules/numbers.json). Its camera
+ * list is read only by ContentLoaderTest and by the tests that call this on purpose.
+ */
 fun realContent(): Content = ContentLoader.fromAssets(RuntimeEnvironment.getApplication().assets, BuildKind.DEV)
 
-/** The app's container over the real content and numbers, a database in memory and the clock, rng and online given. */
+/** The real content with no camera sign, whatever the real list holds: the website's emptyCameraList. */
+fun cameralessContent(): Content = realContent().copy(camera = emptyList())
+
+/** One camera sign on a camera-less base: the website's oneSignCameraList. */
+fun contentWithCameraSign(sign: String = "sign-a", state: CameraState = CameraState.DRAFT, base: Content = cameralessContent()): Content =
+    base.copy(camera = listOf(CameraEntry(SignId(sign), state)))
+
+/** sign-a and sign-b, both draft: the website's twoSignCameraList. */
+fun contentWithTwoCameraSigns(): Content =
+    cameralessContent().copy(camera = listOf(CameraEntry(SignId("sign-a"), CameraState.DRAFT), CameraEntry(SignId("sign-b"), CameraState.DRAFT)))
+
+/**
+ * The app's container over the real content with no camera sign (so every test stays quiz-only whatever the real list
+ * holds), the real numbers, a database in memory, the clock, rng and online given, and a checker that never fakes a pass.
+ */
 fun testContainer(
     clock: Clock = FakeClock(),
     rng: Rng = ReplayRng(0),
     online: Flow<Boolean> = flowOf(true),
     opened: Opened = memoryDb(),
-    content: Content = realContent(),
-) = AppContainer(RuntimeEnvironment.getApplication(), BuildKind.DEV, clock, rng, opened, online, content)
+    content: Content = cameralessContent(),
+    checker: SignCheckerFactory = ::createUnavailableChecker,
+) = AppContainer(RuntimeEnvironment.getApplication(), BuildKind.DEV, clock, rng, opened, online, content, checker)

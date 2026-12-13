@@ -184,7 +184,7 @@ class ChallengeViewModelTest {
 
     @Test
     fun `a sign may repeat when the topic is short`() {
-        val real = realContent()
+        val real = cameralessContent()
         val topic = real.topics.getValue(TopicId("topic-alphabet-2"))
         val short = real.copy(topics = real.topics + (topic.id to topic.copy(lessons = listOf(LessonId("lesson-alphabet-5")))))
         assertEquals(3, short.lessons.getValue(LessonId("lesson-alphabet-5")).signs.size)
