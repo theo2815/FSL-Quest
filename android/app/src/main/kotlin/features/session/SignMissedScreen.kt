@@ -30,7 +30,7 @@ import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
 
 /**
- * A miss with tries left.
+ * A miss, with the camera still on.
  * @param tries the try that comes next (FR-44).
  * @param hint the one camera hint of three (FR-52).
  * @param tip the FSL reviewer's tip for the sign; null until the reviewer has written it, and then no tip row shows.
