@@ -7,6 +7,7 @@ import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import androidx.navigation.testing.TestNavHostController
+import androidx.navigation.toRoute
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,7 +31,9 @@ import ph.fslquest.app.HomeRoute
 import ph.fslquest.app.Nav
 import ph.fslquest.app.PracticeRoute
 import ph.fslquest.app.PracticeRunRoute
+import ph.fslquest.app.SignCheckRoute
 import ph.fslquest.app.features.practice.PracticeViewModel
+import ph.fslquest.app.features.practice.SignCheckItem
 import ph.fslquest.app.features.session.CameraView
 import ph.fslquest.app.features.session.PracticeEnd
 import ph.fslquest.app.features.session.PracticeRunView
@@ -407,6 +410,38 @@ class PracticeViewModelTest {
         assertEquals(CheckerFailure.STOPPED, skipped.to<CameraView.CheckerLoading> { cameraRun.skip() }.state.failure)
         opened.sql("ALTER TABLE away RENAME TO notes")
         skipped.to<PracticeRunView.End> { cameraRun.skip() }
+    }
+
+    // Sign Check later (S3-26b; FR-134, F-198, F-199, F-228): sign-a, a sign of Lesson 1, is on the camera list.
+
+    @Test
+    fun `FR-134 the Sign Check later list holds a lesson with a passed quiz and no Sign Check`() {
+        val c = testContainer(content = contentWithCameraSign("sign-a"))
+        runBlocking { c.best.save(L1.v, done) }
+        assertEquals(listOf(SignCheckItem(L1, c.content.lessons.getValue(L1).name.get("en"))), list(c).signCheck)
+    }
+
+    @Test
+    fun `the Sign Check later list is empty when no lesson is offered`() {
+        val passed = testContainer(content = contentWithCameraSign("sign-a"))
+        runBlocking { passed.best.save(L1.v, done.copy(signCheckPassed = true)) }
+        assertEquals("Sign Check passed", emptyList<SignCheckItem>(), list(passed).signCheck)
+        val cameraless = testContainer()
+        runBlocking { cameraless.best.save(L1.v, done) }
+        assertEquals("no camera sign", emptyList<SignCheckItem>(), list(cameraless).signCheck)
+    }
+
+    @Test
+    fun `onSignCheckLater opens SignCheckRoute with that lesson id`() {
+        val controller = TestNavHostController(RuntimeEnvironment.getApplication()).apply {
+            navigatorProvider.addNavigator(ComposeNavigator())
+            graph = createGraph(PracticeRoute) {
+                composable<PracticeRoute> {}
+                composable<SignCheckRoute> {}
+            }
+        }
+        PracticeViewModel(testContainer()).onSignCheckLater(Nav(controller) {}, L1)
+        assertEquals(SignCheckRoute(L1.v), controller.currentBackStackEntry!!.toRoute<SignCheckRoute>())
     }
 
     // Room is not on this module's class path, so the statement goes in by reflection.

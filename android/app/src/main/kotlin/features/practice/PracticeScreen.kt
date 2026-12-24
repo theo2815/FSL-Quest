@@ -44,11 +44,15 @@ enum class Backup(val chip: ChipStatus, val words: TextKey) {
 /** An open lesson to replay, with its stars, 1 to 3 (FR-66, FR-57); null: not played yet (F-023). A locked lesson is never here. */
 data class Replay(val id: LessonId, val name: String, val stars: Int?)
 
+/** A lesson whose Sign Check can be done later (FR-134). */
+data class SignCheckItem(val id: LessonId, val name: String)
+
 /**
  * @param mistakes how many signs the user missed lately (FR-67). 0: an empty state instead of "Review my mistakes".
  * @param lessons the open lessons, in order, played or not.
  * @param someLocked some lessons are still locked: a line says they show here once they open.
  * @param offline shows the offline chip (SCR-40, FR-125).
+ * @param signCheck the lessons whose Sign Check can be done later; none: no heading and no row.
  */
 data class PracticeState(
     val backup: Backup,
@@ -56,6 +60,7 @@ data class PracticeState(
     val lessons: List<Replay>,
     val someLocked: Boolean,
     val offline: Boolean = false,
+    val signCheck: List<SignCheckItem> = emptyList(),
 )
 
 /**
@@ -71,6 +76,7 @@ fun PracticeScreen(
     onReview: () -> Unit,
     onShuffle: () -> Unit,
     onReplay: (id: LessonId) -> Unit,
+    onSignCheckLater: (id: LessonId) -> Unit,
     onHome: () -> Unit,
     onProgress: () -> Unit,
     onSettings: () -> Unit,
@@ -78,6 +84,7 @@ fun PracticeScreen(
     val chips = (if (state.offline) listOf(ChipStatus.OFFLINE to text.t(TextKeys.chip_offline)) else emptyList()) +
         (state.backup.chip to text.t(state.backup.words))
     val type = LocalType.current
+    val sub = type.body.copy(fontSize = Tokens.textLg, fontWeight = Tokens.weightStrong, lineHeight = Tokens.leadingTight.em)
     AppFrame(
         top = { TopBar(text.t(TextKeys.nav_practice), chips = chips) },
         nav = {
@@ -105,12 +112,18 @@ fun PracticeScreen(
                 text.t(TextKeys.s36_shuffle), icon = R.drawable.ic_sparkles, text = text.t(TextKeys.s36_shuffle_text),
                 notes = listOf(text.t(TextKeys.s36_nopoints)), onOpen = onShuffle,
             )
+            if (state.signCheck.isNotEmpty()) {
+                Heading(text.t(TextKeys.s36_later), sub)
+                for (l in state.signCheck) key("later-${l.id.v}") {
+                    ListRow(l.name, icon = R.drawable.ic_camera, text = text.t(TextKeys.s36_later_text), onOpen = { onSignCheckLater(l.id) })
+                }
+            }
             if (state.mistakes == 0) {
                 // Bao beside the empty card, not inside it: the empty-progress body without a second face in the bubble (AF-18).
                 Mascot(pose = BaoPose.rest, line = text.t(TextKeys.s36b_bubble))
                 EmptyState(text.t(TextKeys.s36b_title), R.drawable.ic_book_open, text.t(TextKeys.s36b_text))
             }
-            Heading(text.t(TextKeys.s36_replay), type.body.copy(fontSize = Tokens.textLg, fontWeight = Tokens.weightStrong, lineHeight = Tokens.leadingTight.em))
+            Heading(text.t(TextKeys.s36_replay), sub)
             for (lesson in state.lessons) key(lesson.id) {
                 // The stars inside the row's tap area (AF-32).
                 ListRow(lesson.name, onOpen = { onReplay(lesson.id) }, below = {

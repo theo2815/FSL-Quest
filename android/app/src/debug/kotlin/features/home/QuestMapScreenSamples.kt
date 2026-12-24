@@ -9,7 +9,7 @@ import ph.fslquest.ui.StopStatus
 
 private fun sample(mockup: String, state: (Text) -> QuestMapState, leads: Map<String, String?>) = Sample(mockup, leads) { text, on ->
     QuestMapScreen(
-        state(text), text, onBack = on("onBack"), onNext = on("onNext"), onOpenStop = { on("onOpenStop")() },
+        state(text), text, onBack = on("onBack"), onNext = on("onNext"), onOpenStop = { on("onOpenStop")() }, onSignCheckLater = { on("onSignCheckLater")() },
         onPractice = on("onPractice"), onProgress = on("onProgress"), onSettings = on("onSettings"),
     )
 }
@@ -32,7 +32,7 @@ val questMapScreenSamples = Samples(
                     ),
                 )
             },
-            mapOf("onBack" to "scr-09a", "onNext" to "scr-11", "onOpenStop" to "scr-11", "onPractice" to "scr-36b", "onProgress" to "scr-35b", "onSettings" to "scr-38b"),
+            mapOf("onBack" to "scr-09a", "onNext" to "scr-11", "onOpenStop" to "scr-11", "onSignCheckLater" to null, "onPractice" to "scr-36b", "onProgress" to "scr-35b", "onSettings" to "scr-38b"),
         ),
         sample(
             mockup = "scr-10b",
@@ -48,7 +48,24 @@ val questMapScreenSamples = Samples(
                     ),
                 )
             },
-            mapOf("onBack" to "scr-09b", "onNext" to "scr-12a", "onOpenStop" to "scr-12a", "onPractice" to "scr-36", "onProgress" to "scr-35a", "onSettings" to "scr-38a"),
+            mapOf("onBack" to "scr-09b", "onNext" to "scr-12a", "onOpenStop" to "scr-12a", "onSignCheckLater" to null, "onPractice" to "scr-36", "onProgress" to "scr-35a", "onSettings" to "scr-38a"),
+        ),
+        // Sign Check later (FR-134): the completed lesson shows again under the path.
+        sample(
+            mockup = "scr-10-later",
+            { text ->
+                QuestMapState(
+                    CourseId.ALPHABET, firstVisit = false, offline = true, backup = Backup.WAITING, next = Next("lesson-alphabet-3", text.t(TextKeys.s10_l3), started = true),
+                    stops = listOf(
+                        Stop("lesson-alphabet-1", text.t(TextKeys.s10_l1), StopKind.LESSON, StopStatus.MASTERED),
+                        Stop("lesson-alphabet-2", text.t(TextKeys.s10_l2), StopKind.LESSON, StopStatus.COMPLETED, signCheck = true),
+                        Stop("lesson-alphabet-3", text.t(TextKeys.s10_l3), StopKind.LESSON, StopStatus.IN_PROGRESS, next = true),
+                        Stop("challenge-alphabet-1", text.t(TextKeys.s10_challenge), StopKind.CHALLENGE, StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_l3), needsInternet = true),
+                        Stop("final-alphabet", text.t(TextKeys.s10_final), StopKind.FINAL, StopStatus.LOCKED, opens = text.t(TextKeys.s10_opens_all)),
+                    ),
+                )
+            },
+            mapOf("onBack" to "scr-09b", "onNext" to "scr-12a", "onOpenStop" to "scr-12a", "onSignCheckLater" to "scr-19", "onPractice" to "scr-36", "onProgress" to "scr-35a", "onSettings" to "scr-38a"),
         ),
         sample(
             // F-067: every step of the course is done, so there is no next step and the map says what to do instead.
@@ -65,7 +82,7 @@ val questMapScreenSamples = Samples(
                     ),
                 )
             },
-            mapOf("onBack" to "scr-09-done", "onNext" to null, "onOpenStop" to "scr-11", "onPractice" to "scr-36b", "onProgress" to "scr-35-done", "onSettings" to "scr-38b"),
+            mapOf("onBack" to "scr-09-done", "onNext" to null, "onOpenStop" to "scr-11", "onSignCheckLater" to null, "onPractice" to "scr-36b", "onProgress" to "scr-35-done", "onSettings" to "scr-38b"),
         ),
     ),
 )
