@@ -912,6 +912,55 @@ it('lesson: the tenth first-try camera pass earns the Camera badge and the summa
 	h.stop();
 });
 
+/** Lessons 1 to 5 of the Alphabet completed, so the sixth opens the other courses. */
+async function fiveDone(store: Store) {
+	const one = { quiz: 3, stars: 1, points: 30, completed: true, quizPassed: true, signCheckPassed: false, passedAt: NOW };
+	for (let i = 1; i <= 5; i++) await store.best.save(`lesson-alphabet-${i}`, one);
+}
+
+/** The last Alphabet lesson, closed on the passed screen of its only camera sign: the run is still at the camera step. */
+async function closedOnPassed() {
+	const L6 = 'lesson-alphabet-6';
+	const d = camDeps([{ kind: 'matched' }]);
+	d.content = { ...d.content, camera: oneSignCameraList(content.lessons.get(L6)!.signs[0]) };
+	await fiveDone(d.store);
+	const h = await started(d, L6);
+	while (h.view.screen === 'intro' || h.view.screen === 'learn') await tap(h.view.screen === 'intro' ? h.view.events.onStart : h.view.events.onNext);
+	await quiz(h, d, ALL, L6);
+	await tap(viewOf(h, 'quiz-result').events.onGo);
+	await signOnce(h);
+	viewOf(h, 'sign-passed');
+	h.stop();
+	expect((await d.store.run.get(L6))!.state.phase).toBe('camera');
+	return { d, L6 };
+}
+
+it('lesson: closed on its last passed screen, it reopens at a summary that names its badges and opened cards, once (FR-58, FR-59)', async () => {
+	const { d, L6 } = await closedOnPassed();
+	expect(await d.store.badges.all()).toEqual([]);
+	const { state } = viewOf(await started(d, L6), 'summary');
+	expect(state.mastered).toBe(true);
+	expect(state.badges).toEqual([badgeWords('first'), badgeWords('perfect')]);
+	expect(state.cardsOpened).toHaveLength(3);
+	const badges = await d.store.badges.all();
+	expect(badges.map((b) => b.id)).toEqual(['first', 'perfect']);
+	// Opened again before Continue: the same summary, nothing earned or named a second time.
+	const again = viewOf(await started({ ...d, clock: () => '2026-12-06T09:00:00.000Z' }, L6), 'summary').state;
+	expect(again.badges).toBeUndefined();
+	expect(again.cardsOpened).toBeUndefined();
+	expect(await d.store.badges.all()).toEqual(badges);
+});
+
+it('lesson: killed between the run save and the best save of its last camera pass, it reopens completed (F-188)', async () => {
+	const { d, L6 } = await closedOnPassed();
+	const d2 = { ...d, store: createStore() };
+	await fiveDone(d2.store);
+	await d2.store.run.save(L6, (await d.store.run.get(L6))!);
+	const h = await started(d2, L6);
+	expect(await d2.store.best.get(L6)).toEqual(await d.store.best.get(L6));
+	expect(viewOf(h, 'summary').state.cardsOpened).toHaveLength(3);
+});
+
 it('lesson: the best row is saved after each camera answer, before the next screen shows', async () => {
 	const d = camDeps([{ kind: 'not-matched', hint: 'light' }, { kind: 'matched' }]);
 	const h = await toCameraStep(d);
