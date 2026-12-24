@@ -96,6 +96,13 @@ class CameraPermissionFlowTest {
     }
 
     @Test
+    fun `FR-45 openAppCameraSettings on a phone with no such page leaves the screen as it is`() {
+        shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true) // an intent nobody answers now throws
+        openAppCameraSettings(rule.activity)
+        assertEquals(null, shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity)
+    }
+
+    @Test
     fun `F-285 setCameraSecure sets FLAG_SECURE on MainActivity and clears it`() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).create().get()
         fun secure() = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0

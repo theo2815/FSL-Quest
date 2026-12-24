@@ -40,7 +40,7 @@ data class CameraProblemState(val header: Header, val problem: CameraProblem)
  * four problems, each with how to fix it, "Try again" ([onTryAgain] asks for the camera again) and "Skip for now", so a
  * broken camera is never a dead end. A refused camera gets the phone's own steps (the website shows its address-bar step
  * instead). On BLOCKED, [onTryAgain] opens this app's page in the phone's settings (openAppCameraSettings; the caller wires
- * it, S3-27b) and the instruction says so; the website hides the button there: a browser cannot open its own site settings.
+ * it) and the instruction says so; the website hides the button there: a browser cannot open its own site settings.
  * "Skip for now" is there on all four. In an exam (SCR-56d, SCR-56e) it says the timer keeps running, shows no character,
  * and makes "Skip for now" the main way on (the clock is running).
  */
