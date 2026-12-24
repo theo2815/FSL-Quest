@@ -122,20 +122,19 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
             if (o != CameraOutcome.ItemOver) throw e
             cameraRun.reset() // the camera never comes back on by itself: it is asked for again (FR-54)
         }
-        if (o == CameraOutcome.ItemOver) {
-            beginCamera()
-            render()
-        }
+        if (o == CameraOutcome.ItemOver) beginCamera()
+        if (o == CameraOutcome.ItemOver || end != null) render()
     }
 
     private suspend fun takeOutcome(o: CameraOutcome) {
-        val (plan, state) = run ?: return
-        val after = afterOutcome(plan, state, o, c.clock.now())
         val note = outcomeNote(o)
         val sign = (o as? CameraOutcome.Passed)?.sign ?: (o as? CameraOutcome.Missed)?.sign
         if (note != null && sign != null) noteCameraSign(c, sign, note, c.clock.now())
+        // Read only now: a Skip tapped while the note was being saved has moved the run on, and it stands (FR-45).
+        val (plan, state) = run ?: return
+        val after = afterOutcome(plan, state, o, c.clock.now())
         // A skip of the last item is already past it, so the end is read here: a failed read leaves the set at the item.
-        if (after.phase == Phase.DONE && end == null) end = practiceEnd()
+        if (after.phase == Phase.DONE) end = practiceEnd()
         run = SavedRun(plan, after)
     }
 

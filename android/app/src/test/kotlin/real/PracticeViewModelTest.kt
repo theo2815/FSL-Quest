@@ -292,6 +292,21 @@ class PracticeViewModelTest {
         val end = vm.to<PracticeRunView.End> { cameraRun.skip() }.state
         assertEquals(listOf(5, 5), listOf(end.right, end.total))
         assertEquals(0, fake.starts)
+
+        // Skip tapped while a miss is still being saved: the late miss never undoes the skip, and the end counts it.
+        val (c2) = cameraContainer(NotMatched(MissHint.MORE_LIGHT), NotMatched(MissHint.MORE_LIGHT), content = contentWithTwoCameraSigns())
+        val late = replay(c2)
+        late.to<CameraView.Ready> { cameraRun.allow() }
+        fun missThenSkip() {
+            late.cameraRun.startTry()
+            main.scheduler.runCurrent() // up to the note's own database read
+            late.cameraRun.skip()
+        }
+        missThenSkip()
+        settle { late.view.value is CameraView.Ready && missed(c2).size == 1 }
+        assertEquals(SignId("sign-b"), late.at<CameraView.Ready>().state.sign.id)
+        missThenSkip()
+        settle { (late.view.value as? PracticeRunView.End)?.state?.practice == PracticeEnd(cleared = 0, left = 2) }
     }
 
     @Test
@@ -339,6 +354,24 @@ class PracticeViewModelTest {
         cleared.to<CameraView.Ready> { cameraRun.allow() }
         ViewModelStore().apply { put("practice", cleared) }.clear()
         assertEquals(1 to false, on.stops to cleared.cameraRun.cameraOn)
+
+        // The app left the screen (ON_STOP): the camera goes off and waits to be asked for again.
+        val (c3, parked) = cameraContainer()
+        val away = replay(c3)
+        away.to<CameraView.Ready> { cameraRun.allow() }
+        away.to<CameraView.Permission> { c3.stopCamera.tryEmit(Unit) }
+        assertEquals(listOf(1, 1), listOf(parked.starts, parked.stops))
+
+        // Closed while the first item is ending: the second item never turns the allowed camera on again.
+        val (c4, left) = cameraContainer(Matched, content = contentWithTwoCameraSigns())
+        val closed = replay(c4)
+        closed.to<CameraView.Ready> { cameraRun.allow() }
+        closed.to<CameraView.Passed> { cameraRun.startTry() }
+        closed.cameraRun.next()
+        closed.close()
+        main.scheduler.advanceUntilIdle()
+        assertEquals(listOf(1, 1), listOf(left.starts, left.stops))
+        assertNull(closed.cameraRun.screen.value)
     }
 
     @Test
