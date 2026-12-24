@@ -3,7 +3,7 @@
 Each wall must stop its planted mistake and let the allowed code through. Every plant is made in a temporary copy
 of android/ (sources, build files, the version list, and a merged manifest written here); the repo is never changed.
 - tools/android_walls.py: the parts' imports, network code, the clock and random numbers in :core, Material 3, raw interaction pieces, sound, build files,
-  the merged manifest's permissions.
+  the merged manifest's permissions and components, share intents and FileProvider, file writes and recorders in :data and :signcheck.
 - tools/rawtext.py on .kt files: typed words and colour values in features/.
 - tools/deps.py on gradle/libs.versions.toml: only allowed libraries and plugins.
 - tools/verify.py's release-file step (S2-17): every release APK of any build kind is read by tools/no_samples.py.
@@ -68,6 +68,19 @@ BACKUP_ON = MANIFEST.replace('android:allowBackup="false"', 'android:allowBackup
 BACKUP_UNSET = MANIFEST.replace(' android:allowBackup="false"', '')
 ONLY_NETWORK = re.sub(r'    <(uses-)?permission android:name="ph\.fslquest[^\n]*\n', '', MANIFEST)
 OWN_NOT_SIGNATURE = MANIFEST.replace(' android:protectionLevel="signature"', '')
+
+
+def in_app(lines):
+    """The clean merged manifest with lines added inside <application>."""
+    return MANIFEST.replace('    </application>', '        %s\n    </application>' % lines)
+
+
+def on_app(attribute):
+    return MANIFEST.replace('<application ', '<application %s ' % attribute)
+
+
+GALLERY = in_app('<activity android:name="ph.fslquest.app.gallery.GalleryActivity" android:exported="true" />')
+QUERIES = MANIFEST.replace('    <application', '    <queries><package android:name="com.example.other" /></queries>\n    <application')
 
 
 def gradle_edit(path, find, add):
@@ -166,7 +179,61 @@ WALLS = [
     ('a Kotlin file under app/src/main/kotlin/features/accuracytest/',
      put('app/src/main/kotlin/features/accuracytest/Run.kt', 'package ph.fslquest.app.features.accuracytest\n'),
      r'^FAIL app/src/main/kotlin/features/accuracytest/.*study'),
+    # S3-28c (F-287): the components of the merged manifest, cleartext traffic and <queries>.
+    ('an exported service nobody listed', put(MANIFESTS[0], in_app('<service android:name="com.example.SneakyService" android:exported="true" />')),
+     r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*SneakyService'),
+    ('a receiver nobody listed', put(MANIFESTS[1], in_app('<receiver android:name="com.example.HiddenReceiver" />')),
+     r'^FAIL app/build/.*/devRelease/.*AndroidManifest\.xml .*HiddenReceiver'),
+    ('an exported activity nobody listed', put(MANIFESTS[3], in_app('<activity android:name="com.example.ExtraActivity" android:exported="true" />')),
+     r'^FAIL app/build/.*/normalRelease/.*AndroidManifest\.xml .*ExtraActivity'),
+    ('the gallery in the normal release manifest', put(MANIFESTS[3], GALLERY),
+     r'^FAIL app/build/.*/normalRelease/.*AndroidManifest\.xml .*GalleryActivity'),
+    ('the gallery in the dev release manifest', put(MANIFESTS[1], GALLERY),
+     r'^FAIL app/build/.*/devRelease/.*AndroidManifest\.xml .*GalleryActivity'),
+    ('a listed service turned exported',
+     put(MANIFESTS[2], in_app('<service android:name="androidx.camera.core.impl.MetadataHolderService" android:exported="true" />')),
+     r'^FAIL app/build/.*/studyDebug/.*AndroidManifest\.xml .*MetadataHolderService.*exported'),
+    ('a FileProvider in the manifest', put(MANIFESTS[0], in_app(
+        '<provider android:name="androidx.core.content.FileProvider" android:authorities="ph.fslquest.app.files" android:exported="false" />')),
+     r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*FileProvider'),
+    ('cleartext traffic turned on', put(MANIFESTS[0], on_app('android:usesCleartextTraffic="true"')),
+     r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*usesCleartextTraffic'),
+    ('a network security config', put(MANIFESTS[1], on_app('android:networkSecurityConfig="@xml/network"')),
+     r'^FAIL app/build/.*/devRelease/.*AndroidManifest\.xml .*networkSecurityConfig'),
+    ('a <queries> block', put(MANIFESTS[0], QUERIES), r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*queries'),
+    # S3-28c (F-283, F-282): nothing hands a file to another app; :data and :signcheck write no file and record nothing.
+    ('the app uses FileProvider', put('app/src/main/kotlin/Share.kt', 'package ph.fslquest.app\n\nimport androidx.core.content.FileProvider\n'),
+     r'^FAIL app/src/main/kotlin/Share\.kt:\d+ .*FileProvider'),
+    ('the app opens a share sheet', put('app/src/main/kotlin/Share.kt', 'package ph.fslquest.app\n\nval i = android.content.Intent(Intent.ACTION_SEND)\n'),
+     r'^FAIL app/src/main/kotlin/Share\.kt:\d+ .*ACTION_SEND'),
+    ('the app opens a share sheet by the action\'s text',
+     put('app/src/main/kotlin/Share.kt', 'package ph.fslquest.app\n\nval i = android.content.Intent("android.intent.action.SEND")\n'),
+     r'^FAIL app/src/main/kotlin/Share\.kt:3 .*android\.intent\.action\.SEND'),
+    ('signcheck names MediaRecorder', put('signcheck/src/main/kotlin/Rec.kt', 'package ph.fslquest.signcheck\n\nval r: android.media.MediaRecorder? = null\n'),
+     r'^FAIL signcheck/src/main/kotlin/Rec\.kt:\d+ .*MediaRecorder'),
+    ('signcheck writes a file', put('signcheck/src/main/kotlin/Save.kt', 'package ph.fslquest.signcheck\n\nval o = java.io.FileOutputStream("points")\n'),
+     r'^FAIL signcheck/src/main/kotlin/Save\.kt:\d+ .*FileOutputStream'),
+    ('data writes a file', put('data/src/main/kotlin/Save.kt', 'package ph.fslquest.data\n\nfun save(f: java.io.File) = f.writeText("points")\n'),
+     r'^FAIL data/src/main/kotlin/Save\.kt:\d+ .*writeText'),
+    *[('signcheck saves with %s' % what, put('signcheck/src/main/kotlin/Save.kt', 'package ph.fslquest.signcheck\n\n%s\n' % line),
+       r'^FAIL signcheck/src/main/kotlin/Save\.kt:3 .*file-write')
+      for what, line in (('an imported Files', 'fun save(p: Path, b: ByteArray) = Files.write(p, b)'),
+                         ('File.outputStream', 'fun save(f: File) = f.outputStream()'),
+                         ('RandomAccessFile', 'val f = RandomAccessFile("points", "rw")'),
+                         ('the camera\'s ImageCapture', 'import androidx.camera.core.ImageCapture'))],
+    # Java comments do not nest: read as Kotlin, this one would hide the line after it.
+    ('a Java file in signcheck names java.net', put('signcheck/src/main/java/com/google/android/datatransport/Bad.java',
+                                                    'package com.google.android.datatransport;\n\n/* a /* b */\nclass Bad { java.net.URL u; }\n'),
+     r'^FAIL signcheck/src/main/java/com/google/android/datatransport/Bad\.java:4 .*network code'),
     # Allowed, so these must pass: the walls must not block the parts' normal work.
+    ('allowed: the gallery in the dev debug manifest', put(MANIFESTS[0], GALLERY), None),
+    ('allowed: the study build\'s store in :app writes its counts file',
+     put('app/src/study/kotlin/features/accuracytest/Store.kt',
+         'package ph.fslquest.app.features.accuracytest\n\nfun save(f: java.io.File, counts: String) = f.writeText(counts)\n'), None),
+    ('allowed: a Java stub whose comments and strings name what is refused',
+     put('signcheck/src/main/java/com/google/android/datatransport/Stub.java',
+         'package com.google.android.datatransport;\n\n// java.net, FileOutputStream\n/* MediaRecorder */\n'
+         'class Stub { String s = "java.net ${"; char q = \'"\'; }\n'), None),
     ('allowed: remote uses java.net', put('remote/src/main/kotlin/Client.kt', 'package ph.fslquest.remote\n\nimport java.net.URL\n'), None),
     ('allowed: the app names every feature', put('app/src/main/kotlin/Nav.kt',
                                                  'package ph.fslquest.app\n\nimport ph.fslquest.app.features.home.Home\n'
