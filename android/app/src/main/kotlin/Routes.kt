@@ -55,6 +55,10 @@ data class FinalQuestRoute(val id: String)
 @Serializable
 data class PracticeRunRoute(val kind: String, val lessonId: String? = null)
 
+/** Sign Check later: the camera-only run of a lesson, by its lesson ID (S3-26a, FR-134). Never saved. */
+@Serializable
+data class SignCheckRoute(val lessonId: String)
+
 /** The certificate door (S2-24, FR-63), by its card name; null: the Final Quest passed most recently. */
 @Serializable
 data class CertificateRoute(val card: String? = null)
@@ -80,6 +84,16 @@ class Nav(private val controller: NavController, private val finish: () -> Unit)
     fun finalQuest(id: FinalQuestId) = controller.navigate(FinalQuestRoute(id.v))
     fun certificate(card: CardId? = null) = controller.navigate(CertificateRoute(card?.v))
     fun practiceRun(kind: PracticeKind, lessonId: LessonId? = null) = controller.navigate(PracticeRunRoute(kind.name.lowercase(), lessonId?.v))
+
+    /** Sign Check later: the camera-only run of a lesson (FR-134). */
+    fun signCheck(id: LessonId) = controller.navigate(SignCheckRoute(id.v))
+
+    /** The course's quest map in the place of its Sign Check later run: the run, never resumed, leaves no entry behind, and a
+     *  quest map it was opened from is not stacked twice. */
+    fun courseAfterSignCheck(card: CardId) = controller.navigate(CourseRoute(card.v)) {
+        popUpTo<SignCheckRoute> { inclusive = true }
+        launchSingleTop = true
+    }
 
     /** Practice as its tab opens it: a practice set, which is never resumed, leaves no entry behind. */
     fun practice() = controller.openTab(PracticeRoute)

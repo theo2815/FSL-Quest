@@ -18,6 +18,7 @@ import ph.fslquest.app.FinalQuestRoute
 import ph.fslquest.app.LessonRoute
 import ph.fslquest.app.Nav
 import ph.fslquest.app.PracticeRunRoute
+import ph.fslquest.app.SignCheckRoute
 import ph.fslquest.core.ChallengeId
 import ph.fslquest.core.FinalQuestId
 import ph.fslquest.core.LessonId
@@ -132,6 +133,23 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
             is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = close)
             // Try again, Watch again and Go are not drawn at a practice end.
             is PracticeRunView.End -> QuizResultScreen(v.state, text, onClose = close, onRetry = {}, onReview = {}, onGo = {}, onPracticeList = close)
+        }
+    }
+    // Sign Check later (S3-26a, FR-134): never saved, so Back and every way out lead to the course's quest map.
+    composable<SignCheckRoute> { entry ->
+        val text = c.text
+        val route = entry.toRoute<SignCheckRoute>()
+        val vm = viewModel { SignCheckLaterViewModel(c, LessonId(route.lessonId), text) }
+        val view by vm.view.collectAsStateWithLifecycle()
+        val done by vm.done.collectAsStateWithLifecycle()
+        LaunchedEffect(done) { done?.let(nav::courseAfterSignCheck) }
+        val close = { vm.close(); vm.card?.let(nav::courseAfterSignCheck) ?: nav.back() }
+        BackHandler(true) { close() }
+        when (val v = view) {
+            SignCheckLaterView.Loading -> Loading(text.t(TextKeys.lesson_loading))
+            SignCheckLaterView.Missing -> Missing(text, nav)
+            SignCheckLaterView.Refused -> LaunchedEffect(Unit) { nav.home() }
+            is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = close)
         }
     }
 }
