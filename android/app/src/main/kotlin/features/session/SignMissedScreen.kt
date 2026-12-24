@@ -7,6 +7,7 @@ import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
+import ph.fslquest.signcheck.MissHint
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.BaoPose
 import ph.fslquest.ui.BaoUse
@@ -29,18 +30,26 @@ import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
 
 /**
- * A miss with tries left.
+ * A miss, with the camera still on.
  * @param tries the try that comes next (FR-44).
- * @param hint the one camera hint the sign check picked, such as "Sign a little slower." (FR-52).
+ * @param hint the one camera hint of three (FR-52).
  * @param tip the FSL reviewer's tip for the sign; null until the reviewer has written it, and then no tip row shows.
+ * @param onlySkip no try is left: only "Skip for now" is drawn, no "Try again" and no tries count (FR-44).
  */
-data class Miss(val tries: Count, val hint: TextKey, val tip: String? = null)
+data class Miss(val tries: Count, val hint: MissHint, val tip: String? = null, val onlySkip: Boolean = false)
 
 /**
  * @param sign the sign that was asked for, and only that one (FR-41).
  * @param miss null after 3 misses: the demo plays again with the camera off, then 3 more tries (FR-44).
+ * @param photoPath optional stand-in or demo photo path (F-418).
  */
-data class SignMissedState(val header: Header, val count: Count, val sign: SignRef, val miss: Miss?)
+data class SignMissedState(val header: Header, val count: Count, val sign: SignRef, val miss: Miss?, val photoPath: String? = null)
+
+private fun hintKey(hint: MissHint): TextKey = when (hint) {
+    MissHint.MORE_LIGHT -> TextKeys.s22_hint_light
+    MissHint.MOVE_CLOSER_OR_FARTHER -> TextKeys.s22_hint_distance
+    MissHint.SIGN_SLOWER -> TextKeys.s22_hint_slower
+}
 
 /**
  * SCR-22 Sign Check missed (F-12, F-13, F-14; FR-41, FR-44, FR-52), the twin of the website's SignMissedScreen: the miss
@@ -59,16 +68,20 @@ fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, on
             media = {
                 if (miss == null) {
                     SignWord(text.t(TextKeys.s19_word, sign))
-                    SignerBox(text.t(TextKeys.s19_demo, sign), kind = SignerKind.DEMO)
+                    SignerBox(text.t(TextKeys.s19_demo, sign), kind = SignerKind.DEMO, photoPath = state.photoPath)
                 } else {
                     CameraFrame(
                         CameraState.READY, text.t(TextKeys.cam_guide), text.t(TextKeys.cam_on),
-                        mirror = text.t(TextKeys.cam_mirror), tries = text.t(TextKeys.cam_try1, Slots.n to miss.tries.n, Slots.total to miss.tries.total),
+                        mirror = text.t(TextKeys.cam_mirror),
+                        tries = if (miss.onlySkip) null else text.t(TextKeys.cam_try1, Slots.n to miss.tries.n, Slots.total to miss.tries.total),
                     )
                 }
             },
         ) {
-            SessionStep(header, text, onSkip, actions = { Button(text.t(TextKeys.btn_tryagain), onTryAgain, kind = ButtonKind.GO, icon = R.drawable.ic_refresh_cw) }) {
+            SessionStep(
+                header, text, onSkip,
+                actions = if (miss?.onlySkip == true) null else ({ Button(text.t(TextKeys.btn_tryagain), onTryAgain, kind = ButtonKind.GO, icon = R.drawable.ic_refresh_cw) }),
+            ) {
                 if (miss == null) {
                     Heading(text.t(TextKeys.s22b_title), Tokens.text2xl)
                     BasicText(text.t(TextKeys.s22b_msg, Slots.n to LocalNumbers.current.tries.more), style = LocalType.current.body)
@@ -77,9 +90,10 @@ fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, on
                 } else {
                     InlineStatus(R.drawable.ic_x, text.t(TextKeys.s22_miss, sign), tone = Tone.MISS)
                     if (miss.tip != null) Note(miss.tip, kind = NoteKind.MISTAKE, head = text.t(TextKeys.s22_tip))
-                    Note(text.t(miss.hint), head = text.t(TextKeys.s22_hint_label))
+                    Note(text.t(hintKey(miss.hint)), head = text.t(TextKeys.s22_hint_label))
                     Mascot(use = BaoUse.check_retry, line = text.t(TextKeys.bao_s22a))
-                    Instruction(R.drawable.ic_refresh_cw, text.t(TextKeys.s22_ins))
+                    if (miss.onlySkip) Instruction(R.drawable.ic_skip_forward, text.t(TextKeys.cam_skiponly))
+                    else Instruction(R.drawable.ic_refresh_cw, text.t(TextKeys.s22_ins))
                 }
             }
         }
