@@ -547,6 +547,7 @@ test('camera missed: after the sixth miss only Skip is drawn', async ({ page }) 
 test('camera problem: in use, blocked and the phone line each show their own words', async ({ page }) => {
 	const entry = page.locator('[data-entry]');
 	await page.goto('/gallery/screen/scr-17c');
+	await expect(entry.getByRole('heading', { name: sayCamera('s17c.title'), exact: true }), 'scr-17c: in-use title').toBeVisible();
 	await expect(entry.getByText(sayCamera('s17b.msg.inuse'), { exact: true }), 'scr-17c: in-use message').toBeVisible();
 	await expect(entry.getByRole('button', { name: sayCamera('btn.tryagain'), exact: true }), 'scr-17c: Try again button').toBeVisible();
 	await expect(entry.getByRole('button', { name: sayCamera('btn.skip'), exact: true }), 'scr-17c: Skip button').toBeVisible();

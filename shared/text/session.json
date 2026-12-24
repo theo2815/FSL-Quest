@@ -1016,6 +1016,15 @@
     "ceb": "Walay nakit-ang camera",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s17c.title": {
+    "screen": "SCR-17",
+    "kind": "label",
+    "icon": null,
+    "en": "The camera is in use",
+    "fil": "Ginagamit ang camera",
+    "ceb": "Naay naggamit sa camera",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s18a.bubble": {
     "screen": "SCR-18",
     "kind": "message",
@@ -1086,6 +1095,15 @@
     "en": "This browser is too old for Sign Check.",
     "fil": "Masyadong luma ang browser na ito para sa Sign Check.",
     "ceb": "Daan na kaayo kini nga browser para sa Sign Check.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s18b.failed.tooold.phone": {
+    "screen": "SCR-18",
+    "kind": "message",
+    "icon": null,
+    "en": "This phone is too old for Sign Check.",
+    "fil": "Masyadong luma ang phone na ito para sa Sign Check.",
+    "ceb": "Daan na kaayo kini nga phone para sa Sign Check.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s18b.ins": {
