@@ -1,24 +1,35 @@
 package ph.fslquest.app.features.session
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import ph.fslquest.app.AppContainer
+import ph.fslquest.app.CameraPermissionOutcome
 import ph.fslquest.app.ChallengeRoute
 import ph.fslquest.app.FinalQuestRoute
 import ph.fslquest.app.LessonRoute
+import ph.fslquest.app.MainActivity
 import ph.fslquest.app.Nav
 import ph.fslquest.app.PracticeRunRoute
 import ph.fslquest.app.SignCheckRoute
+import ph.fslquest.app.hasCameraPermission
+import ph.fslquest.app.openAppCameraSettings
+import ph.fslquest.app.rememberCameraPermissionRequester
 import ph.fslquest.core.ChallengeId
 import ph.fslquest.core.FinalQuestId
 import ph.fslquest.core.LessonId
@@ -61,7 +72,7 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
             is LessonView.WatchPick -> WatchPickScreen(v.state, text, onClose = vm::close, onPick = vm::pick, onNext = vm::next)
             is LessonView.Match -> MatchScreen(v.state, text, onClose = vm::close, onPick = vm::pick, onNext = vm::next)
             is LessonView.QuizResult -> QuizResultScreen(v.state, text, onClose = vm::close, onRetry = vm::retry, onReview = vm::review, onGo = vm::next)
-            is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = vm::close)
+            is CameraView -> CameraStepHost(v, vm.cameraRun, text, onClose = vm::close)
             is LessonView.Skipped -> SkippedScreen(v.state, text, onClose = vm::close, onContinue = vm::continueAfterSkipped)
             is LessonView.Summary -> {
                 LessonSummaryScreen(v.state, text, onClose = vm::close, onContinue = vm::continueAfterSummary, onSeeBadge = { sheet = true })
@@ -82,7 +93,7 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
             is ChallengeView.Start -> ChallengeStartScreen(v.state, text, onClose = close, onStart = vm::begin)
             is ChallengeView.WatchPick -> WatchPickScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
             is ChallengeView.Match -> MatchScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
-            is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = close)
+            is CameraView -> CameraStepHost(v, vm.cameraRun, text, onClose = close)
             is ChallengeView.Result -> ChallengeResultScreen(
                 v.state, text, onClose = { vm.leave(nav) }, onContinue = { vm.onContinue(nav) }, onTryAgain = vm::again, onMap = { vm.leave(nav) },
             )
@@ -102,7 +113,7 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
             is FinalQuestView.Start -> FinalQuestStartScreen(v.state, text, onClose = close, onStart = vm::begin, onSignUp = {})
             is FinalQuestView.WatchPick -> WatchPickScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
             is FinalQuestView.Match -> MatchScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
-            is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = close)
+            is CameraView -> CameraStepHost(v, vm.cameraRun, text, onClose = close)
             is FinalQuestView.Result -> FinalQuestResultScreen(
                 v.state, text, onClose = { vm.leave(nav) }, onCertificate = { vm.onCertificate(nav) }, onTryAgain = vm::again,
                 onReview = nav::practice, onMap = { vm.leave(nav) },
@@ -130,7 +141,7 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
             }
             is PracticeRunView.WatchPick -> WatchPickScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
             is PracticeRunView.Match -> MatchScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
-            is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = close)
+            is CameraView -> CameraStepHost(v, vm.cameraRun, text, onClose = close)
             // Try again, Watch again and Go are not drawn at a practice end.
             is PracticeRunView.End -> QuizResultScreen(v.state, text, onClose = close, onRetry = {}, onReview = {}, onGo = {}, onPracticeList = close)
         }
@@ -149,7 +160,7 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
             SignCheckLaterView.Loading -> Loading(text.t(TextKeys.lesson_loading))
             SignCheckLaterView.Missing -> Missing(text, nav)
             SignCheckLaterView.Refused -> LaunchedEffect(Unit) { nav.home() }
-            is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = close)
+            is CameraView -> CameraStepHost(v, vm.cameraRun, text, onClose = close)
         }
     }
 }
@@ -161,3 +172,55 @@ private fun Missing(text: Text, nav: Nav) = ErrorState(
     text = text.t(TextKeys.lesson_missing_text),
     actions = { Button(label = text.t(TextKeys.btn_tohome), onClick = { nav.home() }) },
 )
+
+private fun CameraView.header(): Header? = when (this) {
+    is CameraView.Permission -> state.header
+    is CameraView.Problem -> state.header
+    else -> null
+}
+
+/**
+ * Every camera step of a run: [CameraScreens], with the phone's own question before the camera (FR-46, F-225) and the
+ * window kept out of recents and screenshots (F-285). [CameraRun.allow] runs only once the phone said yes.
+ */
+@Composable
+internal fun CameraStepHost(view: CameraView, run: CameraRun, text: Text, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val activity = LocalActivity.current as? MainActivity
+    DisposableEffect(activity) {
+        activity?.setCameraSecure(true)
+        onDispose { activity?.setCameraSecure(false) }
+    }
+    val header = view.header()
+    // The phone's no, shown over the run's own screen; forgotten as soon as the run moves on to any other screen.
+    var refused by remember(header == null) { mutableStateOf<CameraProblem?>(null) }
+    val problem = refused ?: (view as? CameraView.Problem)?.state?.problem
+    val request = rememberCameraPermissionRequester { outcome ->
+        refused = when (outcome) {
+            CameraPermissionOutcome.GRANTED -> null
+            CameraPermissionOutcome.REFUSED_ONCE -> CameraProblem.REFUSED
+            CameraPermissionOutcome.BLOCKED -> CameraProblem.BLOCKED
+        }
+        if (outcome == CameraPermissionOutcome.GRANTED) run.allow()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { // back from the phone's settings
+        if (problem == CameraProblem.BLOCKED && hasCameraPermission(context)) {
+            refused = null
+            run.allow()
+        }
+    }
+    val skip = { refused = null; run.skip() }
+    when {
+        header != null && (problem == CameraProblem.REFUSED || problem == CameraProblem.BLOCKED) ->
+            CameraProblemScreen(CameraProblemState(header, problem), text, onClose, onSkip = skip, onTryAgain = {
+                if (problem == CameraProblem.BLOCKED) {
+                    refused = problem // leaving the app parks the run on its permission screen; this keeps the problem until the way back
+                    openAppCameraSettings(context)
+                } else {
+                    request()
+                }
+            })
+        view is CameraView.Permission -> CameraPermissionScreen(view.state, text, onClose, onTurnOn = request, onSkip = skip)
+        else -> CameraScreens(view, run, text, onClose)
+    }
+}
