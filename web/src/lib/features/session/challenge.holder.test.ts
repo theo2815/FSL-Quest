@@ -256,6 +256,35 @@ it('challenge: a resumed run at the camera item shows the permission screen agai
 	h2.stop();
 });
 
+for (const [signs, list] of [[2, [...twoSignCameraList]], [3, threeSigns]] as const) {
+	it(`challenge: FR-34 a sign asked again after a reopen keeps its own pass, so a skip of the last of ${signs} signs is still a skip`, async () => {
+		const d = camDeps([...list]);
+		const h1 = await started(d);
+		await playQuiz(h1, d, 10);
+		await passSigns(h1, 1);
+		h1.stop();
+		const h2 = await started(d); // the item starts again at its first sign
+		await passSigns(h2, signs - 1);
+		await tap(viewOf(h2, 'sign-check-ready').events.onSkip);
+		await tick();
+		expect(viewOf(h2, 'result').state).toMatchObject({ result: 'completed', camera: { passed: 0, skipped: 1, total: 1 } });
+		expect(await d.store.best.get(C1)).toMatchObject({ completed: true, signCheckPassed: false });
+		h2.stop();
+	});
+}
+
+it('challenge: a reopened camera item still passes when every sign passes', async () => {
+	const d = camDeps();
+	const h1 = await started(d);
+	await playQuiz(h1, d, 10);
+	await passSigns(h1, 1);
+	h1.stop();
+	const h2 = await started(d);
+	await passSigns(h2, 2);
+	expect(viewOf(h2, 'result').state).toMatchObject({ result: 'mastered', camera: { passed: 1, skipped: 0, total: 1 } });
+	h2.stop();
+});
+
 it('challenge: a run closed after its last sign passed reopens at its result with its best row saved and the next stop named', async () => {
 	const d = camDeps();
 	const h1 = await started(d);
