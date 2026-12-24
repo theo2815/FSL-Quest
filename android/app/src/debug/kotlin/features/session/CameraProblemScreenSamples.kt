@@ -24,6 +24,10 @@ val cameraProblemScreenSamples = Samples(
     listOf(
         sample(mockup = "scr-17a", CameraProblem.REFUSED),
         sample(mockup = "scr-17b", CameraProblem.MISSING),
+        sample(mockup = "scr-17c", CameraProblem.IN_USE),
+        sample(mockup = "scr-17d", CameraProblem.BLOCKED),
+        // scr-17e is the website's phone-line state; Android's MISSING always draws the phone line.
+        sample(mockup = "scr-17e", CameraProblem.MISSING),
         // SCR-56: the same failures in an exam; the timer keeps running and the skip is saved as Skipped (camera).
         sample(mockup = "scr-56d", CameraProblem.REFUSED, examHeader(665, cameraOff = true), inExam),
         sample(mockup = "scr-56e", CameraProblem.MISSING, examHeader(665, cameraOff = true), inExam),
