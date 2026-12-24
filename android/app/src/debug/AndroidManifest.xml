@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The debug build only: the gallery as a second launcher. No permission of any kind. -->
+<!-- The debug build only: the gallery as a second launcher. It adds no permission line; the app's are in the main manifest. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>

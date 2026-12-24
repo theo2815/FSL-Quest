@@ -23,7 +23,7 @@ ANDROID = ROOT / 'android'
 MAIN = 'app/src/main/kotlin/features/home/Home.kt'
 PKG = 'package ph.fslquest.app.features.home\n\n'
 
-# The merged manifest as AGP writes it today: the app's one permission (ACCESS_NETWORK_STATE, D5e), no backup, and what
+# The merged manifest without the camera (CAMERA_OK below is today's): ACCESS_NETWORK_STATE (D5e), no backup, and what
 # androidx.core adds: a signature permission the app declares for itself and a receiver that callers need DUMP to reach.
 MANIFEST = '''<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ph.fslquest.app">
@@ -51,6 +51,17 @@ SIGNCHECK_INTERNET = '''<?xml version="1.0" encoding="utf-8"?>
 '''
 NETWORK = '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'
 CAMERA = MANIFEST.replace(NETWORK, NETWORK + '\n    <uses-permission android:name="android.permission.CAMERA" />')
+FEATURES = '\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.camera.front" android:required="false" />'
+# What the app's merged manifest holds since S3-27a: the camera permission and both features not required.
+CAMERA_OK = CAMERA.replace('\n    <application', FEATURES + '\n    <application', 1)
+CAMERA_REQUIRED = CAMERA_OK.replace('<uses-feature android:name="android.hardware.camera" android:required="false" />',
+                                    '<uses-feature android:name="android.hardware.camera" android:required="true" />')
+FRONT_REQUIRED = CAMERA_OK.replace('<uses-feature android:name="android.hardware.camera.front" android:required="false" />',
+                                   '<uses-feature android:name="android.hardware.camera.front" android:required="true" />')
+# No required attribute means required.
+CAMERA_UNSET = CAMERA_OK.replace('<uses-feature android:name="android.hardware.camera" android:required="false" />',
+                                 '<uses-feature android:name="android.hardware.camera" />')
+AUDIO = MANIFEST.replace(NETWORK, NETWORK + '\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />')
 INTERNET = MANIFEST.replace(NETWORK, NETWORK + '\n    <uses-permission android:name="android.permission.INTERNET" />')
 LOOKALIKE = MANIFEST.replace('ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE')
 BACKUP_ON = MANIFEST.replace('android:allowBackup="false"', 'android:allowBackup="true"')
@@ -119,10 +130,19 @@ WALLS = [
      r'^FAIL app/src/main/kotlin/features/home/Home\.kt:3 .*sound'),
     ('a feature uses SoundPool by name', put(MAIN, PKG + 'val p: SoundPool? = null\n'),
      r'^FAIL app/src/main/kotlin/features/home/Home\.kt:3 .*sound'),
-    ('the release manifest asks for the camera', put(MANIFESTS[1], CAMERA),
-     r'^FAIL app/build/.*/devRelease/.*AndroidManifest\.xml .*android\.permission\.CAMERA'),
-    ('a merged manifest of the normalRelease folder asks for the camera', put(MANIFESTS[3], CAMERA),
-     r'^FAIL .*normalRelease.*android\.permission\.CAMERA'),
+    ('allowed: the devRelease manifest asks for the camera', put(MANIFESTS[1], CAMERA_OK), None),
+    ('allowed: the normalRelease manifest asks for the camera and says it is not required', put(MANIFESTS[3], CAMERA_OK), None),
+    ('a merged manifest asks for the microphone', put(MANIFESTS[0], AUDIO),
+     r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*android\.permission\.RECORD_AUDIO'),
+    ('the camera feature is required', put(MANIFESTS[1], CAMERA_REQUIRED),
+     r'^FAIL app/build/.*/devRelease/.*AndroidManifest\.xml .*android\.hardware\.camera .*required'),
+    ('the front camera feature is required', put(MANIFESTS[0], FRONT_REQUIRED),
+     r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*android\.hardware\.camera\.front .*required'),
+    ('the camera feature has no required attribute', put(MANIFESTS[3], CAMERA_UNSET),
+     r'^FAIL .*normalRelease.*android\.hardware\.camera .*required'),
+    ('the camera permission with no camera feature line (the store then takes it as required)', put(MANIFESTS[2], CAMERA),
+     r'^FAIL .*studyDebug.*android\.hardware\.camera .*required'),
+    ('allowed: the camera and the front camera are not required', lambda a: [put(m, CAMERA_OK)(a) for m in MANIFESTS], None),
     ('an own permission that is not signature-level', put(MANIFESTS[0], OWN_NOT_SIGNATURE),
      r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'),
     ('a second permission beside the allowed one', put(MANIFESTS[0], INTERNET),

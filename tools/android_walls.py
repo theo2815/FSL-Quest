@@ -14,8 +14,9 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
   (S3-21a, FR-40).
 - Build files: no module declares a library `api`; Material 3 only in :ui; every library and plugin comes from the
   version list (libs.*), which tools/deps.py checks.
-- The merged manifest of every variant built (each folder under merged_manifests/, S2-17) asks for one permission, ACCESS_NETWORK_STATE, to read
-  whether the phone is online (FR-125, D5e); the camera and internet permissions wait for S3 and S4. Also let through:
+- The merged manifest of every variant built (each folder under merged_manifests/, S2-17) asks only for the permissions
+  of ALLOWED (ACCESS_NETWORK_STATE and CAMERA) and keeps every android.hardware.camera* feature required="false" (the
+  camera permission with no camera feature line counts as required); INTERNET waits for S4. Also let through:
   a signature permission the app declares for itself (androidx.core adds DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION):
   only an app signed with our key can hold it, so it asks the user and the system for nothing. Its <application> has
   android:allowBackup="false", so no copy of the saved rows leaves the phone (F-082). Run after a build: at least one
@@ -103,7 +104,9 @@ def build_file(android, f):
 # NFR-20 (S2-35): a guest run opens no socket because this one permission and the NETWORK wall above leave the app no
 # way to the network; a JVM test that catches sockets would itself need java.net, which the wall refuses outside :remote.
 # shortcut: the Android proof is the manifest and the walls, no run on a device; add a capture when a phone or emulator test exists
-ALLOWED_PERMISSION = 'android.permission.ACCESS_NETWORK_STATE'
+# The app asks for exactly these permissions, each with its reason. S4 adds one line for INTERNET (design § 9); never add one here without the owner.
+ALLOWED = {'android.permission.ACCESS_NETWORK_STATE': 'FR-125, D5e: reads whether the phone is online',
+           'android.permission.CAMERA': 'FR-42, S3: the camera check of Sign Check; the video stays on the device'}
 
 
 def manifests(android):
@@ -116,11 +119,16 @@ def manifests(android):
         own = {p.get(NS + 'name') for p in root.iter('permission')
                if 'signature' in (p.get(NS + 'protectionLevel') or '')
                and (p.get(NS + 'name') or '').startswith(root.get('package', '?') + '.')}
-        for tag in ('uses-permission', 'uses-permission-sdk-23', 'uses-permission-sdk-m'):
-            for p in root.iter(tag):
-                if p.get(NS + 'name') not in own | {ALLOWED_PERMISSION}:
-                    fails.append('FAIL %s asks for the permission %s: the app asks only for %s'
-                                 % (rel, p.get(NS + 'name'), ALLOWED_PERMISSION))
+        asked = [p.get(NS + 'name') for tag in ('uses-permission', 'uses-permission-sdk-23', 'uses-permission-sdk-m')
+                 for p in root.iter(tag)]
+        fails += ['FAIL %s asks for the permission %s: the app asks only for %s' % (rel, name, ', '.join(sorted(ALLOWED)))
+                  for name in asked if name not in own | set(ALLOWED)]
+        features = [(feat.get(NS + 'name') or '', feat.get(NS + 'required')) for feat in root.iter('uses-feature')]
+        # The camera permission alone makes the store take the camera as required (F-246).
+        if 'android.permission.CAMERA' in asked and 'android.hardware.camera' not in dict(features):
+            features.append(('android.hardware.camera', None))
+        fails += ['FAIL %s asks for the feature %s as required: a phone with no camera must still install (F-246)' % (rel, name)
+                  for name, required in features if name.startswith('android.hardware.camera') and required != 'false']
         app = root.find('application')
         if app is None or app.get(NS + 'allowBackup') != 'false':
             fails.append('FAIL %s <application> must set android:allowBackup="false" (F-082)' % rel)
