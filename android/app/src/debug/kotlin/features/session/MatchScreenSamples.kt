@@ -47,7 +47,6 @@ val matchScreenSamples = Samples(
                     header, Count(4, 5),
                     listOf("letter C", "letter A", "letter E").map { MatchItem(text.t(TextKeys.s13_standin, Slots.sign to it)) },
                     meanings.map { MatchItem(text.t(it)) },
-                    photo = true,
                 )
             },
             mapOf("onClose" to "scr-10a", "onPick" to "scr-14", "onNext" to null),

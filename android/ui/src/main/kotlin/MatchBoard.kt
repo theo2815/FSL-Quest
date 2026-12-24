@@ -15,8 +15,15 @@ import androidx.compose.ui.unit.dp
 import ph.fslquest.ui.theme.Tokens
 
 /** One sign or meaning of a Match board. [text] names a sign's small signer box ("Sign 1"), or is the meaning's words;
- *  [photo]: a sign's box is a photo, false a video. */
-data class MatchItem(val text: String, val state: OptionState = OptionState.REST, val mark: String? = null, val chosen: Boolean = false, val photo: Boolean = true)
+ *  [photo]: a sign's box is a photo, false a video; [photoPath]: the photo's asset. */
+data class MatchItem(
+    val text: String,
+    val state: OptionState = OptionState.REST,
+    val mark: String? = null,
+    val chosen: Boolean = false,
+    val photo: Boolean = true,
+    val photoPath: String? = null,
+)
 
 enum class MatchSide { SIGN, MEANING }
 
@@ -44,6 +51,6 @@ fun MatchBoard(signs: List<MatchItem>, meanings: List<MatchItem>, onPick: (side:
 private fun Cell(item: MatchItem, sign: Boolean, onPick: () -> Unit) = Option(
     onPick, Modifier.fillMaxHeight(), label = if (sign) null else item.text, letter = null, state = item.state, mark = item.mark,
     chosen = item.chosen, interactionSource = null,
-    content = if (sign) ({ SignerBox(item.text, kind = if (item.photo) SignerKind.PHOTO else SignerKind.VIDEO, small = true) }) else null,
+    content = if (sign) ({ SignerBox(item.text, kind = if (item.photo) SignerKind.PHOTO else SignerKind.VIDEO, small = true, photoPath = item.photoPath) }) else null,
     markLines = 2, compact = true,
 )

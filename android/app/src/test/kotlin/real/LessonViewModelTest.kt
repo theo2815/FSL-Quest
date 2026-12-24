@@ -30,8 +30,11 @@ import ph.fslquest.app.features.session.PairMark
 import ph.fslquest.app.features.session.PickMark
 import ph.fslquest.app.features.session.PickResult
 import ph.fslquest.app.features.session.QuizPassed
+import ph.fslquest.app.features.session.isPhoto
+import ph.fslquest.app.features.session.photoOf
 import ph.fslquest.app.gallery.PHONE
 import ph.fslquest.core.LessonId
+import ph.fslquest.core.Media
 import ph.fslquest.core.QuizItem
 import ph.fslquest.core.SignId
 import ph.fslquest.core.SignNote
@@ -298,13 +301,72 @@ class LessonViewModelTest {
         assertEquals(SignId("sign-a"), sign.id)
         assertEquals("Letter A", sign.word)
         assertEquals("Letrang A" to "Letra A", sign.others)
-        assertEquals("Signer photo for question 1", sign.box)
+        assertEquals("Signer photo: Letter A", sign.box)
         assertTrue(sign.photo)
         assertEquals(Triple("Draft line 1, not reviewed yet", "Draft line 2, not reviewed yet", "Draft line 3, not reviewed yet"), sign.howTo)
         repeat(5) { vm.tap { next() } }
         val pick = vm.at<LessonView.WatchPick>().state
         assertTrue(pick.photo)
         assertNull(pick.box)
+    }
+
+    @Test
+    fun `a still letter's Learn card holds its photo path`() {
+        val sign = started(testContainer()).apply { tap { next() } }.at<LessonView.Learn>().state.sign
+        assertEquals(SignId("sign-a"), sign.id)
+        assertEquals("media/alphabet/a.webp", sign.photoPath)
+        assertTrue(sign.photo)
+    }
+
+    @Test
+    fun `a quiz question holds the quiz photo path and no box`() {
+        val c = testContainer()
+        val pick = started(c).apply { toQuiz() }.at<LessonView.WatchPick>().state
+        val s = c.content.signs.getValue(item(c).sign)
+        assertTrue(s.media!!.quizPhoto!!.endsWith("-quiz.webp"))
+        assertEquals(s.media!!.quizPhoto, pick.photoPath)
+        assertTrue(pick.photo)
+        assertNull(pick.box)
+    }
+
+    @Test
+    fun `every Match item holds its own photo and photo path`() {
+        val c = testContainer()
+        val vm = started(c).apply { toQuiz() }
+        vm.quiz(c, listOf(true, true, true, true))
+        val signs = vm.at<LessonView.Match>().state.signs
+        assertTrue(signs.all { it.photo })
+        assertEquals(item(c).options.map { c.content.signs.getValue(it).media!!.quizPhoto }, signs.map { it.photoPath })
+    }
+
+    @Test
+    fun `a moving letter with a photo and no video is a photo everywhere`() {
+        val signs = testContainer().content.signs
+        for (id in listOf("sign-j", "sign-z")) {
+            val s = signs.getValue(SignId(id))
+            val filmed = s.copy(media = Media(video = "media/x.mp4", photo = "media/alphabet/j.webp"))
+            for (forQuiz in listOf(true, false)) {
+                assertTrue(isPhoto(s, forQuiz))
+                assertFalse(isPhoto(filmed, forQuiz)) // FR-132: a video keeps its controls
+                assertNull(photoOf(filmed, forQuiz))
+            }
+            assertEquals(s.media!!.quizPhoto, photoOf(s, forQuiz = true))
+            assertEquals(s.media!!.photo, photoOf(s, forQuiz = false))
+        }
+    }
+
+    @Test
+    fun `FR-132 half speed left on at a video card does not reach a photo card`() {
+        val real = cameralessContent()
+        val b = SignId("sign-b")
+        val filmed = real.signs.getValue(b).copy(media = Media(video = "media/x.mp4"))
+        val vm = started(testContainer(content = real.copy(signs = real.signs + (b to filmed)))).apply { repeat(2) { tap { next() } } }
+        vm.tap { half() }
+        assertTrue(vm.at<LessonView.Learn>().state.half)
+        vm.tap { next() }
+        val card = vm.at<LessonView.Learn>().state
+        assertTrue(card.sign.photo)
+        assertFalse(card.half)
     }
 
     @Test
@@ -384,7 +446,7 @@ class LessonViewModelTest {
         assertNull(state.header.title)
         assertEquals("Letrang A", state.sign.word)
         assertEquals("Letter A" to "Letra A", state.sign.others)
-        assertEquals("Larawan ng signer para sa tanong 1", state.sign.box)
+        assertEquals("Larawan ng signer: Letrang A", state.sign.box)
         assertEquals("Draft na linya 1, hindi pa nasusuri", state.sign.howTo.first)
         val real = cameralessContent()
         val noMedia = testContainer(content = real.copy(signs = real.signs.mapValues { it.value.copy(media = null) }))

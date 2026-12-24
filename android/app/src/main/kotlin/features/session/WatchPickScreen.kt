@@ -43,7 +43,7 @@ data class PickResult(val right: Boolean, val answer: String)
  * @param chosen an exam item's answer, once tapped: the option's index. It shows as chosen, with no right or wrong, and
  *   is saved as given (NFR-41).
  * @param box the signer box's words, such as a stand-in's "Stand-in: letter A"; null keeps "Signer photo for question n".
- * @param photo the sign is a photo; false, a video (FR-27).
+ * @param photo the sign is a photo; false, a video (FR-27). @param photoPath the photo's asset.
  */
 data class WatchPickState(
     val header: Header,
@@ -54,6 +54,7 @@ data class WatchPickState(
     val chosen: Int? = null,
     val box: String? = null,
     val photo: Boolean = true,
+    val photoPath: String? = null,
 )
 
 /**
@@ -85,6 +86,7 @@ fun WatchPickScreen(state: WatchPickState, text: Text, onClose: () -> Unit, onPi
                 SignerBox(
                     state.box ?: text.t(if (practice) TextKeys.s37_media else TextKeys.s13_media, Slots.n to state.count.n),
                     kind = if (state.photo) SignerKind.PHOTO else SignerKind.VIDEO,
+                    photoPath = state.photoPath,
                 )
                 // No character while the exam's timer runs.
                 if (withBao(header)) when (state.result?.right) {
