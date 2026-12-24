@@ -119,17 +119,19 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
         }
         val vm = viewModel { PracticeRunViewModel(c, kind, route.lessonId?.let(::LessonId), text) }
         val view by vm.view.collectAsStateWithLifecycle()
-        BackHandler(true) { nav.practice() }
+        val close = { vm.close(); nav.practice() }
+        BackHandler(true) { close() }
         when (val v = view) {
             PracticeRunView.Loading -> Loading(text.t(TextKeys.lesson_loading))
             PracticeRunView.Refused -> LaunchedEffect(Unit) { nav.practice() }
             PracticeRunView.Empty -> EmptyState(text.t(TextKeys.s36b_title), R.drawable.ic_book_open, text.t(TextKeys.s36b_text)) {
                 Button(text.t(TextKeys.s37_back), nav::practice, kind = ButtonKind.SECOND, icon = R.drawable.ic_rotate_ccw)
             }
-            is PracticeRunView.WatchPick -> WatchPickScreen(v.state, text, onClose = nav::practice, onPick = vm::pick, onNext = vm::next)
-            is PracticeRunView.Match -> MatchScreen(v.state, text, onClose = nav::practice, onPick = vm::pick, onNext = vm::next)
+            is PracticeRunView.WatchPick -> WatchPickScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
+            is PracticeRunView.Match -> MatchScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
+            is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = close)
             // Try again, Watch again and Go are not drawn at a practice end.
-            is PracticeRunView.End -> QuizResultScreen(v.state, text, onClose = nav::practice, onRetry = {}, onReview = {}, onGo = {}, onPracticeList = nav::practice)
+            is PracticeRunView.End -> QuizResultScreen(v.state, text, onClose = close, onRetry = {}, onReview = {}, onGo = {}, onPracticeList = close)
         }
     }
 }

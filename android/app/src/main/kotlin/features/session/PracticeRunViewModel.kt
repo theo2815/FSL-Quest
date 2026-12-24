@@ -2,6 +2,7 @@ package ph.fslquest.app.features.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -11,6 +12,7 @@ import ph.fslquest.core.PracticeKind
 import ph.fslquest.core.SignId
 import ph.fslquest.core.cameraSigns
 import ph.fslquest.core.engine.Activity
+import ph.fslquest.core.engine.Phase
 import ph.fslquest.core.engine.Plan
 import ph.fslquest.core.engine.RunEvent
 import ph.fslquest.core.engine.SavedRun
@@ -28,7 +30,8 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.MatchSide
 
-/** The screen a practice set shows: the website's PracticeRunView. [Refused]: a locked or unknown lesson, back to Practice. */
+/** The screen a practice set shows: the website's PracticeRunView. Its camera screens are [CameraView]'s.
+ *  [Refused]: a locked or unknown lesson, back to Practice. */
 sealed interface PracticeRunView {
     data object Loading : PracticeRunView
     data object Empty : PracticeRunView
@@ -39,10 +42,11 @@ sealed interface PracticeRunView {
 }
 
 /**
- * The practice run state holder (S2-26; F-037, F-048, F-183, F-187; FR-66 to FR-69), the website's
+ * The practice run state holder (S2-26, S3-25b; F-037, F-048, F-183, F-187, F-217; FR-45, FR-54, FR-66 to FR-69), the website's
  * createPracticeRunHolder: it plays one practice set with core's engine. A set is never saved and never writes a best
  * row: closing it and coming back starts a new set, and a saved lesson run stays as it was. Each answer updates the
  * sign's note, so a miss joins "Review my mistakes" and a right answer takes the sign out.
+ * Its camera items follow its questions, and a camera answer updates the sign's note alone.
  */
 class PracticeRunViewModel(private val c: AppContainer, private val kind: PracticeKind, private val lessonId: LessonId?, private val text: Text = c.text) :
     ViewModel() {
@@ -59,6 +63,10 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
     private var inLessons: Set<SignId> = emptySet()
     private var online = true
     private var busy = false // one event at a time: a second tap while a note saves is dropped
+    private var gone = false // the set is left: no camera starts any more
+
+    /** The one owner of the camera in this set (F-222): its screens' events go straight to it. */
+    val cameraRun = CameraRun(c.checker, n, Activity.PRACTICE, viewModelScope, c.stopCamera, ::onOutcome)
 
     init {
         viewModelScope.launch {
@@ -69,6 +77,7 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
                 render()
             }
         }
+        viewModelScope.launch { cameraRun.changes.collect { render() } }
     }
 
     // A stored note is outside input: one whose sign is in no lesson takes no place in the mistakes.
@@ -90,6 +99,53 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
         if (plan.steps.isEmpty()) empty = true else run = SavedRun(plan, startRun(plan, c.clock.now()))
     }
 
+    private suspend fun practiceEnd(): PracticeEnd {
+        val after = mistakeSet(knownNotes(), n)
+        return PracticeEnd(cleared = before.count { it !in after }, left = after.size)
+    }
+
+    /** At a camera item: its first screen. Never once the set is left (FR-54). */
+    private fun beginCamera() {
+        val (plan, state) = run ?: return
+        val at = plan.steps.getOrNull(state.index)
+        if (state.phase == Phase.CAMERA && at is Step.Camera && !gone) cameraRun.begin(at.signs)
+    }
+
+    /** A camera answer: the sign's note is saved before the next screen shows (NFR-40), and nothing else is (F-187). An
+     *  item whose end could not be read opens again, so Close and "Skip for now" stay on screen. */
+    private suspend fun onOutcome(o: CameraOutcome) {
+        try {
+            takeOutcome(o)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (o != CameraOutcome.ItemOver) throw e
+            cameraRun.reset() // the camera never comes back on by itself: it is asked for again (FR-54)
+        }
+        if (o == CameraOutcome.ItemOver) beginCamera()
+        if (o == CameraOutcome.ItemOver || end != null) render()
+    }
+
+    private suspend fun takeOutcome(o: CameraOutcome) {
+        val note = outcomeNote(o)
+        val sign = (o as? CameraOutcome.Passed)?.sign ?: (o as? CameraOutcome.Missed)?.sign
+        if (note != null && sign != null) noteCameraSign(c, sign, note, c.clock.now())
+        // Read only now: a Skip tapped while the note was being saved has moved the run on, and it stands (FR-45).
+        val (plan, state) = run ?: return
+        val after = afterOutcome(plan, state, o, c.clock.now())
+        // A skip of the last item is already past it, so the end is read here: a failed read leaves the set at the item.
+        if (after.phase == Phase.DONE) end = practiceEnd()
+        run = SavedRun(plan, after)
+    }
+
+    /** Leaving the set: the camera goes off now. */
+    fun close() {
+        gone = true
+        cameraRun.stop()
+    }
+
+    override fun onCleared() = close()
+
     private fun step(f: suspend (SavedRun) -> Unit) {
         val r = run ?: return
         if (busy || end != null) return
@@ -110,15 +166,17 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
         run = SavedRun(plan, a.after)
     }
 
-    /** Next on the last question ends the set: settleQuiz is how the engine says it was the last one. */
+    /** Next on the last question opens the first camera item, or ends the set: settleQuiz says it was the last one. */
     fun next() = step { (plan, state) ->
         val now = c.clock.now()
         val settled = settleQuiz(plan, state, null, n, now)
         if (settled === state) {
             run = SavedRun(plan, advance(plan, state, RunEvent.Next, now))
+        } else if (cameraAfterQuiz(plan, settled)) {
+            run = SavedRun(plan, advance(plan, settled, RunEvent.Next, now))
+            beginCamera()
         } else {
-            val after = mistakeSet(knownNotes(), n)
-            end = PracticeEnd(cleared = before.count { it !in after }, left = after.size)
+            end = practiceEnd()
             run = SavedRun(plan, settled)
         }
     }
@@ -150,6 +208,7 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
             offline = !online,
             backup = Backup.ON_PHONE,
         )
+        cameraView(CameraViewArgs(cameraRun, c.content, plan, state, header.copy(cameraOff = !cameraRun.cameraOn), text, n))?.let { return it }
         end?.let {
             val r = runResult(plan, state, n)
             // need is not drawn at a practice end: practice has no pass mark (FR-69).
@@ -158,7 +217,7 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
         return when (val q = quizView(c.content, plan, state, board, header, text)) {
             is QuizScreen.Pick -> PracticeRunView.WatchPick(q.state)
             is QuizScreen.Pairs -> PracticeRunView.Match(q.state)
-            null -> PracticeRunView.Loading // a camera step: S3 adds its view
+            null -> _view.value // an item just ended: its last screen stays until the next one begins or the end is read
         }
     }
 }

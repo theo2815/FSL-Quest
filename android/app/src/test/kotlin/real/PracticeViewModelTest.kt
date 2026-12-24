@@ -1,5 +1,6 @@
 package ph.fslquest.app.real
 
+import androidx.lifecycle.ViewModelStore
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph
 import androidx.navigation.compose.ComposeNavigator
@@ -30,6 +31,7 @@ import ph.fslquest.app.Nav
 import ph.fslquest.app.PracticeRoute
 import ph.fslquest.app.PracticeRunRoute
 import ph.fslquest.app.features.practice.PracticeViewModel
+import ph.fslquest.app.features.session.CameraView
 import ph.fslquest.app.features.session.PracticeEnd
 import ph.fslquest.app.features.session.PracticeRunView
 import ph.fslquest.app.features.session.PracticeRunViewModel
@@ -43,6 +45,12 @@ import ph.fslquest.core.SignNote
 import ph.fslquest.core.mistakeSet
 import ph.fslquest.core.rules.Best
 import ph.fslquest.data.Lang
+import ph.fslquest.data.Opened
+import ph.fslquest.signcheck.CheckAnswer
+import ph.fslquest.signcheck.CheckAnswer.Matched
+import ph.fslquest.signcheck.CheckAnswer.NotMatched
+import ph.fslquest.signcheck.CheckerFailure
+import ph.fslquest.signcheck.MissHint
 
 /**
  * The Practice list and a practice set (S2-26; F-023, F-048, F-066, F-183, F-187; FR-66 to FR-69) over the real content,
@@ -90,6 +98,11 @@ class PracticeViewModelTest {
 
     /** Answers every question, right or wrong as [right] says for each, until the end. */
     private fun PracticeRunViewModel.play(right: (Int) -> Boolean): PracticeRunView.End {
+        quiz(right)
+        return view.value as PracticeRunView.End
+    }
+
+    private fun PracticeRunViewModel.quiz(right: (Int) -> Boolean) {
         var i = 0
         while (true) {
             val v = view.value as? PracticeRunView.WatchPick ?: break
@@ -98,7 +111,6 @@ class PracticeViewModelTest {
             tap { next() }
             i++
         }
-        return view.value as PracticeRunView.End
     }
 
     /** Gives [first] in order, then 0: a shuffle's picks, then each question's right answer first. */
@@ -230,5 +242,176 @@ class PracticeViewModelTest {
         val c = testContainer()
         assertEquals(PracticeRunView.Refused, run(c, PracticeKind.LESSON, L3).view.value)
         assertTrue(runBlocking { c.notes.all().isEmpty() && c.best.all().isEmpty() })
+    }
+
+    // S3-25b: the camera items (F-217, F-222; FR-45, FR-54, FR-58, FR-67, FR-69), after the questions and before the end
+
+    private fun cameraContainer(vararg script: CheckAnswer, content: Content = contentWithCameraSign("sign-a"), opened: Opened = memoryDb()): Pair<AppContainer, FakeChecker> {
+        val fake = FakeChecker(script.toList())
+        return testContainer(checker = { fake }, content = content, opened = opened).also { runBlocking { it.best.save(L1.v, done) } } to fake
+    }
+
+    /** The replay of Lesson 1, every question right: the screen after the last one. */
+    private fun replay(c: AppContainer) = run(c, PracticeKind.LESSON, L1).apply { quiz { true } }
+
+    private inline fun <reified V : PracticeRunView> PracticeRunViewModel.at(): V = view.value.let {
+        assertTrue("the view is $it", it is V)
+        it as V
+    }
+
+    /** One event, then the view of [V] it leads to. */
+    private inline fun <reified V : PracticeRunView> PracticeRunViewModel.to(f: PracticeRunViewModel.() -> Unit): V {
+        f()
+        settle { view.value is V }
+        return at()
+    }
+
+    @Test
+    fun `practice the camera item shows after the last question and the end shows after it`() {
+        val (c, fake) = cameraContainer(Matched, Matched, content = contentWithTwoCameraSigns())
+        val vm = replay(c)
+        assertTrue(vm.at<CameraView.Permission>().state.header.let { it.cameraOff && !it.noCamera })
+        assertEquals(0, fake.starts)
+        assertFalse(vm.to<CameraView.Ready> { cameraRun.allow() }.state.header.cameraOff)
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        val second = vm.to<CameraView.Ready> { cameraRun.next() }.state // the second item: the camera was already allowed
+        assertEquals(SignId("sign-b") to 2, second.sign.id to second.count.n)
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        val end = vm.to<PracticeRunView.End> { cameraRun.next() }.state
+        assertEquals(listOf(5, 5), listOf(end.right, end.total))
+        assertEquals(PracticeEnd(cleared = 0, left = 0), end.practice)
+        assertEquals(fake.starts, fake.stops)
+        assertFalse(vm.cameraRun.cameraOn)
+    }
+
+    @Test
+    fun `FR-45 Skip for now on the camera item still reaches the end`() {
+        val (c, fake) = cameraContainer()
+        val vm = replay(c)
+        vm.at<CameraView.Permission>()
+        val end = vm.to<PracticeRunView.End> { cameraRun.skip() }.state
+        assertEquals(listOf(5, 5), listOf(end.right, end.total))
+        assertEquals(0, fake.starts)
+
+        // Skip tapped while a miss is still being saved: the late miss never undoes the skip, and the end counts it.
+        val (c2) = cameraContainer(NotMatched(MissHint.MORE_LIGHT), NotMatched(MissHint.MORE_LIGHT), content = contentWithTwoCameraSigns())
+        val late = replay(c2)
+        late.to<CameraView.Ready> { cameraRun.allow() }
+        fun missThenSkip() {
+            late.cameraRun.startTry()
+            main.scheduler.runCurrent() // up to the note's own database read
+            late.cameraRun.skip()
+        }
+        missThenSkip()
+        settle { late.view.value is CameraView.Ready && missed(c2).size == 1 }
+        assertEquals(SignId("sign-b"), late.at<CameraView.Ready>().state.sign.id)
+        missThenSkip()
+        settle { (late.view.value as? PracticeRunView.End)?.state?.practice == PracticeEnd(cleared = 0, left = 2) }
+    }
+
+    @Test
+    fun `FR-58 FR-67 a camera pass writes firstTryPass and a camera miss joins the mistakes`() {
+        val a = SignId("sign-a")
+        val (c) = cameraContainer(Matched)
+        replay(c).apply { to<CameraView.Ready> { cameraRun.allow() } }.to<CameraView.Passed> { cameraRun.startTry() }
+        assertEquals(true to false, runBlocking { c.notes.all() }.single { it.sign == a }.let { it.firstTryPass to it.missed })
+
+        val (c2) = cameraContainer(NotMatched(MissHint.MORE_LIGHT))
+        val vm = replay(c2)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.to<CameraView.Missed> { cameraRun.startTry() }
+        assertEquals(listOf(a), missed(c2))
+        assertEquals(PracticeEnd(cleared = 0, left = 1), vm.to<PracticeRunView.End> { cameraRun.skip() }.state.practice)
+    }
+
+    @Test
+    fun `FR-69 a camera pass writes no best row and no saved run`() {
+        val opened = memoryDb()
+        val (c) = cameraContainer(Matched, opened = opened)
+        val before = runBlocking { c.best.all() }
+        for (table in listOf("best", "run")) for (write in listOf("INSERT", "UPDATE", "DELETE")) {
+            opened.sql("CREATE TRIGGER no_${table}_$write BEFORE $write ON $table BEGIN SELECT RAISE(ABORT, 'practice wrote $table'); END")
+        }
+        val vm = replay(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        vm.to<PracticeRunView.End> { cameraRun.next() }
+        assertEquals(before, runBlocking { c.best.all() })
+        assertNull(runBlocking { c.run.get("lesson") ?: c.run.get(L1.v) })
+    }
+
+    @Test
+    fun `FR-54 F-217 Close and onCleared on a camera screen stop the camera once`() {
+        val (c, fake) = cameraContainer()
+        val vm = replay(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.close()
+        assertEquals(1 to false, fake.stops to vm.cameraRun.cameraOn)
+        ViewModelStore().apply { put("practice", vm) }.clear()
+        assertEquals(1 to 1, fake.starts to fake.stops)
+        val (c2, on) = cameraContainer()
+        val cleared = replay(c2)
+        cleared.to<CameraView.Ready> { cameraRun.allow() }
+        ViewModelStore().apply { put("practice", cleared) }.clear()
+        assertEquals(1 to false, on.stops to cleared.cameraRun.cameraOn)
+
+        // The app left the screen (ON_STOP): the camera goes off and waits to be asked for again.
+        val (c3, parked) = cameraContainer()
+        val away = replay(c3)
+        away.to<CameraView.Ready> { cameraRun.allow() }
+        away.to<CameraView.Permission> { c3.stopCamera.tryEmit(Unit) }
+        assertEquals(listOf(1, 1), listOf(parked.starts, parked.stops))
+
+        // Closed while the first item is ending: the second item never turns the allowed camera on again.
+        val (c4, left) = cameraContainer(Matched, content = contentWithTwoCameraSigns())
+        val closed = replay(c4)
+        closed.to<CameraView.Ready> { cameraRun.allow() }
+        closed.to<CameraView.Passed> { cameraRun.startTry() }
+        closed.cameraRun.next()
+        closed.close()
+        main.scheduler.advanceUntilIdle()
+        assertEquals(listOf(1, 1), listOf(left.starts, left.stops))
+        assertNull(closed.cameraRun.screen.value)
+    }
+
+    @Test
+    fun `FR-48 with the camera list empty the set ends at the last question as before`() {
+        val (c, fake) = cameraContainer(content = cameralessContent())
+        val end = replay(c).at<PracticeRunView.End>().state
+        assertEquals(listOf(5, 5), listOf(end.right, end.total))
+        assertEquals(PracticeEnd(cleared = 0, left = 0), end.practice)
+        assertTrue(end.header.noCamera)
+        assertEquals(0, fake.starts)
+    }
+
+    @Test
+    fun `a failed read at the end of the camera item opens the item again with Skip for now`() {
+        val opened = memoryDb()
+        val (c, fake) = cameraContainer(Matched, Matched, opened = opened)
+        val vm = replay(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        opened.sql("ALTER TABLE notes RENAME TO away")
+        vm.to<CameraView.Permission> { cameraRun.next() } // the camera waits to be asked for again (FR-54)
+        assertEquals(1 to 1, fake.starts to fake.stops)
+        opened.sql("ALTER TABLE away RENAME TO notes")
+        // The item asks its passed sign again, and the set still ends.
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        vm.to<PracticeRunView.End> { cameraRun.next() }
+
+        // A skip whose end cannot be read keeps a screen with Skip for now, never a spinner.
+        val skipped = replay(c)
+        skipped.at<CameraView.Permission>()
+        opened.sql("ALTER TABLE notes RENAME TO away")
+        assertEquals(CheckerFailure.STOPPED, skipped.to<CameraView.CheckerLoading> { cameraRun.skip() }.state.failure)
+        opened.sql("ALTER TABLE away RENAME TO notes")
+        skipped.to<PracticeRunView.End> { cameraRun.skip() }
+    }
+
+    // Room is not on this module's class path, so the statement goes in by reflection.
+    private fun Opened.sql(s: String) {
+        fun Any.call(name: String): Any = javaClass.getMethod(name).invoke(this)!!
+        (db as Any).call("getOpenHelper").call("getWritableDatabase").let { it.javaClass.getMethod("execSQL", String::class.java).invoke(it, s) }
     }
 }
