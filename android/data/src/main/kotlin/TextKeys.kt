@@ -352,6 +352,7 @@ object TextKeys {
     val s17b_msg_phone = TextKey("s17b.msg.phone")
     val s17b_title = TextKey("s17b.title")
     val s17c_title = TextKey("s17c.title")
+    val s17d_ins = TextKey("s17d.ins")
     val s18a_bubble = TextKey("s18a.bubble")
     val s18a_device = TextKey("s18a.device")
     val s18a_ins = TextKey("s18a.ins")
