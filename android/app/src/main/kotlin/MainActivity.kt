@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.runBlocking
 import ph.fslquest.app.features.onboarding.startDestination
 import ph.fslquest.app.features.settings.langOf
@@ -20,5 +22,6 @@ class MainActivity : ComponentActivity() {
         c.paused = row?.paused == true
         val start: Any = runBlocking { startDestination(c) }
         setContent { App(c, start) }
+        lifecycle.addObserver(LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) c.stopCamera.tryEmit(Unit) })
     }
 }

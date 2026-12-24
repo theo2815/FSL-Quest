@@ -9,6 +9,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.random.Random
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import ph.fslquest.core.BuildKind
 import ph.fslquest.core.Clock
 import ph.fslquest.core.Content
@@ -64,6 +65,9 @@ class AppContainer(
     val notes = NoteStore(opened.db)
     val badges = BadgeStore(opened.db)
     val settings = SettingsStore(context)
+
+    /** The activity left the screen (ON_STOP): every camera owner parks its run (FR-54). */
+    val stopCamera = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     // Held as Compose state, so every screen redraws at once when Settings changes them (S2-20, FR-17).
     var text: Text by mutableStateOf(Text.fromAssets(context.assets))
