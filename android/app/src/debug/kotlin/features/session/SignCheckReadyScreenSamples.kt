@@ -24,6 +24,11 @@ val signCheckReadyScreenSamples = Samples(
             mockup = "scr-19", { SignCheckReadyState(Header(TextKeys.s10_l1, part = 2), Count(1, 3), it.signRef("sign-a", TextKeys.letter_a), tries = Count(1, 3)) },
             mapOf("onClose" to "scr-10a", "onStart" to "scr-20a", "onSkip" to "scr-23"),
         ),
+        sample(
+            mockup = "scr-19b",
+            { SignCheckReadyState(Header(TextKeys.s10_l1, part = 2), Count(1, 3), it.signRef("sign-a", TextKeys.letter_a), tries = Count(1, 3), handsSeen = true) },
+            mapOf("onClose" to "scr-10a", "onStart" to "scr-20a", "onSkip" to "scr-23"),
+        ),
         // SCR-27: a Challenge item of 3 signs in a row, each checked on its own (FR-34).
         sample(
             mockup = "scr-27b",
