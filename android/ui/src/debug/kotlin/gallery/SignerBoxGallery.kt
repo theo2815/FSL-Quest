@@ -10,6 +10,7 @@ import ph.fslquest.ui.SignerState
 fun SignerBoxGallery(t: Lines) = States {
     Cell("video") { SignerBox(t("signer.video")) }
     Cell("photo") { SignerBox(t("signer.photo"), kind = SignerKind.PHOTO) }
+    Cell("photo image") { SignerBox(t("signer.photo"), kind = SignerKind.PHOTO, photoPath = "media/alphabet/a.webp") }
     Cell("demo") { SignerBox(t("signer.demo"), kind = SignerKind.DEMO) }
     Cell("half speed on") { SignerBox(t("signer.half"), state = SignerState.HALF) }
     Cell("loading") { SignerBox(t("signer.loading"), state = SignerState.LOADING) }

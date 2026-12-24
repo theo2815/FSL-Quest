@@ -10,7 +10,6 @@ import ph.fslquest.core.CARDS
 import ph.fslquest.core.CardId
 import ph.fslquest.core.LessonId
 import ph.fslquest.core.SignId
-import ph.fslquest.core.SignKind
 import ph.fslquest.core.cameraSigns
 import ph.fslquest.core.cardUnlocked
 import ph.fslquest.core.engine.Activity
@@ -237,17 +236,20 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
                 val count = Count(plan.steps.take(state.index).count { it is Step.Sign } + 1, plan.steps.count { it is Step.Sign })
                 val others = Lang.entries.filter { it.code != l }.map { s.meaning[it.code] }
                 val howTo = s.howTo.map { it[l] }
+                val photo = isPhoto(s, forQuiz = false)
                 val card = LearnSign(
                     id = s.id,
                     word = s.meaning[l],
                     others = others[0] to others[1],
-                    box = standIn(s, text) ?: text.t(TextKeys.s13_media, Slots.n to count.n),
-                    photo = s.kind == SignKind.STILL_LETTER,
+                    box = standIn(s, text, forQuiz = false)
+                        ?: if (photo) text.t(TextKeys.s12_photo, Slots.sign to s.meaning[l]) else text.t(TextKeys.s13_media, Slots.n to count.n),
+                    photo = photo,
+                    photoPath = photoOf(s, forQuiz = false),
                     also = s.also?.get(l),
                     howTo = Triple(howTo[0], howTo[1], howTo[2]),
                     mistake = s.mistake[l],
                 )
-                LessonView.Learn(LearnState(header(0), count, card, half = half))
+                LessonView.Learn(LearnState(header(0), count, card, half = half && !photo))
             }
             is Step.Quiz -> when (val q = quizView(c.content, plan, state, board, header(1), text)) {
                 is QuizScreen.Pick -> LessonView.WatchPick(q.state)

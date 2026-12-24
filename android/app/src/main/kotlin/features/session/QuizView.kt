@@ -100,9 +100,20 @@ internal fun sameRun(row: SavedRun, plan: Plan, c: Content): Boolean {
         }
 }
 
-/** A quiz picture is a still letter's photo or another sign's video; a draft sign without one shows a stand-in. */
-internal fun standIn(s: Sign, text: Text): String? {
-    val has = if (s.kind == SignKind.STILL_LETTER) s.media?.photo else s.media?.video
+/** A sign's photo, when it has no video; a quiz takes the one with the letter erased. */
+internal fun photoOf(s: Sign, forQuiz: Boolean): String? = when {
+    s.media?.video != null -> null
+    forQuiz -> s.media?.quizPhoto ?: s.media?.photo
+    else -> s.media?.photo
+}
+
+/** A sign is a photo when it has no video and is a still letter or has a photo (J and Z until they are filmed). */
+internal fun isPhoto(s: Sign, forQuiz: Boolean): Boolean =
+    s.media?.video == null && (s.kind == SignKind.STILL_LETTER || photoOf(s, forQuiz) != null)
+
+/** The stand-in words of a draft sign that has neither a photo nor a video to show. */
+internal fun standIn(s: Sign, text: Text, forQuiz: Boolean = true): String? {
+    val has = if (isPhoto(s, forQuiz)) photoOf(s, forQuiz) else s.media?.video
     return if (s.draft && has == null) text.t(TextKeys.s13_standin, Slots.sign to s.meaning[text.lang.code]) else null
 }
 
@@ -136,7 +147,8 @@ internal fun quizView(c: Content, plan: Plan, state: RunState, board: Board, hea
                 options = q.options.mapIndexed { i, o -> PickOption(sign(o).meaning[l], mark(i)) },
                 result = answer?.let { PickResult(it.right, s.meaning[l]) },
                 box = standIn(s, text),
-                photo = s.kind == SignKind.STILL_LETTER,
+                photo = isPhoto(s, forQuiz = true),
+                photoPath = photoOf(s, forQuiz = true),
             )
         )
     }
@@ -155,9 +167,11 @@ internal fun quizView(c: Content, plan: Plan, state: RunState, board: Board, hea
         MatchState(
             header = header,
             count = count,
-            signs = q.options.mapIndexed { i, o -> item(o, true, standIn(sign(o), text) ?: text.t(MATCH_KEYS[i])) },
+            signs = q.options.mapIndexed { i, o ->
+                item(o, true, standIn(sign(o), text) ?: text.t(MATCH_KEYS[i]))
+                    .copy(photo = isPhoto(sign(o), forQuiz = true), photoPath = photoOf(sign(o), forQuiz = true))
+            },
             meanings = q.options.sortedBy { it.v }.map { item(it, false, sign(it).meaning[l]) },
-            photo = s.kind == SignKind.STILL_LETTER,
         )
     )
 }

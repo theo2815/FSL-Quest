@@ -27,7 +27,7 @@ import ph.fslquest.ui.SignerState
  * A sign's card, its words ready to show (the website's LearnState.sign).
  * @param word the meaning in the text language, and [others] in the other two (FR-19).
  * @param box what the signer box stands for ("Signer video: Thank you").
- * @param photo a letter that holds still is a photo: no half speed (FR-53).
+ * @param photo a letter shown as a photo: no half speed (FR-53). @param photoPath the photo's asset.
  * @param also "Also signed as", only where the FSL reviewer recorded a variant.
  * @param howTo hand shape, where, movement (FR-27). @param mistake the common mistake.
  */
@@ -40,6 +40,7 @@ data class LearnSign(
     val also: String? = null,
     val howTo: Triple<String, String, String>,
     val mistake: String,
+    val photoPath: String? = null,
 )
 
 /** The video is loading, or is not on this device and the device is offline (FR-125). */
@@ -105,6 +106,7 @@ fun LearnScreen(
                             sign.box,
                             kind = if (sign.photo) SignerKind.PHOTO else SignerKind.VIDEO,
                             state = if (state.half) SignerState.HALF else SignerState.REST,
+                            photoPath = sign.photoPath,
                         )
                     }
                 },
