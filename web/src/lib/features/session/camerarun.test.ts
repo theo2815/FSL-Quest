@@ -617,6 +617,15 @@ it('camerarun: afterOutcome maps each outcome to its engine event', () => {
 	expect(afterOutcome(fq.plan, np, { t: 'item-over' }, NOW)).toBe(np);
 });
 
+it('camerarun: afterOutcome gives a pass only to its own sign, once (FR-34)', () => {
+	const { plan, state } = makePlan('challenge', ['sign-a', 'sign-b']);
+	const pass = (s: RunState, sign: string) => afterOutcome(plan, s, { t: 'passed', sign, tryNo: 1 }, NOW);
+	const a = pass(state, 'sign-a');
+	expect(pass(a, 'sign-a')).toBe(a); // asked again: not sign-b's pass
+	expect(pass(a, 'sign-c')).toBe(a); // not a sign of this item
+	expect(pass(a, 'sign-b').answers.map((x) => x.sign)).toEqual(['sign-a', 'sign-b']);
+});
+
 it('camerarun: outcomeNote gives first-try-pass on try 1, right after more tries and missed for a miss', () => {
 	expect(outcomeNote({ t: 'passed', sign: 'sign-a', tryNo: 1 })).toBe('first-try-pass');
 	expect(outcomeNote({ t: 'passed', sign: 'sign-a', tryNo: 2 })).toBe('right');

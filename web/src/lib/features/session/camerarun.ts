@@ -606,7 +606,14 @@ export function createCameraRun(opts: {
 
 /** Maps a camera-run outcome to its engine transition; the only place that knows the engine's camera event shapes. */
 export function afterOutcome(plan: Plan, state: RunState, o: CameraOutcome, now: string): RunState {
-	if (o.t === 'passed') return advance(plan, state, { t: 'answer', right: true }, now);
+	if (o.t === 'passed') {
+		// The engine gives a pass to the item's next open sign, so only a sign of this item with no pass yet is told to it: a
+		// reopened item asks its first sign again (FR-34).
+		const step = plan.steps[state.index];
+		const asked = step?.kind === 'camera' && step.signs.includes(o.sign);
+		const had = state.answers.some((a) => a.step === state.index && a.right && a.sign === o.sign);
+		return asked && !had ? advance(plan, state, { t: 'answer', right: true }, now) : state;
+	}
 	if (o.t === 'missed') return advance(plan, state, { t: 'answer', right: false }, now);
 	if (o.t === 'not-passed') return advance(plan, state, { t: 'not-passed' }, now);
 	if (o.t === 'skipped') return advance(plan, state, { t: 'skip' }, now);
