@@ -193,6 +193,10 @@ WALLS = [
     ('a listed service turned exported',
      put(MANIFESTS[2], in_app('<service android:name="androidx.camera.core.impl.MetadataHolderService" android:exported="true" />')),
      r'^FAIL app/build/.*/studyDebug/.*AndroidManifest\.xml .*MetadataHolderService.*exported'),
+    ('a start-up initializer nobody listed', put(MANIFESTS[1], in_app(
+        '<provider android:name="androidx.startup.InitializationProvider" android:exported="false">'
+        '<meta-data android:name="com.example.SneakyInitializer" android:value="androidx.startup" /></provider>')),
+     r'^FAIL app/build/.*/devRelease/.*AndroidManifest\.xml .*SneakyInitializer'),
     ('a FileProvider in the manifest', put(MANIFESTS[0], in_app(
         '<provider android:name="androidx.core.content.FileProvider" android:authorities="ph.fslquest.app.files" android:exported="false" />')),
      r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*FileProvider'),
@@ -209,6 +213,14 @@ WALLS = [
     ('the app opens a share sheet by the action\'s text',
      put('app/src/main/kotlin/Share.kt', 'package ph.fslquest.app\n\nval i = android.content.Intent("android.intent.action.SEND")\n'),
      r'^FAIL app/src/main/kotlin/Share\.kt:3 .*android\.intent\.action\.SEND'),
+    *[('the app shares with %s' % what, put('app/src/main/kotlin/Share.kt', 'package ph.fslquest.app\n\n%s\n' % line),
+       r'^FAIL app/src/main/kotlin/Share\.kt:3 .*share intent')
+      for what, line in (('ShareCompat', 'fun share(c: Context) = ShareCompat.IntentBuilder(c).startChooser()'),
+                         ('ACTION_SENDTO', 'val i = Intent(Intent.ACTION_SENDTO)'),
+                         ('a name inside a string template', 'val s = "to ${if (a) Intent.ACTION_SEND else "x"}"'))],
+    ('signcheck opens a socket inside a string template',
+     put('signcheck/src/main/kotlin/Net.kt', 'package ph.fslquest.signcheck\n\nval s = "${java.net.URL(u).readText()}"\n'),
+     r'^FAIL signcheck/src/main/kotlin/Net\.kt:3 .*network code'),
     ('signcheck names MediaRecorder', put('signcheck/src/main/kotlin/Rec.kt', 'package ph.fslquest.signcheck\n\nval r: android.media.MediaRecorder? = null\n'),
      r'^FAIL signcheck/src/main/kotlin/Rec\.kt:\d+ .*MediaRecorder'),
     ('signcheck writes a file', put('signcheck/src/main/kotlin/Save.kt', 'package ph.fslquest.signcheck\n\nval o = java.io.FileOutputStream("points")\n'),
@@ -219,6 +231,10 @@ WALLS = [
        r'^FAIL signcheck/src/main/kotlin/Save\.kt:3 .*file-write')
       for what, line in (('an imported Files', 'fun save(p: Path, b: ByteArray) = Files.write(p, b)'),
                          ('File.outputStream', 'fun save(f: File) = f.outputStream()'),
+                         ('File.copyTo', 'fun save(a: File, b: File) = a.copyTo(b)'),
+                         ('ParcelFileDescriptor', 'val p = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_WRITE_ONLY)'),
+                         ('a write inside a string template', 'val s = "saved ${f.writeText(points)}"'),
+                         ('the camera\'s video library', 'import androidx.camera.video.Recorder'),
                          ('RandomAccessFile', 'val f = RandomAccessFile("points", "rw")'),
                          ('the camera\'s ImageCapture', 'import androidx.camera.core.ImageCapture'))],
     # Java comments do not nest: read as Kotlin, this one would hide the line after it.
@@ -230,6 +246,12 @@ WALLS = [
     ('allowed: the study build\'s store in :app writes its counts file',
      put('app/src/study/kotlin/features/accuracytest/Store.kt',
          'package ph.fslquest.app.features.accuracytest\n\nfun save(f: java.io.File, counts: String) = f.writeText(counts)\n'), None),
+    ('allowed: a string or a comment inside a string template is not code',
+     put('signcheck/src/main/kotlin/Say.kt',
+         'package ph.fslquest.signcheck\n\nval s = "a ${b("java.net.URL writeText") /* FileOutputStream */} c java.net.URL"\n'), None),
+    ('allowed: signcheck writes to memory',
+     put('signcheck/src/main/kotlin/Mem.kt',
+         'package ph.fslquest.signcheck\n\nval outputStream = java.io.ByteArrayOutputStream()\nval n = outputStream.size()\n'), None),
     ('allowed: a Java stub whose comments and strings name what is refused',
      put('signcheck/src/main/java/com/google/android/datatransport/Stub.java',
          'package com.google.android.datatransport;\n\n// java.net, FileOutputStream\n/* MediaRecorder */\n'

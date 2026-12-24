@@ -57,14 +57,15 @@ API = re.compile(r'\bapi\s*\(')
 MATERIAL_DEP = re.compile(r'material3')
 TYPED_DEP = re.compile(r'\b\w*([iI]mplementation|[aA]pi|[cC]ompileOnly|[rR]untimeOnly|kapt|ksp)\s*\(\s*"')
 STANDIN = re.compile(r'\bScriptedChecker\b|FSLQ-STANDIN')
-SHARE_OR_PROVIDER = re.compile(r'\b(FileProvider|ACTION_SEND|ACTION_SEND_MULTIPLE|createChooser)\b'
-                               r'|android\.intent\.action\.SEND(?:_MULTIPLE)?')
+SHARE_OR_PROVIDER = re.compile(r'\b(FileProvider|ShareCompat|ACTION_SEND(?:_MULTIPLE|TO)?|createChooser)\b'
+                               r'|android\.intent\.action\.SEND(?:_MULTIPLE|TO)?')
 FILE_WRITE_OR_RECORDER = re.compile(r'\b(MediaRecorder|MediaMuxer|MediaCodec|MediaStore|VideoCapture|ImageCapture|FileOutputStream'
-                                    r'|FileWriter|RandomAccessFile|FileChannel|openFileOutput|openOutputStream|outputStream'
-                                    r'|bufferedWriter|printWriter|writeBytes|writeText|appendText|appendBytes|PrintWriter'
+                                    r'|androidx\.camera\.video|ParcelFileDescriptor'
+                                    r'|FileWriter|RandomAccessFile|FileChannel|openFileOutput|openOutputStream'
+                                    r'|writeBytes|writeText|appendText|appendBytes|PrintWriter'
                                     r'|BufferedWriter|AtomicFile'
                                     r'|Files\.(?:write\w*|newOutputStream|newBufferedWriter|newByteChannel|copy|move))\b'
-                                    r'|\.writer\s*\(')
+                                    r'|\b(?:outputStream|bufferedWriter|printWriter|writer|copyTo|copyRecursively)\s*\(')
 JAVA_TEXT = re.compile(r'//[^\n]*|/\*.*?\*/|"""(?:\\.|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 TYPED_PLUGIN = re.compile(r'\b(id|kotlin)\s*\(\s*"')
 NS = '{http://schemas.android.com/apk/res/android}'
@@ -139,10 +140,13 @@ BASE_COMPONENTS = {'ph.fslquest.app.MainActivity', 'androidx.startup.Initializat
                    'androidx.room.MultiInstanceInvalidationService', 'androidx.profileinstaller.ProfileInstallReceiver',
                    'androidx.camera.core.impl.MetadataHolderService'}
 ALLOWED_COMPONENTS = {'dev': BASE_COMPONENTS,
-                      'study': BASE_COMPONENTS,  # test mode (S3-30) adds ph.fslquest.app.features.accuracytest.AccuracyTestActivity here only
+                      'study': BASE_COMPONENTS,  # test mode (S3-30) adds ph.fslquest.app.features.accuracytest.AccuracyTestActivity here only, with |: the set is shared
                       'normal': BASE_COMPONENTS}
 DEBUG_ONLY_COMPONENTS = {'ph.fslquest.app.gallery.GalleryActivity', 'androidx.activity.ComponentActivity'}  # dev and study only
 ALLOWED_EXPORTED = {'ph.fslquest.app.MainActivity', 'androidx.profileinstaller.ProfileInstallReceiver'}
+# androidx.startup runs each of these when the app starts, so one that a library brings along is seen too.
+ALLOWED_INITIALIZERS = {'androidx.emoji2.text.EmojiCompatInitializer', 'androidx.lifecycle.ProcessLifecycleInitializer',
+                        'androidx.profileinstaller.ProfileInstallerInitializer'}
 
 
 def components(rel, variant, root, app):
@@ -161,6 +165,9 @@ def components(rel, variant, root, app):
             fails.append('FAIL %s holds the %s %s, which is not listed for %s (F-287)' % (rel, c.tag, name, variant))
         if c.get(NS + 'exported', 'false') != 'false' and name not in ALLOWED_EXPORTED | debug_only:
             fails.append('FAIL %s lets other apps open the %s %s: it must not be exported (F-287)' % (rel, c.tag, name))
+        fails += ['FAIL %s runs %s when the app starts, which is not listed (F-287)' % (rel, m.get(NS + 'name'))
+                  for m in c.iter('meta-data') if m.get(NS + 'value') == 'androidx.startup'
+                  and m.get(NS + 'name') not in ALLOWED_INITIALIZERS]
     if app.get(NS + 'usesCleartextTraffic', 'false') != 'false':
         fails.append('FAIL %s <application> must not set android:usesCleartextTraffic (F-287)' % rel)
     if app.get(NS + 'networkSecurityConfig') is not None:

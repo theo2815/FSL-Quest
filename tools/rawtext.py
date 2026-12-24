@@ -135,8 +135,9 @@ def colours(path, src):
 
 def kotlin_split(src):
     """Split Kotlin source into its code, with comments, strings and chars blanked (line breaks kept), and its
-    strings as (offset, text) with escapes and $templates taken out. A string inside a ${...} is a string of its own."""
-    n, code, strings = len(src), list(src), []
+    strings as (offset, text) with escapes and $templates taken out. A string inside a ${...} is a string of its own,
+    and the rest of a ${...} is code."""
+    n, code, strings, templates = len(src), list(src), [], []
 
     def char_end(i):  # src[i] is '
         i += 1
@@ -176,7 +177,8 @@ def kotlin_split(src):
                 i += 6 if src[i + 1:i + 2] == 'u' else 2
                 text.append(' ')
             elif src.startswith('${', i):
-                i = expr_end(i + 1)
+                a, i = i + 1, expr_end(i + 1)
+                templates.append((a, i))
                 text.append(' ')
             elif src[i] == '$' and re.match(r'[A-Za-z_]', src[i + 1:i + 2]):
                 i += 1 + re.match(r'\w+', src[i + 1:]).end()
@@ -213,6 +215,9 @@ def kotlin_split(src):
         for k in range(i, min(j, n)):
             if code[k] != '\n':
                 code[k] = ' '
+        for a, b in templates:
+            code[a:b] = kotlin_split(src[a:b])[0]
+        templates.clear()
         i = j
     return ''.join(code), strings
 
