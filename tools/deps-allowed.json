@@ -26,6 +26,10 @@
   ],
   "android": [
     "androidx.activity:activity-compose",
+    "androidx.camera:camera-camera2",
+    "androidx.camera:camera-core",
+    "androidx.camera:camera-lifecycle",
+    "androidx.camera:camera-view",
     "androidx.compose.foundation:foundation",
     "androidx.compose.material3:material3",
     "androidx.compose.ui:ui-test-junit4",
@@ -42,6 +46,7 @@
     "com.android.application",
     "com.android.library",
     "com.google.devtools.ksp",
+    "com.google.mediapipe:tasks-vision",
     "io.github.jan-tennert.supabase:auth-kt",
     "io.github.jan-tennert.supabase:bom",
     "io.github.jan-tennert.supabase:postgrest-kt",
@@ -65,6 +70,11 @@
       "@supabase/supabase-js"
     ],
     "android": [
+      "androidx.camera:camera-camera2",
+      "androidx.camera:camera-core",
+      "androidx.camera:camera-lifecycle",
+      "androidx.camera:camera-view",
+      "com.google.mediapipe:tasks-vision",
       "io.github.jan-tennert.supabase:bom",
       "io.ktor:ktor-client-okhttp"
     ]

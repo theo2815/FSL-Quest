@@ -2,6 +2,7 @@ import com.android.build.api.variant.HostTestBuilder
 
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -20,9 +21,19 @@ androidComponents {
     beforeVariants(selector().withBuildType("release")) { it.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true }
 }
 
+// MediaPipe's usage-log sender stays out of the app (NFR-20, F-276): tools/deps.py fails when it resolves.
+configurations.all { exclude(group = "com.google.android.datatransport") }
+
 dependencies {
     implementation(project(":core"))
     implementation(libs.kotlinx.serialization.json)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.foundation)
+    implementation(libs.mediapipe.tasks.vision)
+    implementation(libs.camerax.core)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.view)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

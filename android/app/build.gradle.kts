@@ -21,7 +21,11 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        // The phones and the x86_64 emulator; x86 has no test device (F-230).
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
+    // The hand tracker maps its model straight from the APK, so it is stored, not compressed (F-229).
+    androidResources { noCompress += listOf("task", "tflite") }
     // S2-17 (FR-21): three kinds of build. dev: stand-in content and the preview line; study: also the accuracy-test
     // screens (app/src/study/); normal: the pilot, refused while any sign is draft (checkNormalContent below).
     buildFeatures { buildConfig = true }
