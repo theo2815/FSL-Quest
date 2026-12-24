@@ -69,7 +69,7 @@ class SignCheckLaterViewModel(private val c: AppContainer, private val id: Lesso
     }
 
     private suspend fun open() {
-        if (lesson == null) return // an ID anyone can send in an intent: no row is written for it
+        if (lesson == null || card == null) return // an ID anyone can send in an intent: no row is written for it
         if (!signCheckLater(c.best.get(id.v), lesson.signs.count { it in camera })) {
             refused = true // no camera starts and nothing is written
             return
@@ -128,7 +128,7 @@ class SignCheckLaterViewModel(private val c: AppContainer, private val id: Lesso
     }
 
     private fun build(): SignCheckLaterView {
-        if (lesson == null) return SignCheckLaterView.Missing
+        if (lesson == null || card == null) return SignCheckLaterView.Missing
         if (refused) return SignCheckLaterView.Refused
         val (plan, state) = run ?: return SignCheckLaterView.Loading
         val header = Header(typed = lesson.name[text.lang.code], part = 2, offline = !online, noCamera = false, cameraOff = !cameraRun.cameraOn)

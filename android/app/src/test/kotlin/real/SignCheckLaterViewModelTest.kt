@@ -1,6 +1,7 @@
 package ph.fslquest.app.real
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -174,6 +175,7 @@ class SignCheckLaterViewModelTest {
     fun `a lesson whose quiz is not passed refuses and writes nothing`() {
         refused(null)
         refused(quizPassed.copy(quizPassed = false, completed = false, passedAt = null))
+        refused(quizPassed.copy(completed = false)) // left at its camera step: its own saved run resumes there (F-268)
         refused(quizPassed, content = cameralessContent()) // and one with no camera sign
     }
 
@@ -345,22 +347,26 @@ class SignCheckLaterViewModelTest {
             rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
             rule.waitForIdle()
         }
+        var mapLoads = 0 // the quest map reads its facts again each time it shows (homeGraph)
         rule.setContent {
             FslTheme {
                 NavHost(controller, startDestination = HomeRoute) {
                     composable<HomeRoute> {}
-                    composable<CourseRoute> {}
+                    composable<CourseRoute> { LaunchedEffect(Unit) { mapLoads++ } }
                     composable<PracticeRoute> {}
                     sessionGraph(c, nav)
                 }
             }
         }
         // From the quest map: Back closes the run on that same map, and the run leaves no entry behind.
-        rule.runOnUiThread { nav.course(ALPHABET); nav.signCheck(L1) }
+        rule.runOnUiThread { nav.course(ALPHABET) }
+        rule.waitUntil(10_000) { rule.waitForIdle(); mapLoads == 1 }
+        rule.runOnUiThread { nav.signCheck(L1) }
         shows(TextKeys.s16_on)
         assertEquals(L1.v, controller.currentBackStackEntry!!.toRoute<SignCheckRoute>().lessonId)
         systemBack()
         assertEquals(listOf("HomeRoute", "CourseRoute"), stack())
+        rule.waitUntil(10_000) { rule.waitForIdle(); mapLoads == 2 }
 
         // From Practice: after the last sign the course's quest map opens, and Back from it goes to Practice, not to the run.
         rule.runOnUiThread { nav.home(); nav.practice(); nav.signCheck(L1) }
