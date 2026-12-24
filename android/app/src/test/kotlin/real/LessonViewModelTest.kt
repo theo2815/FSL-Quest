@@ -1,9 +1,11 @@
 package ph.fslquest.app.real
 
+import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -22,6 +24,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import ph.fslquest.app.AppContainer
+import ph.fslquest.app.features.session.CameraProblem
+import ph.fslquest.app.features.session.CameraView
 import ph.fslquest.app.features.session.Count
 import ph.fslquest.app.features.session.Header
 import ph.fslquest.app.features.session.LessonView
@@ -33,6 +37,7 @@ import ph.fslquest.app.features.session.QuizPassed
 import ph.fslquest.app.features.session.isPhoto
 import ph.fslquest.app.features.session.photoOf
 import ph.fslquest.app.gallery.PHONE
+import ph.fslquest.core.Content
 import ph.fslquest.core.LessonId
 import ph.fslquest.core.Media
 import ph.fslquest.core.QuizItem
@@ -40,6 +45,7 @@ import ph.fslquest.core.SignId
 import ph.fslquest.core.SignNote
 import ph.fslquest.core.TopicId
 import ph.fslquest.core.engine.Activity
+import ph.fslquest.core.engine.AnswerMark
 import ph.fslquest.core.engine.Phase
 import ph.fslquest.core.engine.SavedRun
 import ph.fslquest.core.engine.Step
@@ -48,6 +54,13 @@ import ph.fslquest.core.engine.settleQuiz
 import ph.fslquest.core.rules.Best
 import ph.fslquest.data.Lang
 import ph.fslquest.data.StoreMode
+import ph.fslquest.signcheck.CannotSeeReason
+import ph.fslquest.signcheck.CheckAnswer
+import ph.fslquest.signcheck.CheckAnswer.CannotSee
+import ph.fslquest.signcheck.CheckAnswer.Matched
+import ph.fslquest.signcheck.CheckAnswer.NotMatched
+import ph.fslquest.signcheck.CheckerFailure
+import ph.fslquest.signcheck.MissHint
 import ph.fslquest.ui.MatchSide
 
 /**
@@ -653,7 +666,227 @@ class LessonViewModelTest {
         assertEquals(emptyList<String>(), again.at<LessonView.Summary>().state.badges.map { it.name })
     }
 
+    // S3-24a: the camera step (F-191, F-218, F-222, F-418), on a content with one camera sign, sign-a
+
+    private fun cameraContainer(vararg script: CheckAnswer, fake: FakeChecker = FakeChecker(script.toList()), content: Content = contentWithCameraSign("sign-a")) =
+        testContainer(checker = { fake }, content = content) to fake
+
+    /** One event, then the view of [V] it leads to. */
+    private inline fun <reified V : LessonView> LessonViewModel.to(f: LessonViewModel.() -> Unit): V {
+        f()
+        settle { view.value is V }
+        return at()
+    }
+
+    /** The lesson passed, up to the first camera screen. */
+    private fun toCamera(c: AppContainer) = started(c).apply {
+        toQuiz()
+        quiz(c, ALL)
+        at<LessonView.QuizResult>()
+        to<CameraView.Permission> { next() }
+    }
+
+    /** Every view the holder shows while [f] runs. */
+    private fun LessonViewModel.shown(f: () -> Unit): List<LessonView> {
+        val seen = mutableListOf<LessonView>()
+        val watch = CoroutineScope(main)
+        watch.launch { view.collect { seen += it } }
+        main.scheduler.runCurrent()
+        f()
+        watch.cancel()
+        return seen
+    }
+
+    @Test
+    fun `the plan with a camera sign is intro learn quiz camera and has one camera step`() {
+        val (c) = cameraContainer()
+        val vm = started(c)
+        assertFalse(vm.at<LessonView.Intro>().state.header.noCamera)
+        vm.tap { next() }
+        val plan = saved(c)!!.plan
+        assertEquals(12, plan.steps.size)
+        assertEquals(listOf(Step.Note) + listOf("a", "b", "c", "d", "e").map { Step.Sign(SignId("sign-$it")) }, plan.steps.take(6))
+        assertEquals(5, plan.steps.subList(6, 11).count { it is Step.Quiz })
+        assertEquals(10, plan.gateAfter)
+        assertEquals(Step.Camera(listOf(A)), plan.steps.last())
+    }
+
+    @Test
+    fun `FR-45 after the quiz result the camera step shows the permission screen with Skip for now, never Loading`() {
+        val (c, fake) = cameraContainer()
+        val vm = started(c).apply { toQuiz() }
+        vm.quiz(c, ALL)
+        val seen = vm.shown { vm.to<CameraView.Permission> { next() } }
+        assertTrue("$seen", seen.none { it is LessonView.Loading })
+        assertEquals(Phase.CAMERA, saved(c)!!.state.phase)
+        assertEquals(2 to true, vm.at<CameraView.Permission>().state.header.let { it.part to it.cameraOff })
+        val again = started(c) // closed here and opened again: the same screen, the camera still off
+        again.at<CameraView.Permission>()
+        again.to<LessonView.Skipped> { cameraRun.skip() }
+        assertEquals(0, fake.starts)
+    }
+
+    @Test
+    fun `the checker starts only after Turn on camera, once`() {
+        val (c, fake) = cameraContainer()
+        val vm = toCamera(c)
+        vm.cameraRun.startTry()
+        vm.cameraRun.tryAgain()
+        main.scheduler.advanceUntilIdle()
+        assertEquals(0, fake.starts)
+        val ready = vm.to<CameraView.Ready> { cameraRun.allow() }.state
+        vm.cameraRun.allow()
+        main.scheduler.advanceUntilIdle()
+        assertEquals(1 to 0, fake.starts to fake.stops)
+        assertEquals("Letter A" to Count(1, 1), ready.sign.word to ready.count)
+    }
+
+    @Test
+    fun `a matched try shows the passed screen and Next shows the summary`() {
+        val (c, fake) = cameraContainer(Matched)
+        val vm = toCamera(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        assertEquals("Letter A", vm.to<CameraView.Passed> { cameraRun.startTry() }.state.sign.word)
+        assertEquals(AnswerMark(11, right = true, sign = A), saved(c)!!.state.answers.last()) // saved before it shows (NFR-40)
+        val seen = vm.shown { vm.to<LessonView.Summary> { cameraRun.next() } }
+        assertTrue("$seen", seen.none { it is LessonView.Loading || it is LessonView.Skipped })
+        assertEquals(Phase.DONE, saved(c)!!.state.phase)
+        assertEquals(1, fake.stops)
+    }
+
+    @Test
+    fun `a not matched try shows the missed screen with its hint and Try again asks again`() {
+        val (c, fake) = cameraContainer(NotMatched(MissHint.MORE_LIGHT), Matched)
+        val vm = toCamera(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        val miss = vm.to<CameraView.Missed> { cameraRun.startTry() }.state.miss!!
+        assertEquals(MissHint.MORE_LIGHT to Count(2, 3), miss.hint to miss.tries)
+        assertEquals(1, saved(c)!!.state.tries)
+        vm.to<CameraView.Passed> { cameraRun.tryAgain() }
+        assertEquals(listOf(A, A), fake.asked)
+    }
+
+    @Test
+    fun `FR-51 a cannot-see answer shows the reason and uses no try`() {
+        val (c) = cameraContainer(CannotSee(CannotSeeReason.TOO_DARK), Matched)
+        val vm = toCamera(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        val seen = vm.shown { vm.to<CameraView.Passed> { cameraRun.startTry() } }
+        val signing = seen.filterIsInstance<CameraView.Signing>().last().state
+        assertEquals(CannotSeeReason.TOO_DARK to Count(1, 3), signing.reason to signing.tries)
+        assertEquals(0 to 6, saved(c)!!.state.let { it.tries to it.answers.size })
+    }
+
+    @Test
+    fun `a failed start shows the camera problem screen with Skip for now`() {
+        val (c) = cameraContainer(fake = FakeChecker(emptyList(), failStart = CheckerFailure.IN_USE))
+        val vm = toCamera(c)
+        assertEquals(CameraProblem.IN_USE, vm.to<CameraView.Problem> { cameraRun.allow() }.state.problem)
+        vm.to<LessonView.Skipped> { cameraRun.skip() }
+    }
+
+    @Test
+    fun `FR-45 Skip for now on the camera step shows the skipped screen, then the summary, and the run is saved`() {
+        val (c) = cameraContainer()
+        val vm = toCamera(c)
+        val seen = vm.shown { vm.to<LessonView.Skipped> { cameraRun.skip() } }
+        assertTrue("$seen", seen.none { it is LessonView.Summary || it is LessonView.Loading })
+        assertEquals(1, vm.at<LessonView.Skipped>().state.lesson)
+        assertEquals(Phase.DONE to AnswerMark(11, right = false, skipped = true), saved(c)!!.state.let { it.phase to it.answers.last() })
+        vm.to<LessonView.Summary> { continueAfterSkipped() }
+        main.scheduler.advanceUntilIdle()
+        vm.at<LessonView.Summary>()
+    }
+
+    @Test
+    fun `a start slower than the load limit shows checker loading failed with Skip for now`() {
+        val (c, fake) = cameraContainer(fake = FakeChecker(emptyList(), beforeReady = { delay(60_000) }))
+        val vm = toCamera(c)
+        vm.cameraRun.allow()
+        settle { (vm.view.value as? CameraView.CheckerLoading)?.state?.failure == CheckerFailure.LOAD }
+        assertEquals(1, fake.stops)
+        vm.to<LessonView.Skipped> { cameraRun.skip() }
+    }
+
+    @Test
+    fun `F-418 camera ready and missed screens receive sign media photo`() {
+        val (c) = cameraContainer(NotMatched(MissHint.SIGN_SLOWER))
+        val vm = toCamera(c)
+        val photo = c.content.signs.getValue(A).media!!.photo!!
+        assertEquals(photo, vm.to<CameraView.Ready> { cameraRun.allow() }.state.photoPath)
+        assertEquals(photo, vm.to<CameraView.Missed> { cameraRun.startTry() }.state.photoPath)
+    }
+
+    @Test
+    fun `FR-54 close stops the checker once`() {
+        val (c, fake) = cameraContainer(Matched, content = contentWithTwoCameraSigns())
+        val vm = toCamera(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        vm.cameraRun.next() // the next item is on its way as the lesson is left: its camera must not start
+        vm.close()
+        assertTrue(vm.left.value)
+        settle { saved(c)!!.state.index == 12 }
+        main.scheduler.advanceUntilIdle()
+        vm.close()
+        assertEquals(1 to 1, fake.starts to fake.stops)
+        val (c2, on) = cameraContainer()
+        toCamera(c2).apply { to<CameraView.Ready> { cameraRun.allow() } }.close()
+        assertEquals(1 to 1, on.starts to on.stops)
+    }
+
+    @Test
+    fun `FR-54 onCleared stops the checker once`() {
+        val (c, fake) = cameraContainer()
+        val vm = toCamera(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        ViewModelStore().apply { put("lesson", vm) }.clear()
+        assertEquals(1, fake.stops)
+        assertFalse(vm.cameraRun.cameraOn)
+    }
+
+    @Test
+    fun `FR-54 Skip for now on the camera step stops the checker once`() {
+        val (c, fake) = cameraContainer()
+        val vm = toCamera(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.to<LessonView.Skipped> { cameraRun.skip() }
+        vm.close()
+        assertEquals(1, fake.stops)
+    }
+
+    @Test
+    fun `FR-54 a failed start stops the checker once`() {
+        val (c, fake) = cameraContainer(fake = FakeChecker(emptyList(), failStart = CheckerFailure.REFUSED))
+        val vm = toCamera(c)
+        vm.to<CameraView.Problem> { cameraRun.allow() }
+        vm.close()
+        assertEquals(1, fake.stops)
+    }
+
+    @Test
+    fun `FR-54 the stop signal parks the run on the permission screen`() {
+        val (c, fake) = cameraContainer()
+        val vm = toCamera(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.to<CameraView.Permission> { c.stopCamera.tryEmit(Unit) }
+        main.scheduler.advanceUntilIdle()
+        assertEquals(1 to 1, fake.starts to fake.stops)
+        assertFalse(vm.left.value)
+    }
+
+    @Test
+    fun `FR-54 the header says Camera off once the camera stopped`() {
+        val (c) = cameraContainer(Matched)
+        val vm = toCamera(c)
+        assertFalse(vm.to<CameraView.Ready> { cameraRun.allow() }.state.header.cameraOff)
+        assertFalse(vm.to<CameraView.Passed> { cameraRun.startTry() }.state.header.cameraOff)
+        c.stopCamera.tryEmit(Unit) // the last passed sign keeps its screen, so only the header changes
+        settle { vm.at<CameraView.Passed>().state.header.cameraOff }
+    }
+
     private companion object {
+        val A = SignId("sign-a")
         const val L6 = "lesson-alphabet-6"
         const val L1 = "lesson-alphabet-1"
         val ALL = List(5) { true }

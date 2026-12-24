@@ -9,6 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.runBlocking
@@ -22,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import ph.fslquest.app.App
+import ph.fslquest.app.AppContainer
 import ph.fslquest.app.LessonRoute
 import ph.fslquest.app.Nav
 import ph.fslquest.app.features.session.LessonView
@@ -30,7 +34,10 @@ import ph.fslquest.app.features.session.sessionGraph
 import ph.fslquest.app.gallery.PHONE
 import ph.fslquest.core.LessonId
 import ph.fslquest.core.QuizKind
+import ph.fslquest.core.cameraSigns
 import ph.fslquest.core.engine.Activity
+import ph.fslquest.core.engine.Phase
+import ph.fslquest.core.engine.Plan
 import ph.fslquest.core.engine.RunEvent
 import ph.fslquest.core.engine.RunState
 import ph.fslquest.core.engine.SavedRun
@@ -71,7 +78,7 @@ class LessonBackTest {
     }
 
     /** Opens the lesson as the app's first screen: Back from it leaves the app, which [left] records. */
-    private fun open(saved: RunState, shows: String) {
+    private fun open(saved: RunState, shows: String, c: AppContainer = this.c, plan: Plan = this.plan) {
         runBlocking { c.run.save(L1, SavedRun(plan, saved)) }
         rule.setContent {
             val controller = rememberNavController()
@@ -111,6 +118,22 @@ class LessonBackTest {
         open(atSummary(), shows = "Lesson 2 · F to J")
         systemBack()
         assertTrue(left)
+    }
+
+    @Test
+    fun `Back on a camera screen leaves with the run saved at the camera step`() {
+        val fake = FakeChecker(emptyList())
+        val c = testContainer(checker = { fake }, content = contentWithCameraSign("sign-a"))
+        val plan = buildPlan(Activity.LESSON, L1, c.content, c.numbers, cameraSigns(c.content, c.kind), ReplayRng(0))
+        val atCamera = startRun(plan, NOW).copy(index = plan.steps.lastIndex, phase = Phase.CAMERA)
+        open(atCamera, shows = c.text.t(TextKeys.btn_skip), c, plan)
+        rule.onNodeWithText(c.text.t(TextKeys.s16_on)).performScrollTo().performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(c.text.t(TextKeys.btn_start)).fetchSemanticsNodes().isNotEmpty() }
+        systemBack()
+        assertTrue(left)
+        assertEquals(1 to 1, fake.starts to fake.stops)
+        val state = runBlocking { c.run.get(L1) }!!.state
+        assertEquals(plan.steps.lastIndex to Phase.CAMERA, state.index to state.phase)
     }
 
     @Test

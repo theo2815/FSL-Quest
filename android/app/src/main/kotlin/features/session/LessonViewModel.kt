@@ -38,7 +38,8 @@ import ph.fslquest.data.TextKeys
 import ph.fslquest.data.findLesson
 import ph.fslquest.ui.MatchSide
 
-/** The screen a lesson shows: the website's LessonView, its events being the holder's functions. */
+/** The screen a lesson shows: the website's LessonView, its events being the holder's functions. Its camera screens are
+ *  [CameraView]'s. */
 sealed interface LessonView {
     data object Loading : LessonView
     data class Intro(val state: LessonIntroState) : LessonView
@@ -46,6 +47,7 @@ sealed interface LessonView {
     data class WatchPick(val state: WatchPickState) : LessonView
     data class Match(val state: MatchState) : LessonView
     data class QuizResult(val state: QuizResultState) : LessonView
+    data class Skipped(val state: SkippedState) : LessonView
     data class Summary(val state: LessonSummaryState) : LessonView
     data object Missing : LessonView
 }
@@ -72,6 +74,10 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
     private val camera = cameraSigns(c.content, c.kind)
     private var badges: List<String> = emptyList() // what this run earned (FR-58, F-022)
     private var cardsOpened: List<CardId> = emptyList() // the course cards this run opened (FR-59, F-061)
+    private var skippedShown = false // "Skip for now" ended the lesson: SCR-23 comes before the summary
+
+    /** The one owner of the camera in this lesson (F-222): its screens' events go straight to it. */
+    val cameraRun = CameraRun(c.checker, n, Activity.LESSON, viewModelScope, c.stopCamera, ::onOutcome)
 
     init {
         viewModelScope.launch {
@@ -82,6 +88,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
                 render()
             }
         }
+        viewModelScope.launch { cameraRun.changes.collect { render() } }
     }
 
     private suspend fun open() {
@@ -101,6 +108,34 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         if (row.state.phase == Phase.RESULT) reward(row.state, reopened = true) // the summary is not shown yet: its rewards are rebuilt
         // A run at its summary is shown again as its summary, never resumed as a lesson; the saved plan is never built again.
         run = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, resumeRun(row.plan, row.state, now))
+        beginCamera()
+    }
+
+    /** At a camera step: its item, on the permission screen the first time. Never once the lesson is left (FR-54). */
+    private fun beginCamera() {
+        val (plan, state) = run ?: return
+        val at = plan.steps.getOrNull(state.index)
+        if (at is Step.Camera && !_left.value) cameraRun.begin(at.signs)
+    }
+
+    /** A camera answer, saved before the next screen shows (NFR-40). An item that is over leads to the next one or ends the lesson. */
+    private suspend fun onOutcome(o: CameraOutcome) {
+        val (plan, state) = run ?: return
+        val after = afterOutcome(plan, state, o, c.clock.now())
+        if (after !== state) {
+            save(plan, after)
+            if (after.phase == Phase.DONE && after.answers.any { it.skipped }) skippedShown = true
+        }
+        if (o == CameraOutcome.ItemOver) {
+            beginCamera()
+            render()
+        }
+    }
+
+    /** Continue on the skipped screen: the summary. */
+    fun continueAfterSkipped() {
+        skippedShown = false
+        render()
     }
 
     private fun step(f: suspend (SavedRun) -> Unit) {
@@ -136,6 +171,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         val settled = settleQuiz(plan, state, c.best.get(id.v), n, now)
         if (settled === state) {
             save(plan, advance(plan, state, RunEvent.Next, now))
+            beginCamera()
         } else {
             save(plan, settled)
             best = c.best.save(id.v, bestOf(plan, settled, n))
@@ -167,7 +203,12 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
 
     /** Every step is already saved, so the next open resumes here. */
     fun close() {
+        cameraRun.stop()
         _left.value = true
+    }
+
+    override fun onCleared() {
+        cameraRun.stop()
     }
 
     fun half() {
@@ -201,10 +242,12 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         fun sign(s: SignId) = c.content.signs.getValue(s) // the row was checked against the content when it opened
         fun header(part: Int) = Header(typed = lesson.name[l], part = part, offline = !online, noCamera = plan.steps.none { it is Step.Camera })
         val result = state.result
+        val topic = c.content.topics[lesson.topic]
+        val place = topic?.lessons?.indexOf(id) ?: -1
 
+        cameraView(CameraViewArgs(cameraRun, c.content, plan, state, header(2).copy(cameraOff = !cameraRun.cameraOn), text, n))?.let { return it }
+        if (skippedShown) return LessonView.Skipped(SkippedState(header(2), place + 1))
         if (state.phase == Phase.DONE && result != null) {
-            val topic = c.content.topics[lesson.topic]
-            val place = topic?.lessons?.indexOf(id) ?: -1
             val after = topic?.lessons?.getOrNull(place + 1)?.let { findLesson(c.content, it) }
             val b = best
             val mastered = b != null && lessonStatus(LessonFacts(false, true, b.quizPassed, false, b.completed, 0)) == Status.MASTERED
@@ -256,7 +299,8 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
                 is QuizScreen.Pairs -> LessonView.Match(q.state)
                 null -> LessonView.Loading
             }
-            is Step.Camera, null -> LessonView.Loading // S2 has no camera step (the camera list is empty)
+            is Step.Camera -> _view.value // an item just ended: its last screen stays until the next one is saved and begins
+            null -> LessonView.Loading
         }
     }
 }

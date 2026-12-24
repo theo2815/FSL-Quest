@@ -60,6 +60,8 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
             is LessonView.WatchPick -> WatchPickScreen(v.state, text, onClose = vm::close, onPick = vm::pick, onNext = vm::next)
             is LessonView.Match -> MatchScreen(v.state, text, onClose = vm::close, onPick = vm::pick, onNext = vm::next)
             is LessonView.QuizResult -> QuizResultScreen(v.state, text, onClose = vm::close, onRetry = vm::retry, onReview = vm::review, onGo = vm::next)
+            is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = vm::close)
+            is LessonView.Skipped -> SkippedScreen(v.state, text, onClose = vm::close, onContinue = vm::continueAfterSkipped)
             is LessonView.Summary -> {
                 LessonSummaryScreen(v.state, text, onClose = vm::close, onContinue = vm::continueAfterSummary, onSeeBadge = { sheet = true })
                 if (sheet && v.state.badges.isNotEmpty()) NewBadgeSheet(NewBadgeState(v.state.badges), text, onOk = { sheet = false })
