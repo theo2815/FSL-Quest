@@ -6,11 +6,15 @@ import ph.fslquest.core.Numbers
 
 // side is left or right; points are 21 of x, y, z, in image coordinates 0 to 1.
 @Serializable
-data class Hand(val side: String, val points: List<List<Double>>)
+data class Hand(val side: String, val points: List<List<Double>>) {
+    override fun toString() = "Hand" // a hand point never reaches a log or an error text
+}
 
 // t in milliseconds; light is the frame's mean brightness 0 to 1; aspect is the picture's width / height.
 @Serializable
-data class HandFrame(val t: Double, val light: Double, val aspect: Double = 1.0, val hands: List<Hand>)
+data class HandFrame(val t: Double, val light: Double, val aspect: Double = 1.0, val hands: List<Hand>) {
+    override fun toString() = "HandFrame"
+}
 
 // kind is hold or move. Only a move has pathExamples and minMove, only a version 2 entry spread and depthWeight.
 @Serializable

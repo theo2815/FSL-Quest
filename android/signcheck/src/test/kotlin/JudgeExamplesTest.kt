@@ -142,5 +142,29 @@ class JudgeExamplesTest {
             assertThrows(IllegalStateException::class.java) { Judge.judge(input.checker, input.frames, n, others) },
         )
         for (e in thrown) assertEquals("no entry for look-alike sign-b", e.message)
+        val noHand = listOf(HandFrame(0.0, 0.6, hands = emptyList()))
+        assertEquals(CheckAnswer.CannotSee(CannotSeeReason.NO_HAND), Judge.judge(input.checker, noHand, n, others))
+
+        // A move sign: can't-see with one usable frame, a throw from two on.
+        val move = judged.first { it.name == "move-j-matches" }.input
+        assertTrue(Judge.judge(move.checker!!, move.frames.take(1), n) is CheckAnswer.CannotSee)
+        val e = assertThrows(IllegalStateException::class.java) { Judge.judge(move.checker, move.frames, n) }
+        assertEquals("no entry for look-alike sign-z", e.message)
+    }
+
+    /** JSON may write 1e999; read as Infinity, a pass line of it would pass any hand. */
+    @Test
+    fun aNumberThatIsNotFiniteIsRefused() {
+        fun file(passLine: String) = """{"version": 1, "signs": {"sign-a": {"kind": "hold", "passLine": $passLine, "gap": 1,
+            "holdMs": 300, "lookAlikes": [], "examples": []}}}"""
+        assertEquals(1.0, Judge.checkerFrom(file("1")).signs.getValue("sign-a").passLine, 0.0)
+        assertThrows(IllegalArgumentException::class.java) { Judge.checkerFrom(file("1e999")) }
+    }
+
+    /** A frame written into a log or an error by mistake shows no hand point and no brightness. */
+    @Test
+    fun aFrameAndAHandPrintNoNumbers() {
+        val frame = judged.first { it.name == "move-j-matches" }.input.frames[0]
+        assertEquals("HandFrame Hand", "$frame ${frame.hands[0]}")
     }
 }
