@@ -108,6 +108,8 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         if (row.state.phase == Phase.RESULT) reward(row.state, reopened = true) // the summary is not shown yet: its rewards are rebuilt
         // A run at its summary is shown again as its summary, never resumed as a lesson; the saved plan is never built again.
         run = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, pastPassed(row.plan, resumeRun(row.plan, row.state, now), now))
+        // Completed only as it reopens: its rewards were not given yet.
+        run?.state?.let { if (row.state.phase == Phase.CAMERA && it.phase == Phase.DONE) reward(it, reopened = false) }
         beginCamera()
     }
 

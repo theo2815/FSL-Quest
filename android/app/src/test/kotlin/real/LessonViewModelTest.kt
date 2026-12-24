@@ -1013,7 +1013,9 @@ class LessonViewModelTest {
         val (c) = cameraContainer(Matched)
         toReady(c).apply { to<CameraView.Passed> { cameraRun.startTry() } }.close()
         assertEquals(Phase.CAMERA, saved(c)!!.state.phase)
-        assertTrue(started(c).at<LessonView.Summary>().state.mastered)
+        val summary = started(c).at<LessonView.Summary>().state
+        assertTrue(summary.mastered)
+        assertEquals(listOf("First Sign", "Perfect Lesson"), summary.badges.map { it.name }) // FR-58: earned only as it reopens
         // The same run, had the app died before its best row was saved (F-188).
         val (c2, fake) = cameraContainer()
         runBlocking { c2.run.save(L1, saved(c)!!) }
