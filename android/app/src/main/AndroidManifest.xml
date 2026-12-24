@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app asks for one permission, ACCESS_NETWORK_STATE, to read whether the phone is online (FR-125, D5e), and no other. -->
+<!-- The app asks for two permissions: ACCESS_NETWORK_STATE, to read whether the phone is online (FR-125, D5e), and CAMERA, for the camera check of Sign Check (FR-42). No other. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
 
     <application
         android:name=".FslApplication"
@@ -13,6 +16,7 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

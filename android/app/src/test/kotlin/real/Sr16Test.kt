@@ -1,5 +1,8 @@
 package ph.fslquest.app.real
 
+import android.content.ComponentName
+import android.content.pm.ActivityInfo
+import android.content.pm.FeatureInfo
 import android.content.pm.PackageManager
 import android.os.Looper
 import kotlinx.coroutines.Dispatchers
@@ -178,10 +181,30 @@ class Sr16Test {
     }
 
     @Test
-    fun `sr16 NFR-20 SR-16 the app asks for the network-state permission and for no other permission, so it cannot open a connection`() {
+    fun `sr16 NFR-20 SR-16 the app asks for the network-state and camera permissions and for no other, so it cannot open a connection`() {
         val app = RuntimeEnvironment.getApplication()
         val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
-        assertEquals(listOf("android.permission.ACCESS_NETWORK_STATE"), asked.filter { it.startsWith("android.permission.") })
+        assertEquals(
+            setOf("android.permission.ACCESS_NETWORK_STATE", "android.permission.CAMERA"),
+            asked.filter { it.startsWith("android.permission.") }.toSet(),
+        )
+    }
+
+    @Test
+    fun `sr16 FR-45 F-246 a phone with no camera can still install the app`() {
+        val app = RuntimeEnvironment.getApplication()
+        val features = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_CONFIGURATIONS).reqFeatures.orEmpty()
+        for (name in listOf("android.hardware.camera", "android.hardware.camera.front")) {
+            assertEquals(name, 0, features.single { it.name == name }.flags and FeatureInfo.FLAG_REQUIRED)
+        }
+    }
+
+    @Test
+    fun `sr16 F-238 a turn of the phone does not recreate the activity`() {
+        val app = RuntimeEnvironment.getApplication()
+        val handled = app.packageManager.getActivityInfo(ComponentName(app.packageName, "ph.fslquest.app.MainActivity"), 0).configChanges
+        val turn = ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE or ActivityInfo.CONFIG_KEYBOARD_HIDDEN
+        assertEquals(turn, handled and turn)
     }
 
     private companion object {
