@@ -44,13 +44,17 @@ import ph.fslquest.core.QuizItem
 import ph.fslquest.core.SignId
 import ph.fslquest.core.SignNote
 import ph.fslquest.core.TopicId
+import ph.fslquest.core.cameraSigns
 import ph.fslquest.core.engine.Activity
 import ph.fslquest.core.engine.AnswerMark
 import ph.fslquest.core.engine.Phase
+import ph.fslquest.core.engine.RunEvent
 import ph.fslquest.core.engine.SavedRun
 import ph.fslquest.core.engine.Step
+import ph.fslquest.core.engine.advance
 import ph.fslquest.core.engine.buildPlan
 import ph.fslquest.core.engine.settleQuiz
+import ph.fslquest.core.engine.startRun
 import ph.fslquest.core.rules.Best
 import ph.fslquest.core.stopUnlocked
 import ph.fslquest.data.Lang
@@ -1012,16 +1016,41 @@ class LessonViewModelTest {
     fun `F-234 a run closed on the passed screen of the last sign reopens as done with its best row saved`() {
         val (c) = cameraContainer(Matched)
         toReady(c).apply { to<CameraView.Passed> { cameraRun.startTry() } }.close()
-        assertEquals(Phase.CAMERA, saved(c)!!.state.phase)
+        val closed = saved(c)!!
+        assertEquals(Phase.CAMERA, closed.state.phase)
         val summary = started(c).at<LessonView.Summary>().state
         assertTrue(summary.mastered)
         assertEquals(listOf("First Sign", "Perfect Lesson"), summary.badges.map { it.name }) // FR-58: earned only as it reopens
         // The same run, had the app died before its best row was saved (F-188).
         val (c2, fake) = cameraContainer()
-        runBlocking { c2.run.save(L1, saved(c)!!) }
+        runBlocking { c2.run.save(L1, closed) }
         assertTrue(started(c2).at<LessonView.Summary>().state.mastered)
         assertEquals(best(c), best(c2))
         assertEquals(0, fake.starts)
+    }
+
+    @Test
+    fun `FR-59 a lesson completed as it reopens names its badges and opened cards once`() {
+        val clock = FakeClock()
+        val content = contentWithCameraSign(cameralessContent().lessons.getValue(LessonId(L6)).signs.first().v)
+        val c = testContainer(clock = clock, content = content)
+        val one = Best(quiz = 3, stars = 1, points = 30, completed = true, quizPassed = true, signCheckPassed = false, passedAt = NOW)
+        runBlocking { for (i in 1..5) c.best.save("lesson-alphabet-$i", one) }
+        val plan = buildPlan(Activity.LESSON, L6, content, c.numbers, cameraSigns(content, c.kind), c.rng)
+        // Closed on the passed screen of its only camera sign: the run is still at the camera step.
+        val gate = plan.gateAfter!!
+        var state = startRun(plan, NOW).copy(index = gate, phase = Phase.QUIZ, answers = plan.steps.indices.filter { plan.steps[it] is Step.Quiz }.map { AnswerMark(it, right = true) })
+        state = advance(plan, settleQuiz(plan, state, null, c.numbers, NOW), RunEvent.Next, NOW)
+        state = advance(plan, state, RunEvent.Answer(right = true), NOW)
+        assertEquals(Phase.CAMERA, state.phase)
+        runBlocking { c.run.save(L6, SavedRun(plan, state)) }
+        clock.at = "2026-12-06T09:00:00.000Z"
+        val first = started(c, L6).at<LessonView.Summary>().state
+        assertEquals(3, first.cardsOpened.size)
+        assertTrue(first.badges.isNotEmpty())
+        clock.at = "2026-12-07T09:00:00.000Z"
+        val again = started(c, L6).at<LessonView.Summary>().state
+        assertEquals(emptyList<String>() to emptyList<String>(), again.badges.map { it.name } to again.cardsOpened)
     }
 
     private companion object {
