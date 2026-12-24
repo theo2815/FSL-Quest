@@ -30,7 +30,7 @@ data class CheckerLoadingState(val header: Header, val failure: CheckerFailure? 
 
 private fun failedKey(failure: CheckerFailure): TextKey = when (failure) {
     CheckerFailure.LOAD -> TextKeys.s18b_failed_load
-    CheckerFailure.TOO_OLD -> TextKeys.s18b_failed_tooold
+    CheckerFailure.TOO_OLD -> TextKeys.s18b_failed_tooold_phone // never the website's browser line
     CheckerFailure.STOPPED -> TextKeys.s18b_failed_stopped
     else -> TextKeys.s18b_failed_load // the other four are camera problems, drawn by CameraProblemScreen
 }

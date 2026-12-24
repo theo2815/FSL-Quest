@@ -61,10 +61,10 @@ fun CameraProblemScreen(state: CameraProblemState, text: Text, onClose: () -> Un
                         Heading(text.t(TextKeys.s17b_title), Tokens.text2xl)
                         BasicText(text.t(TextKeys.s17b_msg_phone), style = LocalType.current.body) // never the website's webcam line
                         timer()
-                        Instruction(R.drawable.ic_skip_forward, text.t(TextKeys.s17b_ins))
+                        Instruction(R.drawable.ic_skip_forward, text.t(TextKeys.cam_skiponly))
                     }
                     CameraProblem.IN_USE -> {
-                        Heading(text.t(TextKeys.s17a_title), Tokens.text2xl)
+                        Heading(text.t(TextKeys.s17c_title), Tokens.text2xl)
                         BasicText(text.t(TextKeys.s17b_msg_inuse), style = LocalType.current.body)
                         timer()
                         Instruction(R.drawable.ic_refresh_cw, text.t(TextKeys.s22_ins))

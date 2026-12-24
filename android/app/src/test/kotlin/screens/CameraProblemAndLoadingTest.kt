@@ -53,7 +53,7 @@ class CameraProblemAndLoadingTest {
             shown(listOf(TextKeys.s18b_title, key, TextKeys.s18b_msg, TextKeys.s18b_ins, TextKeys.btn_tryagain, TextKeys.btn_skip))
         }
         rule.runOnIdle { state = CheckerLoadingState(lesson, CheckerFailure.TOO_OLD) }
-        shown(listOf(TextKeys.s18b_failed_tooold, TextKeys.cam_skiponly, TextKeys.btn_skip))
+        shown(listOf(TextKeys.s18b_failed_tooold_phone, TextKeys.cam_skiponly, TextKeys.btn_skip))
         gone(TextKeys.btn_tryagain)
     }
 
@@ -69,12 +69,12 @@ class CameraProblemAndLoadingTest {
     fun `FR-46 camera problem screen shows phone missing, inUse and blocked messages`() {
         var state by mutableStateOf(CameraProblemState(lesson, CameraProblem.MISSING))
         showProblem { state }
-        shown(listOf(TextKeys.s17b_msg_phone, TextKeys.btn_tryagain, TextKeys.btn_skip))
+        shown(listOf(TextKeys.s17b_msg_phone, TextKeys.cam_skiponly, TextKeys.btn_tryagain, TextKeys.btn_skip))
         gone(TextKeys.s17b_msg)
         rule.runOnIdle { state = CameraProblemState(lesson, CameraProblem.IN_USE) }
-        shown(listOf(TextKeys.s17b_msg_inuse, TextKeys.s22_ins, TextKeys.btn_tryagain, TextKeys.btn_skip))
+        shown(listOf(TextKeys.s17c_title, TextKeys.s17b_msg_inuse, TextKeys.s22_ins, TextKeys.btn_tryagain, TextKeys.btn_skip))
         rule.runOnIdle { state = CameraProblemState(lesson, CameraProblem.BLOCKED) }
-        shown(listOf(TextKeys.s17b_msg_blocked, TextKeys.cam_skiponly, TextKeys.btn_tryagain, TextKeys.btn_skip))
+        shown(listOf(TextKeys.s17a_title, TextKeys.s17b_msg_blocked, TextKeys.cam_skiponly, TextKeys.btn_tryagain, TextKeys.btn_skip))
     }
 
     @Test

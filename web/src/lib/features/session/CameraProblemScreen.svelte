@@ -39,7 +39,7 @@
 				{@render timer()}
 				<Instruction icon="skip-forward" text={t('s17b.ins')} />
 			{:else if state.problem === 'in-use'}
-				<h2>{t('s17a.title')}</h2>
+				<h2>{t('s17c.title')}</h2>
 				<p>{t('s17b.msg.inuse')}</p>
 				{@render timer()}
 				<Instruction icon="refresh-cw" text={t('s22.ins')} />
