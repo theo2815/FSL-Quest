@@ -12,6 +12,9 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
 - Kotlin outside signcheck/src/debug/, signcheck/src/testDebug/, app/src/test/ and app/src/debug/: never names the
   stand-in checker (ScriptedChecker, or its mark FSLQ-STANDIN even in a string or a comment), a made-up camera result
   (S3-21a, FR-40).
+- Kotlin and Java, every module and source set: no FileProvider and no share intent, so nothing hands a file to another
+  app (F-283). In :data and :signcheck also no file-write or recorder API (F-282); the study build's counts file is
+  written in :app.
 - Build files: no module declares a library `api`; Material 3 only in :ui; every library and plugin comes from the
   version list (libs.*), which tools/deps.py checks.
 - The merged manifest of every variant built (each folder under merged_manifests/, S2-17) asks only for the permissions
@@ -21,6 +24,9 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
   only an app signed with our key can hold it, so it asks the user and the system for nothing. Its <application> has
   android:allowBackup="false", so no copy of the saved rows leaves the phone (F-082). Run after a build: at least one
   folder ends in Debug and one in Release.
+  It holds only the components of ALLOWED_COMPONENTS (the gallery and the test activity only in a dev or study debug
+  build), only those of ALLOWED_EXPORTED are open to other apps, and it has no FileProvider, no cleartext traffic, no
+  networkSecurityConfig and no <queries> (F-287).
 - The merged manifest of :signcheck (merged_manifest/*/process*Manifest/AndroidManifest.xml, S3-08) never asks for
   android.permission.INTERNET (only :remote may, and only from S4; F-276).
 Typed words and colour values in features are tools/rawtext.py; the libraries themselves are tools/deps.py.
@@ -51,6 +57,16 @@ API = re.compile(r'\bapi\s*\(')
 MATERIAL_DEP = re.compile(r'material3')
 TYPED_DEP = re.compile(r'\b\w*([iI]mplementation|[aA]pi|[cC]ompileOnly|[rR]untimeOnly|kapt|ksp)\s*\(\s*"')
 STANDIN = re.compile(r'\bScriptedChecker\b|FSLQ-STANDIN')
+SHARE_OR_PROVIDER = re.compile(r'\b(FileProvider|ShareCompat|ACTION_SEND(?:_MULTIPLE|TO)?|createChooser)\b'
+                               r'|android\.intent\.action\.SEND(?:_MULTIPLE|TO)?')
+FILE_WRITE_OR_RECORDER = re.compile(r'\b(MediaRecorder|MediaMuxer|MediaCodec|MediaStore|VideoCapture|ImageCapture|FileOutputStream'
+                                    r'|androidx\.camera\.video|ParcelFileDescriptor'
+                                    r'|FileWriter|RandomAccessFile|FileChannel|openFileOutput|openOutputStream'
+                                    r'|writeBytes|writeText|appendText|appendBytes|PrintWriter'
+                                    r'|BufferedWriter|AtomicFile'
+                                    r'|Files\.(?:write\w*|newOutputStream|newBufferedWriter|newByteChannel|copy|move))\b'
+                                    r'|\b(?:outputStream|bufferedWriter|printWriter|writer|copyTo|copyRecursively)\s*\(')
+JAVA_TEXT = re.compile(r'//[^\n]*|/\*.*?\*/|"""(?:\\.|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 TYPED_PLUGIN = re.compile(r'\b(id|kotlin)\s*\(\s*"')
 NS = '{http://schemas.android.com/apk/res/android}'
 
@@ -59,12 +75,23 @@ def at(src, i):
     return src.count('\n', 0, i) + 1
 
 
+def java_split(src):
+    """kotlin_split for Java, whose comments do not nest and whose strings hold no ${...}."""
+    return (JAVA_TEXT.sub(lambda m: re.sub(r'[^\n]', ' ', m.group(0)), src),
+            [(m.start(), m.group(0)) for m in JAVA_TEXT.finditer(src) if m.group(0)[0] == '"'])
+
+
 def kotlin(android, f):
     rel = f.relative_to(android).as_posix()
     module = rel.split('/')[0]
     src = f.read_text('utf-8')
-    code, _ = kotlin_split(src)
-    finds = []
+    code, strings = (java_split if f.suffix == '.java' else kotlin_split)(src)
+    # An intent action or a class can be named in a string too.
+    finds = [(start + m.start(), 'FileProvider or share intent (%s) is forbidden (F-283)' % m.group(0))
+             for start, text in [(0, code), *strings] for m in SHARE_OR_PROVIDER.finditer(text)]
+    if module in ('data', 'signcheck'):
+        finds += [(m.start(), 'file-write or recorder API (%s) is forbidden in :%s (F-282)' % (m.group(0), module))
+                  for m in FILE_WRITE_OR_RECORDER.finditer(code)]
     if module != 'remote':
         finds += [(m.start(), 'network code (%s) is only for :remote' % m.group(1)) for m in NETWORK.finditer(code)]
     if module == 'core':
@@ -108,6 +135,47 @@ def build_file(android, f):
 ALLOWED = {'android.permission.ACCESS_NETWORK_STATE': 'FR-125, D5e: reads whether the phone is online',
            'android.permission.CAMERA': 'FR-42, S3: the camera check of Sign Check; the video stays on the device'}
 
+# F-287: every component a merged manifest may hold, by kind of build, so one that a library brings along is seen.
+BASE_COMPONENTS = {'ph.fslquest.app.MainActivity', 'androidx.startup.InitializationProvider',
+                   'androidx.room.MultiInstanceInvalidationService', 'androidx.profileinstaller.ProfileInstallReceiver',
+                   'androidx.camera.core.impl.MetadataHolderService'}
+ALLOWED_COMPONENTS = {'dev': BASE_COMPONENTS,
+                      'study': BASE_COMPONENTS,  # test mode (S3-30) adds ph.fslquest.app.features.accuracytest.AccuracyTestActivity here only, with |: the set is shared
+                      'normal': BASE_COMPONENTS}
+DEBUG_ONLY_COMPONENTS = {'ph.fslquest.app.gallery.GalleryActivity', 'androidx.activity.ComponentActivity'}  # dev and study only
+ALLOWED_EXPORTED = {'ph.fslquest.app.MainActivity', 'androidx.profileinstaller.ProfileInstallReceiver'}
+# androidx.startup runs each of these when the app starts, so one that a library brings along is seen too.
+ALLOWED_INITIALIZERS = {'androidx.emoji2.text.EmojiCompatInitializer', 'androidx.lifecycle.ProcessLifecycleInitializer',
+                        'androidx.profileinstaller.ProfileInstallerInitializer'}
+
+
+def components(rel, variant, root, app):
+    kind = re.match(r'[a-z]*', variant).group(0)
+    debug_only = DEBUG_ONLY_COMPONENTS if variant.endswith('Debug') and kind != 'normal' else set()
+    fails = []
+    for c in app:
+        if c.tag not in ('activity', 'activity-alias', 'service', 'receiver', 'provider'):
+            continue
+        name = c.get(NS + 'name') or ''
+        if name.startswith('.'):
+            name = root.get('package', '') + name
+        if 'FileProvider' in name:
+            fails.append('FAIL %s holds a FileProvider (%s): no file leaves the app (F-283)' % (rel, name))
+        elif name not in ALLOWED_COMPONENTS.get(kind, set()) | debug_only:
+            fails.append('FAIL %s holds the %s %s, which is not listed for %s (F-287)' % (rel, c.tag, name, variant))
+        if c.get(NS + 'exported', 'false') != 'false' and name not in ALLOWED_EXPORTED | debug_only:
+            fails.append('FAIL %s lets other apps open the %s %s: it must not be exported (F-287)' % (rel, c.tag, name))
+        fails += ['FAIL %s runs %s when the app starts, which is not listed (F-287)' % (rel, m.get(NS + 'name'))
+                  for m in c.iter('meta-data') if m.get(NS + 'value') == 'androidx.startup'
+                  and m.get(NS + 'name') not in ALLOWED_INITIALIZERS]
+    if app.get(NS + 'usesCleartextTraffic', 'false') != 'false':
+        fails.append('FAIL %s <application> must not set android:usesCleartextTraffic (F-287)' % rel)
+    if app.get(NS + 'networkSecurityConfig') is not None:
+        fails.append('FAIL %s <application> must not set android:networkSecurityConfig (F-287)' % rel)
+    if root.find('queries') is not None:
+        fails.append('FAIL %s has <queries>: the app looks for no other app (F-287)' % rel)
+    return fails
+
 
 def manifests(android):
     files = sorted((android / 'app/build/intermediates/merged_manifests').glob('*/*/AndroidManifest.xml'))
@@ -132,6 +200,8 @@ def manifests(android):
         app = root.find('application')
         if app is None or app.get(NS + 'allowBackup') != 'false':
             fails.append('FAIL %s <application> must set android:allowBackup="false" (F-082)' % rel)
+        if app is not None:
+            fails += components(rel, f.parent.parent.name, root, app)
     return fails, len(files)
 
 
