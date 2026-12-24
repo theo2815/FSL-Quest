@@ -1178,15 +1178,6 @@
     "ceb": "{s} s pa",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s20b.alert": {
-    "screen": "SCR-20",
-    "kind": "label",
-    "icon": null,
-    "en": "Can't see your hands.",
-    "fil": "Hindi makita ang mga kamay.",
-    "ceb": "Dili makita ang mga kamot.",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s20b.alert.nohand": {
     "screen": "SCR-20",
     "kind": "label",
@@ -1311,15 +1302,6 @@
     "en": "Passed!",
     "fil": "Pasado!",
     "ceb": "Pasado!",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
-  "s22.hint": {
-    "screen": "SCR-22",
-    "kind": "message",
-    "icon": null,
-    "en": "Sign a little slower.",
-    "fil": "Sumenyas nang medyo mabagal.",
-    "ceb": "Senyas nga hinay-hinay.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s22.hint.distance": {
