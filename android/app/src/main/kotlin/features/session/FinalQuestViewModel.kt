@@ -2,6 +2,7 @@ package ph.fslquest.app.features.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -29,7 +30,7 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
 import ph.fslquest.ui.MatchSide
 
-/** The screen a Final Quest shows: the website's FinalQuestView. */
+/** The screen a Final Quest shows: the website's FinalQuestView. Its camera screens are [CameraView]'s. */
 sealed interface FinalQuestView {
     data object Loading : FinalQuestView
     data class Start(val state: FinalQuestStartState) : FinalQuestView
@@ -43,9 +44,9 @@ sealed interface FinalQuestView {
 private val COURSE_NAMES = listOf(TextKeys.course_alphabet, TextKeys.course_everyday, TextKeys.course_school, TextKeys.course_health)
 
 /**
- * The Final Quest state holder (S2-24; F-012, F-022, F-083; FR-31, FR-36 to FR-38, FR-58, FR-63, FR-128, NFR-40), the
- * website's createFinalQuestHolder: as ChallengeViewModel, and its result earns badges. Every S2 learner is a guest, so
- * the result says the certificate needs an account.
+ * The Final Quest state holder (S2-24, S3-25a; F-012, F-022, F-083, F-217; FR-31, FR-36 to FR-38, FR-44, FR-58, FR-63,
+ * FR-128, NFR-40), the website's createFinalQuestHolder: as ChallengeViewModel, with its camera items after the quiz, and
+ * its result earns badges. Every S2 learner is a guest, so the result says the certificate needs an account.
  */
 class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQuestId, private val text: Text = c.text) : ViewModel() {
     private val n = c.numbers
@@ -60,6 +61,10 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
     private var badges: List<String> = emptyList() // what this result earned
     private var online = true
     private var busy = false // one event at a time: a second tap while a step saves is dropped
+    private var gone = false // the run is left: no camera starts any more
+
+    /** The one owner of the camera in this run (F-222): its screens' events go straight to it. */
+    val cameraRun = CameraRun(c.checker, n, Activity.FINAL, viewModelScope, c.stopCamera, ::onOutcome)
 
     init {
         viewModelScope.launch {
@@ -70,6 +75,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
                 render()
             }
         }
+        viewModelScope.launch { cameraRun.changes.collect { render() } }
     }
 
     private fun fresh(): SavedRun {
@@ -89,8 +95,9 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
         val row = c.run.get(id.v)
         val made = fresh()
         val atResult = row?.state?.phase == Phase.RESULT || row?.state?.phase == Phase.DONE
-        // A stored row is used only when it fits this Final Quest (sameRun). Else it starts again.
-        if (row == null || !sameRun(row, made.plan, c.content)) {
+        // A stored row is used only when it fits this Final Quest (sameRun) and a camera item holds the quiz result before
+        // it, without which no result could show. Else it starts again.
+        if (row == null || !sameRun(row, made.plan, c.content) || (row.state.phase == Phase.CAMERA && row.state.result == null)) {
             run = made
             return
         }
@@ -99,8 +106,61 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
             c.best.save(id.v, bestOf(row.plan, row.state, n))
             reward(row.state, reopened = true)
         }
-        run = if (atResult) row else SavedRun(row.plan, resumeRun(row.plan, row.state, c.clock.now()))
+        val now = c.clock.now()
+        val state = if (atResult) row.state else pastPassedItems(row.plan, resumeRun(row.plan, row.state, now), now)
+        if (row.state.phase == Phase.CAMERA && state.phase == Phase.DONE) { // its last item had passed: completed only as it reopens
+            c.run.save(id.v, SavedRun(row.plan, state))
+            c.best.save(id.v, bestOf(row.plan, state, n))
+            reward(state, reopened = false)
+        }
+        run = SavedRun(row.plan, state)
         begun = true
+        if (cameraAfterQuiz(row.plan, state)) toCamera(row.plan, state) else beginCamera() // the permission screen shows again
+    }
+
+    /** At a camera item: its first screen. Never once the run is left (FR-54). */
+    private fun beginCamera() {
+        val (plan, state) = run ?: return
+        val at = plan.steps.getOrNull(state.index)
+        if (state.phase == Phase.CAMERA && at is Step.Camera && !gone) cameraRun.begin(at.signs)
+    }
+
+    /** From the settled result straight to the camera item (F-217): the run is saved at it first. */
+    private suspend fun toCamera(plan: Plan, settled: RunState) {
+        save(plan, advance(plan, settled, RunEvent.Next, c.clock.now()))
+        beginCamera()
+    }
+
+    /** A camera answer, as in LessonViewModel: the run, the sign's note and the best row are saved before the next screen
+     *  shows (NFR-40). An item whose end could not be saved opens again, so Close and "Skip for now" stay on screen. */
+    private suspend fun onOutcome(o: CameraOutcome) {
+        try {
+            saveOutcome(o)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (o != CameraOutcome.ItemOver) throw e
+            cameraRun.reset() // the camera never comes back on by itself: it is asked for again (FR-54)
+        }
+        if (o == CameraOutcome.ItemOver) {
+            beginCamera()
+            render()
+        }
+    }
+
+    private suspend fun saveOutcome(o: CameraOutcome) {
+        val (plan, state) = run ?: return
+        val after = afterOutcome(plan, state, o, c.clock.now())
+        if (after !== state) save(plan, after)
+        val note = outcomeNote(o)
+        val sign = (o as? CameraOutcome.Passed)?.sign ?: (o as? CameraOutcome.Missed)?.sign
+        if (note != null && sign != null) noteCameraSign(c, sign, note, c.clock.now())
+        c.best.save(id.v, bestOf(plan, after, n))
+        if (o == CameraOutcome.ItemOver && after.phase == Phase.DONE) { // the badges of the quiz result stay, the new ones are added
+            val earlier = badges
+            reward(after, reopened = false)
+            badges = earlier + badges
+        }
     }
 
     private fun step(f: suspend (SavedRun) -> Unit) {
@@ -144,6 +204,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
             save(plan, settled)
             c.best.save(id.v, bestOf(plan, settled, n))
             reward(settled, reopened = false)
+            if (cameraAfterQuiz(plan, settled)) toCamera(plan, settled)
         }
     }
 
@@ -155,10 +216,21 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
     }
 
     /** Leaving during the run: every answer is already saved, so the next open resumes here. */
-    fun close(nav: Nav) = nav.back()
+    fun close(nav: Nav) {
+        stopCamera()
+        nav.back()
+    }
+
+    override fun onCleared() = stopCamera()
+
+    private fun stopCamera() {
+        gone = true
+        cameraRun.stop()
+    }
 
     /** Leaving the result clears the run. */
     fun leave(nav: Nav) = step {
+        stopCamera()
         c.run.clear(id.v)
         nav.back()
     }
@@ -172,6 +244,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
 
     /** Try again: the same Final Quest from its start screen; the best stays (FR-31). */
     fun again() = step {
+        cameraRun.reset() // the camera is asked for again
         c.run.clear(id.v)
         run = fresh()
         board = Board(step = -1)
@@ -201,29 +274,33 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
             val name = COURSE_NAMES.getOrElse(CARDS.indexOf(k.id)) { TextKeys.s10_final }
             return FinalQuestView.Start(FinalQuestStartState(header, card = name, items = items, pass = need, guest = true, accounts = c.accounts))
         }
+        // An item not passed is already behind the run: its screen counts the item that was missed.
+        val shown = if (cameraRun.screen.value is CameraScreen.NotPassed) state.copy(index = state.index - 1) else state
+        cameraView(CameraViewArgs(cameraRun, c.content, plan, shown, header.copy(cameraOff = !cameraRun.cameraOn), text, n))?.let { return it }
         val result = state.result
-        if ((state.phase == Phase.RESULT || state.phase == Phase.DONE) && result != null) {
+        if (result != null && (state.phase == Phase.DONE || (state.phase == Phase.RESULT && !cameraAfterQuiz(plan, state)))) {
             val r = runResult(plan, state, n)
             // A camera item counts as an item; a skipped one is not right (FR-38).
-            val cams = plan.steps.indices.filter { plan.steps[it] is Step.Camera }.map { i -> state.answers.find { it.step == i } }
-            val right = r.correct + cams.count { it?.right == true }
+            val cams = cameraItems(plan, state)
+            val right = r.correct + cams.count { it.passed }
             return FinalQuestView.Result(
                 FinalQuestResultState(
                     header = header,
                     passed = finalQuestPassed(right, items, n),
                     items = Count(right, items),
                     need = need,
-                    skipped = cams.count { it?.skipped == true }.takeIf { it > 0 },
+                    skipped = cams.count { it.skipped }.takeIf { it > 0 },
                     points = result.pointsAdded.takeIf { it > 0 },
                     badges = badgeWords(badges, text),
                     guest = true,
                 )
             )
         }
+        if (state.phase == Phase.RESULT) return FinalQuestView.Loading // on its way to the camera item
         return when (val q = quizView(c.content, plan, state, board, header, text)) {
             is QuizScreen.Pick -> FinalQuestView.WatchPick(q.state)
             is QuizScreen.Pairs -> FinalQuestView.Match(q.state)
-            null -> FinalQuestView.Loading // a camera step: S3 adds its view
+            null -> _view.value // an item just ended: its last screen stays until the next one is saved and begins
         }
     }
 }

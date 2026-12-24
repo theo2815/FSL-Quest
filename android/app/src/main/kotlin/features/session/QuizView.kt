@@ -14,6 +14,7 @@ import ph.fslquest.core.SignKind
 import ph.fslquest.core.StopKind
 import ph.fslquest.core.applyNote
 import ph.fslquest.core.earnedBadges
+import ph.fslquest.core.engine.Activity
 import ph.fslquest.core.engine.Phase
 import ph.fslquest.core.engine.Plan
 import ph.fslquest.core.engine.RunEvent
@@ -21,6 +22,7 @@ import ph.fslquest.core.engine.RunState
 import ph.fslquest.core.engine.SavedRun
 import ph.fslquest.core.engine.Step
 import ph.fslquest.core.engine.advance
+import ph.fslquest.core.engine.cameraItemPassed
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
@@ -69,11 +71,12 @@ internal data class MatchPair(val sign: SignId, val meaning: SignId)
 // shortcut: numbers.json matchPairs is 3 and the text has match.s1 to match.s3; add keys if it grows.
 private val MATCH_KEYS = listOf(TextKeys.match_s1, TextKeys.match_s2, TextKeys.match_s3)
 
-/** Two steps alike but for a question's signs: the same kind, the same sign card, as many options. */
+/** Two steps alike but for the signs they ask: the same kind, the same sign card, as many options or camera signs. */
 private fun sameShape(a: Step, b: Step) = when (a) {
     is Step.Quiz -> b is Step.Quiz && a.item.kind == b.item.kind && a.item.options.size == b.item.options.size
     is Step.Sign -> a == b
-    else -> a::class == b::class
+    is Step.Camera -> b is Step.Camera && a.signs.size == b.signs.size
+    Step.Note -> a == b
 }
 
 private fun signsOf(p: Plan) = p.steps.flatMap {
@@ -86,18 +89,46 @@ private fun signsOf(p: Plan) = p.steps.flatMap {
 }
 
 /** A stored row is outside input: it is used only when it is of this version, its plan has the shape of [plan] (only the
- *  questions may differ), it names signs the content has, it answers each step once, and a result or summary holds its
- *  result at its own step. Else the run starts again. */
+ *  questions may differ), it names signs the content has, it answers each step once (a camera item once per sign), and a
+ *  result or summary holds its result at its own step; only a Final Quest is done without a pass. Else the run starts
+ *  again. */
 internal fun sameRun(row: SavedRun, plan: Plan, c: Content): Boolean {
     val (p, s) = row
     return s.v == 1 && p.id == plan.id && p.activity == plan.activity && p.gateAfter == plan.gateAfter && p.steps.size == plan.steps.size &&
         p.steps.zip(plan.steps).all { (a, b) -> sameShape(a, b) } && signsOf(p).all { findSign(c, it) != null } &&
-        s.answers.distinctBy { it.step }.size == s.answers.size &&
+        s.answers.filter { p.steps.getOrNull(it.step) !is Step.Camera }.let { a -> a.distinctBy { it.step }.size == a.size } &&
         when (s.phase) {
-            Phase.DONE -> s.result?.passed == true && s.index == plan.steps.size
+            Phase.DONE -> s.result != null && (p.activity == Activity.FINAL || s.result?.passed == true) && s.index == plan.steps.size
             Phase.RESULT -> s.result != null && s.index == plan.gateAfter
             else -> true
         }
+}
+
+/** The settled quiz result leads to a camera item, not to the result screen (F-217); a Challenge under its pass mark shows
+ *  its result at once (FR-30). */
+internal fun cameraAfterQuiz(plan: Plan, state: RunState): Boolean {
+    val gate = plan.gateAfter ?: return false
+    return state.phase == Phase.RESULT && plan.steps.size > gate + 1 && (plan.activity != Activity.CHALLENGE || state.result?.passed == true)
+}
+
+internal data class CameraItemStatus(val signs: List<SignId>, val passed: Boolean, val skipped: Boolean, val notPassed: Boolean)
+
+/** Each camera item of the run, in plan order (FR-35, FR-38). */
+internal fun cameraItems(plan: Plan, state: RunState): List<CameraItemStatus> = plan.steps.withIndex().mapNotNull { (i, step) ->
+    if (step !is Step.Camera) return@mapNotNull null
+    val of = state.answers.filter { it.step == i }
+    CameraItemStatus(step.signs, cameraItemPassed(plan, state, i), of.any { it.skipped }, of.any { it.notPassed })
+}
+
+/** Closed on the passed screen of an item's last sign: that item is over, so the run moves past it (F-234). */
+internal fun pastPassedItems(plan: Plan, state: RunState, now: String): RunState {
+    var at = state
+    while (at.phase == Phase.CAMERA) {
+        val moved = advance(plan, at, RunEvent.Next, now)
+        if (moved == at) break
+        at = moved
+    }
+    return at
 }
 
 /** A sign's photo, when it has no video; a quiz takes the one with the letter erased. */

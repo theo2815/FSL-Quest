@@ -1,12 +1,16 @@
 package ph.fslquest.app.real
 
+import androidx.lifecycle.ViewModelStore
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import androidx.navigation.testing.TestNavHostController
 import androidx.navigation.toRoute
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -27,23 +31,37 @@ import ph.fslquest.app.CertificateRoute
 import ph.fslquest.app.CourseRoute
 import ph.fslquest.app.FinalQuestRoute
 import ph.fslquest.app.Nav
+import ph.fslquest.app.features.session.CameraOutcome
+import ph.fslquest.app.features.session.CameraView
+import ph.fslquest.app.features.session.Count
 import ph.fslquest.app.features.session.FinalQuestView
 import ph.fslquest.app.features.session.FinalQuestViewModel
 import ph.fslquest.app.features.session.Run
+import ph.fslquest.app.features.session.afterOutcome
 import ph.fslquest.app.gallery.PHONE
+import ph.fslquest.core.CameraEntry
+import ph.fslquest.core.CameraState
 import ph.fslquest.core.CardId
+import ph.fslquest.core.Content
 import ph.fslquest.core.FinalQuestId
 import ph.fslquest.core.QuizItem
 import ph.fslquest.core.QuizKind
 import ph.fslquest.core.SignId
 import ph.fslquest.core.StopKind
 import ph.fslquest.core.cardStops
+import ph.fslquest.core.engine.Phase
 import ph.fslquest.core.engine.Step
+import ph.fslquest.core.engine.bestOf
 import ph.fslquest.core.finalQuestPassed
 import ph.fslquest.core.rules.Best
 import ph.fslquest.core.stopUnlocked
 import ph.fslquest.data.Lang
+import ph.fslquest.data.Opened
 import ph.fslquest.data.TextKeys
+import ph.fslquest.signcheck.CheckAnswer
+import ph.fslquest.signcheck.CheckAnswer.Matched
+import ph.fslquest.signcheck.CheckAnswer.NotMatched
+import ph.fslquest.signcheck.MissHint
 import ph.fslquest.ui.MatchSide
 
 /**
@@ -174,15 +192,7 @@ class FinalQuestViewModelTest {
         val result = vm.play(c).state
         assertTrue(result.guest)
         assertEquals(listOf("Alphabet Master"), result.badges.map { it.name })
-        val controller = TestNavHostController(RuntimeEnvironment.getApplication()).apply {
-            navigatorProvider.addNavigator(ComposeNavigator())
-            graph = createGraph(CourseRoute("alphabet")) {
-                composable<CourseRoute> {}
-                composable<FinalQuestRoute> {}
-                composable<CertificateRoute> {}
-            }
-            navigate(FinalQuestRoute(FQ))
-        }
+        val controller = host()
         vm.onCertificate(Nav(controller) {})
         settle { controller.currentBackStackEntry?.destination?.route?.contains("CertificateRoute") == true }
         assertEquals("alphabet", controller.currentBackStackEntry!!.toRoute<CertificateRoute>().card)
@@ -246,6 +256,244 @@ class FinalQuestViewModelTest {
         }
         assertEquals(1, n)
         assertEquals(0, runBlocking { c.run.get(FQ) }!!.state.answers.size) // the new run, saved over the old row
+    }
+
+    // S3-25a: the camera items (F-217, F-222, F-273, F-423; FR-37, FR-38, FR-44, FR-54, FR-128), after the quiz and before the result
+
+    private fun cameraContainer(content: Content, vararg script: CheckAnswer, fake: FakeChecker = FakeChecker(script.toList()), opened: Opened = memoryDb()) =
+        testContainer(checker = { fake }, content = content, opened = opened) to fake
+
+    /** One event, then the view of [V] it leads to. */
+    private inline fun <reified V : FinalQuestView> FinalQuestViewModel.to(f: FinalQuestViewModel.() -> Unit): V {
+        f()
+        settle { view.value is V }
+        return at()
+    }
+
+    private fun fiveCameraSigns() = cameralessContent().copy(camera = ('a'..'e').map { CameraEntry(SignId("sign-$it"), CameraState.DRAFT) })
+
+    /** Start, then every quiz item, [right] of them right: the first camera screen. */
+    private fun toCamera(c: AppContainer, right: Int = 19) = started(c).apply { quiz(c, right) }
+
+    private fun FinalQuestViewModel.quiz(c: AppContainer, right: Int) {
+        tap { begin() }
+        repeat(saved(c).plan.steps.count { it is Step.Quiz }) { answer(c, it < right, FQ) }
+        at<CameraView.Permission>()
+    }
+
+    /** Turns the camera on and passes [items] camera items, up to the result. */
+    private fun FinalQuestViewModel.passAll(items: Int): FinalQuestView.Result {
+        to<CameraView.Ready> { cameraRun.allow() }
+        repeat(items) { i ->
+            to<CameraView.Passed> { cameraRun.startTry() }
+            if (i < items - 1) to<CameraView.Ready> { cameraRun.next() }
+        }
+        return to<FinalQuestView.Result> { cameraRun.next() }
+    }
+
+    /** Skips every camera item, up to the result; a tap while a skip is being saved is dropped. */
+    private fun FinalQuestViewModel.skipAll(): FinalQuestView.Result {
+        settle {
+            cameraRun.skip()
+            view.value is FinalQuestView.Result
+        }
+        return at()
+    }
+
+    /** Turns the camera on and misses the item's 3 tries. */
+    private fun FinalQuestViewModel.missItem(): CameraView.ItemNotPassed {
+        to<CameraView.Ready> { cameraRun.allow() }
+        for (next in listOf(2, 3)) {
+            cameraRun.startTry()
+            settle { (view.value as? CameraView.Missed)?.state?.miss?.tries == Count(next, 3) }
+        }
+        return to<CameraView.ItemNotPassed> { cameraRun.startTry() }
+    }
+
+    private fun saved(c: AppContainer) = runBlocking { c.run.get(FQ) }!!
+    private fun best(c: AppContainer) = runBlocking { c.best.get(FQ) }!!
+    private val miss = NotMatched(MissHint.MORE_LIGHT)
+
+    /** Every view the holder shows while [f] runs. */
+    private fun FinalQuestViewModel.shown(f: () -> Unit): List<FinalQuestView> {
+        val seen = mutableListOf<FinalQuestView>()
+        val watch = CoroutineScope(main)
+        watch.launch { view.collect { seen += it } }
+        main.scheduler.runCurrent()
+        f()
+        watch.cancel()
+        return seen
+    }
+
+    @Test
+    fun `the camera item shows after the last quiz item and before any result`() {
+        val (c, fake) = cameraContainer(contentWithCameraSign("sign-a"))
+        val vm = started(c)
+        assertEquals(20, vm.at<FinalQuestView.Start>().state.items)
+        val seen = vm.shown { vm.quiz(c, 19) }
+        assertTrue("$seen", seen.none { it is FinalQuestView.Result })
+        assertTrue(vm.at<CameraView.Permission>().state.header.let { it.cameraOff && !it.noCamera })
+        assertEquals(Phase.CAMERA to 0, saved(c).state.phase to fake.starts)
+    }
+
+    @Test
+    fun `a camera pass counts as a right item in the result`() {
+        val (c, fake) = cameraContainer(contentWithCameraSign("sign-a"), Matched)
+        val result = toCamera(c, 15).passAll(1).state
+        assertEquals(true to Count(16, 20), result.passed to result.items)
+        assertNull(result.skipped)
+        assertEquals(listOf("First Sign", "Alphabet Master"), result.badges.map { it.name })
+        assertEquals(1 to 1, fake.starts to fake.stops)
+    }
+
+    @Test
+    fun `FR-38 Skip for now counts the camera item as not passed`() {
+        val (c) = cameraContainer(contentWithCameraSign("sign-a"))
+        val result = toCamera(c, 15).skipAll().state
+        assertEquals(Triple(false, Count(15, 20), 1), Triple(result.passed, result.items, result.skipped))
+        assertFalse(best(c).completed)
+        assertEquals(emptyList<String>(), runBlocking { c.badges.all() }.map { it.id })
+    }
+
+    @Test
+    fun `FR-44 three misses show the item not passed screen and then the result`() {
+        val (c, fake) = cameraContainer(contentWithCameraSign("sign-a"), miss, miss, miss)
+        val vm = toCamera(c)
+        assertEquals("Letter A", vm.missItem().state.sign.word)
+        assertEquals(1, fake.stops)
+        // Closed on that screen: the run is done, and it reopens at its result with its badge (F-188).
+        assertEquals(listOf("Alphabet Master"), started(c).at<FinalQuestView.Result>().state.badges.map { it.name })
+        val result = vm.to<FinalQuestView.Result> { cameraRun.next() }.state
+        assertEquals(Triple(true, Count(19, 20), null), Triple(result.passed, result.items, result.skipped))
+        assertEquals(result.copy(badges = emptyList()), started(c).at<FinalQuestView.Result>().state.copy(badges = emptyList()))
+    }
+
+    @Test
+    fun `F-273 a Final Quest with every camera item skipped can still be finished`() {
+        val (c, fake) = cameraContainer(contentWithCameraSign("sign-a"))
+        val result = toCamera(c, 16).skipAll().state
+        assertEquals(Triple(true, Count(16, 20), 1), Triple(result.passed, result.items, result.skipped))
+        assertEquals(Phase.DONE to 0, saved(c).state.phase to fake.starts)
+        assertTrue(best(c).completed)
+    }
+
+    @Test
+    fun `FR-54 Close and onCleared on a camera screen stop the camera once`() {
+        val (c, fake) = cameraContainer(contentWithCameraSign("sign-a"))
+        val vm = toCamera(c)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        val controller = host()
+        vm.close(Nav(controller) {})
+        assertEquals(1, fake.stops)
+        assertTrue(controller.currentBackStackEntry?.destination?.route?.contains("CourseRoute") == true)
+        ViewModelStore().apply { put("final", vm) }.clear()
+        assertEquals(1 to 1, fake.starts to fake.stops)
+        val (c2, on) = cameraContainer(contentWithCameraSign("sign-a"))
+        val cleared = toCamera(c2)
+        cleared.to<CameraView.Ready> { cameraRun.allow() }
+        ViewModelStore().apply { put("final", cleared) }.clear()
+        assertEquals(1 to false, on.stops to cleared.cameraRun.cameraOn)
+        // Left as the next item is on its way: its camera must not start.
+        val (c3, late) = cameraContainer(fiveCameraSigns(), Matched)
+        val left = toCamera(c3, 15)
+        left.to<CameraView.Ready> { cameraRun.allow() }
+        left.to<CameraView.Passed> { cameraRun.startTry() }
+        left.cameraRun.next()
+        left.close(Nav(host()) {})
+        settle { saved(c3).state.index == 16 }
+        main.scheduler.advanceUntilIdle()
+        assertEquals(1 to 1, late.starts to late.stops)
+    }
+
+    @Test
+    fun `FR-38 the Final Quest ViewModel result passed agrees with the engine best completed`() {
+        fun check(items: Int, passed: Boolean, vararg script: CheckAnswer, camera: FinalQuestViewModel.() -> FinalQuestView.Result) {
+            val (c) = cameraContainer(contentWithCameraSign("sign-a"), *script)
+            val result = toCamera(c, 15).camera().state
+            assertEquals(Count(items, 20) to passed, result.items to result.passed)
+            assertEquals(result.passed, saved(c).let { bestOf(it.plan, it.state, c.numbers) }.completed)
+            assertEquals(result.passed, best(c).completed)
+        }
+        check(16, true, Matched) { passAll(1) }
+        check(15, false) { skipAll() }
+        check(15, false, miss, miss, miss) {
+            missItem()
+            to<FinalQuestView.Result> { cameraRun.next() }
+        }
+    }
+
+    @Test
+    fun `Try again asks for the camera permission again`() {
+        val (c, fake) = cameraContainer(contentWithCameraSign("sign-a"), Matched)
+        val vm = toCamera(c)
+        vm.passAll(1)
+        vm.tap { again() }
+        vm.quiz(c, 19)
+        assertEquals(1, fake.starts)
+    }
+
+    @Test
+    fun `a run closed after its last sign passed reopens as done with its best row saved`() {
+        val (c) = cameraContainer(contentWithCameraSign("sign-a"), Matched)
+        val vm = toCamera(c, 15)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        vm.close(Nav(host()) {})
+        assertEquals(Phase.CAMERA, saved(c).state.phase)
+        // The app died before the best row was saved: a fresh database holds only the run.
+        val (c2, fake) = cameraContainer(contentWithCameraSign("sign-a"))
+        runBlocking { c2.run.save(FQ, saved(c)) }
+        for (open in 1..2) { // reopened as done, and once more from the saved done run: its badges are named both times (F-188)
+            val result = started(c2).at<FinalQuestView.Result>().state
+            assertEquals(true to Count(16, 20), result.passed to result.items)
+            assertEquals(listOf("First Sign", "Alphabet Master"), result.badges.map { it.name })
+            assertEquals(Phase.DONE, saved(c2).state.phase)
+        }
+        assertEquals(true to true, best(c2).let { it.completed to it.signCheckPassed })
+        assertEquals(0, fake.starts)
+    }
+
+    @Test
+    fun `the item not passed screen counts the item that was missed`() {
+        val (c) = cameraContainer(contentWithTwoCameraSigns(), miss, miss, miss)
+        val vm = toCamera(c, 18)
+        val missed = vm.missItem().state
+        assertEquals(Count(1, 2), missed.count)
+        // The run is at item 2 now: a late pass of the missed sign is never credited to it (FR-38).
+        val (plan, state) = saved(c)
+        assertEquals(state, afterOutcome(plan, state, CameraOutcome.Passed(missed.sign.id, 1), NOW))
+        assertEquals(Count(2, 2), vm.to<CameraView.Ready> { cameraRun.next() }.state.count)
+    }
+
+    @Test
+    fun `FR-38 FR-128 a 15 plus 5 Final Quest fails when all 5 camera items are skipped`() {
+        val (c) = cameraContainer(fiveCameraSigns())
+        val vm = toCamera(c, 15)
+        assertEquals(15 to 5, saved(c).plan.steps.let { s -> s.count { it is Step.Quiz } to s.count { it is Step.Camera } })
+        val result = vm.skipAll().state
+        assertEquals(Triple(false, Count(15, 20), 5), Triple(result.passed, result.items, result.skipped))
+        assertFalse(best(c).completed)
+    }
+
+    @Test
+    fun `FR-38 FR-128 a 15 plus 5 Final Quest passes with 11 of 15 quiz and 5 of 5 camera`() {
+        val (c, fake) = cameraContainer(fiveCameraSigns(), *Array(5) { Matched })
+        val result = toCamera(c, 11).passAll(5).state
+        assertEquals(true to Count(16, 20), result.passed to result.items)
+        assertEquals(true to true, best(c).let { it.completed to it.signCheckPassed })
+        assertTrue("Alphabet Master" in result.badges.map { it.name })
+        assertEquals(5, fake.asked.distinct().size)
+    }
+
+    /** A controller at the alphabet map with the Final Quest open above it, with stand-in screens. */
+    private fun host() = TestNavHostController(RuntimeEnvironment.getApplication()).apply {
+        navigatorProvider.addNavigator(ComposeNavigator())
+        graph = createGraph(CourseRoute("alphabet")) {
+            composable<CourseRoute> {}
+            composable<FinalQuestRoute> {}
+            composable<CertificateRoute> {}
+        }
+        navigate(FinalQuestRoute(FQ))
     }
 
     private companion object {
