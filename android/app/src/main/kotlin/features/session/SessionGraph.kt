@@ -81,6 +81,7 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
             is ChallengeView.Start -> ChallengeStartScreen(v.state, text, onClose = close, onStart = vm::begin)
             is ChallengeView.WatchPick -> WatchPickScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
             is ChallengeView.Match -> MatchScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
+            is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = close)
             is ChallengeView.Result -> ChallengeResultScreen(
                 v.state, text, onClose = { vm.leave(nav) }, onContinue = { vm.onContinue(nav) }, onTryAgain = vm::again, onMap = { vm.leave(nav) },
             )
@@ -100,6 +101,7 @@ fun NavGraphBuilder.sessionGraph(c: AppContainer, nav: Nav) {
             is FinalQuestView.Start -> FinalQuestStartScreen(v.state, text, onClose = close, onStart = vm::begin, onSignUp = {})
             is FinalQuestView.WatchPick -> WatchPickScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
             is FinalQuestView.Match -> MatchScreen(v.state, text, onClose = close, onPick = vm::pick, onNext = vm::next)
+            is CameraView -> CameraScreens(v, vm.cameraRun, text, onClose = close)
             is FinalQuestView.Result -> FinalQuestResultScreen(
                 v.state, text, onClose = { vm.leave(nav) }, onCertificate = { vm.onCertificate(nav) }, onTryAgain = vm::again,
                 onReview = nav::practice, onMap = { vm.leave(nav) },

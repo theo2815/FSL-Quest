@@ -356,7 +356,13 @@ class CameraRun(
 
 /** An outcome's engine event: the only place that knows the engine's camera events (S3-22). */
 fun afterOutcome(plan: Plan, state: RunState, o: CameraOutcome, now: String): RunState = when (o) {
-    is CameraOutcome.Passed -> advance(plan, state, RunEvent.Answer(right = true), now)
+    // The engine gives a pass to the item's next open sign, so only a sign of this item with no pass yet is told to it: a
+    // reopened item asks its first sign again, and a failed save can leave an earlier item's screen up (FR-34, FR-38).
+    is CameraOutcome.Passed -> {
+        val asked = (plan.steps.getOrNull(state.index) as? Step.Camera)?.signs.orEmpty()
+        val had = state.answers.any { it.step == state.index && it.right && it.sign == o.sign }
+        if (o.sign in asked && !had) advance(plan, state, RunEvent.Answer(right = true), now) else state
+    }
     is CameraOutcome.Missed -> advance(plan, state, RunEvent.Answer(right = false), now)
     is CameraOutcome.NotPassed -> advance(plan, state, RunEvent.NotPassed, now)
     CameraOutcome.Skipped -> advance(plan, state, RunEvent.Skip, now)
@@ -371,7 +377,7 @@ fun outcomeNote(o: CameraOutcome): NoteEvent? = when (o) {
 }
 
 /** The camera screens, shared by every holder that has a camera step; [CameraScreens] draws them. */
-sealed interface CameraView : LessonView {
+sealed interface CameraView : LessonView, ChallengeView, FinalQuestView {
     data class Permission(val state: CameraPermissionState) : CameraView
     data class CheckerLoading(val state: CheckerLoadingState) : CameraView
     data class Ready(val state: SignCheckReadyState) : CameraView
