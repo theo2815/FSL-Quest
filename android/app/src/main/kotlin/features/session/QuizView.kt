@@ -213,3 +213,9 @@ internal suspend fun noteSigns(c: AppContainer, notes: List<Pair<SignId, Boolean
         applyNote(old, sign, if (right) NoteEvent.RIGHT else NoteEvent.MISSED, at)?.let { c.notes.save(it) }
     }
 }
+
+/** A sign's note after a camera answer (FR-58, FR-67). */
+internal suspend fun noteCameraSign(c: AppContainer, sign: SignId, event: NoteEvent, at: String) {
+    val old = c.notes.all().find { it.sign == sign }
+    applyNote(old, sign, event, at)?.let { c.notes.save(it) }
+}

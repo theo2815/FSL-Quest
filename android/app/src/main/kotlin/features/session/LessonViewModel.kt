@@ -103,12 +103,25 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
             run = SavedRun(plan, startRun(plan, now))
             return
         }
-        // At its result or summary the run was saved; its best may not have been (F-188). The merge is repeat-safe.
-        if (row.state.phase == Phase.RESULT || row.state.phase == Phase.DONE) best = c.best.save(id.v, bestOf(row.plan, row.state, n))
+        // From its result on the run was saved; its best may not have been (F-188). The merge is repeat-safe.
+        if (row.state.phase == Phase.RESULT || row.state.phase == Phase.CAMERA || row.state.phase == Phase.DONE) best = c.best.save(id.v, bestOf(row.plan, row.state, n))
         if (row.state.phase == Phase.RESULT) reward(row.state, reopened = true) // the summary is not shown yet: its rewards are rebuilt
         // A run at its summary is shown again as its summary, never resumed as a lesson; the saved plan is never built again.
-        run = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, resumeRun(row.plan, row.state, now))
+        run = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, pastPassed(row.plan, resumeRun(row.plan, row.state, now), now))
+        // Completed only as it reopens: its rewards were not given yet.
+        run?.state?.let { if (row.state.phase == Phase.CAMERA && it.phase == Phase.DONE) reward(it, reopened = false) }
         beginCamera()
+    }
+
+    /** Closed on a passed screen: that item is over, so the lesson opens at the next one or at its summary (F-234). */
+    private fun pastPassed(plan: Plan, state: RunState, now: String): RunState {
+        var at = state
+        while (at.phase == Phase.CAMERA) {
+            val moved = advance(plan, at, RunEvent.Next, now)
+            if (moved == at) break
+            at = moved
+        }
+        return at
     }
 
     /** At a camera step: its item, on the permission screen the first time. Never once the lesson is left (FR-54). */
@@ -118,7 +131,8 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         if (at is Step.Camera && !_left.value) cameraRun.begin(at.signs)
     }
 
-    /** A camera answer, saved before the next screen shows (NFR-40). An item that is over leads to the next one or ends the lesson. */
+    /** A camera answer: the run, the sign's note and the best row (a skip or a pass completes the lesson even if the app
+     *  closes next) are saved before the next screen shows (NFR-40). An item that is over leads to the next one or ends the lesson. */
     private suspend fun onOutcome(o: CameraOutcome) {
         val (plan, state) = run ?: return
         val after = afterOutcome(plan, state, o, c.clock.now())
@@ -126,7 +140,16 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
             save(plan, after)
             if (after.phase == Phase.DONE && after.answers.any { it.skipped }) skippedShown = true
         }
+        val note = outcomeNote(o)
+        val sign = (o as? CameraOutcome.Passed)?.sign ?: (o as? CameraOutcome.Missed)?.sign
+        if (note != null && sign != null) noteCameraSign(c, sign, note, c.clock.now())
+        best = c.best.save(id.v, bestOf(plan, after, n))
         if (o == CameraOutcome.ItemOver) {
+            if (after.phase == Phase.DONE) { // completed only now: the quiz result's badges stay, the new ones are added
+                val earlier = badges
+                reward(after, reopened = false)
+                badges = earlier + badges
+            }
             beginCamera()
             render()
         }
@@ -185,8 +208,8 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         val at = settled.savedAt
         val earned = awardBadges(c, camera, at)
         val all = c.best.all()
-        // shortcut: on a first completion the row had no stars before (no camera step in S2); keep the best from before the
-        // run when camera steps can leave a lesson passed but not completed (S3).
+        // The cards are worked out after the last camera step too, so a lesson completed by a skip or a pass opens its cards (FR-59);
+        // the row from before this run is taken out (without), so the first completion is seen.
         val without = all - id.v
         badges = if (reopened) c.badges.all().filter { it.at == at }.map { it.id } else earned
         cardsOpened = if (settled.result?.again == true) emptyList()
@@ -250,7 +273,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         if (state.phase == Phase.DONE && result != null) {
             val after = topic?.lessons?.getOrNull(place + 1)?.let { findLesson(c.content, it) }
             val b = best
-            val mastered = b != null && lessonStatus(LessonFacts(false, true, b.quizPassed, false, b.completed, 0)) == Status.MASTERED
+            val mastered = b != null && lessonStatus(LessonFacts(false, true, b.quizPassed, b.signCheckPassed, b.completed, lesson.signs.count { it in camera })) == Status.MASTERED
             return LessonView.Summary(
                 LessonSummaryState(
                     header = header(1),
