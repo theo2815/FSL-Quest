@@ -69,11 +69,14 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 	let camTick = $state(0);
 	let busy = false; // one event at a time: a second tap while a step saves is dropped
 	let stopped = false;
+	let asked = -1; // the plan step of the camera item on screen
 
 	function beginCamera(plan: Plan, state: RunState) {
 		if (stopped || state.phase !== 'camera') return;
 		const s = plan.steps[state.index];
-		if (s?.kind === 'camera') cameraRun.begin([...s.signs]);
+		if (s?.kind !== 'camera') return;
+		asked = state.index;
+		cameraRun.begin([...s.signs]);
 	}
 
 	/** From the settled result straight to the first camera item (F-193): the run is saved at it first. */
@@ -97,7 +100,9 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 	async function outcome(o: CameraOutcome) {
 		if (stopped || !run) return;
 		const { plan, state } = run;
-		const after = afterOutcome(plan, state, o, d.clock());
+		// A third miss saves the run at the next item first: a Skip tapped before its best row is saved is still for the
+		// item on screen, so it never skips a sign the learner has not seen (FR-45).
+		const after = state.index === asked ? afterOutcome(plan, state, o, d.clock()) : state;
 		await save(plan, after);
 		if (stopped) return;
 		const note = outcomeNote(o);

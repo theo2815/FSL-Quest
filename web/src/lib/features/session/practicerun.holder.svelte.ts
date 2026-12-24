@@ -81,11 +81,13 @@ export function createPracticeRunHolder(d: PracticeRunDeps, kind: PracticeKind, 
 	}
 	async function outcome(o: CameraOutcome) {
 		if (stopped || !run) return;
-		const { plan } = run;
-		const state = afterOutcome(plan, run.state, o, d.clock());
 		const note = outcomeNote(o);
 		if (note && 'sign' in o) await noteCameraSign(d.store, o.sign, note, d.clock());
-		if (o.t === 'item-over' && state.phase === 'done') await setEnd();
+		// Read only now: a Skip tapped while the note was being saved has moved the run on, and it stands (FR-45).
+		const { plan } = run;
+		const state = afterOutcome(plan, run.state, o, d.clock());
+		// Any outcome can find the set done: a skip of the last item, or a late miss the end must count.
+		if (state.phase === 'done') await setEnd();
 		if (stopped) return;
 		run = { plan, state }; // nothing is saved: a set is never saved and never writes a best row (F-187)
 		if (o.t === 'item-over') beginCamera(plan, state);
