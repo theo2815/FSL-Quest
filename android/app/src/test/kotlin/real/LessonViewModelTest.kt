@@ -52,6 +52,7 @@ import ph.fslquest.core.engine.Step
 import ph.fslquest.core.engine.buildPlan
 import ph.fslquest.core.engine.settleQuiz
 import ph.fslquest.core.rules.Best
+import ph.fslquest.core.stopUnlocked
 import ph.fslquest.data.Lang
 import ph.fslquest.data.StoreMode
 import ph.fslquest.signcheck.CannotSeeReason
@@ -885,10 +886,147 @@ class LessonViewModelTest {
         settle { vm.at<CameraView.Passed>().state.header.cameraOff }
     }
 
+    // S3-24b: what a camera answer leaves behind (F-216, F-219, F-232, F-234, F-427)
+
+    /** The lesson passed and the camera on: the ready screen. */
+    private fun toReady(c: AppContainer) = toCamera(c).apply { to<CameraView.Ready> { cameraRun.allow() } }
+
+    private fun note(c: AppContainer) = notes(c).find { it.sign == A }
+
+    private fun LessonViewModel.skipToSummary(): LessonView.Summary {
+        to<LessonView.Skipped> { cameraRun.skip() }
+        return to<LessonView.Summary> { continueAfterSkipped() }
+    }
+
+    @Test
+    fun `FR-32 quiz passed plus Skip for now saves completed, not mastered, and the next lesson opens`() {
+        val (c) = cameraContainer()
+        val vm = toCamera(c)
+        assertFalse(best(c)!!.completed)
+        assertFalse(stopUnlocked(L2, runBlocking { c.best.all() }, c.content, c.numbers))
+        vm.to<LessonView.Skipped> { cameraRun.skip() }
+        assertEquals(Triple(true, true, false), best(c)!!.let { Triple(it.completed, it.quizPassed, it.signCheckPassed) })
+        assertTrue(stopUnlocked(L2, runBlocking { c.best.all() }, c.content, c.numbers))
+        assertNull(note(c)?.takeIf { it.missed || it.firstTryPass }) // a skip is no miss
+    }
+
+    @Test
+    fun `FR-32 a camera pass saves signCheckPassed and the summary says Mastered`() {
+        val (c) = cameraContainer(Matched)
+        val vm = toReady(c)
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        val summary = vm.to<LessonView.Summary> { cameraRun.next() }.state
+        assertEquals(Triple(true, true, true), best(c)!!.let { Triple(it.completed, it.quizPassed, it.signCheckPassed) })
+        assertTrue(summary.mastered)
+        assertEquals(listOf("First Sign", "Perfect Lesson"), summary.badges.map { it.name })
+    }
+
+    @Test
+    fun `FR-32 the summary after a skip says Completed, not Mastered`() {
+        val (c) = cameraContainer()
+        val summary = toCamera(c).skipToSummary().state
+        assertFalse(summary.mastered)
+        main.scheduler.advanceUntilIdle()
+        assertEquals(emptyList<String>(), runBlocking { c.badges.all() }.map { it.id }) // Perfect Lesson asks for Mastered
+    }
+
+    @Test
+    fun `FR-58 a first-try camera pass writes firstTryPass for the sign`() {
+        val (c) = cameraContainer(Matched)
+        toReady(c).to<CameraView.Passed> { cameraRun.startTry() }
+        assertEquals(SignNote(A, missed = false, missedAt = null, firstTryPass = true), note(c))
+    }
+
+    @Test
+    fun `a camera pass on try 2 writes no firstTryPass`() {
+        val (c) = cameraContainer(NotMatched(MissHint.MORE_LIGHT), Matched)
+        val vm = toReady(c)
+        vm.to<CameraView.Missed> { cameraRun.startTry() }
+        vm.to<CameraView.Passed> { cameraRun.tryAgain() }
+        assertEquals(SignNote(A, missed = false, missedAt = null, firstTryPass = false), note(c)) // the miss is made good
+    }
+
+    @Test
+    fun `FR-67 a camera miss writes a missed note for the sign`() {
+        val (c) = cameraContainer(NotMatched(MissHint.MORE_LIGHT))
+        toReady(c).to<CameraView.Missed> { cameraRun.startTry() }
+        assertEquals(SignNote(A, missed = true, missedAt = NOW, firstTryPass = false), note(c))
+    }
+
+    @Test
+    fun `FR-58 the tenth first-try camera pass earns Camera Pro and the summary names it`() {
+        val (c) = cameraContainer(Matched)
+        val nine = ('b'..'z').take(c.numbers.badges.cameraProSigns - 1).map { SignId("sign-$it") }
+        assertEquals(9, nine.size)
+        runBlocking { for (s in nine) c.notes.save(SignNote(s, missed = false, missedAt = null, firstTryPass = true)) }
+        val vm = toReady(c)
+        assertFalse("camera" in runBlocking { c.badges.all() }.map { it.id })
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        // First Sign came at the quiz result, from the nine notes; the last camera step adds the other two.
+        val names = vm.to<LessonView.Summary> { cameraRun.next() }.state.badges.map { it.name }
+        assertEquals(listOf("First Sign", "Perfect Lesson", "Camera Pro"), names)
+    }
+
+    @Test
+    fun `the best row is saved after each camera answer, before the next screen`() {
+        val (c) = cameraContainer(Matched, content = contentWithTwoCameraSigns())
+        val vm = toReady(c)
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        assertEquals(70 to false, best(c)!!.let { it.points to it.completed }) // one of two items: its points, not the lesson yet
+        vm.to<CameraView.Ready> { cameraRun.next() }
+        vm.to<LessonView.Skipped> { cameraRun.skip() }
+        assertEquals(Triple(70, true, false), best(c)!!.let { Triple(it.points, it.completed, it.signCheckPassed) })
+    }
+
+    @Test
+    fun `F-234 a run saved at the camera step shows the permission screen after a reopen, with the camera off and the fake never started`() {
+        val (c, fake) = cameraContainer()
+        toCamera(c).close()
+        val vm = started(c)
+        assertTrue(vm.at<CameraView.Permission>().state.header.cameraOff)
+        assertEquals(0, fake.starts)
+        assertFalse(vm.cameraRun.cameraOn)
+    }
+
+    @Test
+    fun `F-234 a run saved at tries 3 or 6 shows the permission screen after a reopen, and the item's misses count from one`() {
+        for (tries in listOf(3, 6)) {
+            val (c, fake) = cameraContainer(*Array(tries + 1) { NotMatched(MissHint.MORE_LIGHT) })
+            val vm = toReady(c)
+            repeat(tries) { i ->
+                if (i == 3) vm.to<CameraView.Ready> { cameraRun.tryAgain() } // after the demo replay
+                vm.cameraRun.startTry()
+                settle { vm.view.value is CameraView.Missed && saved(c)!!.state.tries == i + 1 }
+            }
+            vm.close()
+            val starts = fake.starts
+            val again = started(c)
+            again.at<CameraView.Permission>()
+            assertEquals(starts to false, fake.starts to again.cameraRun.cameraOn)
+            assertEquals(Count(1, 3), again.to<CameraView.Ready> { cameraRun.allow() }.state.tries)
+            assertEquals(Count(2, 3), again.to<CameraView.Missed> { cameraRun.startTry() }.state.miss!!.tries)
+        }
+    }
+
+    @Test
+    fun `F-234 a run closed on the passed screen of the last sign reopens as done with its best row saved`() {
+        val (c) = cameraContainer(Matched)
+        toReady(c).apply { to<CameraView.Passed> { cameraRun.startTry() } }.close()
+        assertEquals(Phase.CAMERA, saved(c)!!.state.phase)
+        assertTrue(started(c).at<LessonView.Summary>().state.mastered)
+        // The same run, had the app died before its best row was saved (F-188).
+        val (c2, fake) = cameraContainer()
+        runBlocking { c2.run.save(L1, saved(c)!!) }
+        assertTrue(started(c2).at<LessonView.Summary>().state.mastered)
+        assertEquals(best(c), best(c2))
+        assertEquals(0, fake.starts)
+    }
+
     private companion object {
         val A = SignId("sign-a")
         const val L6 = "lesson-alphabet-6"
         const val L1 = "lesson-alphabet-1"
+        const val L2 = "lesson-alphabet-2"
         val ALL = List(5) { true }
         val THREE = listOf(true, true, true, false, false)
     }
