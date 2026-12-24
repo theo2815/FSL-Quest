@@ -377,7 +377,7 @@ fun outcomeNote(o: CameraOutcome): NoteEvent? = when (o) {
 }
 
 /** The camera screens, shared by every holder that has a camera step; [CameraScreens] draws them. */
-sealed interface CameraView : LessonView, ChallengeView, FinalQuestView, PracticeRunView {
+sealed interface CameraView : LessonView, ChallengeView, FinalQuestView, PracticeRunView, SignCheckLaterView {
     data class Permission(val state: CameraPermissionState) : CameraView
     data class CheckerLoading(val state: CheckerLoadingState) : CameraView
     data class Ready(val state: SignCheckReadyState) : CameraView
