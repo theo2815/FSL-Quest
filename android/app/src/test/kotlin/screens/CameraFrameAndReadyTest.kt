@@ -80,7 +80,7 @@ class CameraFrameAndReadyTest {
         val strip = rule.onNodeWithText("Hold", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("the strip sits at the bottom", strip.top > frame.center.y)
 
-        mirrored = false
+        rule.runOnIdle { mirrored = false }
         rule.waitForIdle()
         assertEquals("not mirrored: the start half stays on the left", true to false, halves())
         assertEquals("the words never turn", strip, rule.onNodeWithText("Hold", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot)
