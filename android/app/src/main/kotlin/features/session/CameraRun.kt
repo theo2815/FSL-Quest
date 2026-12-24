@@ -2,6 +2,8 @@ package ph.fslquest.app.features.session
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,6 +91,7 @@ class CameraRun(
     private var allowed = false
     private var running: SignChecker? = null
     private var unlisten: () -> Unit = {}
+    private var asking: Job? = null // the start or the try the checker is still busy with; never a save
     private var saving: Save? = null
     private var skipping = false
     private var gen = 0 // the checker's: a late start or answer of an earlier one is dropped
@@ -102,14 +105,26 @@ class CameraRun(
 
     private fun ready() = CameraScreen.Ready(at, batchTryNo(), handsSeen = running?.state == CheckState.HANDS_SEEN)
 
+    /** Work that waits for the checker. It is known before it runs, so [stopChecker] can always end it. */
+    private fun ask(work: suspend () -> Unit) {
+        val job = scope.launch(start = CoroutineStart.LAZY) { work() }
+        asking = job
+        job.start()
+    }
+
     private fun stopChecker() {
         gen += 1
+        asking?.cancel() // a slow start must not turn the camera on after the stop
+        asking = null
         unlisten()
         unlisten = {}
         on.value = false
         val c = running
         running = null
-        c?.stop()
+        try {
+            c?.stop()
+        } catch (_: Exception) { // a camera that closes badly never ends the app or holds the learner on the screen
+        }
     }
 
     private fun leaveItem() {
@@ -150,13 +165,18 @@ class CameraRun(
         stopChecker()
         val mine = gen
         _screen.value = CameraScreen.Loading()
-        val c = checker()
-        running = c
-        unlisten = c.onState { state ->
-            val s = _screen.value
-            if (mine == gen && s is CameraScreen.Ready && state != CheckState.LOADING) _screen.value = s.copy(handsSeen = state == CheckState.HANDS_SEEN)
+        val c = try {
+            checker().also { made ->
+                running = made
+                unlisten = made.onState { state ->
+                    val s = _screen.value
+                    if (mine == gen && s is CameraScreen.Ready && state != CheckState.LOADING) _screen.value = s.copy(handsSeen = state == CheckState.HANDS_SEEN)
+                }
+            }
+        } catch (e: Exception) {
+            return fail(CheckerFailure.LOAD)
         }
-        scope.launch {
+        ask {
             val failure = try {
                 withTimeout(numbers.signCheck.loadLimitSeconds * 1000L) { c.start() }
                 null
@@ -167,8 +187,9 @@ class CameraRun(
             } catch (e: Exception) {
                 (e as? CheckerError)?.failure ?: CheckerFailure.LOAD
             }
-            if (mine != gen) return@launch
-            if (failure != null) return@launch fail(failure)
+            if (mine != gen) return@ask
+            asking = null
+            if (failure != null) return@ask fail(failure)
             on.value = true
             _screen.value = ready()
         }
@@ -184,20 +205,21 @@ class CameraRun(
         val sign = signs[at]
         val tryNo = batchTryNo()
         _screen.value = CameraScreen.Signing(at, tryNo)
-        scope.launch {
+        ask {
             var answered = false
             try {
                 while (true) {
                     val answer = c.tryOnce(sign, numbers.signCheck.tryWindowSeconds * 1000L)
-                    if (mine != gen) return@launch
+                    if (mine != gen) return@ask
                     answered = answer !is CheckAnswer.CannotSee
+                    if (answered) asking = null // from here on it is a save, which leaving the screen must not cut off
                     when (answer) {
-                        CheckAnswer.Matched -> return@launch passed(sign, mine, item)
-                        is CheckAnswer.NotMatched -> return@launch missed(sign, answer.hint, mine, item)
+                        CheckAnswer.Matched -> return@ask passed(sign, mine, item)
+                        is CheckAnswer.NotMatched -> return@ask missed(sign, answer.hint, mine, item)
                         is CheckAnswer.CannotSee -> _screen.value = CameraScreen.Signing(at, tryNo, answer.reason) // no try is used (FR-51)
                     }
                     yield() // a quick run of these never holds back a Skip tap (FR-45)
-                    if (mine != gen) return@launch
+                    if (mine != gen) return@ask
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -253,16 +275,20 @@ class CameraRun(
             _screen.value = ready()
         } else if (s is CameraScreen.Passed || s is CameraScreen.NotPassed) {
             leaveItem()
+            val item = itemGen
             _screen.value = null
-            scope.launch {
-                try {
-                    onOutcome(CameraOutcome.ItemOver)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) { // every answer was saved before; only the move to the next step is lost
-                }
-            }
+            scope.launch { if (!itemOver() && item == itemGen) _screen.value = s } // not saved: Next is there to tap again
         }
+    }
+
+    /** False when the holder could not save the move to the next step. */
+    private suspend fun itemOver(): Boolean = try {
+        onOutcome(CameraOutcome.ItemOver)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
     }
 
     /** Skip for now (FR-45): the whole item is skipped, whatever the screen. */
@@ -270,7 +296,7 @@ class CameraRun(
         val s = _screen.value ?: return
         if (skipping) return
         val save = saving
-        if (save != null && s is CameraScreen.Signing) {
+        if (save != null && !save.movedOn && s is CameraScreen.Signing) {
             save.movedOn = true
             _screen.value = CameraScreen.Passed(s.at)
             return
@@ -281,17 +307,17 @@ class CameraRun(
         scope.launch {
             try {
                 onOutcome(CameraOutcome.Skipped)
-                if (item != itemGen) return@launch
-                _screen.value = null
-                skipping = false
-                onOutcome(CameraOutcome.ItemOver)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (item != itemGen) return@launch
                 skipping = false
-                fail(CheckerFailure.STOPPED)
+                return@launch fail(CheckerFailure.STOPPED)
             }
+            if (item != itemGen) return@launch
+            _screen.value = null
+            skipping = false
+            itemOver() // the skip is saved: it never comes back as a failed screen that could start the camera
         }
     }
 
@@ -308,14 +334,11 @@ class CameraRun(
         allowed = false
     }
 
-    /** The app left the screen (FR-54): the camera goes off and waits for Turn on camera. */
+    /** The app left the screen (FR-54): the camera goes off, and it and every later item wait for Turn on camera. */
     private fun park() {
+        allowed = false
         val s = _screen.value
-        if (s == null || skipping) {
-            allowed = false // between two items: the next one must not turn the camera on in the background
-            return
-        }
-        if (s is CameraScreen.NotPassed) return
+        if (s == null || skipping || s is CameraScreen.NotPassed) return
         stopChecker()
         if (s is CameraScreen.Passed) afterPassParked() else _screen.value = CameraScreen.Permission
     }

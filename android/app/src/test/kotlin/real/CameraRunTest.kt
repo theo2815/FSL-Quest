@@ -199,6 +199,10 @@ class CameraRunTest {
         }
         val broken = allowed(rig(beforeReady = { error("not a CheckerError") }))
         assertEquals(CameraScreen.Loading(CheckerFailure.LOAD), broken.screen)
+        val none = CameraRun({ error("no model file") }, c.numbers, Activity.LESSON, backgroundScope, MutableSharedFlow()) {}
+        none.begin(listOf(A))
+        none.allow() // a checker that cannot even be made is one that did not load
+        assertEquals(CameraScreen.Loading(CheckerFailure.LOAD), none.screen.value)
     }
 
     @Test
@@ -386,6 +390,25 @@ class CameraRunTest {
         tap { held.answer.complete(Matched) } // a late answer is dropped
         assertTrue(r.outcomes.isEmpty())
         assertNull(r.screen)
+
+        // A start or a try still running ends with the stop, so a slow start cannot turn the camera on afterwards.
+        var finished = 0
+        val slow = object : SignChecker by FakeChecker(emptyList()) {
+            override suspend fun start() { delay(100); finished += 1 }
+            override suspend fun tryOnce(sign: SignId, windowMs: Long): CheckAnswer { delay(100); finished += 1; return Matched }
+            override fun stop() = error("the camera did not close cleanly") // never a crash
+        }
+        val s = allowed(rig(checker = slow))
+        s.run.stop()
+        advanceTimeBy(200)
+        assertEquals(0, finished)
+        allowed(s)
+        advanceTimeBy(101)
+        tap { s.run.startTry() }
+        assertEquals(CameraScreen.Signing(0, 1), s.screen)
+        s.run.stop()
+        advanceTimeBy(200)
+        assertEquals(1, finished) // the second start only
     }
 
     @Test
@@ -412,6 +435,10 @@ class CameraRunTest {
         assertEquals(CameraScreen.Passed(1), r.screen)
         assertFalse(r.run.cameraOn)
         assertTrue(changes > 0)
+        tap { r.run.next() }
+        tap { r.run.begin(listOf(C)) } // and the next item asks for the camera again
+        assertEquals(CameraScreen.Permission, r.screen)
+        assertEquals(3, r.checkers.size) // the three allowed above, and no more
 
         // Away while a pass is saved: the pass stands, and the camera stays off.
         val gate = CompletableDeferred<Unit>()
@@ -450,6 +477,17 @@ class CameraRunTest {
         assertEquals(CameraScreen.Loading(CheckerFailure.STOPPED), r.screen)
         assertFalse(r.run.cameraOn)
         assertEquals(1, r.checkers.single().stops)
+        var full = true // the move to the next step fails: Next is there to tap again, and a skip stays a skip
+        val over = allowed(rig(Matched, save = { check(it != CameraOutcome.ItemOver || !full) }))
+        tap { over.run.startTry() }
+        tap { over.run.next() }
+        assertEquals(CameraScreen.Passed(0), over.screen)
+        full = false
+        tap { over.run.next() }
+        assertNull(over.screen)
+        val skipped = allowed(rig(save = { check(it != CameraOutcome.ItemOver) }))
+        tap { skipped.run.skip() }
+        assertNull(skipped.screen)
         val used = allowed(rig()) // a checker that breaks in the try ends the same way
         tap { used.run.startTry() }
         assertEquals(CameraScreen.Loading(CheckerFailure.STOPPED), used.screen)
@@ -473,7 +511,7 @@ class CameraRunTest {
 
     @Test
     fun `F-473 FR-45 Skip during a save that never ends shows passed at once and records no skip`() = runTest {
-        val r = allowed(rig(Matched, save = { awaitCancellation() }), AB)
+        val r = allowed(rig(Matched, CannotSee(CannotSeeReason.NO_HAND), save = { if (it is CameraOutcome.Passed) awaitCancellation() }), AB)
         tap { r.run.startTry() }
         r.run.skip()
         assertEquals(CameraScreen.Passed(0), r.screen)
@@ -481,6 +519,10 @@ class CameraRunTest {
         assertEquals(listOf(CameraOutcome.Passed(A, 1)), r.outcomes)
         tap { r.run.next() }
         assertEquals(CameraScreen.Ready(1, 1, handsSeen = false), r.screen)
+        r.run.startTry()
+        tap { r.run.skip() } // the next sign's Skip is its own: that sign was never passed
+        assertNull(r.screen)
+        assertEquals(listOf(CameraOutcome.Skipped, CameraOutcome.ItemOver), r.outcomes.drop(1))
     }
 
     @Test
