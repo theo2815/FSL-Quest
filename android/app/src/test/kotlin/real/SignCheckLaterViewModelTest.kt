@@ -1,5 +1,6 @@
 package ph.fslquest.app.real
 
+import android.Manifest
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -33,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.CourseRoute
@@ -332,6 +334,7 @@ class SignCheckLaterViewModelTest {
     @Test
     fun `SignCheckRoute opens the camera-only run and Nav signCheck passes the lessonId`() {
         Dispatchers.resetMain() // the screens run on the real main thread
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CAMERA) // the phone said yes before
         val (c, fake) = container(Matched)
         val controller = TestNavHostController(RuntimeEnvironment.getApplication()).apply { navigatorProvider.addNavigator(ComposeNavigator()) }
         val nav = Nav(controller) {}
