@@ -70,7 +70,13 @@ fun playRun(p: Plan, start: RunState, events: List<Pair<RunEvent, String>>, befo
 
 private fun engine(i: JsonObject, n: Numbers): JsonObject = when (i.at<String>("op")) {
     "plan" -> buildJsonObject {
-        put("plan", Json.encodeToJsonElement(assemblePlan(i.at("activity"), i.at("id"), i.at("intro"), i.at("signs"), i.at("quizItems"), i.at<List<SignId>>("camera").toSet())))
+        val p = assemblePlan(
+            i.at("activity"), i.at("id"), i.at("intro"), i.at("signs"), i.at("quizItems"), i.at<List<SignId>>("camera").toSet(),
+            kinds = i["kinds"]?.let { read.decodeFromJsonElement<Map<String, SignKind>>(it) }?.mapKeys { SignId(it.key) },
+            rng = i["randoms"]?.let { replayRng(read.decodeFromJsonElement(it)) },
+            maxCamera = i["maxCamera"]?.let { read.decodeFromJsonElement<Int>(it) },
+        )
+        put("plan", Json.encodeToJsonElement(p))
     }
     "policy" -> Json.encodeToJsonElement(policyFor(i.at("activity"), n)).jsonObject
     "latest" -> buildJsonObject {
@@ -86,6 +92,7 @@ private fun engine(i: JsonObject, n: Numbers): JsonObject = when (i.at<String>("
                 "next" -> RunEvent.Next
                 "back" -> RunEvent.Back
                 "skip" -> RunEvent.Skip
+                "not-passed" -> RunEvent.NotPassed
                 "answer" -> RunEvent.Answer(e.at("right"))
                 else -> error("unknown event $t")
             }
@@ -97,12 +104,13 @@ private fun engine(i: JsonObject, n: Numbers): JsonObject = when (i.at<String>("
                 "runResult" to Json.encodeToJsonElement(runResult(p, s, n)),
                 "plan" to Json.encodeToJsonElement(p),
                 "best" to out.encodeToJsonElement(best),
+                "bestFlags" to buildJsonObject { val b = bestOf(p, s, n); put("completed", b.completed); put("quizPassed", b.quizPassed); put("signCheckPassed", b.signCheckPassed) },
             )
         )
     }
 }
 
-/** The three rules of S2-11b, as the runner calls them; RulesExamplesTest adds them to its map. */
+/** The rules of S2-11b and the camera rules of S3-22, as the runner calls them; RulesExamplesTest adds them to its map. */
 internal fun engineRules(n: Numbers): Map<String, RuleFn> = mapOf(
     "quiz-build" to { i ->
         val items = buildQuiz(read.decodeFromJsonElement(i), n, replayRng(i.at("randoms")))
@@ -121,6 +129,7 @@ internal fun engineRules(n: Numbers): Map<String, RuleFn> = mapOf(
         }
     },
     "engine" to { i -> engine(i, n) },
+    "engine-camera" to { i -> engine(i, n) },
 )
 
 class EngineExamplesTest {
@@ -266,5 +275,133 @@ class EngineExamplesTest {
             "practice.mistakesKept" to n.practice.mistakesKept,
         )
         for ((path, v) in quiz) assertEquals(path, num(path), v)
+    }
+
+    @Test
+    fun `every engine camera example passes`() = assertEquals(emptyList<String>(), examples("engine-camera"))
+
+    private fun sign(ch: Any) = SignId("sign-$ch")
+    private fun camera(vararg ch: String) = Step.Camera(ch.map { sign(it) })
+    private fun playAll(plan: Plan, vararg evs: RunEvent) = playRun(plan, startRun(plan, t()), evs.map { it to t() }, noBest, n).first
+
+    /** The camera steps' signs, one list per step. */
+    private fun cameraOf(p: Plan) = p.steps.filterIsInstance<Step.Camera>().map { it.signs }
+
+    @Test
+    fun `FR-44 a Final Quest camera item ends not passed after 3 misses and the run moves on`() {
+        val s = playAll(Plan("final-1", Activity.FINAL, listOf(camera("a"), camera("b"))), RunEvent.Answer(false), RunEvent.Answer(false), RunEvent.Answer(false), RunEvent.NotPassed)
+        assertEquals(1, s.index)
+        assertEquals(Phase.CAMERA, s.phase)
+        assertEquals(0, s.tries)
+        assertEquals(listOf(AnswerMark(0, right = false, notPassed = true)), s.answers)
+    }
+
+    @Test
+    fun `a not-passed event on a lesson camera step changes nothing`() {
+        val s = playAll(Plan("lesson-1", Activity.LESSON, listOf(camera("a"), camera("b"))), RunEvent.NotPassed)
+        assertEquals(0, s.index)
+        assertEquals(emptyList<AnswerMark>(), s.answers)
+    }
+
+    @Test
+    fun `a camera row asks its signs in order and a right answer moves to the next sign with 0 tries`() {
+        val row = Plan("challenge-1", Activity.CHALLENGE, listOf(camera("a", "b", "c")))
+        val two = playAll(row, RunEvent.Answer(true), RunEvent.Answer(false), RunEvent.Answer(false), RunEvent.Answer(true))
+        assertEquals(0, two.index)
+        assertEquals(0, two.tries)
+        assertEquals(listOf(AnswerMark(0, right = true, sign = sign("a")), AnswerMark(0, right = true, sign = sign("b"))), two.answers)
+        val waiting = advance(row, two, RunEvent.Next, t())
+        assertEquals(0, waiting.index) // sign c is still open
+        assertEquals(1, advance(row, advance(row, waiting, RunEvent.Answer(true), t()), RunEvent.Next, t()).index)
+    }
+
+    @Test
+    fun `F-423 FR-53 assemblePlan orders camera steps still letters then moving letters then words and samples via rng before the sort`() {
+        val kinds = listOf("a", "b", "c", "d").associate { sign(it) to SignKind.STILL_LETTER } + mapOf(sign("j") to SignKind.MOVING_LETTER, sign("hello") to SignKind.WORD)
+        val four = listOf("j", "a", "hello", "b").map { sign(it) }
+        fun ordered(kinds: Map<SignId, SignKind>?) = cameraOf(assemblePlan(Activity.LESSON, "l1", false, four, emptyList(), four.toSet(), kinds = kinds)).flatten()
+        assertEquals(listOf("a", "b", "j", "hello").map { sign(it) }, ordered(kinds))
+        assertEquals(four, ordered(null))
+
+        val six = listOf("j", "a", "b", "c", "d", "hello").map { sign(it) }
+        val challenge = assemblePlan(Activity.CHALLENGE, "challenge-1", false, six, emptyList(), six.toSet(), kinds = kinds, rng = replayRng(listOf(5, 2, 0)))
+        assertEquals(camera("b", "j", "hello"), challenge.steps.last())
+
+        val c = alphabetContent()
+        val final = assemblePlan(
+            Activity.FINAL, "final-26", false, c.signs.keys.toList(), emptyList(), c.signs.keys,
+            kinds = c.signs.mapValues { it.value.kind }, rng = replayRng(listOf(25, 9, 0, 1, 2)), maxCamera = n.quizSize.finalQuestCamera,
+        )
+        assertEquals(5, cameraOf(final).size)
+        assertEquals(listOf(camera("z"), camera("j")), final.steps.takeLast(2))
+    }
+
+    /** One card of one lesson with the 26 letters; j and z move. */
+    private fun alphabetContent(): Content {
+        val letters = ('a'..'z').map { ch ->
+            Sign(sign(ch), if (ch == 'j' || ch == 'z') SignKind.MOVING_LETTER else SignKind.STILL_LETTER, name, List(3) { name }, name, draft = true)
+        }
+        return Content(
+            version = 1,
+            signs = letters.associateBy { it.id },
+            lessons = mapOf(LessonId("lesson-26") to Lesson(LessonId("lesson-26"), TopicId("topic-26"), name, letters.map { it.id })),
+            topics = mapOf(TopicId("topic-26") to Topic(TopicId("topic-26"), CardId("card-26"), name, listOf(LessonId("lesson-26")), ChallengeRef(ChallengeId("challenge-26")))),
+            cards = mapOf(CardId("card-26") to Card(CardId("card-26"), name, name, listOf(TopicId("topic-26")), FinalQuestRef(FinalQuestId("final-26")))),
+            camera = emptyList(),
+        )
+    }
+
+    @Test
+    fun `FR-128 FR-38 F-423 buildPlan for Final Quest builds 15 quiz plus 5 camera steps`() {
+        val c = alphabetContent()
+        fun final(camera: Set<SignId>) = buildPlan(Activity.FINAL, "final-26", c, n, camera, replayRng(listOf(3, 1, 4, 1, 5, 9, 2, 6)))
+        fun quizOf(p: Plan) = p.steps.filterIsInstance<Step.Quiz>().map { it.item.kind }
+        val all = final(c.signs.keys)
+        assertEquals(12, quizOf(all).count { it == QuizKind.WATCH_PICK })
+        assertEquals(3, quizOf(all).count { it == QuizKind.MATCH })
+        assertEquals(5, cameraOf(all).size)
+        assertEquals(20, all.steps.size)
+        assertFalse(finalQuestPassed(15, all.steps.size, n)) // FR-38: a full quiz with every camera item skipped is 75%
+        val one = final(setOf(sign("a")))
+        assertEquals(19 to 1, quizOf(one).size to cameraOf(one).size)
+        assertEquals(20, final(emptySet()).steps.size)
+        assertEquals(15, buildPlan(Activity.FINAL, "final-1", content, n, emptySet(), counting).steps.size)
+    }
+
+    @Test
+    fun `F-426 runResult passed agrees with bestOf on Final Quest`() {
+        val letters = ('a'..'o').map { sign(it) }
+        val quiz = letters.mapIndexed { k, s -> Step.Quiz(QuizItem("q$k", QuizKind.WATCH_PICK, s, listOf(s, sign("x"), sign("y")))) }
+        val plan = Plan("fq1", Activity.FINAL, quiz + letters.take(5).map { Step.Camera(listOf(it)) }, gateAfter = 14)
+        val events = buildList {
+            for (k in letters.indices) { add(RunEvent.Answer(k < 11)); add(RunEvent.Next) }
+            add(RunEvent.Next) // from the quiz result to the camera part
+            repeat(5) { add(RunEvent.Answer(true)); add(RunEvent.Next) }
+        }
+        val s = playAll(plan, *events.toTypedArray())
+        assertEquals(Phase.DONE, s.phase)
+        assertTrue(bestOf(plan, s, n).completed) // 11 + 5 of 20
+        assertTrue(runResult(plan, s, n).passed)
+    }
+
+    @Test
+    fun `FR-134 a camera-only plan keeps Activity LESSON and never passes the quiz`() {
+        val abc = listOf("a", "b", "c").map { sign(it) }
+        val quizItems = buildQuiz(QuizInput("quick", signs, emptyList(), emptyList()), n, counting)
+        assertEquals(5, quizItems.size)
+        assertEquals(
+            Plan("l1", Activity.LESSON, listOf(camera("a"), camera("c"))),
+            assemblePlan(Activity.LESSON, "l1", true, abc, quizItems, setOf(sign("a"), sign("c")), cameraOnly = true),
+        )
+        val plan = buildPlan(Activity.LESSON, "lesson-1", content, n, setOf(sign("b"), sign("d")), counting, cameraOnly = true)
+        assertEquals(listOf(camera("b"), camera("d")), plan.steps)
+        assertEquals(null, plan.gateAfter)
+        val s = playAll(plan, RunEvent.Answer(true), RunEvent.Next, RunEvent.Answer(true), RunEvent.Next)
+        assertEquals(Phase.DONE, s.phase)
+        assertFalse(runResult(plan, s, n).passed)
+        assertEquals(
+            Best(quiz = 0, stars = 0, points = 2 * n.points.cameraItem, completed = false, quizPassed = false, signCheckPassed = true, passedAt = null),
+            bestOf(plan, s, n),
+        )
     }
 }
