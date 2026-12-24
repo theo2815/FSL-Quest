@@ -1,6 +1,7 @@
 package ph.fslquest.signcheck
 
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -111,6 +112,20 @@ class TryRunnerTest {
         }
     }
 
+    /** The judge measures as many numbers as the hand has, so a short hand would be held against a part of each example. */
+    @Test
+    fun `a hand without 21 points of 3 numbers ends in LOAD, never matched`() = runTest {
+        val broken = listOf<(Hand) -> Hand>(
+            { it.copy(points = it.points.take(10)) },
+            { it.copy(points = it.points + it.points.take(1)) },
+            { h -> h.copy(points = h.points.map { it.take(2) }) },
+        )
+        for (x in listOf(matched, move)) for ((i, change) in broken.withIndex()) {
+            val bad = x.copy(frames = x.frames.map { f -> f.copy(hands = f.hands.map(change)) })
+            assertEquals("${x.sign} $i", CheckerFailure.LOAD, failureOf { tryOf(bad, 1000) })
+        }
+    }
+
     @Test
     fun `a sign with no entry in the checker file ends in LOAD`() = runTest {
         assertEquals(CheckerFailure.LOAD, failureOf { tryOf(matched, 8000, sign = "sign-zz") })
@@ -137,6 +152,13 @@ class TryRunnerTest {
         runner.offer(frame)
         runner.run(matched.sign, 1000, { true }, { false })
         runner.offer(frame)
+        // A stop cancels the try in the middle of a wait.
+        val cancelled = TryRunner(matched.signs, n) { throw CancellationException() }
+        try {
+            fail("expected the cancellation, got ${cancelled.run(matched.sign, 1000, { true }, { false })}")
+        } catch (_: CancellationException) {
+        }
+        cancelled.offer(frame)
         assertEquals(0, reads)
         tryOf(matched, 250) { r, _ -> r.offer(frame) }
         assertTrue("a frame inside the try is read", reads > 0)

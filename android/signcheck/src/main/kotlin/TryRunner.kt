@@ -28,7 +28,7 @@ class TryRunner(private val signs: Map<String, SignEntry>, private val n: Number
         // A hold sign's frames are marked once each, as they come (F-461): the poll and the answer read the same marks.
         val test = if (entry.kind == "hold") Judge.frameTest(entry, n, signs) else null
         val marks = Collections.synchronizedList(mutableListOf<FrameMark>())
-        // A throw while marking (a look-alike with no entry, say) is kept and ends the try in LOAD: never a pass.
+        // A throw while marking (a look-alike with no entry, say) or a misshapen hand is kept and ends the try in LOAD: never a pass.
         val broken = AtomicBoolean()
         // A hold sign passes as soon as its run reaches holdMs: more frames never break a run that passed (Judge.holdStep).
         var held = HOLD_START
@@ -40,6 +40,7 @@ class TryRunner(private val signs: Map<String, SignEntry>, private val n: Number
         try {
             take = { f ->
                 frames += f
+                if (f.hands.any { h -> h.points.size != 21 || h.points.any { it.size != 3 } }) broken.set(true)
                 if (test != null && !broken.get()) {
                     try {
                         marks += test(f)
