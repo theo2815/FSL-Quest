@@ -122,10 +122,9 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 			run = { plan, state: startRun(plan, now) };
 			return;
 		}
-		// At its result or summary the run was saved; its best may not have been (F-188). The merge is repeat-safe, so it is
+		// From its result on the run was saved; its best may not have been (F-188). The merge is repeat-safe, so it is
 		// saved again. A retry that kept an earlier result is not settled yet, so it writes nothing.
-		if (phase === 'result' || phase === 'done') best = await d.store.best.save(id, bestOf(row.plan, row.state, n));
-		else if (phase === 'camera') best = await d.store.best.get(id);
+		if (phase === 'result' || phase === 'camera' || phase === 'done') best = await d.store.best.save(id, bestOf(row.plan, row.state, n));
 		if (stopped) return;
 		if (phase === 'result') await reward(row.state, true); // the summary is not shown yet: its rewards are rebuilt
 		if (stopped) return;
@@ -137,6 +136,13 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 				const moved = advance(row.plan, nextState, { t: 'next' }, now);
 				if (moved === nextState) break;
 				nextState = moved;
+			}
+			if (phase === 'camera' && nextState.phase === 'done') {
+				// Completed only as it reopens: its rewards are given now, then the run is saved as done, so they are named once.
+				await reward(nextState, false);
+				if (stopped) return;
+				await d.store.run.save(id, { plan: row.plan, state: nextState });
+				if (stopped) return;
 			}
 			run = { plan: row.plan, state: nextState };
 			resumed = nextState.phase !== 'done';

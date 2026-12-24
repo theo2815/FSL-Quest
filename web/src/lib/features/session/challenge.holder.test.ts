@@ -256,6 +256,23 @@ it('challenge: a resumed run at the camera item shows the permission screen agai
 	h2.stop();
 });
 
+it('challenge: a run closed after its last sign passed reopens at its result with its best row saved and the next stop named', async () => {
+	const d = camDeps();
+	const h1 = await started(d);
+	await playQuiz(h1, d, 10);
+	await passSigns(h1, 1);
+	await tap(viewOf(h1, 'sign-check-ready').events.onStart);
+	viewOf(h1, 'sign-passed');
+	h1.stop();
+	// The tab died before the best row was saved: a fresh store holds only the run.
+	const d2 = camDeps();
+	await d2.store.run.save(C1, (await d.store.run.get(C1))!);
+	const { state } = viewOf(await started(d2), 'result');
+	expect(state).toMatchObject({ result: 'mastered', camera: { passed: 1, skipped: 0, total: 1 } });
+	expect(state.opened).toBeTruthy();
+	expect(await d2.store.best.get(C1)).toMatchObject({ completed: true, signCheckPassed: true });
+});
+
 it('challenge: Close on a camera screen stops the camera and goes to the course', async () => {
 	const checker = matched();
 	const nav = { course: vi.fn(), lesson: vi.fn(), challenge: vi.fn(), finalQuest: vi.fn() };
