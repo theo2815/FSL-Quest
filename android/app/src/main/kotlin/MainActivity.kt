@@ -1,6 +1,7 @@
 package ph.fslquest.app
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,5 +24,10 @@ class MainActivity : ComponentActivity() {
         val start: Any = runBlocking { startDestination(c) }
         setContent { App(c, start) }
         lifecycle.addObserver(LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) c.stopCamera.tryEmit(Unit) })
+    }
+
+    /** While a camera step shows, the phone keeps no picture of it: a black card in recents, no screenshot (F-285). */
+    fun setCameraSecure(active: Boolean) {
+        if (active) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 }

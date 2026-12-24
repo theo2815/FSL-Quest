@@ -39,9 +39,10 @@ data class CameraProblemState(val header: Header, val problem: CameraProblem)
  * SCR-17 Camera refused or not found (F-13, F-14; FR-45, FR-46, NFR-28), the twin of the website's CameraProblemScreen:
  * four problems, each with how to fix it, "Try again" ([onTryAgain] asks for the camera again) and "Skip for now", so a
  * broken camera is never a dead end. A refused camera gets the phone's own steps (the website shows its address-bar step
- * instead). BLOCKED sends the learner to the phone's settings on "Try again" (the website hides it there: a browser cannot
- * open its own site settings) and always keeps "Skip for now". In an exam (SCR-56d, SCR-56e) it says the timer keeps running, shows no character, and
- * makes "Skip for now" the main way on (the clock is running).
+ * instead). On BLOCKED, [onTryAgain] opens this app's page in the phone's settings (openAppCameraSettings; the caller wires
+ * it) and the instruction says so; the website hides the button there: a browser cannot open its own site settings.
+ * "Skip for now" is there on all four. In an exam (SCR-56d, SCR-56e) it says the timer keeps running, shows no character,
+ * and makes "Skip for now" the main way on (the clock is running).
  */
 @Composable
 fun CameraProblemScreen(state: CameraProblemState, text: Text, onClose: () -> Unit, onTryAgain: () -> Unit, onSkip: () -> Unit) {
@@ -73,7 +74,7 @@ fun CameraProblemScreen(state: CameraProblemState, text: Text, onClose: () -> Un
                         Heading(text.t(TextKeys.s17a_title), Tokens.text2xl)
                         BasicText(text.t(TextKeys.s17b_msg_blocked), style = LocalType.current.body)
                         timer()
-                        Instruction(R.drawable.ic_skip_forward, text.t(TextKeys.cam_skiponly))
+                        Instruction(R.drawable.ic_settings, text.t(TextKeys.s17d_ins)) // the website has no such button here, so no such line
                     }
                 }
                 ActionRow { Button(text.t(TextKeys.btn_tryagain), onTryAgain, kind = if (exam) ButtonKind.SECOND else ButtonKind.GO, icon = R.drawable.ic_refresh_cw) }

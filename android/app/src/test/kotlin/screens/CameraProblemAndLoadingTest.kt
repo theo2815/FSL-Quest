@@ -74,7 +74,8 @@ class CameraProblemAndLoadingTest {
         rule.runOnIdle { state = CameraProblemState(lesson, CameraProblem.IN_USE) }
         shown(listOf(TextKeys.s17c_title, TextKeys.s17b_msg_inuse, TextKeys.s22_ins, TextKeys.btn_tryagain, TextKeys.btn_skip))
         rule.runOnIdle { state = CameraProblemState(lesson, CameraProblem.BLOCKED) }
-        shown(listOf(TextKeys.s17a_title, TextKeys.s17b_msg_blocked, TextKeys.cam_skiponly, TextKeys.btn_tryagain, TextKeys.btn_skip))
+        shown(listOf(TextKeys.s17a_title, TextKeys.s17b_msg_blocked, TextKeys.s17d_ins, TextKeys.btn_tryagain, TextKeys.btn_skip))
+        gone(TextKeys.cam_skiponly)
     }
 
     @Test

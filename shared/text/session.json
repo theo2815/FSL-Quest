@@ -1025,6 +1025,15 @@
     "ceb": "Naay naggamit sa camera",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s17d.ins": {
+    "screen": "SCR-17",
+    "kind": "instruction",
+    "icon": "settings",
+    "en": "Tap Try again to open Settings, or skip for now.",
+    "fil": "I-tap ang Subukan ulit para buksan ang Settings, o laktawan muna.",
+    "ceb": "I-tap ang Sulayi pag-\u2060usab aron maablihan ang Settings, o laktawi una.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s18a.bubble": {
     "screen": "SCR-18",
     "kind": "message",

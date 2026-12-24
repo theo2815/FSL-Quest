@@ -19,8 +19,8 @@ data class CameraPermissionState(val header: Header)
 /**
  * SCR-16 Camera permission (F-13, F-14; FR-42, FR-46, FR-54), the twin of the website's CameraPermissionScreen: the first
  * camera step only. It says in plain words that the video stays on the device and is never saved or sent, then the user
- * asks for the camera. No camera is called here: [onTurnOn] only reports the event (the app asks for the camera there
- * and nowhere else). "Skip for now" is always there (FR-45).
+ * asks for the camera. No camera is called here: [onTurnOn] only reports the event. The app's rememberCameraPermissionRequester
+ * then asks the phone (the caller wires it), and [CameraRun.allow] is for a yes only. "Skip for now" is always there (FR-45).
  */
 @Composable
 fun CameraPermissionScreen(state: CameraPermissionState, text: Text, onClose: () -> Unit, onTurnOn: () -> Unit, onSkip: () -> Unit) {
