@@ -1,6 +1,6 @@
 {
   "rule": "engine-camera",
-  "about": "FR-32, FR-34, FR-35, FR-44, FR-51, FR-53: the camera rules of the session engine, run like engine.json (same input.op and the same keys of expect, only the keys expect lists are compared); web only until the Android engine learns the same rules (S3-22).",
+  "about": "FR-32, FR-34, FR-35, FR-44, FR-51, FR-53: the camera rules of the session engine, run like engine.json (same input.op and the same keys of expect, only the keys expect lists are compared), in the website and in Android.",
   "examples": [
     {
       "name": "camera-pass-records-a-right-answer-then-next-moves-on",

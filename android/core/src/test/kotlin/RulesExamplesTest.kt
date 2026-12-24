@@ -67,10 +67,10 @@ fun runRules(index: JsonObject, examplesOf: (String) -> JsonObject?, functions: 
 
 private fun JsonObject.str(key: String) = getValue(key).jsonPrimitive.content
 
-/** engine.json and practice-sets.json compare only the keys their expect lists (their about lines); every other rule
+/** engine.json, engine-camera.json and practice-sets.json compare only the keys their expect lists (their about lines); every other rule
  * compares the whole answer. */
 fun compared(id: String, got: JsonElement, expect: JsonElement?): JsonElement =
-    if ((id == "engine" || id == "practice-sets") && got is JsonObject && expect is JsonObject) JsonObject(got.filterKeys { it in expect }) else got
+    if ((id == "engine" || id == "engine-camera" || id == "practice-sets") && got is JsonObject && expect is JsonObject) JsonObject(got.filterKeys { it in expect }) else got
 
 /** The shared rule examples both apps pass (shared/rules/index.json). */
 class RulesExamplesTest {

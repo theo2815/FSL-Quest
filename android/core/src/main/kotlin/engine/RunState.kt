@@ -2,6 +2,7 @@ package ph.fslquest.core.engine
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import ph.fslquest.core.SignId
 
 @Serializable
 enum class Phase {
@@ -16,8 +17,12 @@ enum class Phase {
 @Serializable
 data class RunOutcome(val stars: Int, val pointsAdded: Int, val again: Boolean, val passed: Boolean)
 
+/**
+ * sign: which sign of a camera item this right answer passed (S3 audit answer 2). notPassed: a Final Quest camera item
+ * that used all its tries (FR-44); it is not a skip.
+ */
 @Serializable
-data class AnswerMark(val step: Int, val right: Boolean, val skipped: Boolean = false)
+data class AnswerMark(val step: Int, val right: Boolean, val skipped: Boolean = false, val sign: SignId? = null, val notPassed: Boolean = false)
 
 /** One run, saved after every step (NFR-40). matched: right pairs so far on the Match board on screen. result: the quiz result. */
 @Serializable

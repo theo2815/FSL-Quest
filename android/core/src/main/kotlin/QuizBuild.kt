@@ -13,9 +13,9 @@ enum class QuizKind {
 @Serializable
 data class QuizItem(val id: String = "", val kind: QuizKind, val sign: SignId, val options: List<SignId>)
 
-/** activity is quick, challenge or final; the lists are the lesson's, the topic's and the card's signs (quiz-build.json). */
+/** activity is quick, challenge or final; the lists are the lesson's, the topic's and the card's signs (quiz-build.json); cameraCount: a Final Quest's camera items. */
 @Serializable
-data class QuizInput(val activity: String, val lesson: List<SignId>, val topic: List<SignId>, val card: List<SignId>)
+data class QuizInput(val activity: String, val lesson: List<SignId>, val topic: List<SignId>, val card: List<SignId>, val cameraCount: Int? = null)
 
 /**
  * FR-28, FR-34, FR-128: the questions of a Quick Quiz, a Challenge or a Final Quest, as shared/rules/quiz-build.json
@@ -27,9 +27,10 @@ fun buildQuiz(i: QuizInput, n: Numbers, rng: Rng): List<QuizItem> {
         "challenge" -> i.topic
         else -> i.card
     }
-    val count = when (i.activity) {
-        "quick" -> n.quizSize.quick
-        "challenge" -> i.topic.size.coerceIn(n.quizSize.challenge.min, n.quizSize.challenge.max)
+    val count = when {
+        i.activity == "quick" -> n.quizSize.quick
+        i.activity == "challenge" -> i.topic.size.coerceIn(n.quizSize.challenge.min, n.quizSize.challenge.max)
+        (i.cameraCount ?: 0) > 0 -> maxOf(0, n.quizSize.finalQuest.max - i.cameraCount!!)
         else -> i.card.size.coerceIn(n.quizSize.finalQuest.min, n.quizSize.finalQuest.max)
     }
     // k signs from the lists in order, never `not` or one already picked.
