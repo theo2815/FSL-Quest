@@ -4,7 +4,7 @@ import type { Content } from '#lib/core/content.ts';
 import { mistakeSet } from '#lib/core/notes.ts';
 import type { PracticeKind } from '#lib/core/practice.ts';
 import type { Best } from '#lib/core/rules/merge.ts';
-import { emptyCameraList, oneSignCameraList, replayRng } from '#lib/core/testkit.ts';
+import { emptyCameraList, oneSignCameraList, replayRng, twoSignCameraList } from '#lib/core/testkit.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { createStore, type Store } from '#lib/data/store.ts';
@@ -239,5 +239,32 @@ it('practice: a failed read at the end of the camera item opens the item again, 
 	await tick();
 	expect(['camera-permission', 'sign-check-ready', 'checker-loading']).toContain(h.view.screen);
 	fail = false;
+	h.stop();
+});
+
+it('practice: Skip for now tapped while a miss is being saved stands, and the end counts the miss (FR-45, FR-67)', async () => {
+	const store = createStore();
+	let hold: Promise<void> | undefined; // the next notes read, the first step of saving a miss, waits for it
+	const all = async () => {
+		const wait = hold;
+		hold = undefined;
+		await wait;
+		return store.notes.all();
+	};
+	const twoSigns: Content = { ...content, camera: [...twoSignCameraList] };
+	const checker = () => createStandInChecker([{ kind: 'not-matched', hint: 'light' }]);
+	const h = await replayToCamera({ ...deps({ ...store, notes: { ...store.notes, all } }), content: twoSigns, checker });
+	const missThenSkip = async () => {
+		let release = () => {};
+		hold = new Promise((r) => (release = r));
+		await tap(viewOf(h, 'sign-check-ready').events.onStart);
+		await tap(viewOf(h, 'signing').events.onSkip);
+		await tap(release);
+	};
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	await missThenSkip();
+	expect(viewOf(h, 'sign-check-ready').state).toMatchObject({ sign: { id: 'sign-b' }, count: { n: 2, total: 2 } });
+	await missThenSkip();
+	expect(viewOf(h, 'end').state.practice).toEqual({ cleared: 0, left: 2 });
 	h.stop();
 });

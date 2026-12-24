@@ -302,3 +302,36 @@ it('final: the item-not-passed screen counts the item that was missed', async ()
 	expect(viewOf(h, 'item-not-passed').state.count).toEqual({ n: 1, total: 2 });
 	h.stop();
 });
+
+it('final: Skip for now tapped while a third miss is being saved leaves the next sign to be asked (FR-44, FR-45)', async () => {
+	const d = camDeps(['sign-a', 'sign-b'].flatMap(oneSignCameraList), { checker: missed });
+	const h = await started(d);
+	await playQuiz(h, d, 18);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h, 'sign-check-ready').events.onStart);
+	await tap(viewOf(h, 'sign-missed').events.onTryAgain);
+	// The run is saved at the next item; the best row waits.
+	const real = d.store;
+	let release = () => {};
+	const hold = new Promise<void>((r) => (release = r));
+	d.store = { ...real, best: { ...real.best, save: (id, b) => hold.then(() => real.best.save(id, b)) } };
+	await tap(viewOf(h, 'sign-missed').events.onTryAgain);
+	const between = (await real.run.get(FQ))!;
+	await tap(viewOf(h, 'signing').events.onSkip);
+	await tap(release);
+	expect(viewOf(h, 'sign-check-ready').state).toMatchObject({ sign: { id: 'sign-b' }, count: { n: 2, total: 2 } });
+	const { answers } = (await real.run.get(FQ))!.state;
+	expect(answers.slice(18)).toEqual([{ step: 18, right: false, notPassed: true }]);
+	// A skip of the sign on screen still counts, once.
+	await tap(viewOf(h, 'sign-check-ready').events.onSkip);
+	expect(viewOf(h, 'result').state).toMatchObject({ items: { n: 18, total: 20 }, skipped: 1 });
+	h.stop();
+
+	// Killed between the two saves: it reopens at the next sign.
+	const d2 = camDeps(['sign-a', 'sign-b'].flatMap(oneSignCameraList), { checker: missed });
+	await d2.store.run.save(FQ, between);
+	const h2 = await started(d2);
+	await tap(viewOf(h2, 'camera-permission').events.onTurnOn);
+	expect(viewOf(h2, 'sign-check-ready').state.sign.id).toBe('sign-b');
+	h2.stop();
+});
