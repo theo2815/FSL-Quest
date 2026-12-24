@@ -204,7 +204,7 @@ internal fun CameraStepHost(view: CameraView, run: CameraRun, text: Text, onClos
         if (outcome == CameraPermissionOutcome.GRANTED) run.allow()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { // back from the phone's settings
-        if (problem == CameraProblem.BLOCKED && hasCameraPermission(context)) {
+        if (refused == CameraProblem.BLOCKED && hasCameraPermission(context)) {
             refused = null
             run.allow()
         }
@@ -214,7 +214,7 @@ internal fun CameraStepHost(view: CameraView, run: CameraRun, text: Text, onClos
         header != null && (problem == CameraProblem.REFUSED || problem == CameraProblem.BLOCKED) ->
             CameraProblemScreen(CameraProblemState(header, problem), text, onClose, onSkip = skip, onTryAgain = {
                 if (problem == CameraProblem.BLOCKED) {
-                    refused = problem // leaving the app parks the run on its permission screen; this keeps the problem until the way back
+                    refused = problem // leaving the app parks the run on its permission screen; this keeps the problem, and the start on the way back
                     openAppCameraSettings(context)
                 } else {
                     request()

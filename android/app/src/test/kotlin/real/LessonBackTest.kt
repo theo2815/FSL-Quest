@@ -1,5 +1,6 @@
 package ph.fslquest.app.real
 
+import android.Manifest
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import ph.fslquest.app.App
@@ -122,6 +124,7 @@ class LessonBackTest {
 
     @Test
     fun `Back on a camera screen leaves with the run saved at the camera step`() {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CAMERA) // the phone said yes before
         val fake = FakeChecker(emptyList())
         val c = testContainer(checker = { fake }, content = contentWithCameraSign("sign-a"))
         val plan = buildPlan(Activity.LESSON, L1, c.content, c.numbers, cameraSigns(c.content, c.kind), ReplayRng(0))

@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
     /** While a camera step shows, the phone keeps no picture of it: a black card in recents, no screenshot (F-285). Counted:
      *  the next step may enter while the last one still fades out, so call it once with true and once with false for each. */
     fun setCameraSecure(active: Boolean) {
-        cameraSteps += if (active) 1 else -1
+        cameraSteps = maxOf(0, cameraSteps + if (active) 1 else -1)
         if (cameraSteps > 0) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 }

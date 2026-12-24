@@ -145,6 +145,9 @@ class CameraPermissionFlowTest {
         assertEquals(true, secure())
         activity.setCameraSecure(false)
         assertEquals(false, secure())
+        activity.setCameraSecure(false) // one too many never costs the next step its flag
+        activity.setCameraSecure(true)
+        assertEquals(true, secure())
     }
 
     private val c = testContainer()
@@ -172,11 +175,11 @@ class CameraPermissionFlowTest {
             else -> CameraView.Permission(CameraPermissionState(HEADER))
         }
 
-        /** Away to the phone's settings and back, with the camera allowed there. */
-        fun allowInSettings() {
+        /** Away to the phone's settings and back, with the camera allowed there or not. */
+        fun backFromSettings(allowed: Boolean) {
             rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
             leave.tryEmit(Unit)
-            shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CAMERA)
+            if (allowed) shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CAMERA)
             rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
             rule.waitForIdle()
         }
@@ -237,8 +240,10 @@ class CameraPermissionFlowTest {
         assertEquals(0, step.starts)
         tap(TextKeys.btn_tryagain)
         assertOpenedSettings()
-        assertEquals(0, step.starts)
-        step.allowInSettings()
+        step.backFromSettings(allowed = false)
+        assertEquals(0, step.starts) // still a no: the check stays off and the way out stays
+        shown(listOf(TextKeys.s17b_msg_blocked, TextKeys.btn_skip))
+        step.backFromSettings(allowed = true)
         assertEquals(1, step.starts)
         gone(TextKeys.s17a_title)
     }
@@ -252,9 +257,13 @@ class CameraPermissionFlowTest {
         val step = CameraStep(Dialog(allow = false), checker = { blocked })
         tap(TextKeys.s16_on)
         shown(listOf(TextKeys.s17b_msg_blocked, TextKeys.btn_skip))
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        assertEquals(1, step.starts) // a pause alone starts nothing: no one tapped
         tap(TextKeys.btn_tryagain)
         assertOpenedSettings()
-        step.allowInSettings()
+        step.backFromSettings(allowed = true)
         assertEquals(2, step.starts)
     }
 
