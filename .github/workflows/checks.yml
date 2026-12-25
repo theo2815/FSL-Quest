@@ -64,6 +64,8 @@ jobs:
           if grep -qE '^(all$|shared/|tools/|\.github/|supabase/|ml/)' <<< "$files"; then all=true; fi
           for part in shared web android supabase; do
             run=$all
+            # Each app's own camera list is checked by tools/content.py, which only the shared job runs (S3-31a).
+            if [ "$part" = shared ] && grep -qE '^(web|android)/camera-list\.json$' <<< "$files"; then run=true; fi
             if grep -q "^$part/" <<< "$files" || { [ "$part" = supabase ] && grep -qE '^(web/|android/remote/|android/gradle/)' <<< "$files"; }; then run=true; fi
             echo "$part=$run" >> "$GITHUB_OUTPUT"
           done
