@@ -64,13 +64,14 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
     private var online = true
     private var busy = false // one event at a time: a second tap while a note saves is dropped
     private var gone = false // the set is left: no camera starts any more
+    private var failed = false // the store could not be read or written: [StoreFailed] shows
 
     /** The one owner of the camera in this set (F-222): its screens' events go straight to it. */
     val cameraRun = CameraRun(c.checker, n, Activity.PRACTICE, viewModelScope, c.stopCamera, ::onOutcome)
 
     init {
         viewModelScope.launch {
-            start()
+            load()
             render()
             c.online.collect {
                 online = it
@@ -82,6 +83,22 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
 
     // A stored note is outside input: one whose sign is in no lesson takes no place in the mistakes.
     private suspend fun knownNotes() = c.notes.all().filter { it.sign in inLessons }
+
+    private suspend fun load() {
+        failed = !tried { start() }
+        if (failed) run = null
+    }
+
+    /** On [StoreFailed]: starts the set again. */
+    fun tryAgain() {
+        if (!failed) return
+        failed = false
+        render()
+        viewModelScope.launch {
+            load()
+            render()
+        }
+    }
 
     private suspend fun start() {
         val best = c.best.all()
@@ -152,7 +169,7 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
         busy = true
         viewModelScope.launch {
             try {
-                f(r)
+                tried { f(r) } // the run moves only once all is saved and read: else the question stays, and the tap can be made again
             } finally {
                 busy = false
                 render()
@@ -193,6 +210,7 @@ class PracticeRunViewModel(private val c: AppContainer, private val kind: Practi
     }
 
     private fun build(): PracticeRunView {
+        if (failed) return StoreFailed
         if (refused) return PracticeRunView.Refused
         if (empty) return PracticeRunView.Empty
         val (plan, state) = run ?: return PracticeRunView.Loading

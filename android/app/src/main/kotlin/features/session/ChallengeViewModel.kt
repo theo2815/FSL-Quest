@@ -66,6 +66,7 @@ class ChallengeViewModel(private val c: AppContainer, private val id: ChallengeI
     private var board = Board(step = -1)
     private var online = true
     private var busy = false // one event at a time: a second tap while a step saves is dropped
+    private var failed = false // the store could not be read or written: [StoreFailed] shows
     private var gone = false // the run is left: no camera starts any more
 
     /** The one owner of the camera in this run (F-222): its screens' events go straight to it. */
@@ -73,7 +74,7 @@ class ChallengeViewModel(private val c: AppContainer, private val id: ChallengeI
 
     init {
         viewModelScope.launch {
-            open()
+            load()
             render()
             c.online.collect {
                 online = it
@@ -86,6 +87,22 @@ class ChallengeViewModel(private val c: AppContainer, private val id: ChallengeI
     private fun fresh(): SavedRun {
         val plan = buildPlan(Activity.CHALLENGE, id.v, c.content, n, camera, c.rng)
         return SavedRun(plan, startRun(plan, c.clock.now()))
+    }
+
+    private suspend fun load() {
+        failed = !tried { open() }
+        if (failed) run = null
+    }
+
+    /** On [StoreFailed]: opens again from what is saved, which also saves a result's best row and rewards (F-188). */
+    fun tryAgain() {
+        if (!failed) return
+        failed = false
+        render()
+        viewModelScope.launch {
+            load()
+            render()
+        }
     }
 
     private suspend fun open() {
@@ -152,13 +169,20 @@ class ChallengeViewModel(private val c: AppContainer, private val id: ChallengeI
         c.best.save(id.v, bestOf(plan, after, n))
     }
 
-    private fun step(f: suspend (SavedRun) -> Unit) {
+    private fun step(onFail: () -> Unit = {}, f: suspend (SavedRun) -> Unit) {
         val r = run ?: return
         if (busy) return
         busy = true
         viewModelScope.launch {
             try {
-                f(r)
+                if (!tried { f(r) }) {
+                    // Not saved: the screen stays, so the tap can be made again. Saved in part (a settled result): the store opens it again.
+                    if (run !== r) {
+                        failed = true
+                        run = null
+                    }
+                    onFail()
+                }
             } finally {
                 busy = false
                 render()
@@ -216,8 +240,8 @@ class ChallengeViewModel(private val c: AppContainer, private val id: ChallengeI
         cameraRun.stop()
     }
 
-    /** Leaving the result clears the run. */
-    fun leave(nav: Nav) = step {
+    /** Leaving the result clears the run; one that cannot be cleared shows its result again the next time. */
+    fun leave(nav: Nav) = step(onFail = nav::back) {
         stopCamera()
         c.run.clear(id.v)
         nav.back()
@@ -252,6 +276,7 @@ class ChallengeViewModel(private val c: AppContainer, private val id: ChallengeI
 
     private fun build(): ChallengeView {
         val tp = topic ?: return ChallengeView.Missing
+        if (failed) return StoreFailed
         val (plan, state) = run ?: return ChallengeView.Loading
         val l = text.lang.code
         val header = Header(

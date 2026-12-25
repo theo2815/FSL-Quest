@@ -52,13 +52,14 @@ class SignCheckLaterViewModel(private val c: AppContainer, private val id: Lesso
     private var run: SavedRun? = null // in memory only: this run is never saved
     private var online = true
     private var gone = false // the run is left: no camera starts any more
+    private var failed = false // the store could not be read or written: [StoreFailed] shows
 
     /** The one owner of the camera in this run (F-222): its screens' events go straight to it. */
     val cameraRun = CameraRun(c.checker, n, Activity.LESSON, viewModelScope, c.stopCamera, ::onOutcome)
 
     init {
         viewModelScope.launch {
-            open()
+            load()
             render()
             c.online.collect {
                 online = it
@@ -66,6 +67,22 @@ class SignCheckLaterViewModel(private val c: AppContainer, private val id: Lesso
             }
         }
         viewModelScope.launch { cameraRun.changes.collect { render() } }
+    }
+
+    private suspend fun load() {
+        failed = !tried { open() }
+        if (failed) run = null
+    }
+
+    /** On [StoreFailed]: reads the lesson's result again. */
+    fun tryAgain() {
+        if (!failed) return
+        failed = false
+        render()
+        viewModelScope.launch {
+            load()
+            render()
+        }
     }
 
     private suspend fun open() {
@@ -129,6 +146,7 @@ class SignCheckLaterViewModel(private val c: AppContainer, private val id: Lesso
 
     private fun build(): SignCheckLaterView {
         if (lesson == null || card == null) return SignCheckLaterView.Missing
+        if (failed) return StoreFailed
         if (refused) return SignCheckLaterView.Refused
         val (plan, state) = run ?: return SignCheckLaterView.Loading
         val header = Header(typed = lesson.name[text.lang.code], part = 2, offline = !online, noCamera = false, cameraOff = !cameraRun.cameraOn)

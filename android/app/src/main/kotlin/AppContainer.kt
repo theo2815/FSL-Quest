@@ -54,7 +54,7 @@ class AppContainer(
     // shortcut: the database opens and content loads on the main thread at start, fine while it is one lesson and the letters; move both off when the real sign list arrives.
     val content: Content = ContentLoader.fromAssets(context.assets, kind),
     // The one place a checker is made, per run and released by its holder (it holds the camera). The default never fakes a pass;
-    // a test hands in a FakeChecker; the real one comes in S3-28b. Not loaded here: the model loads on the first camera step,
+    // a test hands in a FakeChecker; FslApplication hands in the real one. Not loaded here: the model loads on the first camera step,
     // never at start (F-239).
     val checker: SignCheckerFactory = ::createUnavailableChecker,
 ) {
@@ -66,7 +66,7 @@ class AppContainer(
     val badges = BadgeStore(opened.db)
     val settings = SettingsStore(context)
 
-    /** The activity left the screen (ON_STOP): every camera owner parks its run (FR-54). */
+    /** The activity is being left (onUserLeaveHint) or left the screen (ON_STOP): every camera owner parks its run (FR-54). */
     val stopCamera = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     // Held as Compose state, so every screen redraws at once when Settings changes them (S2-20, FR-17).

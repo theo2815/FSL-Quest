@@ -61,6 +61,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
     private var badges: List<String> = emptyList() // what this result earned
     private var online = true
     private var busy = false // one event at a time: a second tap while a step saves is dropped
+    private var failed = false // the store could not be read or written: [StoreFailed] shows
     private var gone = false // the run is left: no camera starts any more
     private var asked = -1 // the plan step of the camera item on screen
 
@@ -69,7 +70,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
 
     init {
         viewModelScope.launch {
-            open()
+            load()
             render()
             c.online.collect {
                 online = it
@@ -89,6 +90,22 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
     private suspend fun reward(settled: RunState, reopened: Boolean) {
         val earned = awardBadges(c, camera, settled.savedAt)
         badges = if (reopened) c.badges.all().filter { it.at == settled.savedAt }.map { it.id } else earned
+    }
+
+    private suspend fun load() {
+        failed = !tried { open() }
+        if (failed) run = null
+    }
+
+    /** On [StoreFailed]: opens again from what is saved, which also saves a result's best row and rewards (F-188). */
+    fun tryAgain() {
+        if (!failed) return
+        failed = false
+        render()
+        viewModelScope.launch {
+            load()
+            render()
+        }
     }
 
     private suspend fun open() {
@@ -168,13 +185,20 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
         }
     }
 
-    private fun step(f: suspend (SavedRun) -> Unit) {
+    private fun step(onFail: () -> Unit = {}, f: suspend (SavedRun) -> Unit) {
         val r = run ?: return
         if (busy) return
         busy = true
         viewModelScope.launch {
             try {
-                f(r)
+                if (!tried { f(r) }) {
+                    // Not saved: the screen stays, so the tap can be made again. Saved in part (a settled result): the store opens it again.
+                    if (run !== r) {
+                        failed = true
+                        run = null
+                    }
+                    onFail()
+                }
             } finally {
                 busy = false
                 render()
@@ -233,8 +257,8 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
         cameraRun.stop()
     }
 
-    /** Leaving the result clears the run. */
-    fun leave(nav: Nav) = step {
+    /** Leaving the result clears the run; one that cannot be cleared shows its result again the next time. */
+    fun leave(nav: Nav) = step(onFail = nav::back) {
         stopCamera()
         c.run.clear(id.v)
         nav.back()
@@ -263,6 +287,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
 
     private fun build(): FinalQuestView {
         val k = card ?: return FinalQuestView.Missing
+        if (failed) return StoreFailed
         val (plan, state) = run ?: return FinalQuestView.Loading
         val l = text.lang.code
         val header = Header(

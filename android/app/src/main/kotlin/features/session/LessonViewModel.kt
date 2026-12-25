@@ -71,6 +71,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
     private var half = false
     private var online = true
     private var busy = false // one event at a time: a second tap while a step saves is dropped
+    private var failed = false // the store could not be read or written: [StoreFailed] shows
     private val camera = cameraSigns(c.content, c.kind)
     private var badges: List<String> = emptyList() // what this run earned (FR-58, F-022)
     private var cardsOpened: List<CardId> = emptyList() // the course cards this run opened (FR-59, F-061)
@@ -81,7 +82,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
 
     init {
         viewModelScope.launch {
-            open()
+            load()
             render()
             c.online.collect {
                 online = it
@@ -89,6 +90,22 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
             }
         }
         viewModelScope.launch { cameraRun.changes.collect { render() } }
+    }
+
+    private suspend fun load() {
+        failed = !tried { open() }
+        if (failed) run = null
+    }
+
+    /** On [StoreFailed]: opens again from what is saved, which also saves a result's best row and rewards (F-188). */
+    fun tryAgain() {
+        if (!failed) return
+        failed = false
+        render()
+        viewModelScope.launch {
+            load()
+            render()
+        }
     }
 
     private suspend fun open() {
@@ -107,14 +124,15 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         if (row.state.phase == Phase.RESULT || row.state.phase == Phase.CAMERA || row.state.phase == Phase.DONE) best = c.best.save(id.v, bestOf(row.plan, row.state, n))
         if (row.state.phase == Phase.RESULT) reward(row.state, reopened = true) // the summary is not shown yet: its rewards are rebuilt
         // A run at its summary is shown again as its summary, never resumed as a lesson; the saved plan is never built again.
-        run = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, pastPassed(row.plan, resumeRun(row.plan, row.state, now), now))
+        val again = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, pastPassed(row.plan, resumeRun(row.plan, row.state, now), now))
         // Completed only as it reopens: its rewards are given now, then the run is saved as done, so they are named once (FR-59).
-        run?.let {
-            if (row.state.phase == Phase.CAMERA && it.state.phase == Phase.DONE) {
-                reward(it.state, reopened = false)
-                c.run.save(id.v, it)
-            }
+        if (row.state.phase == Phase.CAMERA && again.state.phase == Phase.DONE) {
+            val earlier = badges // written by a try whose run could not be saved
+            reward(again.state, reopened = false)
+            badges = earlier + badges
+            c.run.save(id.v, again)
         }
+        run = again // only now: nothing can be tapped on a run that is still being saved
         beginCamera()
     }
 
@@ -172,7 +190,11 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         busy = true
         viewModelScope.launch {
             try {
-                f(r)
+                // Not saved: the screen stays, so the tap can be made again. Saved in part (a settled result): the store opens it again.
+                if (!tried { f(r) } && run !== r) {
+                    failed = true
+                    run = null
+                }
             } finally {
                 busy = false
                 render()
@@ -263,6 +285,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
 
     private fun build(): LessonView {
         if (missing) return LessonView.Missing
+        if (failed) return StoreFailed
         val lesson = findLesson(c.content, id)
         val (plan, state) = run ?: return LessonView.Loading
         if (lesson == null) return LessonView.Loading
