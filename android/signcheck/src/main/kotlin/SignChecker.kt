@@ -12,7 +12,10 @@ interface SignChecker {
     // Whether the camera is, or may be, open now (FR-54). A checker with no camera of its own counts as on once it is ready.
     val cameraOn: Boolean get() = true
 
-    // Called at each change of cameraOn. Returns the function that removes the listener.
+    // The picture stays too dark to find a hand (FR-51): known whenever the camera runs, also before a try; no try is used.
+    val tooDark: Boolean get() = false
+
+    // Called at each change of cameraOn or tooDark. Returns the function that removes the listener.
     fun onCamera(listener: () -> Unit): () -> Unit = {}
 
     // Throws a CheckerError.

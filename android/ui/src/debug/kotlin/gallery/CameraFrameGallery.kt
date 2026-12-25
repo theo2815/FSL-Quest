@@ -10,7 +10,7 @@ import ph.fslquest.ui.theme.Tokens
 
 /**
  * Gallery entry of CameraFrame: getting ready, ready, hands seen, a picture in the slot, signing, can't see your
- * hands, camera off. Each in a CameraStep, as on a screen, so "Skip for now" sits under every frame (each skip named with its state, so none sound the same).
+ * hands, a dark room, camera off. Each in a CameraStep, as on a screen, so "Skip for now" sits under every frame (each skip named with its state, so none sound the same).
  */
 @Composable
 fun CameraFrameGallery(t: Lines) = States {
@@ -40,6 +40,9 @@ fun CameraFrameGallery(t: Lines) = States {
     }
     Cell("can't see your hands: no try used") {
         CameraStep(skip, {}, name = "$skip, no hands") { CameraFrame(CameraState.NO_HANDS, t("s20b.alert.nohand"), t("cam.on"), mirror = t("cam.mirror"), tries = t("cam.notry")) }
+    }
+    Cell("a dark room: the message above the middle of the picture") {
+        CameraStep(skip, {}, name = "$skip, dark room") { CameraFrame(CameraState.READY, t("cam.guide"), t("cam.on"), mirror = t("cam.mirror"), tries = try1, dark = t("cam.dark")) }
     }
     Cell("camera off, with the Final Quest note") {
         CameraStep(skip, {}, note = t("s30.note"), name = "$skip, camera off") { CameraFrame(CameraState.OFF, t("s16.f3"), t("cam.off")) }

@@ -42,8 +42,9 @@ data class Miss(val tries: Count, val hint: MissHint, val tip: String? = null, v
  * @param sign the sign that was asked for, and only that one (FR-41).
  * @param miss null after 3 misses: the demo plays again with the camera off, then 3 more tries (FR-44).
  * @param photoPath optional stand-in or demo photo path (F-418).
+ * @param tooDark the room is too dark to see a hand: the camera view says so, and Try again still works (FR-51).
  */
-data class SignMissedState(val header: Header, val count: Count, val sign: SignRef, val miss: Miss?, val photoPath: String? = null)
+data class SignMissedState(val header: Header, val count: Count, val sign: SignRef, val miss: Miss?, val photoPath: String? = null, val tooDark: Boolean = false)
 
 private fun hintKey(hint: MissHint): TextKey = when (hint) {
     MissHint.MORE_LIGHT -> TextKeys.s22_hint_light
@@ -56,9 +57,11 @@ private fun hintKey(hint: MissHint): TextKey = when (hint) {
  * is about the sign, never the user, in the warm miss colour with an icon and words, and no percent. It gives the
  * sign's tip and one camera hint, and names only the sign that was asked. After 3 misses the demo plays again with the
  * camera off. [onTryAgain] is the next try; after the replay, Sign Check ready again.
+ *
+ * @param sayDark TalkBack says the dark room's message when it comes; false when it was said on the screen before.
  */
 @Composable
-fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, onTryAgain: () -> Unit, onSkip: () -> Unit) {
+fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, onTryAgain: () -> Unit, onSkip: () -> Unit, sayDark: Boolean = true) {
     val header = state.header
     val sign = Slots.sign to state.sign.word
     val miss = state.miss
@@ -76,6 +79,7 @@ fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, on
                         CameraState.READY, text.t(TextKeys.cam_guide), text.t(TextKeys.cam_on),
                         mirror = text.t(TextKeys.cam_mirror),
                         tries = if (miss.onlySkip) null else text.t(TextKeys.cam_try1, Slots.n to miss.tries.n, Slots.total to miss.tries.total),
+                        dark = if (state.tooDark) text.t(TextKeys.cam_dark) else null, sayDark = sayDark,
                     )
                 }
             },

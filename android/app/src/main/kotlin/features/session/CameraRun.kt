@@ -78,15 +78,19 @@ class CameraRun(
     private val _screen = MutableStateFlow<CameraScreen?>(null)
     val screen: StateFlow<CameraScreen?> = _screen
     private val on = MutableStateFlow(false)
+    private val dark = MutableStateFlow(false)
 
     /** The one fact every camera mark is drawn from (FR-54): the checker's camera is, or may be, open, also while it loads. */
     val cameraOn: Boolean get() = on.value
 
+    /** The room is too dark to see a hand (FR-51); it uses no try and holds nothing back. */
+    val tooDark: Boolean get() = dark.value
+
     /** The checker of the run, for its live picture; null after a stop. */
     val activeChecker: SignChecker? get() = running
 
-    /** Every change a holder draws again for: the screen, and the camera going on or off under the same screen. */
-    val changes: Flow<Any?> = merge(_screen, on)
+    /** Every change a holder draws again for: the screen, and the camera going on or off, or the room dark or light, under the same screen. */
+    val changes: Flow<Any?> = merge(_screen, on, dark)
     var signs: List<SignId> = emptyList()
         private set
     private var at = 0
@@ -125,6 +129,7 @@ class CameraRun(
         unlistenCamera()
         unlistenCamera = {}
         on.value = false
+        dark.value = false
         val c = running
         running = null
         try {
@@ -186,7 +191,11 @@ class CameraRun(
                 }
                 unlistenCamera = made.onCamera {
                     on.value = made.cameraOn
-                    showIfCamera(_screen.value)
+                    val lightIsBack = dark.value && !made.tooDark
+                    dark.value = made.tooDark
+                    val s = _screen.value
+                    // The light is back in the try after a too-dark answer: ask for the sign again, still no try used (FR-51).
+                    showIfCamera(if (lightIsBack && s is CameraScreen.Signing && s.reason == CannotSeeReason.TOO_DARK) s.copy(reason = null) else s)
                 }
             }
         } catch (e: Exception) {
@@ -394,12 +403,15 @@ fun outcomeNote(o: CameraOutcome): NoteEvent? = when (o) {
 
 /** The camera screens, shared by every holder that has a camera step; [CameraScreens] draws them. */
 sealed interface CameraView : LessonView, ChallengeView, FinalQuestView, PracticeRunView, SignCheckLaterView {
+    /** The dark room's message shows on this screen. */
+    val tooDark: Boolean get() = false
+
     data class Permission(val state: CameraPermissionState) : CameraView
     data class CheckerLoading(val state: CheckerLoadingState) : CameraView
-    data class Ready(val state: SignCheckReadyState) : CameraView
-    data class Signing(val state: SigningState) : CameraView
+    data class Ready(val state: SignCheckReadyState) : CameraView { override val tooDark get() = state.tooDark }
+    data class Signing(val state: SigningState) : CameraView { override val tooDark get() = state.tooDark }
     data class Passed(val state: SignPassedState) : CameraView
-    data class Missed(val state: SignMissedState) : CameraView
+    data class Missed(val state: SignMissedState) : CameraView { override val tooDark get() = state.tooDark }
     data class Problem(val state: CameraProblemState) : CameraView
     data class ItemNotPassed(val state: ItemNotPassedState) : CameraView
 }
@@ -434,15 +446,15 @@ fun cameraView(a: CameraViewArgs): CameraView? {
         is CameraScreen.Loading -> CameraView.CheckerLoading(CheckerLoadingState(header, s.failed))
         is CameraScreen.Problem -> CameraView.Problem(CameraProblemState(header, s.problem))
         is CameraScreen.Ready -> CameraView.Ready(
-            SignCheckReadyState(header, count, ref(s.at), Count(s.tryNo, base), row(s.at), s.handsSeen, data(s.at).media?.photo)
+            SignCheckReadyState(header, count, ref(s.at), Count(s.tryNo, base), row(s.at), s.handsSeen, data(s.at).media?.photo, a.run.tooDark)
         )
         is CameraScreen.Signing -> CameraView.Signing(
-            SigningState(header, count, ref(s.at), Count(s.tryNo, base), s.reason, a.run.cameraOn, row(s.at))
+            SigningState(header, count, ref(s.at), Count(s.tryNo, base), s.reason, a.run.cameraOn, row(s.at), a.run.tooDark)
         )
         is CameraScreen.Passed -> CameraView.Passed(SignPassedState(header, count, ref(s.at), a.run.cameraOn))
         is CameraScreen.Missed -> {
             val miss = s.hint?.let { Miss(Count(s.tryNo ?: base, base), it, data(s.at).tip?.get(lang), s.onlySkip) } // no hint: the demo replay
-            CameraView.Missed(SignMissedState(header, count, ref(s.at), miss, data(s.at).media?.photo))
+            CameraView.Missed(SignMissedState(header, count, ref(s.at), miss, data(s.at).media?.photo, a.run.tooDark))
         }
         is CameraScreen.NotPassed -> CameraView.ItemNotPassed(ItemNotPassedState(header, count, ref(s.at), data(s.at).tip?.get(lang)))
     }

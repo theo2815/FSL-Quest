@@ -53,6 +53,9 @@ internal fun frameWidth(width: Dp, fontScale: Float): FrameWidth {
 /** The layout of the AppFrame around a piece, as the website's `@container app`: the frames inside it answer to it. */
 internal val LocalFrameWidth = staticCompositionLocalOf { FrameWidth.PHONE }
 
+/** A phone with its text at about 200%: under 15 em wide, the website's `@container app (max-width: 15em)`. */
+internal val LocalTightFrame = staticCompositionLocalOf { false }
+
 /** A bar a piece inside the content hands to its frame, which pins it under the scrolling part (CameraStep's buttons
  *  and "Skip for now", FR-45), as the website's sticky bar. */
 internal class PinnedBar { var bar by mutableStateOf<(@Composable () -> Unit)?>(null) }
@@ -89,7 +92,7 @@ fun AppFrame(
         val layout = frameWidth(maxWidth, scale)
         val pinned = remember { PinnedBar() }.takeIf { bar == null && scrolls && maxHeight.value / scale >= 30 * Tokens.textMd.value }
         val under = bar ?: pinned?.bar
-        CompositionLocalProvider(LocalFrameWidth provides layout, LocalPinnedBar provides pinned) {
+        CompositionLocalProvider(LocalFrameWidth provides layout, LocalTightFrame provides (maxWidth.value / scale <= 240), LocalPinnedBar provides pinned) {
             val bottomTabs = nav != null && layout == FrameWidth.PHONE
             Row(Modifier.fillMaxSize()) {
                 if (nav != null && !bottomTabs) Box(Modifier.fillMaxHeight()) { nav() }

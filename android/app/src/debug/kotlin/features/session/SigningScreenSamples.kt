@@ -23,6 +23,7 @@ val signingScreenSamples = Samples(
         sample(mockup = "scr-20d", { lesson(it).copy(reason = CannotSeeReason.TOO_DARK) }),
         sample(mockup = "scr-20e", { lesson(it).copy(reason = CannotSeeReason.TOO_FAR) }),
         sample(mockup = "scr-20f", { lesson(it).copy(cameraOn = false) }),
+        sample(mockup = "scr-20l", { lesson(it).copy(tooDark = true) }), // the dark room, before any answer
         // SCR-27: A is passed, B is checked now, C waits (FR-34).
         sample(
             mockup = "scr-27c",

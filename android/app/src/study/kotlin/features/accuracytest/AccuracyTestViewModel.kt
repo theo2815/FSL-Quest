@@ -88,11 +88,13 @@ class AccuracyTestViewModel(private val c: AppContainer, private val store: Accu
     private suspend fun ask(sign: SignId): CheckAnswer {
         val checker = c.checker()
         running = checker
+        val unlisten = checker.onCamera { _state.update { it.copy(tooDark = checker.tooDark) } }
         try {
             withTimeout(c.numbers.signCheck.loadLimitSeconds * 1000L) { checker.start() }
             return checker.tryOnce(sign, c.numbers.signCheck.tryWindowSeconds * 1000L)
         } finally {
             cameraOff(checker) // whatever the answer (FR-54). Its own: a stopped try can end late, with the next one running.
+            unlisten() // after the stop, which ends the dark message too
         }
     }
 
