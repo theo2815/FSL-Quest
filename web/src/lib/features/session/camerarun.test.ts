@@ -740,6 +740,59 @@ it('camerarun: the signing view says camera on only while the camera is on', asy
 	run.stop();
 });
 
+it('FR-54 camerarun: the passed view says camera on until the camera stops, by itself, on a page hide or on Skip', async () => {
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	const passed = async (onOutcome?: (o: CameraOutcome) => Promise<void>) => {
+		const track: EventTarget & { readyState: 'live' | 'ended' } = Object.assign(new EventTarget(), { readyState: 'live' as const });
+		const checker: SignChecker = {
+			state: 'ready',
+			stream: { getTracks: () => [track] } as unknown as MediaStream,
+			onState: () => () => {},
+			start: () => Promise.resolve(),
+			tryOnce: () => Promise.resolve<TryAnswer>({ kind: 'matched' }),
+			stop: () => {
+				track.readyState = 'ended';
+			},
+			openLive: () => NO_LIVE
+		};
+		const { run } = makeRun([], { factory: () => checker, onOutcome });
+		// As the holders draw it: again on every change, and only then.
+		let drawn: string | undefined;
+		run.onChange(() => {
+			const v = cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} });
+			drawn = v?.screen === 'sign-passed' ? v.state.camera : undefined;
+		});
+		run.begin(['sign-a']);
+		run.allow();
+		await flush();
+		run.startTry();
+		await flush();
+		await vi.advanceTimersByTimeAsync(NICE_MS);
+		return { run, track, drawn: () => drawn };
+	};
+
+	const ended = await passed();
+	expect(ended.drawn()).toBe('on');
+	ended.track.readyState = 'ended';
+	ended.track.dispatchEvent(new Event('ended'));
+	expect(ended.drawn()).toBe('off');
+	ended.run.stop();
+
+	const hidden = await passed();
+	expect(hidden.drawn()).toBe('on');
+	winTarget.dispatchEvent(new Event('pagehide'));
+	expect(hidden.drawn()).toBe('off');
+	hidden.run.stop();
+
+	// The skip is still being saved, so the passed screen still shows.
+	const skipped = await passed((o) => (o.t === 'skipped' ? new Promise(() => {}) : Promise.resolve()));
+	expect(skipped.drawn()).toBe('on');
+	skipped.run.skip();
+	expect(skipped.run.cameraOn).toBe(false);
+	expect(skipped.drawn()).toBe('off');
+	skipped.run.stop();
+});
+
 it('camerarun: cameraView sets photoSrc from sign.media.photo on sign-check-ready and sign-missed', async () => {
 	const { plan, state } = makePlan('lesson', ['sign-a']);
 	const { run } = makeRun([

@@ -76,6 +76,19 @@ test('camera-lesson: FR-32 a camera pass makes the lesson Mastered', async ({ pa
 	await expect(stops(page).nth(0)).toContainText(say('mark.mastered'));
 });
 
+test('camera-lesson: FR-54 the passed screen shows Camera on while the camera runs, and not once it stops', async ({ page }) => {
+	await setStandIn(page, [{ kind: 'matched' }]);
+	await playToCamera(page);
+	await button(page, 's16.on').click();
+	await button(page, 'btn.start').click();
+	await expect(page.getByText(say('s21.word'))).toBeVisible();
+	const mark = page.locator('[data-status="camera-on"]');
+	await expect(mark).toHaveText(say('cam.on'));
+	await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+	await expect(mark).toHaveCount(0);
+	await expect(page.getByText(say('s21.word'))).toBeVisible();
+});
+
 test('camera-lesson: live-picture FR-50 the Ready and Missed screens draw the camera picture; the stand-in has no stream, so it is a plain box', async ({ page }) => {
 	await setStandIn(page, [{ kind: 'not-matched', hint: 'light' }]);
 	await playToCamera(page);

@@ -539,6 +539,8 @@ export function createCameraRun(opts: {
 		skipping = true;
 		cancelGen += 1;
 		stopChecker();
+		// The passed screen stays while the skip is saved: its camera mark goes now (FR-54).
+		if (screen.kind === 'passed') emit();
 		removeExitListeners();
 		const skipGen = gen;
 		void (async () => {
@@ -725,7 +727,7 @@ function screenView(a: ViewArgs): ScreenView | undefined {
 	if (s.kind === 'passed') {
 		return {
 			screen: 'sign-passed',
-			state: { header, count, sign },
+			state: { header, count, sign, camera: run.cameraOn ? 'on' : 'off' },
 			events: { onClose, onNext: run.next, onSkip: run.skip }
 		};
 	}

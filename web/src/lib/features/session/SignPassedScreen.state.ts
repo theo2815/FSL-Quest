@@ -6,6 +6,8 @@ export type SignPassedState = {
 	count: Count;
 	/** The sign that was asked for, and only that one (FR-41). */
 	sign: { id: SignId; word: string };
+	/** The camera now: it runs on after a pass until Next or Skip, and its mark shows only while it does (FR-54). */
+	camera: 'on' | 'off';
 };
 
 export type SignPassedEvents = {
