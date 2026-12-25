@@ -129,9 +129,9 @@
     "screen": "SCR-43",
     "kind": "message",
     "icon": null,
-    "en": "Study build only. Only counts are saved, on this computer. No picture and no hand points.",
-    "fil": "Para lang sa study build. Mga bilang lang ang sine-save, sa computer na ito. Walang larawan at walang puntos ng kamay.",
-    "ceb": "Para lang sa study build. Mga ihap ra ang gi-save, sa kompyuter nga kini. Walay hulagway ug walay puntos sa kamot.",
+    "en": "Study build only. Only counts are saved, on this device. No picture and no hand points.",
+    "fil": "Para lang sa study build. Mga bilang lang ang sine-save, sa device na ito. Walang larawan at walang puntos ng kamay.",
+    "ceb": "Para lang sa study build. Mga ihap ra ang gi-save, niini nga device. Walay hulagway ug walay puntos sa kamot.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s43.ins": {
@@ -273,9 +273,9 @@
     "screen": "SCR-43",
     "kind": "message",
     "icon": null,
-    "en": "Saved as {name}. The file stays on this computer.",
-    "fil": "Na-save bilang {name}. Nasa computer na ito ang file.",
-    "ceb": "Na-save isip {name}. Naa ra sa kompyuter nga kini ang file.",
+    "en": "Saved as {name}. The file stays on this device.",
+    "fil": "Na-save bilang {name}. Nasa device na ito ang file.",
+    "ceb": "Na-save isip {name}. Ania ra niini nga device ang file.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s43.problem": {

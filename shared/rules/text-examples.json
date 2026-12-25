@@ -4,7 +4,13 @@
     { "key": "brand", "lang": "en", "expect": "FSL QUEST" },
     { "key": "s01.title", "lang": "en", "expect": "Choose your text language" },
     { "key": "s01.title", "lang": "fil", "expect": "Piliin ang wika ng teksto" },
-    { "key": "s01.title", "lang": "ceb", "expect": "Pilia ang pinulongan sa teksto" }
+    { "key": "s01.title", "lang": "ceb", "expect": "Pilia ang pinulongan sa teksto" },
+    { "key": "s43.note", "lang": "en", "expect": "Study build only. Only counts are saved, on this device. No picture and no hand points." },
+    { "key": "s43.note", "lang": "fil", "expect": "Para lang sa study build. Mga bilang lang ang sine-save, sa device na ito. Walang larawan at walang puntos ng kamay." },
+    { "key": "s43.note", "lang": "ceb", "expect": "Para lang sa study build. Mga ihap ra ang gi-save, niini nga device. Walay hulagway ug walay puntos sa kamot." },
+    { "key": "s43.saved", "lang": "en", "expect": "Saved as {name}. The file stays on this device." },
+    { "key": "s43.saved", "lang": "fil", "expect": "Na-save bilang {name}. Nasa device na ito ang file." },
+    { "key": "s43.saved", "lang": "ceb", "expect": "Na-save isip {name}. Ania ra niini nga device ang file." }
   ],
   "fill": [
     { "line": "No slot here", "slots": {}, "expect": "No slot here" },
