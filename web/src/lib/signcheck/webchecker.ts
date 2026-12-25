@@ -18,6 +18,8 @@ export type WebCheckerParts = {
 	loadModels?: typeof loadModels;
 	wait?: (ms: number) => Promise<void>;
 	numbers?: Numbers['signCheck'];
+	/** Told once when a camera step ends: ms from asking for the camera to the first checked frame, and checked frames a second. */
+	stats?: (readyMs: number, fps: number) => void;
 };
 
 // How often a hold sign's run is stepped over the frames marked so far: short enough to feel instant, long enough to cost little.
@@ -121,6 +123,8 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 	const trying: LiveTry[] = [];
 	// Counts stop() calls, so a start or a try still waiting knows it was stopped meanwhile.
 	let stops = 0;
+	// The open camera step, in numbers only: when the camera was asked for, its first checked frame, how many came.
+	let step: { asked: number; first: number; count: number } | null = null;
 
 	const setState = (next: CheckerState) => {
 		if (state === next) return;
@@ -130,6 +134,9 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 
 	function stop() {
 		stops++;
+		const ended = step;
+		const end = performance.now();
+		step = null;
 		dropFrames?.();
 		dropFrames = null;
 		eyes?.stop();
@@ -140,6 +147,10 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 		trying.length = 0;
 		for (const l of [...lives]) l.feed.close();
 		setState('loading');
+		if (!ended) return;
+		const { asked, first, count } = ended;
+		// No frame is -1, never a made-up time; the first frame starts the count, so one frame alone has no rate.
+		parts.stats?.(count > 0 ? Math.round(first - asked) : -1, count > 1 && end > first ? ((count - 1) * 1000) / (end - first) : 0);
 	}
 
 	async function start(): Promise<void> {
@@ -147,6 +158,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 		if (eyes || camera.stream) stop();
 		setState('loading');
 		const asked = stops;
+		const speed = (step = { asked: performance.now(), first: 0, count: 0 });
 		const stopped = () => {
 			if (stops === asked) return;
 			throw new CheckerError('stopped');
@@ -164,6 +176,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			if (!readable(bundle.checker)) throw new CheckerError('load');
 			const e = (eyes = makeEyes(bundle));
 			dropFrames = e.onFrame((f) => {
+				if (speed.count++ === 0) speed.first = performance.now();
 				for (const take of collecting) take(f);
 				setState(f.hands.length > 0 ? 'hands-seen' : 'ready');
 				// After the tries took the frame, so the feed reads this frame's own mark; a feed's fault never reaches the eyes.

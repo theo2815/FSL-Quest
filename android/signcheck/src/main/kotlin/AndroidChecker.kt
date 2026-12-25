@@ -64,6 +64,8 @@ interface LivePreviewChecker {
  * tracker and the judge behind the one SignChecker plug (AR-4). Making one costs nothing: [start] reads the context, the
  * model and the camera (F-239). Call it on the main thread, as CameraRun does. A frame lives in memory until its hand
  * points are read, and those only in the try that asked: nothing is stored, logged or sent (FR-42).
+ * [stats] is told once when a camera step ends, on the checker's own thread: ms from asking for the camera to the first
+ * checked frame, and checked frames a second.
  */
 class AndroidChecker(
     private val contextProvider: () -> Context,
@@ -71,6 +73,7 @@ class AndroidChecker(
     private val checkerAsset: String = "models/checker.json",
     private val modelAsset: String = "models/hand_landmarker.task",
     private val loadHook: (() -> Unit)? = null,
+    private val stats: ((readyMs: Long, fps: Double) -> Unit)? = null,
 ) : SignChecker, LivePreviewChecker {
     private companion object {
         var holder: Session? = null // whose camera CameraX has now; main thread only
@@ -80,11 +83,12 @@ class AndroidChecker(
      * What one [start] opened. The tracker is made, used and closed on [thread] alone, in that order: a close never meets
      * a detect, and a stop during the load closes the tracker as soon as it is made.
      */
-    private class Session : LifecycleOwner {
+    private class Session(began: Long) : LifecycleOwner {
         override val lifecycle = LifecycleRegistry(this).apply { currentState = Lifecycle.State.CREATED }
         val thread = Executors.newSingleThreadExecutor()
         var eyes: HandLandmarker? = null
         var lastTs = 0L
+        val speed = StepSpeed(began)
         var file: CheckerFile? = null
         var turnOff: () -> Future<*>? = { null } // done when the camera is closed
         var preview: Preview? = null
@@ -131,7 +135,7 @@ class AndroidChecker(
         val context = contextProvider()
         if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) throw CheckerError(CheckerFailure.REFUSED)
         val began = SystemClock.elapsedRealtime()
-        val s = Session()
+        val s = Session(began)
         session = s
         try {
             withContext(s.thread.asCoroutineDispatcher()) { load(context, s) }
@@ -246,6 +250,7 @@ class AndroidChecker(
             }
             val frame = HandFrame(s.lastTs.toDouble(), light, aspect, hands)
             for (r in s.trying) r.offer(frame)
+            s.speed.frame(SystemClock.elapsedRealtime())
             context.mainExecutor.execute {
                 if (session === s && state != CheckState.LOADING) set(if (hands.isEmpty()) CheckState.READY else CheckState.HANDS_SEEN)
             }
@@ -292,6 +297,7 @@ class AndroidChecker(
         } finally {
             s.lifecycle.currentState = Lifecycle.State.DESTROYED // ends the camera too, should turnOff throw
             s.thread.execute {
+                stats?.let { s.speed.tell(SystemClock.elapsedRealtime(), it) } // here, after the last frame
                 try {
                     s.eyes?.close()
                     closing?.get(CLOSE_WAIT_S, TimeUnit.SECONDS) // for the line below only

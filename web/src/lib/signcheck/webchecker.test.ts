@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SignId } from '#lib/core/ids.ts';
 import type { Camera } from './camera.ts';
 import type { Eyes } from './eyes.ts';
@@ -31,7 +31,7 @@ const netTake = (name: string) => {
 	return take;
 };
 
-function rig(opts: { file?: CheckerFile | NetChecker; cameraFails?: CheckerError; loadFails?: boolean; takes?: readonly HandFrame[]; eyesStart?: () => Promise<void>; duringWait?: () => void } = {}) {
+function rig(opts: { file?: CheckerFile | NetChecker; cameraFails?: CheckerError; loadFails?: boolean; takes?: readonly HandFrame[]; eyesStart?: () => Promise<void>; duringWait?: () => void; stats?: (readyMs: number, fps: number) => void } = {}) {
 	const stream = {} as MediaStream;
 	const log: string[] = [];
 	const callbacks = new Set<(f: HandFrame) => void>();
@@ -68,6 +68,7 @@ function rig(opts: { file?: CheckerFile | NetChecker; cameraFails?: CheckerError
 		}
 	};
 	const checker = createWebChecker({
+		stats: opts.stats,
 		createCamera: () => camera,
 		createEyes: () => eyes,
 		loadModels: (): Promise<ModelBundle> => {
@@ -466,5 +467,50 @@ describe('webchecker', () => {
 		await checker.start();
 		emit(matchedTake[0]);
 		expect(got).toEqual([]);
+	});
+});
+
+describe('webchecker: the speed numbers of a camera step (fslq-stats)', () => {
+	afterEach(() => vi.restoreAllMocks());
+	// The clock is moved by hand; each step's numbers land in `said`.
+	const timed = (opts: Parameters<typeof rig>[0] = {}) => {
+		const clock = { ms: 1_000 };
+		vi.spyOn(performance, 'now').mockImplementation(() => clock.ms);
+		const said: [number, number][] = [];
+		return { clock, said, ...rig({ ...opts, stats: (readyMs, fps) => said.push([readyMs, fps]) }) };
+	};
+
+	it('counts from asking for the camera to the first checked frame, and the frames a second after it, once a step', async () => {
+		const { clock, said, checker, emit } = timed();
+		await checker.start();
+		clock.ms = 1_812.4;
+		emit(noHand(0));
+		for (let i = 1; i <= 30; i++) emit(noHand(i));
+		clock.ms = 3_812.4;
+		expect(said).toEqual([]);
+		checker.stop();
+		checker.stop();
+		expect(said).toEqual([[812, 15]]);
+		// The next step starts its own count.
+		await checker.start();
+		checker.stop();
+		expect(said[1]).toEqual([-1, 0]);
+	});
+
+	it('a step with no frame, or whose camera never opened, says -1 and 0; one frame has no rate', async () => {
+		const refused = timed({ cameraFails: new CheckerError('refused') });
+		await expect(refused.checker.start()).rejects.toThrow('refused');
+		expect(refused.said).toEqual([[-1, 0]]);
+		const one = timed();
+		await one.checker.start();
+		one.emit(noHand(0));
+		one.checker.stop();
+		expect(one.said).toEqual([[0, 0]]);
+	});
+
+	it('a stop with no step says nothing', () => {
+		const { said, checker } = timed();
+		checker.stop();
+		expect(said).toEqual([]);
 	});
 });
