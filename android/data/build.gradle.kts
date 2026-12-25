@@ -26,6 +26,12 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// The tests read these shared files: without this Gradle takes their old pass after a change in one (as in :signcheck).
+tasks.withType<Test>().configureEach {
+    inputs.files(rootDir.resolve("../shared/content"), rootDir.resolve("../shared/rules"), rootDir.resolve("../shared/text"))
+        .withPropertyName("sharedFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(libs.kotlinx.serialization.json)
