@@ -110,7 +110,7 @@ describe('signcheck version 3 examples', () => {
 
 	it('every version 3 case ran, with all four ops, and no folder of cases is skipped', () => {
 		expect(ran.length).toBe(netFiles.reduce((sum, f) => sum + f.examples.length, 0));
-		expect(ran.length).toBeGreaterThanOrEqual(58);
+		expect(ran.length).toBeGreaterThanOrEqual(65);
 		expect([...new Set(ran)].sort()).toEqual(['features', 'frames', 'judge', 'scores']);
 		const folders = readdirSync(folder, { withFileTypes: true }).filter((d) => d.isDirectory());
 		expect(folders.map((d) => d.name)).toEqual(['v3']);
@@ -150,7 +150,6 @@ describe('judge', () => {
 	});
 
 	it('netFeatures: a hand leaned back in depth keeps its angles and lengths, measured in 3D (version 3)', () => {
-		// The shared hands all have the middle knuckle at depth 0, where the size in the picture and in 3D are the same.
 		const { frames: take } = netFiles.flatMap((f) => f.examples).find((x) => x.name === 'v3-features-right-hand')!.input;
 		const flat: HandFrame = { ...take[0], aspect: 1 };
 		const [, y0, z0] = flat.hands[0].points[0];

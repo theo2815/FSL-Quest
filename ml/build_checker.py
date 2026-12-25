@@ -3,8 +3,8 @@
 Usage: python -X utf8 ml/build_checker.py [data folder]   (from the code folder; the folder defaults to ml/data)
        python -X utf8 ml/build_checker.py --freeze <frozen candidate>   (a version 2 checker, RG-5b; see export)
        python -X utf8 ml/build_checker.py --net <manifest.json> <build folder> <file to write>
-         (a version 3 checker, SC-SMARTER-2a; see net_main; numpy, from ml/requirements.txt. Not over shared/models/checker.json
-         before both apps' judges read version 3: SC-SMARTER-2d)
+         (a version 3 checker, SC-SMARTER-2a; see net_main; numpy, from ml/requirements.txt. shared/models/checker.json is one
+         since SC-SMARTER-2d; its size and hash go in shared/models/list.json)
 
 A recording is ml/data/[<batch>/]<sign>.<take>[.<claim>].hands.json from the study build's recorder (S3-16):
 {version: 1, hands, sign, take, fps, frames}. Only the owner's hands and the two OS-2c sources (os2c-drive, os2c-kaggle;

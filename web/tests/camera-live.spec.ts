@@ -102,6 +102,35 @@ test('camera-live: F-469 F-485 the skeleton sits in the picture layer of Ready a
 	await expect(button(page, 'btn.next')).toBeVisible({ timeout: 10_000 });
 });
 
+test('camera-live: FR-50 the drawn hand stays on the picture when the words change to "Hold it!"', async ({ page }) => {
+	await setStandIn(page, [{ kind: 'matched', live: [{ show: 'away', ms: 1500 }, { show: 'match', ms: 2500 }] }]);
+	await playToCamera(page);
+	await button(page, 's16.on').click();
+	await button(page, 'btn.start').click();
+	await expect(page.locator('[data-camera]')).toHaveAttribute('data-camera', 'signing');
+	await expect.poll(async () => (await inks(page)).white).toBeGreaterThan(50);
+	// What each painted frame showed, read in the task after it: whether a hand was drawn, and the words beside it.
+	const shown = await page.locator('[data-camera] canvas.live-skeleton').evaluateHandle((c: HTMLCanvasElement) => {
+		const seen: { hand: boolean; words: string }[] = [];
+		const { port1, port2 } = new MessageChannel();
+		port1.onmessage = () => {
+			const words = document.querySelector('[data-camera] .live-bubble');
+			if (!c.isConnected || words?.classList.contains('nice')) return; // the answer is in: the feed ends and the hand goes
+			const px = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+			seen.push({ hand: px.some((v) => v > 0), words: words?.textContent?.trim() ?? '' });
+			requestAnimationFrame(() => port2.postMessage(0));
+		};
+		port2.postMessage(0);
+		return seen;
+	});
+	await expect(button(page, 'btn.next')).toBeVisible({ timeout: 10_000 });
+	const seen = await shown.jsonValue();
+	const words = seen.map((s) => s.words);
+	expect(words[0], 'watched from before the words changed').toBe('');
+	expect(words.at(-1), 'watched until the answer').toBe(say('s20.live.hold'));
+	expect(seen.flatMap((s, i) => (s.hand ? [] : [i])), `frames with no hand, of ${seen.length}`).toEqual([]);
+});
+
 test('camera-live: F-489 FR-129 the recorder shows no skeleton: its camera frame has no canvas', async ({ page }) => {
 	await page.goto('/record');
 	await expect(page.locator('main.recorder [data-camera]')).toBeVisible();
