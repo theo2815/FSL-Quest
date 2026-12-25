@@ -43,10 +43,12 @@ import ph.fslquest.app.AppContainer
 import ph.fslquest.app.CertificateRoute
 import ph.fslquest.app.CourseRoute
 import ph.fslquest.app.HomeRoute
+import ph.fslquest.app.LanguageRoute
 import ph.fslquest.app.Nav
 import ph.fslquest.app.PracticeRoute
 import ph.fslquest.app.ProgressRoute
 import ph.fslquest.app.SettingsRoute
+import ph.fslquest.app.WelcomeRoute
 import ph.fslquest.app.features.session.CameraView
 import ph.fslquest.app.features.session.ChallengeView
 import ph.fslquest.app.features.session.ChallengeViewModel
@@ -472,15 +474,15 @@ class FailedStoreTest {
         assertEquals(false, has(c, TextKeys.s09_title))
     }
 
+    /** The settings file is written beside itself first: a folder in that place, returned here, refuses every save. */
+    private fun refuseSettings() = File(RuntimeEnvironment.getApplication().filesDir, "datastore/settings.preferences_pb.tmp").also { check(File(it, "x").mkdirs()) }
+
     @Test
     fun `a language that cannot be saved is saved by Try again, and Home leaves it as it was`() {
         Dispatchers.resetMain()
         val c = container()
-        // The settings file is written beside itself first: a folder in that place refuses every save.
-        val file = File(RuntimeEnvironment.getApplication().filesDir, "datastore/settings.preferences_pb.tmp")
-        fun refuse() = check(File(file, "x").mkdirs())
+        val file = refuseSettings()
         var opens by mutableStateOf(0)
-        refuse()
         rule.setContent { key(opens) { App(c, SettingsRoute) } }
         shows(c, TextKeys.lang_fil)
         tap(c, TextKeys.lang_fil)
@@ -497,6 +499,40 @@ class FailedStoreTest {
         rule.waitUntil(10_000) { c.text.lang == Lang.FIL }
         shows(c, TextKeys.nav_settings)
         assertEquals("fil", runBlocking { c.settings.get() }?.lang)
+    }
+
+    /** The first-open screen [route] refuses the save of a tap on [button]: the card, with no way to a Home that is not open yet; Try again saves it. */
+    private fun firstOpen(route: Any, button: TextKey, next: TextKey, c: AppContainer) {
+        Dispatchers.resetMain()
+        val file = refuseSettings()
+        rule.setContent { App(c, route) }
+        shows(c, button)
+        tap(c, button)
+        shows(c, TextKeys.err_generic)
+        assertEquals("no Home yet", false, has(c, TextKeys.btn_tohome))
+        tap(c, TextKeys.btn_tryagain)
+        shows(c, TextKeys.err_generic)
+        assertNull("nothing is saved", runBlocking { c.settings.get() })
+        assertEquals(Lang.EN, c.text.lang)
+        file.deleteRecursively()
+        tap(c, TextKeys.btn_tryagain)
+        shows(c, next)
+        assertEquals(false, has(c, TextKeys.err_generic))
+    }
+
+    @Test
+    fun `a first language that cannot be saved is saved by Try again, then Welcome opens`() {
+        val c = container()
+        firstOpen(LanguageRoute, TextKeys.lang_fil, TextKeys.s02_guest, c)
+        assertEquals(Lang.FIL, c.text.lang)
+        assertEquals("fil", runBlocking { c.settings.get() }?.lang)
+    }
+
+    @Test
+    fun `Start learning that cannot be saved is saved by Try again, then Home opens`() {
+        val c = container()
+        firstOpen(WelcomeRoute, TextKeys.s02_guest, TextKeys.s09_title, c)
+        assertEquals(true, runBlocking { c.settings.get() }?.firstOpenDone)
     }
 
     // Room is not on this module's class path, so the statement goes in by reflection.
