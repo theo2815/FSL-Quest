@@ -18,8 +18,8 @@ export type OutboxItem = { id: string; kind: 'best' | 'badge'; payload: Row; cre
 /** A field is absent until it is set: no lang until the user chooses, no paused means "follow the device". */
 export type SettingsRow = { lang?: LangCode; paused?: boolean; firstOpenDone?: boolean; shown?: string[]; browserWarned?: boolean };
 export type Store = {
-	/** Rejects while the database is open and its rows cannot be read. A read never rejects: it gives an unreadable row as no
-	 *  row, so a page asks this first and never takes saved progress for none. */
+	/** Rejects while the database is open and its rows cannot be read. A read never rejects, run.get apart: it gives an unreadable
+	 *  row as no row, so a page asks this first and never takes saved progress for none. */
 	check(): Promise<void>;
 	settings: { get(): Promise<SettingsRow | undefined>; save(patch: Partial<SettingsRow>): Promise<void> };
 	best: { get(id: string): Promise<Best | undefined>; save(id: string, b: Best): Promise<Best>; all(): Promise<ReadonlyMap<string, Best>> };
@@ -156,12 +156,13 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 		return p;
 	};
 
-	async function read(part: Part, key: string): Promise<Row | undefined> {
+	async function read(part: Part, key: string, strict = false): Promise<Row | undefined> {
 		await ready();
 		if (mem[part].has(key)) return mem[part].get(key) ?? undefined;
 		try {
 			return db ? await db[part].get(key) : undefined;
-		} catch {
+		} catch (e) {
+			if (strict) throw e;
 			return undefined;
 		}
 	}
@@ -209,6 +210,7 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 		// shortcut: a read that fails in the moment after this one still gives no row; make the reads reject if that is ever seen
 		check: async () => {
 			await ready();
+			if (db && !db.isOpen()) await db.open(); // closed by the browser or another tab: Try again can work without a reload
 			if (db) await Promise.all([db.best, db.run, db.notes, db.badges].map((t) => t.toArray()));
 		},
 		mode: () => (refused === false ? 'device' : 'memory'),
@@ -250,7 +252,7 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 		},
 		run: {
 			get: async (planId) => {
-				const r = runOf(await read('run', planId));
+				const r = runOf(await read('run', planId, true));
 				return r && { plan: r.plan, state: r.state };
 			},
 			save: (planId, r) =>

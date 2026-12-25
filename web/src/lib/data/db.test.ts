@@ -215,6 +215,12 @@ describe('store', () => {
 		}
 		await s.check();
 		expect(await s.best.get('l1')).toEqual(best());
+		// A saved run is never taken for none, even when only its own row fails: a lesson would start again over it.
+		vi.spyOn(db.run, 'get').mockRejectedValueOnce(new DOMException('lost', 'UnknownError'));
+		await expect(s.run.get('l1')).rejects.toThrow('lost');
+		db.close(); // the browser or another tab closed it: a new try opens it again
+		await s.check();
+		expect(await s.best.get('l1')).toEqual(best());
 		await createStore(undefined).check(); // no database at all: the page works in memory
 	});
 
