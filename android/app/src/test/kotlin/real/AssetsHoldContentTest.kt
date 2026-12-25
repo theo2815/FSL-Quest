@@ -1,6 +1,7 @@
 package ph.fslquest.app.real
 
 import android.content.res.AssetManager
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -11,7 +12,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import ph.fslquest.app.gallery.PHONE
 import ph.fslquest.core.BuildKind
+import ph.fslquest.core.CameraState
 import ph.fslquest.core.LessonId
+import ph.fslquest.core.cameraSigns
 import ph.fslquest.data.ContentLoader
 import ph.fslquest.data.RulesLoader
 import ph.fslquest.data.findLesson
@@ -32,6 +35,17 @@ class AssetsHoldContentTest {
     fun `NFR-48 theBuildCopiesContentAndNumbers`() {
         assertNotNull(findLesson(ContentLoader.fromAssets(assets, BuildKind.DEV), LessonId("lesson-alphabet-1")))
         assertEquals(60, RulesLoader.numbersFromAssets(assets).quizGate)
+    }
+
+    @Test
+    fun `FR-47 a dev build's assets hold the Android camera list, every entry draft, and a normal build checks none of them`() {
+        val content = ContentLoader.fromAssets(assets, BuildKind.DEV)
+        // android/camera-list.json; a unit test runs in android/app/.
+        val listed = Regex("\"sign\": *\"([^\"]+)\"").findAll(File("../camera-list.json").readText()).map { it.groupValues[1] }.toList()
+        assertTrue(listed.isNotEmpty())
+        assertEquals(listed, content.camera.map { it.sign.v })
+        assertEquals(setOf(CameraState.DRAFT), content.camera.map { it.state }.toSet())
+        assertTrue(cameraSigns(content, BuildKind.NORMAL).isEmpty())
     }
 
     @Test

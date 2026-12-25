@@ -71,6 +71,8 @@ abstract class CopySharedAssets : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val rules: DirectoryProperty
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val media: DirectoryProperty
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val models: DirectoryProperty
+    /** The camera list packed in place of shared/content/camera-list.json; unset keeps the shared one. */
+    @get:InputFile @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val cameraList: RegularFileProperty
     @get:OutputDirectory abstract val out: DirectoryProperty
     @get:Inject abstract val fs: FileSystemOperations
 
@@ -89,7 +91,12 @@ abstract class CopySharedAssets : DefaultTask() {
             into(out)
             from(fonts) { include("*.ttf", "*.txt"); into("fonts") }
             from(text) { include("*.json"); into("text") }
-            from(content) { include("signs/*.json", "lessons/*.json", "topics/*.json", "cards/*.json", "camera-list.json"); into("content") }
+            from(content) {
+                include("signs/*.json", "lessons/*.json", "topics/*.json", "cards/*.json")
+                if (!cameraList.isPresent) include("camera-list.json")
+                into("content")
+            }
+            if (cameraList.isPresent) from(cameraList) { into("content") }
             from(rules) { include("numbers.json"); into("rules") }
             // .gitkeep and READMEs are repo notes; list.json is the size list (S2-31b), not app content.
             from(media) { exclude("**/.gitkeep", "**/README*", "**/list.json"); into("media") }
@@ -114,8 +121,9 @@ androidComponents {
         else if (variant.name != "devDebug") variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
     }
     onVariants { variant ->
-        // One copy per variant, so the normal one alone waits on the content check. The camera list needs no filter:
-        // cameraSigns(content, kind) keeps only passed entries in a normal build (S2-11).
+        // One copy per variant. The dev and study copies take the Android camera list, android/camera-list.json (S3-31a):
+        // the letters with a checker entry, all draft. The normal copy keeps the shared list and alone waits on the content
+        // check; cameraSigns(content, kind) also keeps only passed entries in a normal build (S2-11).
         val copy = tasks.register<CopySharedAssets>("copySharedAssets${variant.name.replaceFirstChar { it.uppercase() }}") {
             val shared = rootProject.layout.projectDirectory.dir("../shared")
             fonts.set(shared.dir("fonts"))
@@ -124,6 +132,7 @@ androidComponents {
             rules.set(shared.dir("rules"))
             media.set(shared.dir("media"))
             models.set(shared.dir("models"))
+            if (variant.flavorName != "normal") cameraList.set(rootProject.layout.projectDirectory.file("camera-list.json"))
             if (variant.flavorName == "normal") dependsOn(checkNormalContent)
         }
         variant.sources.assets?.addGeneratedSourceDirectory(copy, CopySharedAssets::out)

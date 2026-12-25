@@ -7,10 +7,10 @@ the Alphabet card holds sign-a to sign-z once each in A to Z order (S2-18).
 The draft mark of a content file is not the draft note inside shared/text, which this check never reads (F-070).
 --build (S2-16, default dev): a normal build also fails on a draft sign, a sign with no full SR-17 record and a camera
 list entry that has not passed (FR-21, SR-17, FR-47); dev and study allow all three. Those lines name the sign ID only.
-Beside the folder: shared/models/checker.json, its shape and the camera-list cross-check (S3-06b), and the website's own
-list web/camera-list.json (S3-31aw), which switches signs on for dev and study websites only: in every build kind each of
-its signs needs a sign file and a checker entry. A normal build never reads that list, so the FR-47 line reads the shared
-list alone.
+Beside the folder: shared/models/checker.json, its shape and the camera-list cross-check (S3-06b), and each app's own
+list, web/camera-list.json (S3-31aw) and android/camera-list.json (S3-31a), which switch signs on for dev and study builds
+of that app only: in every build kind each of their signs needs a sign file and a checker entry. A normal build never
+reads those lists, so the FR-47 line reads the shared list alone.
 Prints one FAIL <file>: <problem> line per problem, one INFO line of counts, then RESULT PASS or RESULT FAIL.
 """
 import json, math, re, sys
@@ -200,22 +200,24 @@ def main():
     for e in cam_entries:
         if e.get('state') == 'passed' and isinstance(e.get('sign'), str) and e['sign'] not in entries:
             fails.append((e['sign'], 'passed on the camera list and has no checker entry'))
-    # S3-31aw (F-241, F-270): the website's list, the same sibling rule as checker_path; every sign needs a checker entry.
-    web_path = root.resolve().parent.parent / 'web' / 'camera-list.json'
-    if web_path.exists():
-        shown = 'web/camera-list.json'
+    # S3-31aw, S3-31a (F-241, F-270): each app's list, the same sibling rule as checker_path; every sign needs a checker entry.
+    for app in ('web', 'android'):
+        app_path = root.resolve().parent.parent / app / 'camera-list.json'
+        if not app_path.exists():
+            continue
+        shown = app + '/camera-list.json'
         try:
-            wd = json.loads(web_path.read_text('utf-8'))
+            ad = json.loads(app_path.read_text('utf-8'))
         except (OSError, ValueError) as e:
             fails.append((shown, 'cannot be read as JSON: %s' % e))
         else:
             bad = []
-            check(wd, shapes['camera-list'], shapes['camera-list'].get('$defs', {}), '', bad)
+            check(ad, shapes['camera-list'], shapes['camera-list'].get('$defs', {}), '', bad)
             fails += [(shown, b) for b in bad]
-            if isinstance(wd, dict):
-                wsigns = [e.get('sign') for e in listed(wd) if isinstance(e, dict)]
-                names(shown, 'signs', 'sign', wsigns)
-                fails += [(shown, '%s has no checker entry' % w) for w in wsigns if isinstance(w, str) and w not in entries]
+            if isinstance(ad, dict):
+                asigns = [e.get('sign') for e in listed(ad) if isinstance(e, dict)]
+                names(shown, 'signs', 'sign', asigns)
+                fails += [(shown, '%s has no checker entry' % w) for w in asigns if isinstance(w, str) and w not in entries]
     # S2-18 (F-183, FR-22): the Alphabet card holds sign-a to sign-z, each once, in A to Z order across its lessons.
     by = {(s, d['id']): d for s, d in data.values() if isinstance(d.get('id'), str)}
     strs = lambda v: [x for x in v if isinstance(x, str)] if isinstance(v, list) else []

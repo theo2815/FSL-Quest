@@ -65,8 +65,8 @@ fun TestDispatcher.end(holders: List<ViewModel>) {
 }
 
 /**
- * The real content and numbers the build packs into the assets (shared/content, shared/rules/numbers.json). Its camera
- * list is read only by ContentLoaderTest and by the tests that call this on purpose.
+ * The real content the build packs into the assets: shared/content, with a dev build's camera list, android/camera-list.json
+ * (S3-31a). A test that must not meet a camera step uses [cameralessContent].
  */
 fun realContent(): Content = ContentLoader.fromAssets(RuntimeEnvironment.getApplication().assets, BuildKind.DEV)
 

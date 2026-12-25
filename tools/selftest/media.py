@@ -26,8 +26,9 @@ def copy_fixture(tmp):
     shutil.copytree(ROOT / 'shared' / 'content', tmp / 'shared' / 'content')
     shutil.copytree(ROOT / 'shared' / 'media', tmp / 'shared' / 'media')
     shutil.copytree(ROOT / 'shared' / 'models', tmp / 'shared' / 'models')  # size.py checks its list too (S3-15a)
-    (tmp / 'web').mkdir(parents=True, exist_ok=True)  # content.py checks the website's camera list too (S3-31aw)
-    shutil.copy2(ROOT / 'web' / 'camera-list.json', tmp / 'web' / 'camera-list.json')
+    for app in ('web', 'android'):  # content.py checks each app's own camera list too (S3-31aw, S3-31a)
+        (tmp / app).mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / app / 'camera-list.json', tmp / app / 'camera-list.json')
 
 
 def plant_sign_media(tmp, field, value):
