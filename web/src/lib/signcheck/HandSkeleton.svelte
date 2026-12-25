@@ -21,10 +21,13 @@
 		[13, 17], [0, 17], [17, 18], [18, 19], [19, 20]
 	] as const;
 
+	// As in HoldRing: the same feed handed in again with a new cue must not run the clean-up below, which wipes the hand.
+	const live = $derived(feed);
+
 	$effect(() => {
 		const el = canvas;
 		const ctx = el?.getContext('2d');
-		if (!el || !ctx || !feed) return;
+		if (!el || !ctx || !live) return;
 		let last: LiveFrame | null = null;
 		let raf = 0;
 		let [w, h] = [0, 0];
@@ -81,7 +84,7 @@
 			later();
 		});
 		sizer.observe(el);
-		const off = feed.onFrame((f) => {
+		const off = live.onFrame((f) => {
 			last = f;
 			matching = f.matching;
 			later();
