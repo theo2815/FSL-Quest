@@ -124,14 +124,15 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         if (row.state.phase == Phase.RESULT || row.state.phase == Phase.CAMERA || row.state.phase == Phase.DONE) best = c.best.save(id.v, bestOf(row.plan, row.state, n))
         if (row.state.phase == Phase.RESULT) reward(row.state, reopened = true) // the summary is not shown yet: its rewards are rebuilt
         // A run at its summary is shown again as its summary, never resumed as a lesson; the saved plan is never built again.
-        run = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, pastPassed(row.plan, resumeRun(row.plan, row.state, now), now))
+        val again = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, pastPassed(row.plan, resumeRun(row.plan, row.state, now), now))
         // Completed only as it reopens: its rewards are given now, then the run is saved as done, so they are named once (FR-59).
-        run?.let {
-            if (row.state.phase == Phase.CAMERA && it.state.phase == Phase.DONE) {
-                reward(it.state, reopened = false)
-                c.run.save(id.v, it)
-            }
+        if (row.state.phase == Phase.CAMERA && again.state.phase == Phase.DONE) {
+            val earlier = badges // written by a try whose run could not be saved
+            reward(again.state, reopened = false)
+            badges = earlier + badges
+            c.run.save(id.v, again)
         }
+        run = again // only now: nothing can be tapped on a run that is still being saved
         beginCamera()
     }
 

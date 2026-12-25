@@ -63,6 +63,7 @@ import ph.fslquest.core.rules.Best
 import ph.fslquest.data.Opened
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
+import ph.fslquest.signcheck.CheckAnswer
 import ph.fslquest.ui.MatchSide
 import ph.fslquest.ui.theme.FslTheme
 
@@ -92,7 +93,7 @@ class FailedStoreTest {
     private val quizPassed = Best(quiz = 5, stars = 2, points = 40, completed = true, quizPassed = true, signCheckPassed = false, passedAt = NOW)
 
     private val opened = memoryDb()
-    private fun container(content: Content = cameralessContent()) = testContainer(opened = opened, content = content)
+    private fun container(content: Content = cameralessContent()) = testContainer(opened = opened, content = content, checker = { FakeChecker(listOf(CheckAnswer.Matched)) })
 
     private fun hide(table: String) = opened.sql("ALTER TABLE $table RENAME TO away")
     private fun show(table: String) = opened.sql("ALTER TABLE away RENAME TO $table")
@@ -268,6 +269,28 @@ class FailedStoreTest {
             vm.end { continueAfterSummary() }
             assertEquals(true, vm.left.value)
         }
+    }
+
+    @Test
+    fun `a lesson completed as it reopens still names its badges when its run is saved only by Try again`() {
+        val c = container(contentWithCameraSign("sign-a"))
+        lesson(c).toLastNext(c).run {
+            end { next() }
+            end { next() }
+            cameraRun.allow()
+            settle { view.value is CameraView.Ready }
+            cameraRun.startTry()
+            settle { view.value is CameraView.Passed } // closed here: its last item is over
+        }
+        refuse("INSERT ON run")
+        val vm = lesson(c)
+        settle { vm.view.value == StoreFailed }
+        accept()
+        vm.tryAgain()
+        settle { vm.view.value is LessonView.Summary }
+        val names = listOf(TextKeys.badge_first, TextKeys.badge_perfect).map { c.text.t(it) }
+        assertEquals(names, (vm.view.value as LessonView.Summary).state.badges.map { it.name })
+        assertEquals(Phase.DONE, saved(c, lesson)!!.state.phase)
     }
 
     @Test
