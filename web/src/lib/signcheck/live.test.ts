@@ -36,6 +36,18 @@ describe('live', () => {
 		]);
 	});
 
+	it('live: camera-blink a screen that opens later gets the last hand at once, with no mark and no ring; a closed feed gives none', () => {
+		const { live, inTry } = rig();
+		const on = aTry(300);
+		for (const t of [0, 100, 200, 300]) inTry(on, t, true);
+		const late: LiveFrame[] = [];
+		live.feed.onFrame((f) => late.push(f));
+		expect(late).toEqual([{ hand: handAt(0.5), aspect: 4 / 3, matching: false, ring: 0 }]);
+		live.feed.close();
+		live.feed.onFrame((f) => late.push(f));
+		expect(late).toHaveLength(1);
+	});
+
 	it("live: in a try matching is the frame's own mark, and the ring fills with the run to holdMs", () => {
 		const { frames, inTry } = rig();
 		const on = aTry(1000);

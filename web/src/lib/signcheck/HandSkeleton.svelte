@@ -6,7 +6,8 @@
 	// Points never enter reactive state and the canvas is never read back, saved or sent (FR-42): one plain value, drawn
 	// on the next animation frame, never inside the eyes callback (F-464, F-466). It does not animate; the glow is CSS.
 	import { coverPoint } from './cover.ts';
-	import type { LiveFeed, LiveFrame } from './signchecker.ts';
+	import type { LiveFeed } from './signchecker.ts';
+	import { createSteady, type DrawnHand } from './steady.ts';
 
 	let { feed }: { feed: LiveFeed | null } = $props();
 	let canvas: HTMLCanvasElement | undefined = $state();
@@ -28,7 +29,7 @@
 		const el = canvas;
 		const ctx = el?.getContext('2d');
 		if (!el || !ctx || !live) return;
-		let last: LiveFrame | null = null;
+		let last: DrawnHand | null = null;
 		let raf = 0;
 		let [w, h] = [0, 0];
 		let colours = { line: '', match: '', edge: '' };
@@ -39,7 +40,7 @@
 			ctx.clearRect(0, 0, el.width, el.height);
 			// Nothing before the box has a size, nothing with no hand, and nothing from a frame that is not a whole hand.
 			const f = last;
-			if (!f?.hand || f.hand.length < 21 || !(f.aspect > 0) || !Number.isFinite(f.aspect) || w === 0 || h === 0) return;
+			if (!f || f.hand.length < 21 || !(f.aspect > 0) || !Number.isFinite(f.aspect) || w === 0 || h === 0) return;
 			const scale = el.width / w;
 			const at = f.hand.map((p) => coverPoint(p[0], p[1], f.aspect, w, h).map((v) => v * scale));
 			const unit = Math.max(1.5, Math.min(w, h) / 160) * scale;
@@ -81,16 +82,20 @@
 				match: css.getPropertyValue('--c-right-fill'),
 				edge: css.getPropertyValue('--c-text')
 			};
-			later();
+			// Now, not on the next frame: a new size wiped the canvas, and this still runs before the browser paints.
+			draw();
 		});
 		sizer.observe(el);
-		const off = live.onFrame((f) => {
-			last = f;
-			matching = f.matching;
+		// One stray frame never makes the hand or its colour blink (camera-blink).
+		const steady = createSteady((d) => {
+			last = d;
+			matching = d?.matching ?? false;
 			later();
 		});
+		const off = live.onFrame(steady.frame);
 		return () => {
 			off();
+			steady.stop();
 			sizer.disconnect();
 			cancelAnimationFrame(raf);
 			// A feed that ends while the screen stays leaves no hand behind.
