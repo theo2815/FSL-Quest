@@ -10,6 +10,8 @@ Prints one FAIL <file>: <problem> line per problem, one INFO line of counts, the
 import json, math, re, sys
 from pathlib import Path
 
+from content import checker_faults
+
 NUMBERS = {  # every key numbers.json must hold, with its type; a later task may add keys
     'version': int, 'stars': {'one': int, 'two': int, 'three': int}, 'quizGate': int, 'finalQuestPass': int,
     'points': {'quizAnswer': int, 'cameraItem': int},
@@ -274,8 +276,20 @@ def _signcheck_recording(d, shown, fails):
         _check_frames(frames, shown, '', fails)
 
 
-def _signcheck_examples(d, shown, fails):
-    for field in sorted(set(d) - {'version', 'rule', 'about', 'hands', 'examples'}):
+def _signcheck_examples(d, shown, fails, v3=None):
+    """v3 is (the checker schema, the sign ids) for a file of signcheck/v3/, whose one checker is of version 3."""
+    letters = []
+    if v3:
+        net = d.get('checker')
+        if not isinstance(net, dict) or net.get('version') != 3:
+            fails.append((shown, 'checker is not a version 3 checker'))
+            return 0
+        bad = checker_faults(net, *v3)
+        if bad:
+            fails += [(shown, 'checker.' + b) for b in bad]
+            return 0
+        letters = net['letters']
+    for field in sorted(set(d) - {'version', 'rule', 'about', 'hands', 'examples'} - ({'checker'} if v3 else set())):
         fails.append((shown, '%s is a field the shape does not name' % field))
     if type(d.get('version')) is not int or d['version'] != 1:
         fails.append((shown, 'version is %s, not 1' % json.dumps(d.get('version'))))
@@ -288,6 +302,8 @@ def _signcheck_examples(d, shown, fails):
         fails.append((shown, 'about must be one line with no control characters or surrogates'))
     if 'hands' not in d:
         fails.append((shown, 'hands is missing'))
+    elif v3 and d['hands'] != 'synthetic':
+        fails.append((shown, 'hands is %s, not synthetic' % json.dumps(d['hands'])))
     elif d['hands'] not in ('owner', 'synthetic'):
         fails.append((shown, 'hands is %s, not owner or synthetic' % json.dumps(d['hands'])))
     examples = d.get('examples')
@@ -321,15 +337,21 @@ def _signcheck_examples(d, shown, fails):
         inp = x.get('input')
         op = 'judge'
         if isinstance(inp, dict):
-            for field in sorted(set(inp) - {'sign', 'checker', 'others', 'frames', 'op'}):
+            for field in sorted(set(inp) - {'sign', 'frames', 'op'} - (set() if v3 else {'checker', 'others'})):
                 fails.append((shown, prefix + 'input.%s is a field the shape does not name' % field))
             if 'op' in inp:
                 op = inp['op']
-                if op not in ('judge', 'features', 'frames'):
-                    fails.append((shown, prefix + 'op is %s, not judge, features or frames' % json.dumps(op)))
+                if op not in ('judge', 'features', 'frames') and not (v3 and op == 'scores'):
+                    fails.append((shown, prefix + 'op is %s, not judge, features%s or frames' % (
+                        json.dumps(op), ', scores' if v3 else '')))
             if not isinstance(inp.get('sign'), str) or not SIGN_ID.fullmatch(inp['sign']):
                 fails.append((shown, prefix + 'sign is %s, not a sign ID' % json.dumps(inp.get('sign'))))
-            if 'checker' in inp:
+            elif v3 and inp['sign'] not in letters:
+                fails.append((shown, prefix + 'sign %s is not a letter of the checker' % inp['sign']))
+            if v3:
+                if op == 'scores' and isinstance(inp.get('frames'), list) and len(inp['frames']) != 1:
+                    fails.append((shown, prefix + 'a scores case has one frame'))
+            elif 'checker' in inp:
                 _check_entry(inp['checker'], 'checker', shown, prefix, fails)
             elif op in ('judge', 'frames'):
                 fails.append((shown, prefix + 'checker is missing'))
@@ -400,11 +422,20 @@ def _signcheck_examples(d, shown, fails):
                 feats = exp.get('features')
                 if not isinstance(feats, list) or not feats or not all(is_num(v) for v in feats):
                     fails.append((shown, prefix + 'expect.features must be a non-empty list of numbers'))
+                elif v3 and len(feats) != 81:
+                    fails.append((shown, prefix + 'expect.features must be a list of 81 numbers'))
+            elif op == 'scores':
+                for field in sorted(set(exp) - {'scores'}):
+                    fails.append((shown, prefix + 'expect.%s is a field the shape does not name' % field))
+                got = exp.get('scores')
+                if not (isinstance(got, list) and len(got) == len(letters) and all(is_num(v) and 0 <= v <= 1 for v in got)):
+                    fails.append((shown, prefix + 'expect.scores must be a list of %d numbers from 0 to 1' % len(letters)))
     return len(examples)
 
 
 def signcheck(root, fails) -> int:
-    """Check every *.json directly inside <root>/signcheck/ (S3-06a, F-240, F-263, F-428)."""
+    """Check every *.json directly inside <root>/signcheck/ (S3-06a, F-240, F-263, F-428) and signcheck/v3/, the cases of a
+    version 3 checker (SC-SMARTER-2a)."""
     folder = root / 'signcheck'
     if folder.is_symlink():
         fails.append(('signcheck', 'signcheck must not be a symlink'))
@@ -412,13 +443,19 @@ def signcheck(root, fails) -> int:
     if not folder.is_dir():
         return 0
     total = 0
-    for f in sorted(folder.iterdir()):
-        shown = 'signcheck/' + f.name
+    files, sub, v3 = sorted(folder.iterdir()), folder / 'v3', None
+    if sub.is_dir() and not sub.is_symlink():
+        content = root.parent / 'content'
+        v3 = (json.loads((content / 'schemas/checker.schema.json').read_text('utf-8')), {p.stem for p in (content / 'signs').glob('*.json')})
+        files += sorted(sub.iterdir())
+    for f in files:
+        shown = 'signcheck/' + f.relative_to(folder).as_posix()
         if f.is_symlink():
             fails.append((shown, 'symlink is not allowed in signcheck/'))
             continue
         if f.is_dir():
-            fails.append((shown, 'sub-folder is not allowed in signcheck/'))
+            if f != sub:
+                fails.append((shown, 'sub-folder is not allowed in signcheck/'))
             continue
         if f.name in ('README.md', '.gitkeep'):
             continue
@@ -426,6 +463,9 @@ def signcheck(root, fails) -> int:
             fails.append((shown, 'only lowercase .json files, README.md or .gitkeep are allowed in signcheck/'))
             continue
         is_recording = f.name.lower().endswith('.hands.json')
+        if is_recording and f.parent == sub:
+            fails.append((shown, 'a recording is not allowed in v3/'))
+            continue
         if is_recording and not f.name.endswith('.hands.json'):
             fails.append((shown, 'recording file name must end with lowercase .hands.json'))
         before = len(fails)
@@ -441,7 +481,7 @@ def signcheck(root, fails) -> int:
         if is_recording:
             _signcheck_recording(d, shown, fails)
         else:
-            total += _signcheck_examples(d, shown, fails)
+            total += _signcheck_examples(d, shown, fails, v3 if f.parent == sub else None)
     return total
 
 

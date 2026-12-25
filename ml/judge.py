@@ -1,9 +1,15 @@
 """The judge: a line-by-line copy of web/src/lib/signcheck/judge.ts (its header comment has the maths). It passes the
-examples of shared/rules/signcheck/ unchanged (ml/test_examples.py)."""
+examples of shared/rules/signcheck/ unchanged (ml/test_examples.py).
+
+Version 3 (SC-SMARTER-2a), its cases in shared/rules/signcheck/v3/: entries_of gives each letter an entry that carries the
+net, and judge, frame_test and answer_from_marks read it. Usable frames, reasons and hints are as before; net_scores and
+forgiving_step are what is new."""
 import json
+import math
 from pathlib import Path
 
-from features import frame_features, main_hand, nearest, path_distance, path_from_frames, path_length, scale, size, weights
+from features import (frame_features, main_hand, nearest, net_features, path_distance, path_from_frames, path_length, scale,
+                      size, weights)
 
 # shortcut: a first guess, S3-31 retunes it with the other signCheck values (as judge.ts)
 HINT_MARGIN = 2
@@ -53,6 +59,25 @@ def look_alikes(entry, others):
     return alike
 
 
+def entries_of(checker):
+    """{sign: entry} of a checker file. A version 3 file has one net for all its letters, so each entry points to it and to
+    the letter's place in its scores; every other letter is a look-alike, as each is a rival in the scores."""
+    if checker['version'] != 3:
+        return checker['signs']
+    letters = checker['letters']
+    return {s: {'kind': 'hold', 'net': checker, 'at': i, 'lookAlikes': [o for o in letters if o != s]} for i, s in enumerate(letters)}
+
+
+def net_scores(net, feats):
+    """Each letter's score, 0 to 1. x = (feature - mean) / spread; hidden unit j = max(0, x . hidden.weights[j] +
+    hidden.bias[j]); letter k = 1 / (1 + exp(-z)), z = units . output.weights[k] + output.bias[k] held to -30 to 30."""
+    def layer(v, to):
+        return [sum(a * b for a, b in zip(v, row)) + bias for row, bias in zip(to['weights'], to['bias'])]
+    x = [(f - m) / s for f, m, s in zip(feats, net['mean'], net['spread'])]
+    units = [max(0.0, u) for u in layer(x, net['hidden'])]
+    return [1 / (1 + math.exp(-min(30.0, max(-30.0, z)))) for z in layer(units, net['output'])]
+
+
 HOLD_START = {'start': None, 'anyGood': False, 'passedAt': None}
 
 
@@ -65,6 +90,10 @@ def frame_test(entry, n, others=None):
         usable = is_usable(f, n)
         if not usable:
             return {'t': f['t'], 'light': f['light'], 'usable': False, 'good': False}
+        if 'net' in entry:  # good: the letter's score is the highest (a tie counts) and at least the pass line
+            scores = net_scores(entry['net'], net_features(f))  # never None: a usable hand has a scale
+            own = scores[entry['at']]
+            return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': own >= entry['net']['passLine'] and all(own >= s for s in scores)}
         if not built:
             built.append((look_alikes(entry, others), weights(entry)))  # the asked entry's weights, for its look-alikes too
         alike, w = built[0]
@@ -85,15 +114,42 @@ def hold_step(run, m, hold_ms):
     return {'start': start, 'anyGood': True, 'passedAt': m['t'] if m['t'] - start >= hold_ms else None}
 
 
+FORGIVING_START = {'start': None, 'last': None, 'good': 0, 'all': 0, 'anyGood': False, 'passedAt': None}
+
+
+def forgiving_step(run, m, hold):
+    """hold_step of a version 3 checker. A run starts at a good frame and lives while no two good frames next to each other
+    are more than forgiveMs apart; a bad frame inside it counts in all. It passes at a good frame at least holdMs after its
+    start, with at least minGood good frames that are at least goodShare of all its frames. A pass is kept."""
+    if run['passedAt'] is not None:
+        return run
+    t, start = m['t'], run['start']
+    if start is not None and t - run['last'] > hold['forgiveMs']:
+        start = None
+    if not m['good']:
+        return dict(run, start=start, all=run['all'] + 1)
+    good, every = (1, 1) if start is None else (run['good'] + 1, run['all'] + 1)
+    start = t if start is None else start
+    passed = t - start >= hold['holdMs'] and good >= hold['minGood'] and good >= hold['goodShare'] * every
+    return {'start': start, 'last': t, 'good': good, 'all': every, 'anyGood': True, 'passedAt': t if passed else None}
+
+
+def hold_run(entry, marks):
+    """The run after all marks, by the entry's own rule."""
+    net = entry.get('net')
+    run = FORGIVING_START if net else HOLD_START
+    for m in marks:
+        run = forgiving_step(run, m, net['hold']) if net else hold_step(run, m, entry['holdMs'])
+    return run
+
+
 def answer_from_marks(entry, frames, marks, n):
     usable = [m for m in marks if m['usable']]
     if not usable:
         return {'kind': 'cant-see', 'reason': cant_see_reason(frames, n)}
-    run = HOLD_START
-    for m in marks:
-        run = hold_step(run, m, entry['holdMs'])
-        if run['passedAt'] is not None:
-            return {'kind': 'matched'}
+    run = hold_run(entry, marks)
+    if run['passedAt'] is not None:
+        return {'kind': 'matched'}
     dim = mean([m['light'] for m in usable]) < HINT_MARGIN * n['tooDarkBelow']
     return {'kind': 'not-matched', 'hint': 'slower' if run['anyGood'] else 'light' if dim else 'distance'}
 
