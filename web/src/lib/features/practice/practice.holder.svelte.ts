@@ -22,10 +22,20 @@ export type PracticeDeps = {
 	nav: { practiceRun(kind: PracticeKind, lessonId?: LessonId): void; tab(to: 'home' | 'progress' | 'settings'): void; signCheck(id: LessonId): void };
 };
 
-export function createPracticeHolder(d: PracticeDeps): { readonly state: PracticeState | null; readonly events: PracticeEvents; load(): Promise<void> } {
+export function createPracticeHolder(d: PracticeDeps): {
+	readonly state: PracticeState | null;
+	/** The stored rows could not be read: the page says so, never empty progress. */
+	readonly failed: boolean;
+	readonly events: PracticeEvents;
+	load(): Promise<void>;
+} {
 	const c = d.content;
 	let facts = $state.raw<{ best: ReadonlyMap<string, Best>; notes: SignNote[]; camera: ReadonlySet<SignId> }>();
+	let failed = $state(false);
 	return {
+		get failed() {
+			return failed;
+		},
 		get state(): PracticeState | null {
 			if (!facts) return null;
 			const f = facts;
@@ -56,7 +66,14 @@ export function createPracticeHolder(d: PracticeDeps): { readonly state: Practic
 			onSettings: () => d.nav.tab('settings')
 		},
 		async load() {
-			facts = { best: await d.store.best.all(), notes: await d.store.notes.all(), camera: cameraSigns(c, buildKind()) };
+			failed = false;
+			try {
+				await d.store.check();
+				facts = { best: await d.store.best.all(), notes: await d.store.notes.all(), camera: cameraSigns(c, buildKind()) };
+			} catch {
+				facts = undefined;
+				failed = true;
+			}
 		}
 	};
 }

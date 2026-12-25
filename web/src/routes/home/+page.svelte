@@ -9,6 +9,7 @@
 	import { createHomeHolder } from '#lib/features/home/home.holder.svelte.ts';
 	import HomeScreen from '#lib/features/home/HomeScreen.svelte';
 	import Loading from '#lib/ui/Loading.svelte';
+	import StoreFailed from '../StoreFailed.svelte';
 	import { getDeps } from '../wiring.ts';
 
 	const deps = getDeps();
@@ -27,6 +28,8 @@
 	{:else if install.open && install.state}
 		<InstallSheet state={install.state} {...install.events} />
 	{/if}
+{:else if holder.failed}
+	<StoreFailed atHome onTryAgain={() => void holder.load()} />
 {:else}
 	<Loading text={t('brand')} />
 {/if}

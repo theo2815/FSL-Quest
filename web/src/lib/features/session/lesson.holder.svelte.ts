@@ -49,12 +49,14 @@ export type LessonView =
 	| { screen: 'skipped'; state: SkippedState; events: SkippedEvents }
 	| { screen: 'summary'; state: LessonSummaryState; events: LessonSummaryEvents; sheet?: { state: NewBadgeState; events: NewBadgeEvents } }
 	| { screen: 'missing' }
+	| { screen: 'store-failed' }
 	| { screen: 'loading' };
 export type LessonHolder = { readonly view: LessonView; start(): Promise<void>; stop(): void };
 
 export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 	const n = d.numbers;
 	const camera = cameraSigns(d.content, buildKind());
+	let failed = $state(false);
 	let missing = $state(false);
 	let run = $state.raw<SavedRun>();
 	let best = $state.raw<Best>(); // the merged best, from the quiz result on
@@ -104,7 +106,18 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		camTick += 1;
 	});
 
+	/** Opens from what is saved; rows that cannot be read show the failed card, whose Try again starts here again. */
 	async function start() {
+		failed = false;
+		try {
+			await d.store.check();
+			await open();
+		} catch {
+			failed = true;
+		}
+	}
+
+	async function open() {
 		if (stopped) return;
 		if (!findLesson(d.content, id)) {
 			missing = true; // an address anyone can type: no row is written for it
@@ -234,6 +247,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 
 	function view(): LessonView {
 		void camTick;
+		if (failed) return { screen: 'store-failed' };
 		if (missing) return { screen: 'missing' };
 		const lesson = findLesson(d.content, id);
 		if (!run || !lesson) return { screen: 'loading' };

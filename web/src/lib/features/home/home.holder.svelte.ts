@@ -53,10 +53,20 @@ export function openStop(nav: StopNav, s: Stop | NextStep | null | undefined): v
 	else if (s?.kind === 'final') nav.finalQuest(s.id);
 }
 
-export function createHomeHolder(d: HomeDeps): { readonly state: HomeState | null; readonly events: HomeEvents; load(): Promise<void> } {
+export function createHomeHolder(d: HomeDeps): {
+	readonly state: HomeState | null;
+	/** The stored rows could not be read: the page says so, never empty progress. */
+	readonly failed: boolean;
+	readonly events: HomeEvents;
+	load(): Promise<void>;
+} {
 	let facts = $state.raw<Facts>();
+	let failed = $state(false);
 	const next = $derived(facts ? nextStep(facts.best, d.content, facts.camera, d.numbers, facts.runs) : null);
 	return {
+		get failed() {
+			return failed;
+		},
 		get state(): HomeState | null {
 			if (!facts) return null;
 			const { best, runs, camera } = facts;
@@ -81,7 +91,14 @@ export function createHomeHolder(d: HomeDeps): { readonly state: HomeState | nul
 			onSettings: () => d.nav.tab('settings')
 		},
 		async load() {
-			facts = await loadFacts(d);
+			failed = false;
+			try {
+				await d.store.check();
+				facts = await loadFacts(d);
+			} catch {
+				facts = undefined;
+				failed = true;
+			}
 		}
 	};
 }

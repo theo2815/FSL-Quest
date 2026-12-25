@@ -40,6 +40,7 @@ export type PracticeRunView =
 	| Exclude<CameraView, { screen: 'item-not-passed' }>
 	| { screen: 'end'; state: QuizResultState; events: QuizResultEvents }
 	| { screen: 'empty' }
+	| { screen: 'store-failed' }
 	| { screen: 'loading' };
 export type PracticeRunHolder = { readonly view: PracticeRunView; start(): Promise<void>; stop(): void };
 
@@ -49,6 +50,7 @@ const KINDS: readonly string[] = ['mistakes', 'shuffle', 'lesson'] satisfies Pra
  * Practice and writes nothing. */
 export function createPracticeRunHolder(d: PracticeRunDeps, kind: PracticeKind, lessonId?: LessonId): PracticeRunHolder {
 	const n = d.numbers;
+	let failed = $state(false);
 	let empty = $state(false);
 	let run = $state.raw<{ plan: Plan; state: RunState }>();
 	let board = $state.raw<Board>({ step: -1, pairs: [] });
@@ -95,7 +97,19 @@ export function createPracticeRunHolder(d: PracticeRunDeps, kind: PracticeKind, 
 	const cameraRun = createCameraRun({ checker: d.checker, numbers: n, clock: d.clock, activity: 'practice', onOutcome });
 	cameraRun.onChange(() => (camTick += 1));
 
+	/** Opens from what is saved; rows that cannot be read show the failed card, whose Try again starts here again. */
 	async function start() {
+		failed = false;
+		try {
+			await d.store.check();
+			await open();
+		} catch {
+			failed = true;
+		}
+	}
+
+	async function open() {
+		if (stopped) return;
 		const best = await d.store.best.all();
 		const { lessons, unlocked } = practiceInput(d.content, best, n);
 		if (!KINDS.includes(kind) || (kind === 'lesson' && !practiceLessons({ lessons, unlocked, best }).some((l) => l.id === lessonId))) return d.nav.practice(true);
@@ -152,6 +166,7 @@ export function createPracticeRunHolder(d: PracticeRunDeps, kind: PracticeKind, 
 
 	function view(): PracticeRunView {
 		void camTick;
+		if (failed) return { screen: 'store-failed' };
 		if (empty) return { screen: 'empty' };
 		if (!run) return { screen: 'loading' };
 		const { plan, state } = run;

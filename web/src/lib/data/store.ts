@@ -18,6 +18,9 @@ export type OutboxItem = { id: string; kind: 'best' | 'badge'; payload: Row; cre
 /** A field is absent until it is set: no lang until the user chooses, no paused means "follow the device". */
 export type SettingsRow = { lang?: LangCode; paused?: boolean; firstOpenDone?: boolean; shown?: string[]; browserWarned?: boolean };
 export type Store = {
+	/** Rejects while the database is open and its rows cannot be read. A read never rejects: it gives an unreadable row as no
+	 *  row, so a page asks this first and never takes saved progress for none. */
+	check(): Promise<void>;
 	settings: { get(): Promise<SettingsRow | undefined>; save(patch: Partial<SettingsRow>): Promise<void> };
 	best: { get(id: string): Promise<Best | undefined>; save(id: string, b: Best): Promise<Best>; all(): Promise<ReadonlyMap<string, Best>> };
 	run: {
@@ -203,6 +206,11 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 	}
 
 	return {
+		// shortcut: a read that fails in the moment after this one still gives no row; make the reads reject if that is ever seen
+		check: async () => {
+			await ready();
+			if (db) await Promise.all([db.best, db.run, db.notes, db.badges].map((t) => t.toArray()));
+		},
 		mode: () => (refused === false ? 'device' : 'memory'),
 		settings: {
 			get: async () => {

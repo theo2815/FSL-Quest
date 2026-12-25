@@ -34,9 +34,16 @@ const BADGES: readonly ShownBadge[] = ['first', 'alpha', 'perfect', 'camera', 'h
 
 type Facts = { best: ReadonlyMap<string, Best>; runs: ReadonlySet<string>; camera: ReadonlySet<SignId>; badges: ReadonlySet<BadgeId> };
 
-export function createProgressHolder(d: ProgressDeps): { readonly state: ProgressState | null; readonly events: ProgressEvents; load(): Promise<void> } {
+export function createProgressHolder(d: ProgressDeps): {
+	readonly state: ProgressState | null;
+	/** The stored rows could not be read: the page says so, never empty progress. */
+	readonly failed: boolean;
+	readonly events: ProgressEvents;
+	load(): Promise<void>;
+} {
 	const c = d.content;
 	let facts = $state.raw<Facts>();
+	let failed = $state(false);
 	const next = $derived(facts ? nextStep(facts.best, c, facts.camera, d.numbers, facts.runs) : null);
 	// A stop's name as Home and the quest map give it (home.holder's stopName: a feature cannot import another feature).
 	const name = (s: NextStep) => {
@@ -45,6 +52,9 @@ export function createProgressHolder(d: ProgressDeps): { readonly state: Progres
 		return t('s10.challenge.of', { name: [...c.topics.values()].find((tp) => tp.challenge.id === s.id)?.name[lang()] ?? '' });
 	};
 	return {
+		get failed() {
+			return failed;
+		},
 		get state(): ProgressState | null {
 			if (!facts) return null;
 			const { best, runs, camera, badges } = facts;
@@ -82,16 +92,23 @@ export function createProgressHolder(d: ProgressDeps): { readonly state: Progres
 			onSettings: () => d.nav.tab('settings')
 		},
 		async load() {
-			const ids = CARDS.flatMap((card) => cardStops(c, card).map((s) => s.id));
-			const saved = await Promise.all(ids.map(async (id) => ((await d.store.run.get(id)) ? [id] : [])));
-			facts = {
-				best: await d.store.best.all(),
-				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read whole by load and never changed in place
-				runs: new Set(saved.flat()),
-				camera: cameraSigns(c, buildKind()),
-				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read whole by load and never changed in place
-				badges: new Set((await d.store.badges.all()).map((b) => b.id))
-			};
+			failed = false;
+			try {
+				await d.store.check();
+				const ids = CARDS.flatMap((card) => cardStops(c, card).map((s) => s.id));
+				const saved = await Promise.all(ids.map(async (id) => ((await d.store.run.get(id)) ? [id] : [])));
+				facts = {
+					best: await d.store.best.all(),
+					// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read whole by load and never changed in place
+					runs: new Set(saved.flat()),
+					camera: cameraSigns(c, buildKind()),
+					// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read whole by load and never changed in place
+					badges: new Set((await d.store.badges.all()).map((b) => b.id))
+				};
+			} catch {
+				facts = undefined;
+				failed = true;
+			}
 		}
 	};
 }

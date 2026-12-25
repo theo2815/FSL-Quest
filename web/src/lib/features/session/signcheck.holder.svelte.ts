@@ -29,7 +29,7 @@ export type SignCheckLaterDeps = {
 	checker: SignCheckerFactory;
 	nav: { course(card: CardId): void; home(replace?: boolean): void };
 };
-export type SignCheckLaterView = Exclude<CameraView, { screen: 'item-not-passed' }> | { screen: 'missing' } | { screen: 'loading' };
+export type SignCheckLaterView = Exclude<CameraView, { screen: 'item-not-passed' }> | { screen: 'missing' } | { screen: 'store-failed' } | { screen: 'loading' };
 export type SignCheckLaterHolder = {
 	readonly view: SignCheckLaterView;
 	start(): Promise<void>;
@@ -41,6 +41,7 @@ export function createSignCheckLaterHolder(d: SignCheckLaterDeps, lessonId: Less
 	const camera = cameraSigns(d.content, buildKind());
 	const lesson = findLesson(d.content, lessonId);
 	const card = lesson && (d.content.topics.get(lesson.topic)?.card as CardId);
+	let failed = $state(false);
 	let missing = $state(false);
 	let run = $state.raw<{ plan: Plan; state: RunState }>(); // in memory only: this run is never saved
 	let camTick = $state(0);
@@ -83,7 +84,18 @@ export function createSignCheckLaterHolder(d: SignCheckLaterDeps, lessonId: Less
 		camTick += 1;
 	});
 
+	/** Opens from what is saved; rows that cannot be read show the failed card, whose Try again starts here again. */
 	async function start() {
+		failed = false;
+		try {
+			await d.store.check();
+			await open();
+		} catch {
+			failed = true;
+		}
+	}
+
+	async function open() {
 		if (stopped) return;
 		if (!lesson || !card) {
 			missing = true; // an address anyone can type: no row is written for it
@@ -124,6 +136,7 @@ export function createSignCheckLaterHolder(d: SignCheckLaterDeps, lessonId: Less
 
 	function view(): SignCheckLaterView {
 		void camTick;
+		if (failed) return { screen: 'store-failed' };
 		if (missing) return { screen: 'missing' };
 		if (!run || !lesson) return { screen: 'loading' };
 		const l = lang();
