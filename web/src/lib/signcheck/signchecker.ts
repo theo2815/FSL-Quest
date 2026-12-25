@@ -1,4 +1,5 @@
 import type { SignId } from '#lib/core/ids.ts';
+import type { Numbers } from '#lib/core/numbers.ts';
 import type { HandPoint } from './judge.ts';
 
 export type CheckerState = 'loading' | 'ready' | 'hands-seen';
@@ -25,6 +26,9 @@ export type SignChecker = {
 	onState(cb: (s: CheckerState) => void): () => void;
 	// Rejects with a CheckerError.
 	start(): Promise<void>;
+	// Whether start() is loading files that were not on the device yet: that gets the longer limit (loadLimit below). A
+	// checker with nothing to download leaves it out.
+	downloading?(): boolean;
 	tryOnce(sign: SignId, windowMs: number): Promise<TryAnswer>;
 	// Turns the camera off within a second (FR-54), and closes every live feed.
 	stop(): void;
@@ -50,6 +54,16 @@ export type LiveFeed = { onFrame(cb: (f: LiveFrame) => void): () => void; onCue(
 export const NO_LIVE: LiveFeed = { onFrame: () => () => {}, onCue: () => () => {}, close: () => {} };
 
 export type SignCheckerFactory = () => SignChecker;
+
+/** Calls late once when start() takes longer than its limit: firstLoadLimitSeconds in all while files are downloaded for
+ * the first time, else loadLimitSeconds, so a broken camera or checker is told soon (FR-45). Gives back the cancel. */
+export function loadLimit(checker: SignChecker, n: Numbers['signCheck'], late: () => void): () => void {
+	let timer = setTimeout(() => {
+		if (!checker.downloading?.()) return late();
+		timer = setTimeout(late, (n.firstLoadLimitSeconds - n.loadLimitSeconds) * 1000);
+	}, n.loadLimitSeconds * 1000);
+	return () => clearTimeout(timer);
+}
 
 export function createUnavailableChecker(): SignChecker {
 	return {

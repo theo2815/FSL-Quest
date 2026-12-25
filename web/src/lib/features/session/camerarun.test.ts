@@ -234,6 +234,50 @@ it('camerarun: a start slower than loadLimitSeconds shows loading failed load an
 	expect(checkers[0].stops).toBe(1);
 });
 
+/** A checker whose files are still being downloaded, ready after loadMs. */
+const firstDownload = (loadMs: number) => {
+	const c = Object.assign(createStandInChecker([], { loadMs }), { downloading: () => true });
+	return { c, ...makeRun([], { factory: () => c }) };
+};
+
+it('FR-45 camerarun: a first download slower than loadLimitSeconds keeps waiting, and gets ready', async () => {
+	const { run, c } = firstDownload((numbers.signCheck.firstLoadLimitSeconds - 5) * 1000);
+	run.begin(['sign-a']);
+	run.allow();
+	await vi.advanceTimersByTimeAsync((numbers.signCheck.firstLoadLimitSeconds - 6) * 1000);
+	expect(run.screen).toEqual({ kind: 'loading' });
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(run.screen).toMatchObject({ kind: 'ready' });
+	// The limit ended with the load: it never fails a checker that is ready.
+	await vi.advanceTimersByTimeAsync(60_000);
+	expect(run.screen).toMatchObject({ kind: 'ready' });
+	expect(c.stops).toBe(0);
+});
+
+it('FR-45 camerarun: a first download slower than firstLoadLimitSeconds shows loading failed load and stops the checker', async () => {
+	const { run, c } = firstDownload((numbers.signCheck.firstLoadLimitSeconds + 5) * 1000);
+	run.begin(['sign-a']);
+	run.allow();
+	await vi.advanceTimersByTimeAsync(numbers.signCheck.firstLoadLimitSeconds * 1000 - 1);
+	expect(run.screen).toEqual({ kind: 'loading' });
+	await vi.advanceTimersByTimeAsync(1);
+	expect(run.screen).toEqual({ kind: 'loading', failed: 'load' });
+	expect(run.cameraOn).toBe(false);
+	expect(c.stops).toBe(1);
+});
+
+it('FR-45 camerarun: Skip for now works in the longer wait of a first download, and nothing fails after it', async () => {
+	const { run, c, outcomes } = firstDownload(1e9);
+	run.begin(['sign-a']);
+	run.allow();
+	await vi.advanceTimersByTimeAsync((numbers.signCheck.loadLimitSeconds + 20) * 1000);
+	run.skip();
+	await vi.advanceTimersByTimeAsync(numbers.signCheck.firstLoadLimitSeconds * 1000);
+	expect(outcomes).toEqual([{ t: 'skipped' }, { t: 'item-over' }]);
+	expect(run.screen).toBeNull();
+	expect(c.stops).toBe(1);
+});
+
 it('camerarun: a matched try reports passed with tryNo 1 and shows passed', async () => {
 	let resolveTry!: (a: TryAnswer) => void;
 	const custom: SignChecker = {

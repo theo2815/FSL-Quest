@@ -176,6 +176,8 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     # S3-05a: Sign Check numbers in numbers.json (F-242).
     ('signCheck missing', lambda r: edit_json(r, R + 'numbers.json', lambda d: d.pop('signCheck')),
      r'^FAIL .*numbers.*signCheck is missing'),
+    ('a first-download limit under the short one', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['signCheck'].update(firstLoadLimitSeconds=5)),
+     r'^FAIL .*numbers.*signCheck\.firstLoadLimitSeconds is 5, under loadLimitSeconds 10'),
     ('a camera-off limit over 1 second', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['signCheck'].update(cameraOffWithinMs=2000)),
      r'^FAIL .*numbers.*signCheck\.cameraOffWithinMs is 2000, over 1000'),
     ('a too-dark number over 1', lambda r: edit_json(r, R + 'numbers.json', lambda d: d['signCheck'].update(tooDarkBelow=1.5)),

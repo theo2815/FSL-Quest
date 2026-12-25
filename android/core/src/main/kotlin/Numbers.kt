@@ -40,5 +40,6 @@ data class Numbers(
     @Serializable data class Practice(val setSize: Int, val mistakesKept: Int)
     @Serializable data class Unlock(val starsToOpenOtherCards: Int)
     @Serializable data class Badges(val cameraProSigns: Int)
-    @Serializable data class SignCheck(val loadLimitSeconds: Int, val tryWindowSeconds: Int, val cameraOffWithinMs: Int, val tooDarkBelow: Double, val edgeMargin: Double, val tooFarBelow: Double)
+    /** firstLoadLimitSeconds is the website's only: here the checker's files are inside the app, so nothing is downloaded. */
+    @Serializable data class SignCheck(val loadLimitSeconds: Int, val firstLoadLimitSeconds: Int, val tryWindowSeconds: Int, val cameraOffWithinMs: Int, val tooDarkBelow: Double, val edgeMargin: Double, val tooFarBelow: Double)
 }
