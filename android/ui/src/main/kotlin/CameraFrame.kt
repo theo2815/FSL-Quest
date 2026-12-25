@@ -115,7 +115,7 @@ fun CameraFrame(
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (bubble != null && inStrip) DarkBubble(bubble, sayDark)
-                    else Strip(state, text, Modifier.weight(1f).widthIn(min = em(192.sp, 1f)), ring)
+                    else Strip(state, text, quiet = bubble != null, Modifier.weight(1f).widthIn(min = em(192.sp, 1f)), ring)
                     if (tries != null && !inStrip) Tag(tries)
                 }
             },
@@ -141,13 +141,14 @@ private fun CameraMark(off: Boolean, text: String) = StatusChip(if (off) ChipSta
 
 /** The words along the bottom edge. Solid, never see-through, so they keep their contrast over any picture (NFR-24). */
 @Composable
-private fun Strip(state: CameraState, text: String, modifier: Modifier, ring: (@Composable () -> Unit)?) {
+private fun Strip(state: CameraState, text: String, quiet: Boolean, modifier: Modifier, ring: (@Composable () -> Unit)?) {
     val fill = when (state) {
         CameraState.HANDS_SEEN -> Tokens.cRightFill
         CameraState.NO_HANDS, CameraState.GETTING_READY -> Tokens.cSurface
         else -> Tokens.cText
     }
-    val live = if (state == CameraState.HANDS_SEEN || state == CameraState.NO_HANDS) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
+    // With the dark message on, only that is spoken: "too dark" is not said twice.
+    val live = if (!quiet && (state == CameraState.HANDS_SEEN || state == CameraState.NO_HANDS)) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
     Box(
         modifier.then(live).background(fill, RoundedCornerShape(Tokens.radiusMd)).padding(horizontal = Tokens.space3, vertical = Tokens.space2),
         Alignment.Center,

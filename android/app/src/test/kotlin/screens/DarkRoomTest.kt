@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -66,6 +67,7 @@ import ph.fslquest.data.RulesLoader
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
+import ph.fslquest.signcheck.CannotSeeReason
 import ph.fslquest.signcheck.MissHint
 import ph.fslquest.signcheck.createUnavailableChecker
 import ph.fslquest.ui.theme.FslTheme
@@ -159,6 +161,17 @@ class DarkRoomTest {
         assertEquals("a try in the dark", listOf(true, false, false, false), all.map(::spokenOn))
         rule.runOnIdle { view = CameraView.Passed(SignPassedState(header, Count(1, 3), sign, cameraOn = true)) }
         assertTrue("it is new again after a screen without it", spokenOn(CameraView.Ready(ready)))
+    }
+
+    @Test
+    fun `FR-51 with the message on, the strip's too-dark line is not spoken as well`() {
+        var state by mutableStateOf(signing.copy(reason = CannotSeeReason.TOO_DARK))
+        rule.setContent { FslTheme { SigningScreen(state, words, {}, {}) } }
+        fun spoken() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion), useUnmergedTree = true).fetchSemanticsNodes().size
+        rule.onNodeWithText(words.t(TextKeys.s20b_alert_toodark), useUnmergedTree = true).assertExists()
+        assertEquals("the message alone", 1, spoken())
+        rule.runOnIdle { state = state.copy(tooDark = false) }
+        assertEquals("with no message the strip speaks, as before", 1, spoken())
     }
 
     @Test
