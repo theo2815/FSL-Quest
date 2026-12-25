@@ -30,6 +30,8 @@ import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -39,6 +41,15 @@ import ph.fslquest.core.Numbers
 import ph.fslquest.core.SignId
 
 private const val TAG = "SignCheck"
+private const val CLOSE_WAIT_S = 5L
+
+/** Whether the camera is on after [now]. CameraX reopens it for a moment, with no error, when the live picture moves to the
+ *  next screen: a try goes on through that. An error, or waiting for another app's camera, is off. */
+internal fun cameraOn(was: Boolean, now: CameraState): Boolean = when {
+    now.type == CameraState.Type.OPEN -> true
+    now.error != null || now.type == CameraState.Type.PENDING_OPEN -> false
+    else -> was
+}
 
 /** A checker with a live picture to show (FR-50); [CheckerPreview] draws it. */
 interface LivePreviewChecker {
@@ -71,12 +82,12 @@ class AndroidChecker(
         var eyes: HandLandmarker? = null
         var lastTs = 0L
         var file: CheckerFile? = null
-        var unbind: () -> Unit = {}
+        var turnOff: () -> Future<*>? = { null } // done when the camera is closed
         var preview: Preview? = null
         val trying = CopyOnWriteArrayList<TryRunner>()
         val opened = CompletableDeferred<Boolean>() // true: the camera is open; false: it cannot, or was stopped first
 
-        @Volatile var cameraOpen = false
+        @Volatile var cameraOn = false
         @Volatile var broken = false // the tracker threw: no later frame can be trusted
     }
 
@@ -159,9 +170,11 @@ class AndroidChecker(
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
             s.preview = preview
-            s.unbind = {
+            s.turnOff = {
                 analysis.clearAnalyzer()
-                provider.unbind(preview, analysis) // only its own: a late stop never ends another checker's camera
+                // Not only unbind: CameraX then holds the camera open for one more second, too late for FR-54. The next
+                // start sets CameraX up again.
+                provider.shutdownAsync()
             }
             preview.surfaceProvider = attachedPreview?.surfaceProvider
             val camera = provider.bindToLifecycle(s, front, preview, analysis)
@@ -171,9 +184,9 @@ class AndroidChecker(
                 analyze(context, s, image, camera.cameraInfo.getSensorRotationDegrees(display?.rotation ?: Surface.ROTATION_0))
             }
             camera.cameraInfo.cameraState.observe(s) { now ->
-                s.cameraOpen = now.type == CameraState.Type.OPEN
+                s.cameraOn = cameraOn(s.cameraOn, now)
                 val error = now.error
-                if (s.cameraOpen) s.opened.complete(true)
+                if (s.cameraOn) s.opened.complete(true)
                 else if (error != null && error.code != CameraState.ERROR_OTHER_RECOVERABLE_ERROR) s.opened.complete(false)
             }
             s.lifecycle.currentState = Lifecycle.State.RESUMED
@@ -234,7 +247,7 @@ class AndroidChecker(
         val runner = TryRunner(file.signs, numbers, ::delay)
         s.trying += runner
         try {
-            return runner.run(sign.v, windowMs, cameraOn = { s.cameraOpen && !s.broken }, stopped = { session !== s })
+            return runner.run(sign.v, windowMs, cameraOn = { s.cameraOn && !s.broken }, stopped = { session !== s })
         } finally {
             s.trying -= runner
         }
@@ -246,14 +259,16 @@ class AndroidChecker(
         attachedPreview = null
         s.opened.complete(false)
         val began = SystemClock.elapsedRealtime()
+        var closing: Future<*>? = null
         try {
-            s.unbind()
+            closing = s.turnOff()
         } finally {
-            s.lifecycle.currentState = Lifecycle.State.DESTROYED // ends the camera too, should the unbind throw
+            s.lifecycle.currentState = Lifecycle.State.DESTROYED // ends the camera too, should turnOff throw
             s.thread.execute {
                 try {
                     s.eyes?.close()
-                } catch (_: Throwable) { // a tracker that closes badly never ends the app
+                    closing?.get(CLOSE_WAIT_S, TimeUnit.SECONDS) // for the line below only
+                } catch (_: Throwable) { // a tracker or a camera that closes badly never ends the app
                 }
                 Log.d(TAG, "stopped in ${SystemClock.elapsedRealtime() - began}ms")
             }
