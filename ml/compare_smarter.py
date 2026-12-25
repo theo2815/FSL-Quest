@@ -21,14 +21,20 @@ Shipped: raw numbers without depth, nearest example, a cutoff and a gap per lett
 1000 ms strict hold. 'shipped file' has the cutoffs of shared/models/checker.json, which were set on the Drive person, so its
 K->D row is NOT an unseen score; 'shipped recipe' sets them on the training person and is the fair comparison. In the
 capture set way the recipe sets them on the Drive person, exactly as the shipped file was made: the nearest copy of how the
-shipped file does on hands it never saw.
-Candidates: features raw (63, depth weight 0), palm (compare_field aligned+palm, depth 0), shape (15 joint angles, 5 tip
+shipped file does on hands it never saw. D->K has one take a letter, so there the recipe's cutoffs come from the same take and
+accept almost nothing: beating it on that way says nothing. A row gives the recipe with the forgiving hold too, so what the
+hold alone brings is not counted for a candidate.
+Candidates: features raw (63, depth weight 0), palm (compare_field aligned+palm, depth 0, so which side the
+palm shows, not how far it leans), shape (15 joint angles, 5 tip
 distances, 12 thumb tip to finger touch distances, 3 gaps between neighbour tips, palm direction), both (raw + shape); trained
 plain or with made variants of the training hands; matcher 1nn (score rival / (own + rival), and a cutoff), logistic, net
 (one hidden layer), the last two one-vs-rest; hold strict or forgiving.
 A wrong try can be accepted by one letter at most, so 'reject' over all pairs is high for any checker; 'alike' (the look-alike
-pairs of GROUPS) is the harder number, and the gate asks MIN_REJECT of both.
-Only counts are printed: no file name, point or per-frame score.
+pairs of GROUPS) is the harder number, and the gate asks MIN_REJECT of both and of every single letter ('worst').
+Limits: K->D is one try a letter, so one try is 5 points. in_shape leaves the hand's numbers as they were, so it only tests
+which frames count as usable; a made try is 30 frames a second before at_rate, so its 'fps 30' is nearer 25. The turns to 20
+degrees and the noise are inside what the variants teach; the turns of 30 are not.
+Only counts are printed: no file name, point or per-frame score. A letter's K->D row is one person's try: keep it private.
 """
 import math
 import re
@@ -51,6 +57,7 @@ GROUPS = [['sign-' + c for c in g] for g in ('asmn', 'uvrk', 'hpq', 'co')]  # RG
 PAIRS = [(ASKED.index(a), ASKED.index(b)) for g in GROUPS for a in g for b in g if a != b]  # (asked, signed)
 FEATURES, MATCHERS = ('raw', 'palm', 'shape', 'both'), ('1nn', 'logistic', 'net')
 SETS = ('named', 'number', 'image')  # the Kaggle capture sets
+WAYS = ('K->D', 'D->K') + tuple('set ' + q for q in SETS)
 LINES = np.round(np.arange(0.5, 1.0, 0.01), 2)
 ALIKE_FA, ANY_FA, MIN_REJECT, MAX_DROP = 0.02, 0.01, 0.95, 0.10
 HOLD_MS, FORGIVE_MS, MIN_GOOD, GOOD_SHARE = HOLD_CAP_MS, 250, 5, 0.75
@@ -282,7 +289,7 @@ def conditions(raw, n, seed=5):
     for sd in (0.02, 0.04):
         yield 'noise %d%%' % (100 * sd), [(s, noisy(t, sd, r)) for s, t in at30]
     yield 'weak phone', [(s, noisy(dropped(at_rate(take_of(in_shape(f, 9 / 16), n), 10, r), 0.1, r), 0.04, r)) for s, f in raw]
-    for deg in (10, 15, 20):
+    for deg in (10, 15, 20, 30):
         for way in (-1, 1):
             yield 'turn %+d' % (way * deg), [(s, dict(t, P=turned(t['P'], way * deg))) for s, t in at30]
 
@@ -332,11 +339,12 @@ def tally(marks, tries, hold):
 
 
 def rates(cell):
-    """Macro rates, each letter (or pair) with a try counting the same: accept, reject over all wrong tries, alike."""
+    """Macro rates, each letter (or pair) with a try counting the same: accept, reject over all wrong tries, alike, and the
+    letter that refuses the fewest wrong tries."""
     right, wrong, total = cell
     seen = total[:-1] > 0
     refused = np.array([1 - wrong[a].sum() / (total.sum() - total[a]) for a in range(len(ASKED))])
-    return {'accept': float((right[seen] / total[:-1][seen]).mean()), 'reject': float(refused.mean()),
+    return {'accept': float((right[seen] / total[:-1][seen]).mean()), 'reject': float(refused.mean()), 'worst': float(refused.min()),
             'alike': 1 - float(np.mean([wrong[a, b] / total[b] for a, b in PAIRS if total[b]]))}
 
 
@@ -357,7 +365,7 @@ def faults(cells, base):
     device takes more than MAX_DROP off its plain accept."""
     out = []
     for name, c in cells.items():
-        out += ['%s: %s %.1f%%' % (name, k, 100 * c[k]) for k in ('reject', 'alike') if c[k] < MIN_REJECT]
+        out += ['%s: %s %.1f%%' % (name, k, 100 * c[k]) for k in ('reject', 'alike', 'worst') if c[k] < MIN_REJECT]
         if c['accept'] < base[name]['accept']:
             out.append('%s: accepts less than shipped' % name)
         if not name.startswith('turn') and c['accept'] < cells['plain']['accept'] - MAX_DROP:
@@ -422,20 +430,20 @@ def line_good(m, t):
     return good
 
 
-def strange(matcher, feat, P, y, calib, tries):
+def strange(matcher, feat, made, hold, P, y, calib, tries):
     """(accepted, tries): each letter in turn taken out of the training, and its tries asked as every other letter."""
     hit = total = 0
     for x in range(len(ASKED)):
         keep = y != x
         yy = y[keep] - (y[keep] > x)
         pairs = [(a - (a > x), b - (b > x)) for a, b in PAIRS if x not in (a, b)]
-        m, t = fitted(matcher, feat, True, P[keep], yy, [q[keep] for q in calib], pairs)
+        m, t = fitted(matcher, feat, made, P[keep], yy, [q[keep] for q in calib], pairs)
         good = line_good(m, t)
         for s, take in tries:
             if s == ASKED[x]:
                 g = np.zeros((len(take['ok']), m['C']), dtype=bool)
                 g[take['ok']] = good(take['P'])
-                hit += sum(held(take['t'], g[:, a], FORGIVE_MS) for a in range(m['C']))
+                hit += sum(held(take['t'], g[:, a], hold) for a in range(m['C']))
                 total += m['C']
     return hit, total
 
@@ -481,6 +489,13 @@ def way_of(way, d):
     return d['kP'][k], d['ky'][k], [d['kset'][k] == o for o in SETS if o != q], [x[:2] for x in d['stills'] if x[2] == q]
 
 
+def both_but(q, d):
+    """(training hands, letters, calibration masks) of both sources without capture set q (None: nothing left out)."""
+    where, parts = np.concatenate([d['kset'], np.full(len(d['dP']), 'drive')]), (*SETS, 'drive')
+    k = where != q
+    return (np.concatenate([d['kP'], d['dP']])[k], np.concatenate([d['ky'], d['dy']])[k], [where[k] == o for o in parts if o != q])
+
+
 def shipped_file():
     """shared/models/checker.json as a good-frame test, as judge.ts reads it (depth weight 0: x and y only)."""
     signs = read_json(HERE.parent / 'shared/models/checker.json')['signs']
@@ -523,7 +538,8 @@ def compare(way, d, n):
     """Every candidate of one way beside the shipped checker."""
     P, y, calib, tries = way_of(way, d)
     runs = [('shipped file (Drive person seen)', shipped_file(), 0)] if way == 'K->D' else []
-    runs.append(('shipped recipe', shipped_good(*shipped(P, y, calib, (d['dP'], d['dy']) if way.startswith('set') else None)), 0))
+    good = shipped_good(*shipped(P, y, calib, (d['dP'], d['dy']) if way.startswith('set') else None))
+    runs += [('shipped recipe', good, 0), ('shipped recipe, forgiving hold', good, FORGIVE_MS)]
     notes = {}
     for ma in MATCHERS:
         for fe in FEATURES:
@@ -539,9 +555,10 @@ def compare(way, d, n):
         show('%s %s %s' % (way, name, notes.get(name, '')), cells[name])
     for name in notes:
         why = faults(cells[name], cells['shipped recipe'])
-        print('%s %s %s: mean accept %.0f%%%s' % ('PASS' if not why else 'no  ', way, name, 100 * np.mean([c['accept'] for c in cells[name].values()]),
+        print('%s %s %s: worst letter refuses %.1f%%, mean accept %.0f%%%s' % ('PASS' if not why else 'no  ', way, name, 100 * min(c['worst'] for c in cells[name].values()),
+                                                              100 * np.mean([c['accept'] for c in cells[name].values()]),
                                                   '; %d faults, first: %s' % (len(why), why[0]) if why else ''))
-    for name in ['shipped recipe'] + [x for x in notes if x.startswith('net/') and x.endswith('variants/forgiving')]:
+    for name in ['shipped recipe'] + [x for x in notes if x.endswith('variants/forgiving')]:
         letters('%s %s' % (way, name), raw[name]['plain'])
 
 
@@ -551,18 +568,16 @@ def last_step(name, d, n):
     made, hold = made == 'variants', FORGIVE_MS if hold == 'forgiving' else 0
     P, y, calib, tries = way_of('K->D', d)
     print('strange signs, %s, K->D: %d of %d tries of a letter it never learned accepted'
-          % ((name,) + strange(ma, fe, P, y, calib, [(s, take_of(f, n)) for s, f in tries])))
-    P, y = np.concatenate([d['kP'], d['dP']]), np.concatenate([d['ky'], d['dy']])
-    where, parts = np.concatenate([d['kset'], np.full(len(d['dP']), 'drive')]), (*SETS, 'drive')
+          % ((name,) + strange(ma, fe, made, hold, P, y, calib, [(s, take_of(f, n)) for s, f in tries])))
     for q in SETS:
-        k = where != q
-        calib = [where[k] == o for o in parts if o != q]
-        runs = [('shipped recipe', shipped_good(*shipped(P[k], y[k], calib)), 0),
-                (name, line_good(*fitted(ma, fe, made, P[k], y[k], calib)), hold)]
+        P, y, calib = both_but(q, d)
+        good = shipped_good(*shipped(P, y, calib))
+        runs = [('shipped recipe', good, 0), ('shipped recipe, forgiving hold', good, FORGIVE_MS),
+                (name, line_good(*fitted(ma, fe, made, P, y, calib)), hold)]
         for run, by in judge_all(runs, way_of('set ' + q, d)[3], n).items():
             show('both sources but set %s: %s' % (q, run), {c: rates(v) for c, v in by.items()})
             letters('both sources but set %s: %s' % (q, run), by['plain'])
-    m, t = fitted(ma, fe, made, P, y, [where == o for o in parts])
+    m, t = fitted(ma, fe, made, *both_but(None, d))
     print('all of both sources, %s: line %.2f, %d numbers, about %d bytes as text' % (name, t, numbers_in(m), 9 * numbers_in(m)))
 
 
@@ -571,8 +586,7 @@ def main(argv):
     if 'last' in ways[:1]:
         ways, last = [], '/'.join(ways[1:])
     names = ['/'.join((a, b, c, e)) for a in MATCHERS for b in FEATURES for c in ('plain', 'variants') for e in ('strict', 'forgiving')]
-    known = ['K->D', 'D->K'] + ['set ' + q for q in SETS]
-    if len(argv) < 3 or not set(ways) <= set(known) or last is not None and last not in names:
+    if len(argv) < 3 or not set(ways) <= set(WAYS) or last is not None and last not in names:
         print(__doc__.split('\n\n')[1])
         return 2
     n = load_numbers()
@@ -583,7 +597,7 @@ def main(argv):
         return 1
     print('Kaggle: %d stills, capture sets %s; Drive: %d takes, %d training frames; made tries %d'
           % (len(d['kP']), ', '.join('%s %d' % (q, (d['kset'] == q).sum()) for q in SETS), len(d['drive']), len(d['dP']), len(d['stills'])))
-    print('columns: accept / reject / alike, in percent; PASS: reject and alike at least %d%% and accept not under the shipped '
+    print('columns: accept / reject / alike, in percent; PASS: reject, alike and every letter at least %d%% and accept not under the shipped '
           'recipe in every condition of that way; a pick passes every way' % (100 * MIN_REJECT))
     for way in ways:
         compare(way, d, n)

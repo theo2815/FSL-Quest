@@ -152,13 +152,43 @@ class Models(unittest.TestCase):
         self.assertEqual(cs.line(np.array([[.9, .1], [.1, .9]]), np.array([0, 1]), [(0, 1), (1, 0)]), cs.LINES[0])
 
 
+class Unseen(unittest.TestCase):
+    def test_no_way_gives_a_test_hand_to_the_training(self):
+        # each hand carries its source: 0, 1, 2 the capture sets, 3 the Drive person
+        kset = np.array(list(cs.SETS) * 4)
+        d = {'kP': np.arange(12) % 3 * np.ones((21, 3, 12)), 'ky': np.zeros(12, int), 'kset': kset,
+             'dP': np.full((4, 21, 3), 3.0), 'dy': np.zeros(4, int), 'dhalf': np.array([False, False, True, True]),
+             'drive': [('sign-a', 3)], 'stills': [('sign-a', i, q) for i, q in enumerate(cs.SETS)]}
+        d['kP'] = np.moveaxis(d['kP'], 2, 0)
+        for way in cs.WAYS:
+            P, y, calib, tries = cs.way_of(way, d)
+            self.assertFalse({int(v) for v in P[:, 0, 0]} & {t for _, t in tries}, way)
+            self.assertEqual({len(q) for q in calib} | {len(y)}, {len(P)}, way)
+        for i, q in enumerate(cs.SETS):
+            P, y, calib = cs.both_but(q, d)
+            self.assertEqual({int(v) for v in P[:, 0, 0]}, {0, 1, 2, 3} - {i})
+            self.assertEqual((sum(c.astype(int) for c in calib) == 1).all(), True)
+        self.assertEqual(len(cs.both_but(None, d)[0]), 16)
+
+    def test_strict_tally_is_the_judges_hold(self):
+        from judge import HOLD_START, hold_step
+        r = np.random.default_rng(4)
+        for _ in range(200):
+            t, g = marks(''.join(r.choice(['1', '0'], 60, p=[.95, .05])), 30)
+            run = HOLD_START
+            for ti, gi in zip(t, g):
+                run = hold_step(run, {'t': ti, 'good': bool(gi)}, cs.HOLD_MS)
+            self.assertEqual(cs.held(t, g), run['passedAt'] is not None)
+
+
 class Gate(unittest.TestCase):
     def test_pick_needs_every_condition(self):
-        good = {'accept': .8, 'reject': .99, 'alike': .97}
+        good = {'accept': .8, 'reject': .99, 'alike': .97, 'worst': .96}
         base = {'plain': {'accept': .5, 'reject': .99, 'alike': .99}, 'fps 10': {'accept': .5, 'reject': .99, 'alike': .99}}
         self.assertEqual(cs.faults({'plain': good, 'fps 10': good}, base), [])
         self.assertTrue(cs.faults({'plain': good, 'fps 10': dict(good, reject=.94)}, base))
         self.assertTrue(cs.faults({'plain': good, 'fps 10': dict(good, alike=.94)}, base))
+        self.assertTrue(cs.faults({'plain': good, 'fps 10': dict(good, worst=.94)}, base), 'one letter lets wrong signs in')
         self.assertTrue(cs.faults({'plain': good, 'fps 10': dict(good, accept=.4)}, base), 'worse than shipped on one device')
         self.assertTrue(cs.faults({'plain': good, 'fps 10': dict(good, accept=.5)}, {'plain': base['plain'], 'fps 10': base['fps 10']}),
                         'passes only at the plain rate')
