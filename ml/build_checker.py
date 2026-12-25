@@ -1,10 +1,12 @@
-"""Build shared/models/checker.json from the recordings in ml/data/ and print each sign's rates (S3-17, FR-40, FR-47).
+"""Build a sign checker from the recordings in ml/data/ and print each sign's rates (S3-17, FR-40, FR-47).
 
-Usage: python -X utf8 ml/build_checker.py [data folder]   (from the code folder; the folder defaults to ml/data)
-       python -X utf8 ml/build_checker.py --freeze <frozen candidate>   (a version 2 checker, RG-5b; see export)
+Usage: python -X utf8 ml/build_checker.py [data folder] [file to write]
+         (a version 1 checker; from the code folder; the data folder defaults to ml/data)
+       python -X utf8 ml/build_checker.py --freeze <frozen candidate> [file to write]   (a version 2 checker, RG-5b; see export)
        python -X utf8 ml/build_checker.py --net <manifest.json> <build folder> <file to write>
          (a version 3 checker, SC-SMARTER-2a; see net_main; numpy, from ml/requirements.txt. shared/models/checker.json is one
          since SC-SMARTER-2d; its size and hash go in shared/models/list.json)
+The file to write defaults to shared/models/checker.json, where a checker older than version 3 is refused (write_checker).
 
 A recording is ml/data/[<batch>/]<sign>.<take>[.<claim>].hands.json from the study build's recorder (S3-16):
 {version: 1, hands, sign, take, fps, frames}. Only the owner's hands and the two OS-2c sources (os2c-drive, os2c-kaggle;
@@ -274,6 +276,19 @@ def load_takes(folder):
     return takes, claims
 
 
+def write_checker(path, text):
+    """Write a checker's text to path, or to shared/models/checker.json with no path. False, with a FAIL line and nothing
+    written, for a checker older than version 3 over that file."""
+    live = ROOT / 'shared/models/checker.json'
+    path, version = Path(path or live), json.loads(text)['version']
+    if version < 3 and path.resolve() == live.resolve():
+        print('FAIL a version %d checker is older than version 3, so shared/models/checker.json is left as it was; '
+              'name another file to write' % version)
+        return False
+    path.write_text(text, 'utf-8')
+    return True
+
+
 def export(frozen):
     """A version 2 checker of a candidate frozen by compare_field.py (RG-5b), and its WARN lines. The candidate is raw
     features, a nearest example (1nn) over every fit frame, each number divided by its fit spread and depth times the
@@ -318,7 +333,7 @@ def export(frozen):
     return {'version': 2, 'signs': signs}, warns
 
 
-def export_main(path):
+def export_main(path, out=None):
     try:
         if path.stat().st_size > 2 * MAX_BYTES:
             raise ValueError('over %d bytes' % (2 * MAX_BYTES))
@@ -336,8 +351,9 @@ def export_main(path):
     # one line and no line end: a Windows checkout (core.autocrlf) has nothing to turn into CRLF, so the size and hash in
     # shared/models/list.json (tools/size.py) hold on every machine
     text = json.dumps(data, sort_keys=True, separators=(',', ':'))
-    (ROOT / 'shared/models/checker.json').write_text(text, 'utf-8')
-    print('checker.json: version 2, %d signs, %d examples, %d bytes, from claims %s' % (
+    if not write_checker(out, text):
+        return 1
+    print('version 2, %d signs, %d examples, %d bytes, from claims %s' % (
         len(data['signs']), sum(len(e['examples']) for e in data['signs'].values()), len(text.encode('utf-8')),
         ', '.join(frozen['claims'])))
     return 0
@@ -391,15 +407,16 @@ def net_main(manifest, build, path):
     if bad:
         print('\n'.join('FAIL the checker: %s' % b for b in bad[:20]))
         return 1
-    Path(path).write_text(text, 'utf-8')
+    if not write_checker(path, text):
+        return 1
     print('version 3, %d letters, line %.2f, %d numbers, %d bytes, sha256 %s; %d hands read back, scores within %.1e of the net'
           % (len(cs.ASKED), line, cs.numbers_in(m), len(text.encode('utf-8')), hashlib.sha256(text.encode('utf-8')).hexdigest(), len(P), off))
     return 0
 
 
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] == '--freeze':
-        return export_main(Path(sys.argv[2]))
+    if len(sys.argv) in (3, 4) and sys.argv[1] == '--freeze':
+        return export_main(Path(sys.argv[2]), *sys.argv[3:])
     if len(sys.argv) == 5 and sys.argv[1] == '--net':
         return net_main(*sys.argv[2:])
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / 'data'
@@ -435,8 +452,8 @@ def main():
     if len(entries) < MIN_SIGNS:
         print('FAIL %d signs pass, %d needed' % (len(entries), MIN_SIGNS))
         return 1
-    (ROOT / 'shared/models/checker.json').write_text(json.dumps(data, sort_keys=True, indent=2) + '\n', 'utf-8')
-    return 0
+    out = sys.argv[2] if len(sys.argv) > 2 else None
+    return 0 if write_checker(out, json.dumps(data, sort_keys=True, indent=2) + '\n') else 1
 
 
 if __name__ == '__main__':

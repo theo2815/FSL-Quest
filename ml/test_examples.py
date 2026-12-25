@@ -3,10 +3,13 @@ builder checks.
 
 Usage: python -X utf8 ml/test_examples.py   (standard library only; run by tools/verify.py shared as "ml examples")
 """
+import contextlib
+import io
 import json
 import sys
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_checker  # noqa: E402
@@ -307,6 +310,39 @@ def export_checks():
         except ValueError as e:
             got = 'ValueError: %s' % e
         check('(vii) refuses ' + why, got.startswith('ValueError'), got, 'ValueError')
+    write_checks(freeze)
+
+
+def write_checks(freeze):
+    # (viii) an older checker is never written over shared/models/checker.json, the version 3 file, and is written anywhere
+    # else. Run in a made code folder, so a fault here never touches the real file; the takes are stand-ins
+    counts['builder'] += 1
+    entries = {s: {'kind': 'hold', 'gap': 1.0} for s in build_checker.LETTERS}
+    with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(
+            build_checker, ROOT=Path(tmp), validate=lambda data: [], rates=lambda *a: (100, 100),
+            load_takes=lambda folder: ({s: [[]] * 3 for s in entries}, {'owner'}), build_all=lambda takes, n: (entries, [])):
+        live, other, frozen = Path(tmp) / 'shared/models/checker.json', Path(tmp) / 'old.json', Path(tmp) / 'freeze.json'
+        live.parent.mkdir(parents=True)
+        frozen.write_text(json.dumps(freeze), 'utf-8')
+        for version, args in [(1, []), (1, ['takes']), (1, ['takes', str(live)]), (1, ['takes', str(live.parent / '../models/checker.json')]),
+                              (2, ['--freeze', str(frozen)]), (2, ['--freeze', str(frozen), str(live)])]:
+            live.write_bytes(b'the live file')
+            out = io.StringIO()
+            with mock.patch.object(sys, 'argv', ['build_checker.py', *args]), contextlib.redirect_stdout(out):
+                code = build_checker.main()
+            said = [x for x in out.getvalue().splitlines() if x.startswith('FAIL')]
+            got = (code, live.read_bytes() == b'the live file', len(said), 'older than version 3' in ''.join(said))
+            check('(viii) version %d with %s' % (version, args), got == (1, True, 1, True), got,
+                  'exit 1, the file as it was, one FAIL line that names version 3')
+        for version, args in [(1, ['takes', str(other)]), (2, ['--freeze', str(frozen), str(other)])]:
+            other.unlink(missing_ok=True)
+            with mock.patch.object(sys, 'argv', ['build_checker.py', *args]), contextlib.redirect_stdout(io.StringIO()):
+                code = build_checker.main()
+            got = (code, json.loads(other.read_text('utf-8'))['version'] if other.exists() else None)
+            check('(viii) version %d to another path' % version, got == (0, version), got, (0, version))
+        with contextlib.redirect_stdout(io.StringIO()):
+            wrote = build_checker.write_checker(live, '{"version":3}')
+        check('(viii) version 3 over the live file', wrote and live.read_bytes() == b'{"version":3}', live.read_bytes(), 'written')
 
 
 def main():
