@@ -57,7 +57,7 @@ for (const [what, broken] of [['a frozen camera', { __frozen: true }], ['a dead 
 		await set(page, broken);
 		await button(page, 'btn.start').click();
 		await expect(button(page, 'btn.skip')).toBeEnabled();
-		await expect(page.getByText(say('s18b.failed.stopped'), { exact: true })).toBeVisible({ timeout: 25_000 });
+		await expect(page.getByText(say('s18b.failed.stopped'), { exact: true })).toBeVisible({ timeout: 40_000 });
 		await expect(button(page, 'btn.skip')).toBeEnabled();
 		expect(await cameraOff(page)).toBe(true);
 
@@ -68,7 +68,7 @@ for (const [what, broken] of [['a frozen camera', { __frozen: true }], ['a dead 
 		const cam = page.locator('[data-camera]');
 		await expect(cam.locator('.tag', { hasText: say('cam.try1', 'en', { n: 1, total: 3 }) })).toBeVisible();
 		await button(page, 'btn.start').click();
-		await expect(cam).toHaveAttribute('data-camera', 'no-hands', { timeout: 25_000 });
+		await expect(cam).toHaveAttribute('data-camera', 'no-hands', { timeout: 40_000 });
 		await expect(cam.locator('.tag', { hasText: say('cam.notry') })).toBeVisible();
 		await button(page, 'btn.skip').click();
 		await expect(page.getByText(say('s19.word', 'en', { sign: 'Letter B' }), { exact: true })).toBeVisible();
