@@ -25,11 +25,12 @@ test('NFR-07 live feed: the checker gets 15 frames a second or more with the fee
 	test.slow();
 	await page.goto(PROBE);
 	await page.waitForFunction(() => '__liveProbe' in window);
-	await fullSpeed(browser);
 	await page.evaluate(() => (window as unknown as { __liveProbe: Probe }).__liveProbe.start());
 	await expect(page.locator('[data-camera] canvas')).toHaveCount(1);
 	// The first frames warm the tracker up: count from the first frame handed over. No frame in 10 s is its own failure.
 	await page.waitForFunction(() => (window as unknown as { __liveProbe: Probe }).__liveProbe.handed() > 0, null, { timeout: 10_000 });
+	// Now, not sooner: Chrome's camera process starts with the camera.
+	await fullSpeed(browser);
 	const fps = await page.evaluate(async (span) => {
 		const probe = (window as unknown as { __liveProbe: Probe }).__liveProbe;
 		const [n0, s0] = [probe.handed(), performance.now()];
