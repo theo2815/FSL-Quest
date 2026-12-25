@@ -1,6 +1,8 @@
 package ph.fslquest.signcheck
 
+import kotlin.math.exp
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import ph.fslquest.core.Numbers
 
@@ -29,27 +31,64 @@ data class SignEntry(
     val minMove: Double? = null,
     val spread: List<Double>? = null,
     val depthWeight: Double? = null,
+    @Transient val net: NetChecker? = null, // version 3 only: the net all letters share, and this letter's place in its scores
+    @Transient val at: Int = 0,
 )
 
 @Serializable
-data class CheckerFile(val version: Int, val signs: Map<String, SignEntry>)
+data class NetLayer(val weights: List<List<Double>>, val bias: List<Double>)
+
+@Serializable
+data class NetHold(val holdMs: Double, val forgiveMs: Double, val minGood: Int, val goodShare: Double)
+
+/** The whole version 3 file (SC-SMARTER-2a): one small net for all letters; shared/content/schemas/checker.schema.json says what each part holds. */
+@Serializable
+data class NetChecker(
+    val version: Int,
+    val letters: List<String>,
+    val mean: List<Double>,
+    val spread: List<Double>,
+    val hidden: NetLayer,
+    val output: NetLayer,
+    val passLine: Double,
+    val hold: NetHold,
+)
+
+// A version 3 file reads into the same signs, one entry a letter, so the callers do not change.
+@Serializable
+data class CheckerFile(val version: Int, val signs: Map<String, SignEntry>, @Transient val net: NetChecker? = null)
 
 data class FrameMark(val t: Double, val light: Double, val usable: Boolean, val good: Boolean)
 
-data class HoldRun(val start: Double?, val anyGood: Boolean, val passedAt: Double?)
+// last, good and all are the forgiving hold's: the last good frame's t, and the run's good frames and all its frames.
+data class HoldRun(val start: Double?, val anyGood: Boolean, val passedAt: Double?, val last: Double = 0.0, val good: Int = 0, val all: Int = 0)
 
 val HOLD_START = HoldRun(start = null, anyGood = false, passedAt = null)
 
 /**
  * The judge: a line-by-line copy of web/src/lib/signcheck/judge.ts (its header comment has the maths). It passes the
- * examples of shared/rules/signcheck/ unchanged, as the website's and the Python judge do (NFR-52).
+ * examples of shared/rules/signcheck/ unchanged, as the website's and the Python judge do (NFR-52). The version 3 parts,
+ * netScores and forgivingStep, copy ml/judge.py; their examples are in the folder v3/.
  */
 object Judge {
     // shortcut: a first guess, as judge.ts; retune both with the other signCheck values from the hand-check numbers (S3-31b)
     const val HINT_MARGIN = 2.0
 
+    @Serializable
+    private data class VersionOnly(val version: Int)
+
+    private val anyFields = Json { ignoreUnknownKeys = true }
+
     /** Checks the version only: the real checker refuses a badly formed entry before the judge gets one (S3-28b). */
     fun checkerFrom(text: String): CheckerFile {
+        if (anyFields.decodeFromString<VersionOnly>(text).version == 3) {
+            val net = Json.decodeFromString<NetChecker>(text)
+            // No examples: judged as a version 2 entry by mistake, it would match nothing.
+            val signs = net.letters.withIndex().associate { (i, s) ->
+                s to SignEntry("hold", net.passLine, gap = 0.0, net.hold.holdMs, lookAlikes = emptyList(), examples = emptyList(), net = net, at = i)
+            }
+            return CheckerFile(3, signs, net)
+        }
         val file = Json.decodeFromString<CheckerFile>(text)
         require(file.version == 1 || file.version == 2) { "checker version ${file.version}" }
         return file
@@ -85,10 +124,16 @@ object Judge {
      */
     fun frameTest(entry: SignEntry, n: Numbers.SignCheck, others: Map<String, SignEntry> = emptyMap()): (HandFrame) -> FrameMark {
         val built by lazy { lookAlikes(entry, others) to weights(entry) } // the asked entry's weights, for its look-alikes' examples too
+        val net = entry.net
         return { f ->
-            val feats = if (isUsable(f, n)) frameFeatures(f) else null // a usable frame always has features: its scale is above 0
+            // a usable frame always has features: its scale is above 0
+            val feats = if (!isUsable(f, n)) null else if (net != null) netFeatures(f) else frameFeatures(f)
             if (feats == null) {
                 FrameMark(f.t, f.light, usable = false, good = false)
+            } else if (net != null) {
+                val scores = netScores(net, feats)
+                val own = scores[entry.at]
+                FrameMark(f.t, f.light, usable = true, good = own >= net.passLine && scores.all { own >= it }) // a tie counts
             } else {
                 val (alike, w) = built
                 val own = nearest(feats, entry.examples, w)
@@ -98,18 +143,33 @@ object Judge {
         }
     }
 
-    /** One mark further along the run: a frame that is not good resets it; a pass, once reached, is kept. */
-    fun holdStep(run: HoldRun, m: FrameMark, holdMs: Double): HoldRun {
+    /** One mark further along the run, by the entry's own rule; a pass, once reached, is kept. Without a net, a frame that is not good resets it. */
+    fun holdStep(run: HoldRun, m: FrameMark, entry: SignEntry): HoldRun {
         if (run.passedAt != null) return run
+        if (entry.net != null) return forgivingStep(run, m, entry.net.hold)
         if (!m.good) return run.copy(start = null)
         val start = run.start ?: m.t
-        return HoldRun(start, anyGood = true, passedAt = if (m.t - start >= holdMs) m.t else null)
+        return HoldRun(start, anyGood = true, passedAt = if (m.t - start >= entry.holdMs) m.t else null)
+    }
+
+    /**
+     * A version 3 run lives while no two good frames next to each other are more than forgiveMs apart; a bad frame inside it
+     * counts in all. It passes at a good frame holdMs or more after its start, with enough good frames and share of good frames.
+     */
+    private fun forgivingStep(run: HoldRun, m: FrameMark, hold: NetHold): HoldRun {
+        val start = run.start?.takeIf { m.t - run.last <= hold.forgiveMs }
+        if (!m.good) return run.copy(start = start, all = run.all + 1)
+        val good = if (start == null) 1 else run.good + 1
+        val all = if (start == null) 1 else run.all + 1
+        val from = start ?: m.t
+        val passed = m.t - from >= hold.holdMs && good >= hold.minGood && good >= hold.goodShare * all
+        return HoldRun(from, anyGood = true, passedAt = if (passed) m.t else null, last = m.t, good = good, all = all)
     }
 
     fun answerFromMarks(entry: SignEntry, frames: List<HandFrame>, marks: List<FrameMark>, n: Numbers.SignCheck): CheckAnswer {
         val usable = marks.filter { it.usable }
         if (usable.isEmpty()) return CheckAnswer.CannotSee(cantSeeReason(frames, n))
-        val run = marks.fold(HOLD_START) { r, m -> holdStep(r, m, entry.holdMs) }
+        val run = marks.fold(HOLD_START) { r, m -> holdStep(r, m, entry) }
         if (run.passedAt != null) return CheckAnswer.Matched
         val dim = usable.map { it.light }.average() < HINT_MARGIN * n.tooDarkBelow
         return CheckAnswer.NotMatched(
@@ -151,4 +211,16 @@ object Judge {
             if (dim) MissHint.MORE_LIGHT else if (len < minMove) MissHint.SIGN_SLOWER else MissHint.MOVE_CLOSER_OR_FARTHER,
         )
     }
+}
+
+/** Each letter's score, 0 to 1, in the order of the net's letters: the twin of net_scores in ml/judge.py. */
+internal fun netScores(net: NetChecker, features: List<Double>): List<Double> {
+    fun NetLayer.of(v: List<Double>) = weights.mapIndexed { j, row ->
+        var sum = bias[j]
+        for (i in row.indices) sum += v[i] * row[i]
+        sum
+    }
+    val x = features.mapIndexed { i, f -> (f - net.mean[i]) / net.spread[i] }
+    val units = net.hidden.of(x).map { maxOf(0.0, it) }
+    return net.output.of(units).map { 1 / (1 + exp(-it.coerceIn(-30.0, 30.0))) }
 }

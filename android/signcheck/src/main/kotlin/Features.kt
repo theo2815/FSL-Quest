@@ -1,5 +1,7 @@
 package ph.fslquest.signcheck
 
+import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
@@ -31,6 +33,41 @@ internal fun frameFeatures(f: HandFrame): List<Double>? {
     val (x0, y0, z0) = h.points[0]
     val mirror = if (h.side == "left") -1 else 1
     return h.points.flatMap { p -> listOf(mirror * a * (p[0] - x0) / s, (p[1] - y0) / s, a * (p[2] - z0) / s) }
+}
+
+// The finger chains, thumb to pinky, and the points the thumb tip is measured to: tips, middle joints, knuckles.
+private val CHAINS = listOf(listOf(0, 1, 2, 3, 4), listOf(0, 5, 6, 7, 8), listOf(0, 9, 10, 11, 12), listOf(0, 13, 14, 15, 16), listOf(0, 17, 18, 19, 20))
+private val TOUCH = listOf(8, 12, 16, 20, 6, 10, 14, 18, 5, 9, 13, 17)
+
+private data class Vec(val x: Double, val y: Double, val z: Double) {
+    val length get() = sqrt(x * x + y * y + z * z)
+    operator fun minus(o: Vec) = Vec(x - o.x, y - o.y, z - o.z)
+    operator fun div(by: Double) = Vec(x / by, y / by, z / by)
+    infix fun dot(o: Vec) = x * o.x + y * o.y + z * o.z
+    infix fun cross(o: Vec) = Vec(y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x)
+    override fun toString() = "Vec" // as Hand: a hand point never reaches a log
+}
+
+/** The 81 numbers a version 3 checker reads, or null as frameFeatures: the twin of net_features in ml/features.py, whose comment says which number is which. */
+internal fun netFeatures(f: HandFrame): List<Double>? {
+    val p = (frameFeatures(f) ?: return null).chunked(3) { (x, y, z) -> Vec(x, y, z) }
+    val s = p[9].length // at least 1: its x and y alone have length 1
+    return buildList(81) {
+        for (q in p.drop(1)) { add(q.x); add(q.y) }
+        for (chain in CHAINS) for ((a, b, c) in chain.windowed(3)) {
+            val u = p[a] - p[b]
+            val w = p[c] - p[b]
+            add(if (u.length == 0.0 || w.length == 0.0) PI else atan2((u cross w).length, u dot w))
+        }
+        val middle = p[9] / 2.0
+        for (tip in listOf(4, 8, 12, 16, 20)) add((p[tip] - middle).length / s)
+        for (t in TOUCH) add((p[4] - p[t]).length / s)
+        for ((a, b) in listOf(8 to 12, 12 to 16, 16 to 20)) add((p[a] - p[b]).length / s)
+        val points = p[9] / s
+        val across = p[5] cross p[17]
+        val faces = if (across.length > 0) across / across.length else Vec(0.0, 0.0, 0.0)
+        for (v in listOf(points, faces)) { add(v.x); add(v.y); add(v.z) }
+    }
 }
 
 fun normalize(frames: List<HandFrame>): List<Double> = frames.flatMap { frameFeatures(it).orEmpty() }

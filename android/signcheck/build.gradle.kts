@@ -21,6 +21,13 @@ androidComponents {
     beforeVariants(selector().withBuildType("release")) { it.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true }
 }
 
+// The tests read these shared files. Without this Gradle calls the tests up to date, or takes their old pass from its cache,
+// after a change in one of them (SC-SMARTER-2c).
+tasks.withType<Test>().configureEach {
+    inputs.files(rootDir.resolve("../shared/rules"), rootDir.resolve("../shared/models/checker.json"))
+        .withPropertyName("sharedCases").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // MediaPipe's usage-log sender stays out of the app (NFR-20, F-276): tools/deps.py fails when it resolves.
 configurations.all { exclude(group = "com.google.android.datatransport") }
 

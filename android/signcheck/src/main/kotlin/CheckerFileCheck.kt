@@ -9,6 +9,7 @@ private fun positive(v: Double) = v.isFinite() && v > 0
  * comment has the reasons (RG-5, RG-5b). A bad file fails closed: a pass line of Infinity, say, would pass any hand.
  */
 fun wellFormed(file: CheckerFile): Boolean {
+    if (file.version == 3) return file.net != null && wellFormed(file.net)
     if (file.version != 1 && file.version != 2) return false
     return file.signs.values.all { e ->
         val move = e.kind == "move"
@@ -31,4 +32,17 @@ fun wellFormed(file: CheckerFile): Boolean {
                 e.spread == null && e.depthWeight == null
             })
     }
+}
+
+/** A version 3 file, by the rules of checker_faults in tools/content.py. Its reader has refused another or a missing field. */
+private fun wellFormed(net: NetChecker): Boolean {
+    val units = net.hidden.weights.size
+    val letters = net.letters.size
+    fun sized(layer: NetLayer, rows: Int, numbers: Int) =
+        layer.weights.size == rows && layer.weights.all { finite(it, numbers) } && finite(layer.bias, rows)
+    return letters >= 2 && net.letters.toSet().size == letters &&
+        finite(net.mean, 81) && finite(net.spread, 81) && net.spread.all { it >= 1e-6 } &&
+        units >= 1 && sized(net.hidden, units, 81) && sized(net.output, letters, units) &&
+        net.passLine in 0.5..1.0 &&
+        positive(net.hold.holdMs) && positive(net.hold.forgiveMs) && net.hold.minGood >= 1 && positive(net.hold.goodShare) && net.hold.goodShare <= 1
 }
