@@ -9,5 +9,5 @@ Nobody else's hand points may enter the repo (SR-17). A recording is <sign>.<tak
 tools/rules.py fails a file with no hands claim, with another value, or in the wrong shape. It cannot know the claim is true: the owner checks that.
 The folder v3/ holds the cases of a version 3 checker (SC-SMARTER-2a), synthetic hands only. A file there has one checker, the whole version 3 file, for all its examples, so an input is op, sign (a letter of the checker) and frames.
 Its ops are judge and frames as above; features, the 81 numbers of the one frame (within 1e-9, ml/features.py net_features); and scores, the score of every letter for the one frame, in the order of the checker's letters (within 1e-6, ml/judge.py net_scores).
-ml/test_examples.py and the website's judge.test.ts run them. The Android tests read only the files directly in this folder until their judge reads version 3 (SC-SMARTER-2c).
+ml/test_examples.py, the website's judge.test.ts and Android's JudgeExamplesTest run them.
 Never put a picture or a video here.
