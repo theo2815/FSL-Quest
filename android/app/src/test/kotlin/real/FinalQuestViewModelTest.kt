@@ -1,11 +1,14 @@
 package ph.fslquest.app.real
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import androidx.navigation.testing.TestNavHostController
 import androidx.navigation.toRoute
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +45,7 @@ import ph.fslquest.app.gallery.PHONE
 import ph.fslquest.core.CameraEntry
 import ph.fslquest.core.CameraState
 import ph.fslquest.core.CardId
+import ph.fslquest.core.Clock
 import ph.fslquest.core.Content
 import ph.fslquest.core.FinalQuestId
 import ph.fslquest.core.QuizItem
@@ -49,6 +53,7 @@ import ph.fslquest.core.QuizKind
 import ph.fslquest.core.SignId
 import ph.fslquest.core.StopKind
 import ph.fslquest.core.cardStops
+import ph.fslquest.core.engine.AnswerMark
 import ph.fslquest.core.engine.Phase
 import ph.fslquest.core.engine.Step
 import ph.fslquest.core.engine.bestOf
@@ -73,10 +78,14 @@ import ph.fslquest.ui.MatchSide
 @Config(qualifiers = PHONE)
 class FinalQuestViewModelTest {
     private val main = StandardTestDispatcher()
+    private val holders = mutableListOf<ViewModel>()
 
     @Before fun setUp() = Dispatchers.setMain(main)
 
-    @After fun tearDown() = Dispatchers.resetMain()
+    @After fun tearDown() {
+        main.end(holders)
+        Dispatchers.resetMain()
+    }
 
     /** Runs the holder's work (Room answers on its own thread) until [done] holds. */
     private fun settle(done: () -> Boolean) {
@@ -96,7 +105,10 @@ class FinalQuestViewModelTest {
     }
 
     private fun started(c: AppContainer, id: String = FQ) =
-        FinalQuestViewModel(c, FinalQuestId(id), c.text.inLang(Lang.EN)).also { vm -> settle { vm.view.value !is FinalQuestView.Loading } }
+        FinalQuestViewModel(c, FinalQuestId(id), c.text.inLang(Lang.EN)).also { vm ->
+            holders += vm
+            settle { vm.view.value !is FinalQuestView.Loading }
+        }
 
     private inline fun <reified V : FinalQuestView> FinalQuestViewModel.at(): V = view.value.let {
         assertTrue("the view is $it", it is V)
@@ -485,6 +497,52 @@ class FinalQuestViewModelTest {
         assertEquals(5, fake.asked.distinct().size)
     }
 
+    @Test
+    fun `FR-44 FR-45 Skip for now tapped while a third miss is being saved leaves the next sign to be asked`() {
+        val test = Thread.currentThread()
+        val saving = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        var hold = false
+        // The best row's change time is read on the database's own thread, so that save can be held there.
+        val clock = Clock {
+            if (hold && Thread.currentThread() !== test) {
+                saving.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            }
+            NOW
+        }
+        val opened = memoryDb()
+        val c = testContainer(clock = clock, checker = { FakeChecker(listOf(miss, miss, miss)) }, content = contentWithTwoCameraSigns(), opened = opened)
+        val vm = toCamera(c, 18)
+        val next = (saved(c).plan.steps[19] as Step.Camera).signs.single()
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        for (n in listOf(2, 3)) {
+            vm.cameraRun.startTry()
+            settle { (vm.view.value as? CameraView.Missed)?.state?.miss?.tries == Count(n, 3) }
+        }
+        opened.sql("DELETE FROM best") // so the third miss has a best row to write
+        hold = true
+        vm.cameraRun.startTry()
+        settle { saving.count == 0L } // the run is saved at the next item; the best row waits
+        vm.at<CameraView.Signing>()
+        vm.cameraRun.skip()
+        main.scheduler.advanceUntilIdle()
+        release.countDown()
+        settle { vm.view.value is CameraView.Ready || vm.view.value is FinalQuestView.Result }
+        assertEquals(next to Count(2, 2), vm.at<CameraView.Ready>().state.let { it.sign.id to it.count })
+        val between = saved(c) // that skip saved no run: this is the one from between the two saves
+        assertEquals(listOf(AnswerMark(18, right = false, notPassed = true)), between.state.answers.drop(18))
+        // A skip of the sign on screen still counts, once.
+        val result = vm.to<FinalQuestView.Result> { cameraRun.skip() }.state
+        assertEquals(Count(18, 20) to 1, result.items to result.skipped)
+
+        // Killed between the two saves: it reopens at the next sign.
+        val (c2) = cameraContainer(contentWithTwoCameraSigns())
+        runBlocking { c2.run.save(FQ, between) }
+        val again = started(c2)
+        assertEquals(next, again.to<CameraView.Ready> { cameraRun.allow() }.state.sign.id)
+    }
+
     /** A controller at the alphabet map with the Final Quest open above it, with stand-in screens. */
     private fun host() = TestNavHostController(RuntimeEnvironment.getApplication()).apply {
         navigatorProvider.addNavigator(ComposeNavigator())
@@ -494,6 +552,12 @@ class FinalQuestViewModelTest {
             composable<CertificateRoute> {}
         }
         navigate(FinalQuestRoute(FQ))
+    }
+
+    // Room is not on this module's class path, so the statement goes in by reflection.
+    private fun Opened.sql(s: String) {
+        fun Any.call(name: String): Any = javaClass.getMethod(name).invoke(this)!!
+        (db as Any).call("getOpenHelper").call("getWritableDatabase").let { it.javaClass.getMethod("execSQL", String::class.java).invoke(it, s) }
     }
 
     private companion object {

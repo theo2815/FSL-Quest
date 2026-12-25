@@ -62,6 +62,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
     private var online = true
     private var busy = false // one event at a time: a second tap while a step saves is dropped
     private var gone = false // the run is left: no camera starts any more
+    private var asked = -1 // the plan step of the camera item on screen
 
     /** The one owner of the camera in this run (F-222): its screens' events go straight to it. */
     val cameraRun = CameraRun(c.checker, n, Activity.FINAL, viewModelScope, c.stopCamera, ::onOutcome)
@@ -122,7 +123,9 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
     private fun beginCamera() {
         val (plan, state) = run ?: return
         val at = plan.steps.getOrNull(state.index)
-        if (state.phase == Phase.CAMERA && at is Step.Camera && !gone) cameraRun.begin(at.signs)
+        if (state.phase != Phase.CAMERA || at !is Step.Camera || gone) return
+        asked = state.index
+        cameraRun.begin(at.signs)
     }
 
     /** From the settled result straight to the camera item (F-217): the run is saved at it first. */
@@ -150,7 +153,9 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
 
     private suspend fun saveOutcome(o: CameraOutcome) {
         val (plan, state) = run ?: return
-        val after = afterOutcome(plan, state, o, c.clock.now())
+        // A third miss saves the run at the next item first: a Skip tapped before its best row is saved is still for the
+        // item on screen, so it never skips a sign the learner has not seen (FR-45).
+        val after = if (state.index == asked) afterOutcome(plan, state, o, c.clock.now()) else state
         if (after !== state) save(plan, after)
         val note = outcomeNote(o)
         val sign = (o as? CameraOutcome.Passed)?.sign ?: (o as? CameraOutcome.Missed)?.sign

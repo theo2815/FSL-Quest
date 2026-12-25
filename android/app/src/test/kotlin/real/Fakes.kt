@@ -1,8 +1,12 @@
 package ph.fslquest.app.real
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
+import kotlinx.coroutines.test.TestDispatcher
 import org.robolectric.RuntimeEnvironment
 import ph.fslquest.app.AppContainer
 import ph.fslquest.core.BuildKind
@@ -42,6 +46,23 @@ fun memoryDb(): Opened {
 
 // The website's stand-in checker; ScriptedChecker is in :signcheck src/debug, which the one unit-test variant devDebug sees.
 typealias FakeChecker = ScriptedChecker
+
+/**
+ * Ends [holders] and waits until none of their work is left; call it before Dispatchers.resetMain. A camera screen can show
+ * while the item's last save is still on the database's own thread: its return to Main as Main is reset fails this test or
+ * the next one ("Dispatchers.Main is used concurrently with setting it").
+ */
+fun TestDispatcher.end(holders: List<ViewModel>) {
+    val jobs = holders.map { it.viewModelScope.coroutineContext.job }
+    jobs.forEach { it.cancel() }
+    val end = System.currentTimeMillis() + 10_000
+    while (true) {
+        scheduler.advanceUntilIdle()
+        if (jobs.all { it.isCompleted }) return
+        check(System.currentTimeMillis() < end) { "a holder's work did not end" }
+        Thread.sleep(2)
+    }
+}
 
 /**
  * The real content and numbers the build packs into the assets (shared/content, shared/rules/numbers.json). Its camera
