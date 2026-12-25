@@ -8,6 +8,7 @@
 	import { createSignCheckLaterHolder } from '#lib/features/session/signcheck.holder.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import ErrorState from '#lib/ui/ErrorState.svelte';
+	import StoreFailed from '../../../StoreFailed.svelte';
 	import { getDeps } from '../../../wiring.ts';
 
 	const d = getDeps();
@@ -25,6 +26,8 @@
 	<ErrorState title={t('lesson.missing.title')} text={t('lesson.missing.text')}>
 		<Button kind="second" label={t('btn.tohome')} onclick={() => d.nav.home()} />
 	</ErrorState>
+{:else if view.screen === 'store-failed'}
+	<StoreFailed onTryAgain={() => void holder.start()} />
 {:else}
 	<p>{t('lesson.loading')}</p>
 {/if}

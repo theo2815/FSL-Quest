@@ -1,6 +1,10 @@
 package ph.fslquest.app.real
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -21,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -33,9 +38,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import ph.fslquest.app.App
 import ph.fslquest.app.AppContainer
+import ph.fslquest.app.CertificateRoute
+import ph.fslquest.app.CourseRoute
 import ph.fslquest.app.HomeRoute
 import ph.fslquest.app.Nav
+import ph.fslquest.app.PracticeRoute
+import ph.fslquest.app.ProgressRoute
+import ph.fslquest.app.SettingsRoute
 import ph.fslquest.app.features.session.CameraView
 import ph.fslquest.app.features.session.ChallengeView
 import ph.fslquest.app.features.session.ChallengeViewModel
@@ -60,6 +71,7 @@ import ph.fslquest.core.engine.Phase
 import ph.fslquest.core.engine.SavedRun
 import ph.fslquest.core.engine.Step
 import ph.fslquest.core.rules.Best
+import ph.fslquest.data.Lang
 import ph.fslquest.data.Opened
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
@@ -68,8 +80,8 @@ import ph.fslquest.ui.MatchSide
 import ph.fslquest.ui.theme.FslTheme
 
 /**
- * A failed database read or save in the five run holders (NFR-33, NFR-40): it never closes the app, never moves the run
- * past what was saved, and always leaves a way on or out.
+ * A failed database read or save in the five run holders and the main screens (NFR-33, NFR-40): it never closes the app,
+ * never moves the run past what was saved, never shows empty progress as if it were true, and always leaves a way on or out.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -403,6 +415,88 @@ class FailedStoreTest {
         opened.sql("ALTER TABLE away2 RENAME TO best")
         rule.onNodeWithText(c.text.t(TextKeys.btn_tryagain)).performClick()
         shows(TextKeys.btn_start)
+    }
+
+    private fun has(c: AppContainer, key: TextKey) = rule.onAllNodesWithText(c.text.t(key)).fetchSemanticsNodes().isNotEmpty()
+    private fun shows(c: AppContainer, key: TextKey) = rule.waitUntil(10_000) { has(c, key) }
+    private fun tap(c: AppContainer, key: TextKey) = rule.onNodeWithText(c.text.t(key)).performClick()
+
+    /** The real App at [route] with [table] unreadable: the card, never [screen]; a try that fails stays there, one that works opens [screen]. */
+    private fun mainScreen(route: Any, table: String, screen: TextKey, c: AppContainer = container()) {
+        Dispatchers.resetMain() // the screens run on the real main thread
+        runBlocking { c.best.save(final, quizPassed) }
+        hide(table)
+        rule.setContent { App(c, route) }
+        shows(c, TextKeys.err_generic)
+        assertEquals("only Home has no way to Home", route != HomeRoute, has(c, TextKeys.btn_tohome))
+        tap(c, TextKeys.btn_tryagain)
+        shows(c, TextKeys.err_generic)
+        assertEquals(false, has(c, screen))
+        show(table)
+        tap(c, TextKeys.btn_tryagain)
+        shows(c, screen)
+        assertEquals(false, has(c, TextKeys.err_generic))
+        assertEquals(quizPassed, best(c, final))
+    }
+
+    @Test
+    fun `Home whose results cannot be read opens once they can`() = mainScreen(HomeRoute, "best", TextKeys.s09_title)
+
+    @Test
+    fun `a quest map whose runs cannot be read opens once they can`() = mainScreen(CourseRoute("alphabet"), "run", TextKeys.s10_final)
+
+    @Test
+    fun `a locked quest map that could not be read still goes Home once it can`() = mainScreen(CourseRoute("health"), "best", TextKeys.s09_title)
+
+    @Test
+    fun `Practice whose notes cannot be read opens once they can`() = mainScreen(PracticeRoute, "notes", TextKeys.s36_title)
+
+    @Test
+    fun `Progress whose badges cannot be read opens once they can`() = mainScreen(ProgressRoute, "badges", TextKeys.nav_progress)
+
+    @Test
+    fun `the certificate whose results cannot be read opens once they can`() = mainScreen(CertificateRoute("alphabet"), "best", TextKeys.s33_title)
+
+    @Test
+    fun `a screen opened again shows the card, never what it read before`() {
+        Dispatchers.resetMain()
+        val c = container()
+        rule.setContent { App(c, HomeRoute) }
+        shows(c, TextKeys.s09_title)
+        tap(c, TextKeys.nav_progress)
+        shows(c, TextKeys.nav_settings)
+        rule.waitUntil(10_000) { !has(c, TextKeys.s09_title) }
+        hide("best")
+        tap(c, TextKeys.nav_home)
+        shows(c, TextKeys.err_generic)
+        assertEquals(false, has(c, TextKeys.s09_title))
+    }
+
+    @Test
+    fun `a language that cannot be saved is saved by Try again, and Home leaves it as it was`() {
+        Dispatchers.resetMain()
+        val c = container()
+        // The settings file is written beside itself first: a folder in that place refuses every save.
+        val file = File(RuntimeEnvironment.getApplication().filesDir, "datastore/settings.preferences_pb.tmp")
+        fun refuse() = check(File(file, "x").mkdirs())
+        var opens by mutableStateOf(0)
+        refuse()
+        rule.setContent { key(opens) { App(c, SettingsRoute) } }
+        shows(c, TextKeys.lang_fil)
+        tap(c, TextKeys.lang_fil)
+        shows(c, TextKeys.err_generic)
+        assertEquals(Lang.EN, c.text.lang)
+        tap(c, TextKeys.btn_tohome)
+        shows(c, TextKeys.s09_title)
+        opens++
+        shows(c, TextKeys.lang_fil)
+        tap(c, TextKeys.lang_fil)
+        shows(c, TextKeys.err_generic)
+        file.deleteRecursively()
+        tap(c, TextKeys.btn_tryagain)
+        rule.waitUntil(10_000) { c.text.lang == Lang.FIL }
+        shows(c, TextKeys.nav_settings)
+        assertEquals("fil", runBlocking { c.settings.get() }?.lang)
     }
 
     // Room is not on this module's class path, so the statement goes in by reflection.

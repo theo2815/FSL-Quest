@@ -28,6 +28,8 @@ export function createQuestMapHolder(
 	card: CardId
 ): {
 	readonly state: QuestMapState | null;
+	/** The stored rows could not be read: the page says so, never empty progress. */
+	readonly failed: boolean;
 	readonly events: QuestMapEvents;
 	/** SCR-40 for a stop not yet on this device, tapped offline (S2-29b). */
 	readonly offline: ReturnType<typeof createOfflineHolder>;
@@ -40,9 +42,13 @@ export function createQuestMapHolder(
 	const go = (s: Stop | NextStep | null | undefined) => (s && offline.needsInternet(s.id) ? offline.openSheet() : openStop(d.nav, s));
 	const stops = cardStops(c, card);
 	let facts = $state.raw<Facts>();
+	let failed = $state(false);
 	const status = (id: string, f: Facts) => stopStatus(id, f.best, c, f.camera, d.numbers, f.runs);
 	const next = $derived(facts ? nextStep(facts.best, c, facts.camera, d.numbers, facts.runs, [card]) : null);
 	return {
+		get failed() {
+			return failed;
+		},
 		get state(): QuestMapState | null {
 			if (!facts) return null;
 			const f = facts;
@@ -89,10 +95,17 @@ export function createQuestMapHolder(
 		offline,
 		start: () => offline.start(),
 		async load() {
-			const f = await loadFacts(d);
-			// A card the content lacks, or one still locked, has no map to show: Home says what opens it.
-			if (!cardUnlocked(card, f.best, c, d.numbers)) d.nav.home(true);
-			else facts = f;
+			failed = false;
+			try {
+				await d.store.check();
+				const f = await loadFacts(d);
+				// A card the content lacks, or one still locked, has no map to show: Home says what opens it.
+				if (!cardUnlocked(card, f.best, c, d.numbers)) d.nav.home(true);
+				else facts = f;
+			} catch {
+				facts = undefined;
+				failed = true;
+			}
 		}
 	};
 }

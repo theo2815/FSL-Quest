@@ -10,8 +10,9 @@
 	import WatchPickScreen from '#lib/features/session/WatchPickScreen.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import StoreFailed from '../StoreFailed.svelte';
 
-	let { view, onList }: { view: PracticeRunView; onList: () => void } = $props();
+	let { view, onList, onTryAgain }: { view: PracticeRunView; onList: () => void; onTryAgain: () => void } = $props();
 </script>
 
 {#if view.screen === 'watch-pick'}
@@ -26,6 +27,8 @@
 	<EmptyState title={t('s36b.title')} icon="book-open" text={t('s36b.text')}>
 		<Button kind="second" icon="rotate-ccw" label={t('s37.back')} onclick={onList} />
 	</EmptyState>
+{:else if view.screen === 'store-failed'}
+	<StoreFailed {onTryAgain} />
 {:else}
 	<p>{t('lesson.loading')}</p>
 {/if}

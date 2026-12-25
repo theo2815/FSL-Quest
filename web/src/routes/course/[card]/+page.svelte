@@ -8,6 +8,7 @@
 	import QuestMapScreen from '#lib/features/home/QuestMapScreen.svelte';
 	import NeedsInternetSheet from '#lib/features/home/NeedsInternetSheet.svelte';
 	import Loading from '#lib/ui/Loading.svelte';
+	import StoreFailed from '../../StoreFailed.svelte';
 	import { getDeps } from '../../wiring.ts';
 
 	// The holder checks the card against the content, so any word typed in the address is safe here.
@@ -19,6 +20,8 @@
 {#if holder.state}
 	<QuestMapScreen state={holder.state} {...holder.events} />
 	{#if holder.offline.sheet}<NeedsInternetSheet state={holder.offline.sheet} {...holder.offline.events} />{/if}
+{:else if holder.failed}
+	<StoreFailed onTryAgain={() => void holder.load()} />
 {:else}
 	<Loading text={t('brand')} />
 {/if}

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.Nav
+import ph.fslquest.app.tried
 import ph.fslquest.core.CardId
 import ph.fslquest.core.LessonId
 import ph.fslquest.core.NextStep
@@ -29,6 +30,10 @@ class QuestMapViewModel(private val c: AppContainer, private val card: CardId) :
     private val stops = cardStops(c.content, card)
     private val _state = MutableStateFlow<QuestMapState?>(null)
     val state: StateFlow<QuestMapState?> = _state
+    private val _failed = MutableStateFlow(false)
+
+    /** The stored facts could not be read: the failed card shows, never an empty or older screen. */
+    val failed: StateFlow<Boolean> = _failed
     private var facts: Facts? = null
     private var next: NextStep? = null
     private var offline = false
@@ -41,6 +46,16 @@ class QuestMapViewModel(private val c: AppContainer, private val card: CardId) :
 
     /** False when the card is not one the content has, or is still locked: there is no map to show, Home says what opens it. */
     suspend fun load(): Boolean {
+        _failed.value = false
+        var open = true
+        if (!tried { open = read() }) {
+            _state.value = null
+            _failed.value = true
+        }
+        return open
+    }
+
+    private suspend fun read(): Boolean {
         val f = loadFacts(c)
         if (!cardUnlocked(card, f.best, c.content, c.numbers)) return false
         val n = nextStep(f.best, c.content, f.camera, c.numbers, f.runs, listOf(card))

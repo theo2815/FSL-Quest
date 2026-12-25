@@ -5,6 +5,7 @@
 	import { createProgressHolder } from '#lib/features/progress/progress.holder.svelte.ts';
 	import ProgressScreen from '#lib/features/progress/ProgressScreen.svelte';
 	import Loading from '#lib/ui/Loading.svelte';
+	import StoreFailed from '../StoreFailed.svelte';
 	import { getDeps } from '../wiring.ts';
 
 	const holder = createProgressHolder(getDeps());
@@ -13,6 +14,8 @@
 
 {#if holder.state}
 	<ProgressScreen state={holder.state} {...holder.events} />
+{:else if holder.failed}
+	<StoreFailed onTryAgain={() => void holder.load()} />
 {:else}
 	<Loading text={t('brand')} />
 {/if}

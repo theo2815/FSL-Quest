@@ -203,6 +203,27 @@ describe('store', () => {
 		expect(await s.run.get('l1')).toBeUndefined();
 	});
 
+	it('store: check rejects while saved rows cannot be read, and passes again once they can', async () => {
+		const db = await fresh();
+		const s = createStore(db);
+		await s.best.save('l1', best());
+		await s.check();
+		for (const part of ['best', 'run', 'notes', 'badges'] as const) {
+			const broken = vi.spyOn(db[part], 'toArray').mockRejectedValue(new DOMException('lost', 'UnknownError'));
+			await expect(s.check(), part).rejects.toThrow('lost');
+			broken.mockRestore();
+		}
+		await s.check();
+		expect(await s.best.get('l1')).toEqual(best());
+		// A saved run is never taken for none, even when only its own row fails: a lesson would start again over it.
+		vi.spyOn(db.run, 'get').mockRejectedValueOnce(new DOMException('lost', 'UnknownError'));
+		await expect(s.run.get('l1')).rejects.toThrow('lost');
+		db.close(); // the browser or another tab closed it: a new try opens it again
+		await s.check();
+		expect(await s.best.get('l1')).toEqual(best());
+		await createStore(undefined).check(); // no database at all: the page works in memory
+	});
+
 	it('store: a database that fails to open falls back to memory', async () => {
 		vi.spyOn(FslDb.prototype, 'open').mockRejectedValue(new Error('refused'));
 		expect(await openDb()).toBeUndefined();

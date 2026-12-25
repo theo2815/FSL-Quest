@@ -53,6 +53,7 @@ export type FinalQuestView =
 	| CameraView
 	| { screen: 'result'; state: FinalQuestResultState; events: FinalQuestResultEvents }
 	| { screen: 'missing' }
+	| { screen: 'store-failed' }
 	| { screen: 'loading' };
 export type FinalQuestHolder = { readonly view: FinalQuestView; start(): Promise<void>; stop(): void };
 
@@ -61,6 +62,7 @@ const findCard = (c: Content, id: FinalQuestId): Card | undefined => [...c.cards
 export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): FinalQuestHolder {
 	const n = d.numbers;
 	const camera = cameraSigns(d.content, buildKind());
+	let failed = $state(false);
 	let missing = $state(false);
 	let begun = $state(false); // past the start screen
 	let run = $state.raw<SavedRun>();
@@ -140,7 +142,19 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 		badges = reopened ? (await d.store.badges.all()).filter((b) => b.at === settled.savedAt).map((b) => b.id) : earned;
 	}
 
+	/** Opens from what is saved; rows that cannot be read show the failed card, whose Try again starts here again. */
 	async function start() {
+		failed = false;
+		try {
+			await d.store.check();
+			await open();
+		} catch {
+			failed = true;
+		}
+	}
+
+	async function open() {
+		if (stopped) return;
 		if (!findCard(d.content, id)) {
 			missing = true; // an address anyone can type: no row is written for it
 			return;
@@ -245,6 +259,7 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 
 	function view(): FinalQuestView {
 		void camTick;
+		if (failed) return { screen: 'store-failed' };
 		if (missing) return { screen: 'missing' };
 		const card = findCard(d.content, id);
 		if (!run || !card) return { screen: 'loading' };

@@ -5,6 +5,7 @@
 	import { createPracticeHolder } from '#lib/features/practice/practice.holder.svelte.ts';
 	import PracticeScreen from '#lib/features/practice/PracticeScreen.svelte';
 	import Loading from '#lib/ui/Loading.svelte';
+	import StoreFailed from '../StoreFailed.svelte';
 	import { getDeps } from '../wiring.ts';
 
 	const holder = createPracticeHolder(getDeps());
@@ -13,6 +14,8 @@
 
 {#if holder.state}
 	<PracticeScreen state={holder.state} {...holder.events} />
+{:else if holder.failed}
+	<StoreFailed onTryAgain={() => void holder.load()} />
 {:else}
 	<Loading text={t('brand')} />
 {/if}

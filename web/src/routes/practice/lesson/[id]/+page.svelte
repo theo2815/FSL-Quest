@@ -14,4 +14,4 @@
 	});
 </script>
 
-<PracticeRun view={holder.view} onList={() => d.nav.practice()} />
+<PracticeRun view={holder.view} onList={() => d.nav.practice()} onTryAgain={() => void holder.start()} />

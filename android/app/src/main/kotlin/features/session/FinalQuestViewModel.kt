@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.Nav
+import ph.fslquest.app.tried
 import ph.fslquest.core.CARDS
 import ph.fslquest.core.FinalQuestId
 import ph.fslquest.core.cameraSigns

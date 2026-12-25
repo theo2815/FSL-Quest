@@ -41,6 +41,7 @@ export type ChallengeView =
 	| Exclude<CameraView, { screen: 'item-not-passed' }>
 	| { screen: 'result'; state: ChallengeResultState; events: ChallengeResultEvents }
 	| { screen: 'missing' }
+	| { screen: 'store-failed' }
 	| { screen: 'loading' };
 export type ChallengeHolder = { readonly view: ChallengeView; start(): Promise<void>; stop(): void };
 
@@ -49,6 +50,7 @@ const findTopic = (c: Content, id: ChallengeId): Topic | undefined => [...c.topi
 export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): ChallengeHolder {
 	const n = d.numbers;
 	const camera = cameraSigns(d.content, buildKind());
+	let failed = $state(false);
 	let missing = $state(false);
 	let begun = $state(false); // past the start screen
 	let run = $state.raw<SavedRun>();
@@ -107,7 +109,19 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 		return { plan, state: startRun(plan, d.clock()) };
 	};
 
+	/** Opens from what is saved; rows that cannot be read show the failed card, whose Try again starts here again. */
 	async function start() {
+		failed = false;
+		try {
+			await d.store.check();
+			await open();
+		} catch {
+			failed = true;
+		}
+	}
+
+	async function open() {
+		if (stopped) return;
 		if (!findTopic(d.content, id)) {
 			missing = true; // an address anyone can type: no row is written for it
 			return;
@@ -206,6 +220,7 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 
 	function view(): ChallengeView {
 		void camTick;
+		if (failed) return { screen: 'store-failed' };
 		if (missing) return { screen: 'missing' };
 		const topic = findTopic(d.content, id);
 		if (!run || !topic) return { screen: 'loading' };
