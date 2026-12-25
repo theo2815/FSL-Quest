@@ -124,13 +124,10 @@ class JudgeExamplesTest {
         assertEquals(files.values.sumOf { it.size }, ran.values.sum())
         assertEquals(setOf("judge", "features", "frames", "v3 judge", "v3 features", "v3 frames", "v3 scores"), ran.keys)
         val v3 = ran.filterKeys { it.startsWith("v3 ") }.values.sum()
-        assertTrue("only $v3 version 3 cases ran, SC-SMARTER-2a wrote 58", v3 >= 58)
+        assertTrue("only $v3 version 3 cases ran, there are 65", v3 >= 65)
     }
 
-    /**
-     * The shared hands all have the middle knuckle at the wrist's depth, so they cannot tell whether a length is divided by
-     * the hand's own 3D size. Leaning a hand back changes no angle and no length between its points, seen from the hand.
-     */
+    /** Leaning a hand back changes no angle and no length between its points, seen from the hand (each over its 3D size). */
     @Test
     fun aHandThatLeansBackKeepsItsAnglesAndDistances() {
         val frame = files.getValue("v3/net-synthetic.json").first { it.name == "v3-features-wide-picture" }.input.frames.single()
