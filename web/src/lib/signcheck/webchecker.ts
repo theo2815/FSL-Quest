@@ -11,6 +11,7 @@ import { answerFromMarks, entriesOf, frameTest, HOLD_START, holdOf, judge, stepH
 import { createLive, type LiveTry } from './live.ts';
 import { loadModels, modelsSaved, type CheckerFile, type ModelBundle } from './load.ts';
 import { CheckerError, type CheckerFailure, type CheckerState, type SignChecker } from './signchecker.ts';
+import { createSteady } from './steady.ts';
 
 export type WebCheckerParts = {
 	createCamera?: typeof createCamera;
@@ -134,6 +135,8 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 		state = next;
 		for (const cb of [...listeners]) cb(next);
 	};
+	// One frame that loses the hand never flips the Ready words (camera-steady-web). It is told only hand or no hand, no points.
+	const hands = createSteady((d) => setState(d ? 'hands-seen' : 'ready'));
 
 	function stop() {
 		stops++;
@@ -143,6 +146,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 		step = null;
 		dropFrames?.();
 		dropFrames = null;
+		hands.stop();
 		eyes?.stop();
 		eyes = null;
 		camera.stop();
@@ -184,7 +188,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			dropFrames = e.onFrame((f) => {
 				if (speed.count++ === 0) speed.first = performance.now();
 				for (const take of collecting) take(f);
-				setState(f.hands.length > 0 ? 'hands-seen' : 'ready');
+				hands.frame({ hand: f.hands.length > 0 ? [] : null, aspect: 1, matching: false, ring: 0 });
 				// After the tries took the frame, so the feed reads this frame's own mark; a feed's fault never reaches the eyes.
 				for (const l of lives)
 					try {
@@ -273,8 +277,9 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				if (trying.includes(now)) trying.splice(trying.indexOf(now), 1);
 			}
 			if (stops !== asked) throw new CheckerError('stopped');
-			// The camera ends itself on pagehide, a track that ends or a permission taken back: the try says so.
-			if (!camera.stream) {
+			// The camera ends itself on pagehide, a track that ends or a permission taken back: the try says so. So does a try
+			// that no picture reached (a frozen camera, a dead hand finder): one picture is enough to be only slow.
+			if (!camera.stream || taken.length === 0) {
 				stop();
 				throw new CheckerError('stopped');
 			}

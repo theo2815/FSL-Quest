@@ -1,4 +1,5 @@
 // What the drawn hand shows (camera-blink): one stray frame, with no hand or of the other colour, never makes it blink.
+// The Ready words read it too, through the checker's state (webchecker.ts).
 // A drawing value only: the judge, the ring and the cues read their own frames, never this. It holds one hand, for at
 // most STEADY_MS after the hand is lost, and stop() lets go of it (FR-42).
 import type { HandPoint } from './judge.ts';
