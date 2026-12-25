@@ -2,7 +2,7 @@
 
 The drawn states are tools/mockup-states.json (the mockups' figures, by screen ID). A sample names its state with
 `mockup: 'scr-09a'` in a *.samples.ts file under web/src/lib/features/, or `mockup = "scr-09a"` in a *Samples.kt file
-under android/app/src/debug/kotlin/features/. For android the website-only screens (SCR-08, SCR-42) are not drawn states.
+under android/app/src/debug/kotlin/features/ or, for test mode, android/app/src/study/kotlin/features/. For android the website-only screens (SCR-08, SCR-42) are not drawn states.
 Fails when:
 - a sample names a state that was never drawn;
 - one state has two samples;
@@ -17,18 +17,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MOCKUP = re.compile(r'''\bmockup\s*[:=]\s*['"]([^'"]+)['"]''')
 WEB_ONLY = {'SCR-08', 'SCR-42'}
-SAMPLE_FILES = {'web': ('web/src/lib/features', '*.samples.ts'), 'android': ('android/app/src/debug/kotlin/features', '*Samples.kt')}
+SAMPLE_FILES = {'web': (['web/src/lib/features'], '*.samples.ts'),
+                'android': (['android/app/src/debug/kotlin/features', 'android/app/src/study/kotlin/features'], '*Samples.kt')}
 
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] not in SAMPLE_FILES:
         sys.exit(__doc__)
-    folder, pattern = SAMPLE_FILES[sys.argv[1]]
+    folders, pattern = SAMPLE_FILES[sys.argv[1]]
     drawn = json.loads((ROOT / 'tools/mockup-states.json').read_text('utf-8'))
     if sys.argv[1] == 'android':  # website only (the plan's suggested call 2): no Android screen
         drawn = {screen: states for screen, states in drawn.items() if screen not in WEB_ONLY}
     every = {s for states in drawn.values() for s in states}
-    samples = Counter(m for f in sorted((ROOT / folder).rglob(pattern))
+    samples = Counter(m for folder in folders for f in sorted((ROOT / folder).rglob(pattern))
                       for m in MOCKUP.findall(f.read_text('utf-8')))
     asked = list(drawn) if '--all' in sys.argv[2:] else sys.argv[2:]
     bad = ['FAIL %s: a sample of a state that was never drawn (tools/mockup-states.json)' % m for m in samples if m not in every]

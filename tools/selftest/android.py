@@ -80,6 +80,7 @@ def on_app(attribute):
 
 
 GALLERY = in_app('<activity android:name="ph.fslquest.app.gallery.GalleryActivity" android:exported="true" />')
+ACCURACY = in_app('<activity android:name="ph.fslquest.app.features.accuracytest.AccuracyTestActivity" android:exported="true" />')
 QUERIES = MANIFEST.replace('    <application', '    <queries><package android:name="com.example.other" /></queries>\n    <application')
 
 
@@ -242,6 +243,12 @@ WALLS = [
                                                     'package com.google.android.datatransport;\n\n/* a /* b */\nclass Bad { java.net.URL u; }\n'),
      r'^FAIL signcheck/src/main/java/com/google/android/datatransport/Bad\.java:4 .*network code'),
     # Allowed, so these must pass: the walls must not block the parts' normal work.
+    # S3-30 (FR-129): test mode's second launcher is in the study build only.
+    ('the test-mode activity in a normalRelease manifest', put(MANIFESTS[3], ACCURACY),
+     r'^FAIL app/build/.*/normalRelease/.*AccuracyTestActivity'),
+    ('the test-mode activity in a devDebug manifest', put(MANIFESTS[0], ACCURACY),
+     r'^FAIL app/build/.*/devDebug/.*AccuracyTestActivity'),
+    ('allowed: the test-mode activity in a studyDebug manifest', put(MANIFESTS[2], ACCURACY), None),
     ('allowed: the gallery in the dev debug manifest', put(MANIFESTS[0], GALLERY), None),
     ('allowed: the study build\'s store in :app writes its counts file',
      put('app/src/study/kotlin/features/accuracytest/Store.kt',
