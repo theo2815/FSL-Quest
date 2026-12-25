@@ -224,6 +224,19 @@ describe('store', () => {
 		await createStore(undefined).check(); // no database at all: the page works in memory
 	});
 
+	it('store: settings that cannot be read are never taken for none, and are there again once they can be', async () => {
+		const db = await fresh();
+		const s = createStore(db);
+		await s.settings.save({ lang: 'fil', firstOpenDone: true });
+		vi.spyOn(db.settings, 'get').mockRejectedValueOnce(new DOMException('lost', 'UnknownError'));
+		await expect(s.settings.get()).rejects.toThrow('lost');
+		expect(await s.settings.get()).toEqual({ lang: 'fil', firstOpenDone: true });
+		db.close(); // the browser or another tab closed it: a new try opens it again
+		expect(await s.settings.get()).toEqual({ lang: 'fil', firstOpenDone: true });
+		expect(s.mode()).toBe('device');
+		expect(await createStore(undefined).settings.get()).toBeUndefined(); // no database at all: the page works in memory
+	});
+
 	it('store: a database that fails to open falls back to memory', async () => {
 		vi.spyOn(FslDb.prototype, 'open').mockRejectedValue(new Error('refused'));
 		expect(await openDb()).toBeUndefined();

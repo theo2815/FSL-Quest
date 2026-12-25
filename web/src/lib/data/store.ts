@@ -18,8 +18,8 @@ export type OutboxItem = { id: string; kind: 'best' | 'badge'; payload: Row; cre
 /** A field is absent until it is set: no lang until the user chooses, no paused means "follow the device". */
 export type SettingsRow = { lang?: LangCode; paused?: boolean; firstOpenDone?: boolean; shown?: string[]; browserWarned?: boolean };
 export type Store = {
-	/** Rejects while the database is open and its rows cannot be read. A read never rejects, run.get apart: it gives an unreadable
-	 *  row as no row, so a page asks this first and never takes saved progress for none. */
+	/** Rejects while the database is open and its rows cannot be read. A read never rejects, run.get and settings.get apart: it gives an
+	 *  unreadable row as no row, so a page asks this first and never takes saved progress for none. */
 	check(): Promise<void>;
 	settings: { get(): Promise<SettingsRow | undefined>; save(patch: Partial<SettingsRow>): Promise<void> };
 	best: { get(id: string): Promise<Best | undefined>; save(id: string, b: Best): Promise<Best>; all(): Promise<ReadonlyMap<string, Best>> };
@@ -160,6 +160,7 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 		await ready();
 		if (mem[part].has(key)) return mem[part].get(key) ?? undefined;
 		try {
+			if (strict && db && !db.isOpen()) await db.open(); // as check() does: a new try can work without a reload
 			return db ? await db[part].get(key) : undefined;
 		} catch (e) {
 			if (strict) throw e;
@@ -216,7 +217,7 @@ function build(open: () => Promise<FslDb | undefined>, clock: Clock): Store {
 		mode: () => (refused === false ? 'device' : 'memory'),
 		settings: {
 			get: async () => {
-				const r = await read('settings', SETTINGS);
+				const r = await read('settings', SETTINGS, true);
 				return r && settingsOf(r);
 			},
 			save: (patch) =>

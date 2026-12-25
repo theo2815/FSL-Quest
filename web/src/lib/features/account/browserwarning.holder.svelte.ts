@@ -16,7 +16,9 @@ export function createBrowserWarningHolder(d: { store: Store }): { readonly open
 		},
 		async load() {
 			const installed = globalThis.matchMedia?.('(display-mode: standalone)').matches ?? false;
-			if (installed || (await d.store.settings.get())?.browserWarned) return;
+			// Settings that cannot be read may say it was shown: it waits for the next visit.
+			const row = await d.store.settings.get().catch(() => ({ browserWarned: true }));
+			if (installed || row?.browserWarned) return;
 			open = (await d.store.best.all()).size > 0;
 		}
 	};

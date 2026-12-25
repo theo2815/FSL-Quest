@@ -7,6 +7,7 @@ import { setLang } from '#lib/data/text.svelte.ts';
 // The stored settings (FR-15, FR-17, FR-127). Refused or missing storage never blocks: the page works in memory.
 const s = $state({ firstOpenDone: false, persisted: false });
 
+/** Rejects while the stored settings cannot be read: a learner who already started is never taken for a new one. */
 export async function loadSettings(): Promise<void> {
 	const row = await store.settings.get();
 	if (row?.lang) setLang(row.lang);
@@ -25,7 +26,7 @@ export function markFirstOpen(): void {
 	void store.settings.save({ firstOpenDone: true });
 }
 
-/** Opens the store and reads the settings. The keep-storage answer is not waited for: a browser may ask the user. */
+/** Opens the store and reads the settings; rejects as loadSettings does. The keep-storage answer is not waited for: a browser may ask the user. */
 export async function startDevice(): Promise<void> {
 	await loadSettings();
 	void requestPersistence().then((granted) => (s.persisted = granted));

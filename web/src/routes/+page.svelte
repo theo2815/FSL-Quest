@@ -7,7 +7,7 @@
 	import Loading from '#lib/ui/Loading.svelte';
 	import { getDeps } from './wiring.ts';
 
-	onMount(() => void createOnboardingHolder(getDeps()).start());
+	onMount(() => createOnboardingHolder(getDeps()).start());
 </script>
 
 <svelte:head>

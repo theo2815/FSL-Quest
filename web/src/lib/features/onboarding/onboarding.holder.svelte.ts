@@ -1,7 +1,7 @@
 // The first-open holder (S2-19; F-010, F-018, F-025; FR-01, FR-15, FR-16): a first open goes to the language choice,
 // then Welcome, then Home; every later open goes straight to Home. S2 has no account, so Welcome offers no log in
 // (audit answer 3).
-import { firstOpenDone, loadSettings, markFirstOpen, setTextLang } from '#lib/data/settings.svelte.ts';
+import { firstOpenDone, markFirstOpen, setTextLang } from '#lib/data/settings.svelte.ts';
 import type { LanguageEvents, LanguageState } from './LanguageScreen.state.ts';
 import type { WelcomeEvents, WelcomeState } from './WelcomeScreen.state.ts';
 
@@ -9,16 +9,14 @@ import type { WelcomeEvents, WelcomeState } from './WelcomeScreen.state.ts';
 export type OnboardingDeps = { nav: { home(replace?: boolean): void; language(): void; welcome(): void } };
 
 export function createOnboardingHolder(d: OnboardingDeps): {
-	start(): Promise<void>;
+	start(): void;
 	language: { state: LanguageState; events: LanguageEvents };
 	welcome: { state: WelcomeState; events: WelcomeEvents };
 } {
 	return {
-		async start() {
-			// Marked on this page already: a read that misses a refused write must not send the guest back.
-			const marked = firstOpenDone();
-			await loadSettings();
-			if (marked || firstOpenDone()) d.nav.home(true);
+		start() {
+			// The layout has read the settings before any page draws, and shows the failed card when it could not.
+			if (firstOpenDone()) d.nav.home(true);
 			else d.nav.language();
 		},
 		language: {
