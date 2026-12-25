@@ -33,7 +33,7 @@
 	}
 
 	onMount(async () => {
-		if (gallery) loadPaused((await store.settings.get())?.paused);
+		if (gallery) loadPaused((await store.settings.get().catch(() => undefined))?.paused);
 		else await start();
 	});
 
