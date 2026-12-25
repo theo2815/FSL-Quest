@@ -44,24 +44,30 @@ private fun cantSeeKey(reason: CannotSeeReason): TextKey = when (reason) {
  * mirror view, the camera-on mark and the words in a strip at the bottom of the camera view: no guide box and no clock
  * (owner, 2026-12-11). When the hands cannot be seen it says so plainly and no try is used. No character in or near the
  * camera view. When the window ends the app moves on by itself (no event).
+ *
+ * @param preview the live picture for the camera view; none in the gallery. [mirrorPreview] is false when it is a mirror already (FR-50).
  */
 @Composable
-fun SigningScreen(state: SigningState, text: Text, onClose: () -> Unit, onSkip: () -> Unit) {
+fun SigningScreen(
+    state: SigningState, text: Text, onClose: () -> Unit, onSkip: () -> Unit,
+    preview: (@Composable () -> Unit)? = null, mirrorPreview: Boolean = true,
+) {
     val header = state.header
     val sign = Slots.sign to state.sign.word
     AppFrame(top = { SessionTop(header, text, onClose) }) {
         FocusScreen(
             head = { ProgressBar(state.count.n, state.count.total, text.count(header, TextKeys.s12a_count, state.count)) },
             media = {
-                when {
-                    !state.cameraOn -> CameraFrame(CameraState.OFF, text.t(TextKeys.s16_f3), text.t(TextKeys.cam_off))
-                    state.reason != null -> CameraFrame(
-                        CameraState.NO_HANDS, text.t(cantSeeKey(state.reason)), text.t(TextKeys.cam_on),
-                        mirror = text.t(TextKeys.cam_mirror), tries = text.t(TextKeys.cam_notry),
-                    )
-                    else -> CameraFrame(
-                        CameraState.SIGNING, text.t(TextKeys.s20_now, sign), text.t(TextKeys.cam_on),
-                        mirror = text.t(TextKeys.cam_mirror), tries = text.t(TextKeys.cam_try1, Slots.n to state.tries.n, Slots.total to state.tries.total),
+                val reason = state.reason
+                if (!state.cameraOn) {
+                    CameraFrame(CameraState.OFF, text.t(TextKeys.s16_f3), text.t(TextKeys.cam_off))
+                } else { // one frame for both looks, so the live picture is not built again between them (F-472)
+                    CameraFrame(
+                        if (reason != null) CameraState.NO_HANDS else CameraState.SIGNING,
+                        if (reason != null) text.t(cantSeeKey(reason)) else text.t(TextKeys.s20_now, sign),
+                        text.t(TextKeys.cam_on), mirror = text.t(TextKeys.cam_mirror),
+                        tries = if (reason != null) text.t(TextKeys.cam_notry) else text.t(TextKeys.cam_try1, Slots.n to state.tries.n, Slots.total to state.tries.total),
+                        mirrorPreview = mirrorPreview, preview = preview,
                     )
                 }
                 // The frames stay on this device (FR-42), as on SCR-18a.

@@ -45,9 +45,14 @@ data class SignCheckReadyState(
  * name all their signs, in order, in the word line and the demo, each with its own mark. An exam item (SCR-56) says its
  * 3 tries first and shows no character (FR-101); a redo (SCR-62) is that one item only, with no count, and the new
  * result replaces the skip; if it does not pass, the better of the two results stays, and it says so before Start (FR-100).
+ *
+ * @param preview the live picture for the camera view; none in the gallery. [mirrorPreview] is false when it is a mirror already (FR-50).
  */
 @Composable
-fun SignCheckReadyScreen(state: SignCheckReadyState, text: Text, onClose: () -> Unit, onStart: () -> Unit, onSkip: () -> Unit) {
+fun SignCheckReadyScreen(
+    state: SignCheckReadyState, text: Text, onClose: () -> Unit, onStart: () -> Unit, onSkip: () -> Unit,
+    preview: (@Composable () -> Unit)? = null, mirrorPreview: Boolean = true,
+) {
     val header = state.header
     val row = state.row
     // Signs in a row show all their signs, in order, in the word line and the demo.
@@ -70,6 +75,7 @@ fun SignCheckReadyScreen(state: SignCheckReadyState, text: Text, onClose: () -> 
                     if (state.handsSeen) CameraState.HANDS_SEEN else CameraState.READY,
                     text.t(if (state.handsSeen) TextKeys.cam_handsSeen else TextKeys.cam_guide), text.t(TextKeys.cam_on),
                     mirror = text.t(TextKeys.cam_mirror), tries = text.t(TextKeys.cam_try1, Slots.n to state.tries.n, Slots.total to state.tries.total),
+                    mirrorPreview = mirrorPreview, preview = preview,
                 )
                 if (row != null) {
                     SignRow(row, text)

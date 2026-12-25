@@ -82,6 +82,9 @@ class CameraRun(
     /** True only while the checker is started and not stopped. */
     val cameraOn: Boolean get() = on.value
 
+    /** The checker of the run, for its live picture; null after a stop. */
+    val activeChecker: SignChecker? get() = running
+
     /** Every change a holder draws again for: the screen, and the camera going on or off under the same screen. */
     val changes: Flow<Any?> = merge(_screen, on)
     var signs: List<SignId> = emptyList()

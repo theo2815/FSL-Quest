@@ -1,7 +1,9 @@
 package ph.fslquest.app.screens
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -69,6 +71,17 @@ class SigningAndMissedTest {
     }
 
     @Test
+    fun `F-472 the live picture is not built again when the checker cannot see the hands, and goes with the camera`() {
+        val seen = mutableListOf<String>()
+        var state by mutableStateOf(signing)
+        showSigning(preview = { DisposableEffect(Unit) { seen += "on"; onDispose { seen += "off" } } }) { state }
+        for (reason in listOf(CannotSeeReason.NO_HAND, null, CannotSeeReason.TOO_DARK)) rule.runOnIdle { state = signing.copy(reason = reason) }
+        rule.runOnIdle { assertEquals(listOf("on"), seen) }
+        rule.runOnIdle { state = signing.copy(cameraOn = false) }
+        rule.runOnIdle { assertEquals(listOf("on", "off"), seen) }
+    }
+
+    @Test
     fun `FR-54 signing screen with cameraOn false shows Camera off`() {
         showSigning { signing.copy(cameraOn = false) }
         shown(text.t(TextKeys.cam_off))
@@ -120,7 +133,8 @@ class SigningAndMissedTest {
 
     private fun missed(miss: Miss?) = SignMissedState(Header(TextKeys.s10_l1, part = 2), Count(1, 3), sign, miss)
 
-    private fun showSigning(state: () -> SigningState) = rule.setContent { FslTheme { SigningScreen(state(), text, onClose = {}, onSkip = {}) } }
+    private fun showSigning(preview: (@Composable () -> Unit)? = null, state: () -> SigningState) =
+        rule.setContent { FslTheme { SigningScreen(state(), text, onClose = {}, onSkip = {}, preview = preview) } }
 
     private fun showMissed(state: () -> SignMissedState) {
         val numbers = RulesLoader.numbers(File("../../shared/rules/numbers.json").readText())
