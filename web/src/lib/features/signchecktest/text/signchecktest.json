@@ -1,0 +1,93 @@
+{
+  "sctest.title": {
+    "kind": "label",
+    "en": "Sign Check test page",
+    "fil": "Pahina ng pagsubok ng Sign Check",
+    "ceb": "Panid sa pagsulay sa Sign Check"
+  },
+  "sctest.start": {
+    "kind": "instruction",
+    "icon": "camera",
+    "en": "Tap a letter. The try starts at once.",
+    "fil": "I-tap ang isang letra. Magsisimula agad ang pagsubok.",
+    "ceb": "I-tap ang usa ka letra. Magsugod dayon ang pagsulay."
+  },
+  "sctest.letters": {
+    "kind": "label",
+    "en": "Letters",
+    "fil": "Mga letra",
+    "ceb": "Mga letra"
+  },
+  "sctest.matched": {
+    "kind": "message",
+    "en": "Matched",
+    "fil": "Tumugma",
+    "ceb": "Mitugma"
+  },
+  "sctest.notMatched": {
+    "kind": "message",
+    "en": "Not matched",
+    "fil": "Hindi tumugma",
+    "ceb": "Wala mitugma"
+  },
+  "sctest.next": {
+    "kind": "label",
+    "en": "Next letter",
+    "fil": "Susunod na letra",
+    "ceb": "Sunod nga letra"
+  },
+  "sctest.off": {
+    "kind": "label",
+    "en": "Turn off the camera",
+    "fil": "Isara ang camera",
+    "ceb": "Sirhi ang camera"
+  },
+  "sctest.signed": {
+    "kind": "label",
+    "en": "Letter really signed",
+    "fil": "Letrang talagang isinenyas",
+    "ceb": "Letra nga tinuod nga gisenyas"
+  },
+  "sctest.signedNone": {
+    "kind": "label",
+    "en": "Not picked",
+    "fil": "Walang pinili",
+    "ceb": "Walay gipili"
+  },
+  "sctest.counts": {
+    "kind": "label",
+    "en": "Matched of tries",
+    "fil": "Tumugma sa mga pagsubok",
+    "ceb": "Mitugma sa mga pagsulay"
+  },
+  "sctest.pair": {
+    "kind": "message",
+    "en": "{asked} asked, {signed} signed: {matched} of {tries} matched",
+    "fil": "Hiningi ang {asked}, isinenyas ang {signed}: {matched} sa {tries} ang tumugma",
+    "ceb": "Gipangayo ang {asked}, gisenyas ang {signed}: {matched} sa {tries} ang mitugma"
+  },
+  "sctest.copy": {
+    "kind": "label",
+    "en": "Copy results",
+    "fil": "Kopyahin ang mga resulta",
+    "ceb": "Kopyaha ang mga resulta"
+  },
+  "sctest.copied": {
+    "kind": "message",
+    "en": "Copied. Paste it in a message.",
+    "fil": "Nakopya na. I-paste ito sa mensahe.",
+    "ceb": "Nakopya na. I-paste kini sa mensahe."
+  },
+  "sctest.notCopied": {
+    "kind": "message",
+    "en": "Copying did not work. Try again.",
+    "fil": "Hindi nakopya. Subukan ulit.",
+    "ceb": "Wala makopya. Sulayi pag-usab."
+  },
+  "sctest.clearSure": {
+    "kind": "label",
+    "en": "Tap again to clear",
+    "fil": "I-tap ulit para burahin",
+    "ceb": "I-tap pag-usab aron tangtangon"
+  }
+}

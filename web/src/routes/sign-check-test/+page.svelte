@@ -1,0 +1,49 @@
+<script lang="ts">
+	// The Sign Check test page (sign-check-test-page): a dev or study build only. In a normal build its wall
+	// (vite-plugins/test-page.ts) empties these imports and +page.ts answers "not found" before this page is drawn.
+	// Namespace imports: an emptied file has no named exports.
+	import { cameraSigns } from '#lib/core/content.ts';
+	import { buildKind } from '#lib/data/buildKind.ts';
+	import { findSign, meaning } from '#lib/data/content.ts';
+	import { lang } from '#lib/data/text.svelte.ts';
+	import * as checkerFile from '#lib/features/signchecktest/checkerFile.ts';
+	import SignCheckTestScreen from '#lib/features/signchecktest/SignCheckTestScreen.svelte';
+	import * as testPage from '#lib/features/signchecktest/signchecktest.holder.svelte.ts';
+	import { getDeps } from '../wiring.ts';
+
+	const d = getDeps();
+	const holder =
+		buildKind() === 'normal'
+			? null
+			: testPage.createSignCheckTestHolder({
+					checker: d.checker,
+					numbers: d.numbers,
+					signs: [...cameraSigns(d.content, buildKind())],
+					letters: [...d.content.signs.values()].filter((s) => s.kind !== 'word').map((s) => s.id),
+					sign: (id) => {
+						const s = findSign(d.content, id)!;
+						return { name: meaning(s, lang()), photoSrc: s.media?.photo };
+					},
+					file: checkerFile.CHECKER_FILE,
+					storage: localStorage,
+					now: () => performance.now(),
+					copy: (text) => navigator.clipboard.writeText(text),
+					back: () => d.nav.home()
+				});
+
+	// The camera goes off on leaving the page and on a hidden tab (FR-54); the next tap on a letter opens it again.
+	$effect(() => {
+		if (!holder) return;
+		const hidden = () => document.visibilityState === 'hidden' && holder.stop();
+		const gone = () => holder.stop();
+		document.addEventListener('visibilitychange', hidden);
+		addEventListener('pagehide', gone);
+		return () => {
+			document.removeEventListener('visibilitychange', hidden);
+			removeEventListener('pagehide', gone);
+			gone();
+		};
+	});
+</script>
+
+{#if holder}<SignCheckTestScreen state={holder.view} {...holder.events} />{/if}

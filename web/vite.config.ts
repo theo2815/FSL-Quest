@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { buildKindPlugin } from './vite-plugins/build-kind.ts';
 import { sharedFiles } from './vite-plugins/shared-files.ts';
 import { studyOnlyPlugin } from './vite-plugins/study-only.ts';
+import { testPagePlugin } from './vite-plugins/test-page.ts';
 import { trackerFiles, wasmDir, wasmFiles, wasmServerEntries } from './vite-plugins/tracker-files.ts';
 
 // `vite --mode gallery` builds the gallery (UB-05); every other mode leaves it out (src/routes/gallery/).
@@ -45,6 +46,8 @@ export default defineConfig(({ mode }) =>
 		buildKindPlugin(),
 		// FSLQ_BUILD=study only: the recorder and test mode are left out of every other build (F-252, F-281).
 		studyOnlyPlugin(),
+		// The Sign Check test page is left out of a normal build (sign-check-test-page).
+		testPagePlugin(),
 		// SvelteKit's preview serves its own output, not build/, so it has no 200.html; the host serves build/200.html,
 		// and the service worker installs it (S2-09).
 		{

@@ -183,6 +183,10 @@ def shared():
     ]
 
 
+def all_of(*results):
+    return all(ok for ok, _ in results), [l for ok, lines in results if not ok for l in lines]
+
+
 def npm(must_print, *args):
     """Run npm or npx in web/; it passes when it exits 0 and its output matches must_print."""
     tool = shutil.which(args[0] + '.cmd') or shutil.which(args[0])  # Windows has npm.cmd beside a shell script named npm
@@ -289,6 +293,46 @@ def build_kinds():
     return not bad, bad
 
 
+TEST_PAGE_TEXT = ROOT / 'web/src/lib/features/signchecktest/text'
+
+
+def test_page_finds(build):
+    """What a built site holds of the Sign Check test page, and all there is to find: its built page, its mark, and each of
+    its lines in three languages (the longest part between slots; one word, or a line the app also uses, proves nothing)."""
+    shared = ''.join(f.read_text('utf-8') for d in ('text', 'content') for f in sorted((SHARED / d).rglob('*.json')))
+    lines = {max(re.split(r'\{\w+\}', e[lang]), key=len).strip() for f in TEST_PAGE_TEXT.glob('*.json')
+             for e in json.loads(f.read_text('utf-8')).values() for lang in ('en', 'fil', 'ceb')}
+    want = {'the page sign-check-test.html', 'FSLQ-TEST-PAGE', *(l for l in lines if ' ' in l and l not in shared)}
+    texts = [f.read_text('utf-8', errors='replace') for f in build.rglob('*') if f.suffix in ('.js', '.html', '.json', '.css')]
+    found = {w for w in want if any(w in t for t in texts)}
+    return found | ({'the page sign-check-test.html'} if (build / 'sign-check-test.html').is_file() else set()), want
+
+
+def test_page_left_out():
+    """sign-check-test-page (FR-21): a real normal build holds nothing of the test page. Our content is all draft, which stops
+    a normal build, so for this one build the content check is answered with a pass; build_kinds proves that stop."""
+    npm_tool = shutil.which('npm.cmd') or shutil.which('npm')
+    with tempfile.TemporaryDirectory() as tmp:
+        # Python reads sitecustomize before the script it was started with.
+        (Path(tmp) / 'sitecustomize.py').write_text(
+            "import os, sys\nif any(a.endswith('content.py') for a in sys.orig_argv):\n    os._exit(0)\n", 'utf-8')
+        p = subprocess.run([npm_tool, 'run', 'build'], cwd=ROOT / 'web', capture_output=True, text=True, encoding='utf-8',
+                           env={**os.environ, 'FSLQ_BUILD': 'normal', 'PYTHONPATH': tmp})
+    if p.returncode != 0:
+        return False, ['FAIL the normal build did not build'] + ((p.stdout or '') + (p.stderr or '')).strip().splitlines()[-15:]
+    found, _ = test_page_finds(ROOT / 'web/build')
+    bad = ['FAIL a normal build holds "%s" of the Sign Check test page' % f for f in sorted(found)]
+    marks, lines = script('no_samples.py', ROOT / 'web/build', '--normal')
+    return marks and not bad, bad + ([] if marks else lines)
+
+
+def test_page_in_dev():
+    """The same look at the dev build finds every one of them, so a clean normal build is never a look at nothing."""
+    found, want = test_page_finds(ROOT / 'web/build')
+    bad = ['FAIL the dev build lacks "%s" of the Sign Check test page' % w for w in sorted(want - found)]
+    return len(want) > 20 and not bad, bad or ([] if len(want) > 20 else ['FAIL only %d things to look for' % len(want)])
+
+
 def gallery_entries():
     return [t for t in e2e() if t[0] == 'gallery' and re.search(r' \((en|fil|ceb)\)$', t[1])]
 
@@ -350,7 +394,12 @@ def web():
         ('walls', lambda: npm(r'\A\s*\Z', 'npx', 'eslint', '.', '--max-warnings', '0')),  # ESLint prints nothing when clean
         ('rawtext', lambda: script('rawtext.py', ROOT / 'web/src')),
         ('build kinds', build_kinds),  # S2-16: before the real build, so build/ is the dev build
+        ('test page not in a normal build', test_page_left_out),  # sign-check-test-page: also before the real build
         ('build', lambda: npm(r'Wrote site to "build"', 'npm', 'run', 'build')),
+        ('test page in the dev build', test_page_in_dev),
+        # Its words are outside shared/text, so that check never reads them.
+        ('test page words', lambda: all_of(script('textkeys.py', TEST_PAGE_TEXT), script('words.py', TEST_PAGE_TEXT),
+                                           script('noscore.py', TEST_PAGE_TEXT, 'SCR-01', 'SCR-99'))),
         # UB-05: the release build holds no sample and no gallery; how many drawn states have a sample.
         ('samples', lambda: script('no_samples.py', ROOT / 'web/build')),
         ('states', lambda: script('states.py', 'web')),

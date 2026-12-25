@@ -32,7 +32,8 @@ export type SignChecker = {
 	// leaves both out: its marks say on while it is started.
 	cameraOn?(): boolean;
 	onCamera?(cb: () => void): () => void;
-	// Opt-in: only the learner camera run opens it, never the Accuracy Test or the recorder (FR-129).
+	// Opt-in: only the learner camera run and the Sign Check test page (dev and study builds) open it, never the Accuracy
+	// Test or the recorder (FR-129).
 	openLive(): LiveFeed;
 };
 

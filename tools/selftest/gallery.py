@@ -121,11 +121,16 @@ def no_samples_cases(tmp, build):
     # S2-16: --normal also fails on a draft sign shipped as JSON and on the test-only login mark (F-085, F-014).
     for what, rel, content, fail in [('a draft sign in a normal build', 'content/signs/sign-a.json', '{"id":"sign-a","draft":true}', r'^FAIL .*sign-a.*draft'),
                                      ('a reviewed sign in a normal build', 'content/signs/sign-a.json', '{"id":"sign-a","draft":false}', None),
-                                     ('the test-only login in a normal build', '_app/x.js', "const m='FSLQ-TESTLOGIN'", r'^FAIL .*FSLQ-TESTLOGIN')]:
+                                     ('the test-only login in a normal build', '_app/x.js', "const m='FSLQ-TESTLOGIN'", r'^FAIL .*FSLQ-TESTLOGIN'),
+                                     ('the Sign Check test page in a normal build', '_app/x.js', "const m='FSLQ-TEST-PAGE'", r'^FAIL .*FSLQ-TEST-PAGE')]:
         d = tmp / ('normal-' + what.replace(' ', '-'))
         (d / rel).parent.mkdir(parents=True)
         (d / rel).write_text(content, 'utf-8')
         results.append(check(what, fail, *run('no_samples.py', d, '--normal')))
+    d = tmp / 'dev-with-the-test-page'
+    (d / '_app').mkdir(parents=True)
+    (d / '_app/x.js').write_text("const m='FSLQ-TEST-PAGE'", 'utf-8')
+    results.append(check('the Sign Check test page in a dev build', None, *run('no_samples.py', d)))
     results.append(check('a normal build that is not there', r'^FAIL .*no build to check', *run('no_samples.py', tmp / 'nothing', '--normal')))
     if build:
         results += [planted_build(), planted_android_build()]

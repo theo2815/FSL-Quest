@@ -248,6 +248,15 @@ async function pictures(page: Page, entry: Entry, lang: Lang) {
 	await grey.evaluate((node) => (node as Element).remove());
 }
 
+/** The look checks on a page of the app that is no gallery entry: `box` (a CSS selector) stands in for the entry. */
+export async function lookProblems(page: Page, box: string): Promise<string[]> {
+	await page.evaluate((box) => {
+		window.__tag = (el) => el.outerHTML.slice(0, el.outerHTML.indexOf('>') + 1).slice(0, 120);
+		document.querySelector(box)!.setAttribute('data-entry', '');
+	}, box);
+	return [...(await status(page)), ...(await accessibility(page)), ...(await targets(page)), ...(await overflow(page))];
+}
+
 /** Every check on one entry in one language. Sound and reduced motion are set before the page loads. */
 export async function runChecks(page: Page, entry: Entry, lang: Lang): Promise<Record<Check, string[]>> {
 	await page.addInitScript(() => {
