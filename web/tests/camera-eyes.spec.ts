@@ -2,6 +2,7 @@ import { chromium, expect, test, type Page } from '@playwright/test';
 // Relative path: Node refuses a package.json import target outside web/ (as offline-fixture.ts does).
 import numbers from '../../shared/rules/numbers.json' with { type: 'json' };
 import { wasmFiles } from '../vite-plugins/tracker-files.ts';
+import { FILE_CAMERA } from './file-camera.ts';
 import { blockOtherHosts } from './gallery-checks.ts';
 import { firstRun, offlineReady } from './offline-fixture.ts';
 
@@ -51,7 +52,7 @@ test('FR-54 eyes: pagehide ends the track within cameraOffWithinMs', async ({ pa
 test('FR-54 eyes: a revoked permission ends the track within cameraOffWithinMs', async () => {
 	// Its own Chrome, without the project's --use-fake-ui-for-media-stream: that flag answers every camera prompt yes,
 	// so a cleared permission never reaches the page (S3-01 Result 14 measured the revoke without it).
-	const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream'] });
+	const browser = await chromium.launch({ channel: 'chrome', args: FILE_CAMERA });
 	try {
 		const context = await browser.newContext({ permissions: ['camera'] });
 		const page = await context.newPage();
