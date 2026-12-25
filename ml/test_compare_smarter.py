@@ -193,6 +193,20 @@ class Gate(unittest.TestCase):
         self.assertTrue(cs.faults({'plain': good, 'fps 10': dict(good, accept=.5)}, {'plain': base['plain'], 'fps 10': base['fps 10']}),
                         'passes only at the plain rate')
 
+    def test_a_forgiving_candidate_is_held_to_the_forgiving_recipe(self):
+        cells = {'shipped recipe': 'strict', 'shipped recipe, forgiving hold': 'forgiving'}
+        self.assertEqual(cs.base_of('net/raw/plain/forgiving', cells), 'forgiving')
+        self.assertEqual(cs.base_of('net/raw/plain/strict', cells), 'strict')
+
+    def test_the_worst_pair_is_found_under_any_condition_and_outside_the_groups(self):
+        n = len(cs.ASKED)
+        right, total = np.zeros(n), np.append(np.full(n, 10.0), 0)
+        calm, bad = np.zeros((n, n + 1)), np.zeros((n, n + 1))
+        b, f = cs.ASKED.index('sign-b'), cs.ASKED.index('sign-f')
+        calm[0, 1], bad[b, f] = 2, 7
+        self.assertEqual(cs.worst_pair({'plain': (right, calm, total), 'fps 10': (right, bad, total)}), 'asked B signed F 7/10 (fps 10)')
+        self.assertEqual(cs.worst_pair({'plain': (right, np.zeros((n, n + 1)), total)}), 'none')
+
     def test_a_letter_with_no_try_is_left_out_of_the_rates(self):
         n = len(cs.ASKED)
         right, wrong, total = np.full(n, 10.0), np.zeros((n, n + 1)), np.append(np.full(n, 10.0), 0)
