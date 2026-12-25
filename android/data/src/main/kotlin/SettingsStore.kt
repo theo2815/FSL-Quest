@@ -7,7 +7,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.flow.first
@@ -48,8 +48,8 @@ private fun storeFor(context: Context): DataStore<Preferences> {
     val file = context.applicationContext.preferencesDataStoreFile("settings")
     return synchronized(stores) {
         stores.getOrPut(file.path) {
-            // A damaged file starts over with no settings, as a first open.
-            PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }) { file }
+            // A damaged file loses the language and the pause, but it was written, so this is no first open.
+            PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { preferencesOf(FIRST_OPEN to true) }) { file }
         }
     }
 }

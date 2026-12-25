@@ -29,7 +29,7 @@ fun NavGraphBuilder.homeGraph(c: AppContainer, nav: Nav) {
         val failed by vm.failed.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
         LaunchedEffect(Unit) { vm.load() }
-        if (failed) StoreFailedScreen(c.text, nav, { scope.launch { vm.load() } }, atHome = true)
+        if (failed) StoreFailedScreen(c.text, null, { scope.launch { vm.load() } })
         state?.let {
             HomeScreen(
                 it, c.text,

@@ -25,9 +25,10 @@ import ph.fslquest.core.BuildKind
 import ph.fslquest.ui.theme.FslTheme
 
 /** The navigation host, handed the one container. Each feature adds its graph here (`<feature>Graph(c, nav)`, S2-15b on),
- *  opened with IDs only (code-structure § 3, Routes.kt). The words are the container's text, in the stored language. */
+ *  opened with IDs only (code-structure § 3, Routes.kt). The words are the container's text, in the stored language.
+ *  [start] is null while the settings cannot be read: where to open is not known, so only the failed card shows. */
 @Composable
-fun App(c: AppContainer, start: Any = HomeRoute) {
+fun App(c: AppContainer, start: Any? = HomeRoute, onTryAgain: () -> Unit = {}) {
     val controller = rememberNavController()
     val activity = LocalActivity.current
     val nav = remember(controller) { Nav(controller) { activity?.finish() } }
@@ -36,7 +37,8 @@ fun App(c: AppContainer, start: Any = HomeRoute) {
         val preview = c.kind != BuildKind.NORMAL
         Column {
             if (preview) Box(Modifier.statusBarsPadding()) { PreviewLine(c.text) }
-            NavHost(controller, start, if (preview) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier) {
+            val inner = if (preview) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier
+            if (start == null) Box(inner) { StoreFailedScreen(c.text, null, onTryAgain) } else NavHost(controller, start, inner) {
                 onboardingGraph(c, nav)
                 homeGraph(c, nav)
                 settingsGraph(c, nav)
