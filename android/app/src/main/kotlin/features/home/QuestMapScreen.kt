@@ -108,7 +108,7 @@ fun QuestMapScreen(
                 text.t(TextKeys.s10_later), Modifier.semantics { heading() },
                 style = LocalType.current.body.copy(fontSize = Tokens.textLg, fontWeight = Tokens.weightStrong, lineHeight = Tokens.leadingTight.em),
             )
-            for (stop in later) key("later-${stop.id}") {
+            for (stop in later) key(stop.id) {
                 ListRow(stop.name, icon = R.drawable.ic_camera, text = text.t(TextKeys.s10_later_text), onOpen = { onSignCheckLater(stop.id) })
             }
         }

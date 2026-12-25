@@ -114,7 +114,7 @@ fun PracticeScreen(
             )
             if (state.signCheck.isNotEmpty()) {
                 Heading(text.t(TextKeys.s36_later), sub)
-                for (l in state.signCheck) key("later-${l.id.v}") {
+                for (l in state.signCheck) key(l.id) {
                     ListRow(l.name, icon = R.drawable.ic_camera, text = text.t(TextKeys.s36_later_text), onOpen = { onSignCheckLater(l.id) })
                 }
             }
