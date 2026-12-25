@@ -986,6 +986,8 @@ it('lesson: the header and the Signing state say camera off once the camera stop
 		start: () => Promise.resolve(),
 		tryOnce: () => new Promise<TryAnswer>(() => {}),
 		stop: vi.fn(),
+		cameraOn: () => track.readyState === 'live',
+		onCamera: (cb) => (track.addEventListener('ended', cb), () => track.removeEventListener('ended', cb)),
 		openLive: () => NO_LIVE
 	};
 	const d = deps({ content: { ...content, camera: oneSignCameraList('sign-a') }, checker: () => checker });

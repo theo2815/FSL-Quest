@@ -44,7 +44,8 @@ enum class CameraState { READY, HANDS_SEEN, SIGNING, NO_HANDS, OFF, GETTING_READ
  * "Skip for now" under it.
  *
  * @param text the words in the strip: "Hold your hands where the camera can see them.", "Sign A now", or what happened.
- * @param camera "Camera on", or "Camera off" when the state is off.
+ * @param camera "Camera on", or "Camera off" when the state is off or [cameraOff] is set.
+ * @param cameraOff getting ready, and the camera is not open yet.
  * @param mirror "Mirror view" (FR-50); not shown while the camera is off.
  * @param tries the tries mark: "Try 1 of 3", "No try used".
  * @param mirrorPreview turns [preview] into a mirror (FR-50); false when the picture handed in is mirrored already.
@@ -62,6 +63,7 @@ fun CameraFrame(
     mirrorPreview: Boolean = true,
     preview: (@Composable () -> Unit)? = null,
     ring: (@Composable () -> Unit)? = null,
+    cameraOff: Boolean = false,
 ) {
     val off = state == CameraState.OFF
     Box(
@@ -82,7 +84,7 @@ fun CameraFrame(
                 // The two tags stay on one line (FR-50, FR-54): in a narrow frame or a long language each wraps its own words.
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Tokens.space2), Alignment.CenterVertically) {
                     if (mirror != null && !off) Tag(mirror, Modifier.weight(1f, fill = false), R.drawable.ic_eye)
-                    Box(Modifier.weight(1f), Alignment.CenterEnd) { StatusChip(if (off) ChipStatus.CAMERA_OFF else ChipStatus.CAMERA_ON, camera) }
+                    Box(Modifier.weight(1f), Alignment.CenterEnd) { StatusChip(if (off || cameraOff) ChipStatus.CAMERA_OFF else ChipStatus.CAMERA_ON, camera) }
                 }
                 // The tries tag sits beside the strip, and under it when that leaves the strip under 12rem (as the website).
                 FlowRow(

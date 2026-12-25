@@ -37,7 +37,8 @@ private fun failedKey(failure: CheckerFailure): TextKey = when (failure) {
 
 /**
  * SCR-18 Getting the sign check ready (F-12, F-13; FR-42, FR-45, FR-54, NFR-05, NFR-33), the twin of the website's
- * CheckerLoadingScreen: the camera is on, so its mark shows, a line under it says the frames stay on this device, and
+ * CheckerLoadingScreen: the camera mark says on from the moment the camera may open, as the top bar does; a line under
+ * the frame says the frames stay on this device; and
  * "Skip for now" works while it loads. Ready, the app moves on by itself (no event). If it is not ready in 10 seconds,
  * or stops, it says so in plain words with no error code, and skipping becomes the main way on ([onTryAgain] loads it
  * again; a phone too old for the checker gets no "Try again", which could not work). In an exam (SCR-56f) it says the teacher can allow a redo (FR-100), and shows no character.
@@ -60,7 +61,7 @@ fun CheckerLoadingScreen(state: CheckerLoadingState, text: Text, onClose: () -> 
             }
         } else {
             FocusScreen(media = {
-                CameraFrame(CameraState.GETTING_READY, text.t(TextKeys.s18a_title), text.t(TextKeys.cam_on))
+                CameraFrame(CameraState.GETTING_READY, text.t(TextKeys.s18a_title), text.t(if (header.cameraOff) TextKeys.cam_off else TextKeys.cam_on), cameraOff = header.cameraOff)
                 InlineStatus(R.drawable.ic_shield_check, text.t(TextKeys.s18a_device))
             }) {
                 SessionStep(header, text, onSkip) {

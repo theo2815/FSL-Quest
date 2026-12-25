@@ -89,6 +89,18 @@ test('camera-lesson: FR-54 the passed screen shows Camera on while the camera ru
 	await expect(page.getByText(say('s21.word'))).toBeVisible();
 });
 
+test('camera-lesson: FR-54 while the checker loads the top bar and the camera frame say the same', async ({ page }) => {
+	await setStandIn(page, [{ kind: 'matched' }], { loadMs: 4000 });
+	await playToCamera(page);
+	await button(page, 's16.on').click();
+	// The stand-in opens no camera: both marks say off until it is ready.
+	await expect(page.locator('[data-camera="getting-ready"] [data-status="camera-off"]')).toHaveText(say('cam.off'));
+	await expect(page.locator('[data-status="camera-off"]')).toHaveCount(2);
+	await expect(page.locator('[data-status="camera-on"]')).toHaveCount(0);
+	await expect(page.locator('[data-camera="ready"] [data-status="camera-on"]')).toHaveText(say('cam.on'));
+	await expect(page.locator('[data-status="camera-off"]')).toHaveCount(0);
+});
+
 test('camera-lesson: live-picture FR-50 the Ready and Missed screens draw the camera picture; the stand-in has no stream, so it is a plain box', async ({ page }) => {
 	await setStandIn(page, [{ kind: 'not-matched', hint: 'light' }]);
 	await playToCamera(page);

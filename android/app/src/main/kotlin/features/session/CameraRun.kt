@@ -79,7 +79,7 @@ class CameraRun(
     val screen: StateFlow<CameraScreen?> = _screen
     private val on = MutableStateFlow(false)
 
-    /** True only while the checker is started and not stopped. */
+    /** The one fact every camera mark is drawn from (FR-54): the checker's camera is, or may be, open, also while it loads. */
     val cameraOn: Boolean get() = on.value
 
     /** The checker of the run, for its live picture; null after a stop. */
@@ -94,6 +94,7 @@ class CameraRun(
     private var allowed = false
     private var running: SignChecker? = null
     private var unlisten: () -> Unit = {}
+    private var unlistenCamera: () -> Unit = {}
     private var asking: Job? = null // the start or the try the checker is still busy with; never a save
     private var saving: Save? = null
     private var skipping = false
@@ -121,6 +122,8 @@ class CameraRun(
         asking = null
         unlisten()
         unlisten = {}
+        unlistenCamera()
+        unlistenCamera = {}
         on.value = false
         val c = running
         running = null
@@ -163,6 +166,12 @@ class CameraRun(
         if (may && !skipping) startChecker()
     }
 
+    /** Shows [next]. Ready, or a miss with a try left, needs the camera: a lost one shows the stopped screen, as in a try. */
+    private fun showIfCamera(next: CameraScreen?) {
+        val needsCamera = next is CameraScreen.Ready || (next is CameraScreen.Missed && !next.replay && !next.onlySkip)
+        if (needsCamera && !cameraOn) fail(CheckerFailure.STOPPED) else _screen.value = next
+    }
+
     private fun startChecker() {
         allowed = true
         stopChecker()
@@ -174,6 +183,10 @@ class CameraRun(
                 unlisten = made.onState { state ->
                     val s = _screen.value
                     if (mine == gen && s is CameraScreen.Ready && state != CheckState.LOADING) _screen.value = s.copy(handsSeen = state == CheckState.HANDS_SEEN)
+                }
+                unlistenCamera = made.onCamera {
+                    on.value = made.cameraOn
+                    showIfCamera(_screen.value)
                 }
             }
         } catch (e: Exception) {
@@ -193,8 +206,8 @@ class CameraRun(
             if (mine != gen) return@ask
             asking = null
             if (failure != null) return@ask fail(failure)
-            on.value = true
-            _screen.value = ready()
+            on.value = c.cameraOn
+            showIfCamera(ready())
         }
     }
 
@@ -255,7 +268,7 @@ class CameraRun(
         onOutcome(if (over) CameraOutcome.NotPassed(sign) else CameraOutcome.Missed(sign, misses[at]))
         if (item != itemGen || (mine != gen && !over)) return // parked: the permission screen stays
         _screen.value = when (action) {
-            TriesAction.TRY_AGAIN -> CameraScreen.Missed(at, batchTryNo(), hint)
+            TriesAction.TRY_AGAIN -> return showIfCamera(CameraScreen.Missed(at, batchTryNo(), hint))
             TriesAction.ONLY_SKIP -> CameraScreen.Missed(at, hint = hint, onlySkip = true)
             TriesAction.REPLAY_DEMO_THEN_3_MORE -> CameraScreen.Missed(at, replay = true).also { stopChecker() }
             TriesAction.NOT_PASSED_NEXT_ITEM -> CameraScreen.NotPassed(at).also { stopChecker() }
@@ -275,7 +288,7 @@ class CameraRun(
         if (skipping) return
         if (s is CameraScreen.Passed && at + 1 < signs.size) {
             at += 1
-            _screen.value = ready()
+            showIfCamera(ready())
         } else if (s is CameraScreen.Passed || s is CameraScreen.NotPassed) {
             leaveItem()
             val item = itemGen

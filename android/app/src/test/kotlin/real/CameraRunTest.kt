@@ -96,6 +96,35 @@ class CameraRunTest {
         override fun stop() { stops += 1 }
     }
 
+    /** A checker that says when its camera opens and is lost, as the real one does. */
+    private class DeviceChecker(vararg answers: CheckAnswer) : SignChecker {
+        private val script = answers.toMutableList()
+        private var heard: () -> Unit = {}
+        val loaded = CompletableDeferred<Unit>()
+        override var cameraOn = false
+            private set
+        override val state = CheckState.READY
+        override fun onState(listener: (CheckState) -> Unit): () -> Unit = {}
+        override fun onCamera(listener: () -> Unit): () -> Unit = { heard = {} }.also { heard = listener }
+        override suspend fun start() {
+            if (loaded.isCompleted) camera(true) // a later start: allowed and loaded already
+            loaded.await()
+        }
+        override suspend fun tryOnce(sign: SignId, windowMs: Long) = script.removeAt(0)
+        override fun stop() = camera(false)
+        fun camera(on: Boolean) {
+            cameraOn = on
+            heard()
+        }
+    }
+
+    private fun TestScope.ready(d: DeviceChecker, signs: List<SignId> = listOf(A), save: suspend (CameraOutcome) -> Unit = {}): Rig {
+        val r = allowed(rig(checker = d, save = save), signs)
+        tap { d.camera(true); d.loaded.complete(Unit) }
+        assertTrue(r.run.cameraOn && r.screen is CameraScreen.Ready)
+        return r
+    }
+
     private fun TestScope.allowed(r: Rig, signs: List<SignId> = listOf(A)): Rig = r.apply {
         run.begin(signs)
         run.allow()
@@ -120,6 +149,62 @@ class CameraRunTest {
         assertTrue(r.run.cameraOn && (viewOf(r) as CameraView.Passed).state.cameraOn)
         tap { r.leave.tryEmit(Unit) }
         assertFalse(r.run.cameraOn || (viewOf(r) as CameraView.Passed).state.cameraOn)
+    }
+
+    @Test
+    fun `FR-54 while it loads the camera is off until it may open, then on`() = runTest {
+        val d = DeviceChecker()
+        val r = allowed(rig(checker = d))
+        val drawn = mutableListOf<Boolean>()
+        backgroundScope.launch { r.run.changes.collect { drawn += r.run.cameraOn } } // as the holders draw it
+        runCurrent()
+        assertEquals(CameraScreen.Loading() to false, r.screen to drawn.last())
+        tap { d.camera(true) }
+        assertEquals(CameraScreen.Loading() to true, r.screen to drawn.last())
+        tap { d.camera(false) } // lost before the checker is ready
+        assertEquals(CameraScreen.Loading() to false, r.screen to drawn.last())
+        tap { d.loaded.complete(Unit) }
+        assertEquals(CameraScreen.Loading(CheckerFailure.STOPPED), r.screen)
+    }
+
+    @Test
+    fun `FR-54 a camera lost on the ready or missed screen shows the stopped screen, as one lost in a try does`() = runTest {
+        val onReady = DeviceChecker()
+        val r = ready(onReady)
+        tap { onReady.camera(false) }
+        assertEquals(CameraScreen.Loading(CheckerFailure.STOPPED) to false, r.screen to r.run.cameraOn)
+        val onMissed = DeviceChecker(NotMatched(MissHint.MORE_LIGHT))
+        val m = ready(onMissed)
+        tap { m.run.startTry() }
+        assertEquals(CameraScreen.Missed(0, 2, MissHint.MORE_LIGHT), m.screen)
+        tap { onMissed.camera(false) }
+        assertEquals(CameraScreen.Loading(CheckerFailure.STOPPED) to false, m.screen to m.run.cameraOn)
+    }
+
+    @Test
+    fun `FR-54 a camera lost on the passed screen keeps the pass with the mark off, and Next shows the stopped screen`() = runTest {
+        val d = DeviceChecker(Matched)
+        val r = ready(d, listOf(A, B))
+        tap { r.run.startTry() }
+        assertTrue((viewOf(r) as CameraView.Passed).state.cameraOn)
+        tap { d.camera(false) }
+        assertFalse((viewOf(r) as CameraView.Passed).state.cameraOn)
+        tap { r.run.next() }
+        assertEquals(CameraScreen.Loading(CheckerFailure.STOPPED), r.screen)
+    }
+
+    @Test
+    fun `FR-44 FR-54 a camera lost when no try is left keeps the missed screen, with the camera off`() = runTest {
+        val miss = NotMatched(MissHint.MORE_LIGHT)
+        val d = DeviceChecker(miss, miss, miss, miss, miss, miss)
+        val r = ready(d)
+        repeat(3) { tap { r.run.startTry() } }
+        tap { r.run.tryAgain() } // after the demo replay: the camera again
+        repeat(3) { tap { r.run.startTry() } }
+        val last = CameraScreen.Missed(0, hint = MissHint.MORE_LIGHT, onlySkip = true)
+        assertEquals(last to true, r.screen to r.run.cameraOn)
+        tap { d.camera(false) }
+        assertEquals(last to false, r.screen to r.run.cameraOn)
     }
 
     @Test

@@ -134,7 +134,7 @@ export function createCameraRun(opts: {
 	let live: LiveFeed | null = null;
 	let unsubCue: (() => void) | null = null;
 	let cue: LiveCue = NO_CUE;
-	let detachTracks: (() => void) | null = null;
+	let unsubCamera: (() => void) | undefined;
 	let loadTimer: ReturnType<typeof setTimeout> | null = null;
 	let cantSeeTimer: ReturnType<typeof setTimeout> | null = null;
 	let niceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -175,37 +175,16 @@ export function createCameraRun(opts: {
 		}
 	};
 
-	const detachStream = () => {
-		if (detachTracks) {
-			detachTracks();
-			detachTracks = null;
-		}
-	};
-
-	const attachStream = (stream: MediaStream | null) => {
-		detachStream();
-		if (!stream) return;
-		const tracks = stream.getTracks();
-		const onEnded = () => emit();
-		for (const tr of tracks) tr.addEventListener('ended', onEnded);
-		detachTracks = () => {
-			for (const tr of tracks) tr.removeEventListener('ended', onEnded);
-		};
-	};
-
-	const isCameraOn = (): boolean => {
-		if (!started || !checker) return false;
-		const stream = checker.stream;
-		if (stream === null) return true;
-		return stream.getTracks().some((tr) => tr.readyState === 'live');
-	};
+	// The one fact every camera mark is drawn from (FR-54), also while the checker loads.
+	const isCameraOn = (): boolean => checker?.cameraOn?.() ?? started;
 
 	const stopChecker = () => {
 		gen += 1;
 		clearLoadTimer();
 		clearCantSeeTimer();
 		clearNiceTimer();
-		detachStream();
+		unsubCamera?.();
+		unsubCamera = undefined;
 		if (unsubState) {
 			unsubState();
 			unsubState = null;
@@ -271,6 +250,14 @@ export function createCameraRun(opts: {
 		emit();
 	};
 
+	/** Draws the screen. Ready, or a miss with a try left, needs the camera: a lost one shows the stopped screen, as in a try. */
+	const drawIfCamera = () => {
+		const needsCamera = screen?.kind === 'ready' || (screen?.kind === 'missed' && !screen.replay && !screen.only);
+		if (!needsCamera || isCameraOn()) return emit();
+		stopChecker();
+		failWith(new CheckerError('stopped'));
+	};
+
 	function startChecker() {
 		allowed = true;
 		stopChecker();
@@ -291,6 +278,8 @@ export function createCameraRun(opts: {
 			}
 		});
 
+		unsubCamera = c.onCamera?.(drawIfCamera);
+
 		loadTimer = setTimeout(() => {
 			if (myGen !== gen) return;
 			loadTimer = null;
@@ -304,7 +293,6 @@ export function createCameraRun(opts: {
 				if (myGen !== gen) return;
 				clearLoadTimer();
 				started = true;
-				attachStream(c.stream);
 				live = c.openLive();
 				unsubCue = live.onCue((next) => {
 					if (myGen !== gen) return;
@@ -314,7 +302,7 @@ export function createCameraRun(opts: {
 					emit();
 				});
 				screen = { kind: 'ready', at, tryNo: batchTryNo(misses[at]), handsSeen: c.state === 'hands-seen' };
-				emit();
+				drawIfCamera();
 			},
 			(err: unknown) => {
 				if (myGen !== gen) return;
@@ -453,7 +441,7 @@ export function createCameraRun(opts: {
 				if (myGen !== gen) return;
 				if (action === 'try-again') {
 					screen = { kind: 'missed', at, tryNo: batchTryNo(misses[at]), hint };
-					emit();
+					drawIfCamera();
 				} else if (action === 'replay-demo-then-3-more') {
 					stopChecker();
 					screen = { kind: 'missed', at, replay: true };
@@ -512,7 +500,7 @@ export function createCameraRun(opts: {
 			if (at + 1 < signs.length) {
 				at += 1;
 				screen = { kind: 'ready', at, tryNo: batchTryNo(misses[at]), handsSeen: checker?.state === 'hands-seen' };
-				emit();
+				drawIfCamera();
 			} else {
 				finishItem();
 			}
@@ -539,8 +527,8 @@ export function createCameraRun(opts: {
 		skipping = true;
 		cancelGen += 1;
 		stopChecker();
-		// The passed screen stays while the skip is saved: its camera mark goes now (FR-54).
-		if (screen.kind === 'passed') emit();
+		// The screen stays while the skip is saved: its camera marks go now (FR-54).
+		emit();
 		removeExitListeners();
 		const skipGen = gen;
 		void (async () => {

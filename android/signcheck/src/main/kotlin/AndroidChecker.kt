@@ -98,12 +98,26 @@ class AndroidChecker(
     override var state = CheckState.LOADING
         private set
     private val listeners = linkedSetOf<(CheckState) -> Unit>()
+
+    /** True from the moment CameraX may open the camera until it is lost or stopped. */
+    override var cameraOn = false
+        private set(next) {
+            if (field == next) return
+            field = next
+            for (l in cameraListeners.toList()) l()
+        }
+    private val cameraListeners = linkedSetOf<() -> Unit>()
     private var session: Session? = null
     private var attachedPreview: PreviewView? = null
 
     override fun onState(listener: (CheckState) -> Unit): () -> Unit {
         listeners += listener
         return { listeners -= listener }
+    }
+
+    override fun onCamera(listener: () -> Unit): () -> Unit {
+        cameraListeners += listener
+        return { cameraListeners -= listener }
     }
 
     private fun set(next: CheckState) {
@@ -199,7 +213,9 @@ class AndroidChecker(
                 val error = now.error
                 if (s.cameraOn) s.opened.complete(true)
                 else if (error != null && error.code != CameraState.ERROR_OTHER_RECOVERABLE_ERROR) s.opened.complete(false)
+                if (s.opened.isCompleted) cameraOn = s.cameraOn // until then it may open at any moment
             }
+            cameraOn = true
             s.lifecycle.currentState = Lifecycle.State.RESUMED
         } catch (e: CancellationException) {
             throw e
@@ -284,6 +300,7 @@ class AndroidChecker(
                 Log.d(TAG, "stopped in ${SystemClock.elapsedRealtime() - began}ms")
             }
             s.thread.shutdown()
+            cameraOn = false
             set(CheckState.LOADING)
         }
     }

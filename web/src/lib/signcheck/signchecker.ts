@@ -28,6 +28,10 @@ export type SignChecker = {
 	tryOnce(sign: SignId, windowMs: number): Promise<TryAnswer>;
 	// Turns the camera off within a second (FR-54), and closes every live feed.
 	stop(): void;
+	// Whether the camera is, or may be, open now (FR-54), and a call at each change. A checker with no camera of its own
+	// leaves both out: its marks say on while it is started.
+	cameraOn?(): boolean;
+	onCamera?(cb: () => void): () => void;
 	// Opt-in: only the learner camera run opens it, never the Accuracy Test or the recorder (FR-129).
 	openLive(): LiveFeed;
 };

@@ -13,8 +13,10 @@
 		state: 'ready' | 'hands-seen' | 'signing' | 'no-hands' | 'off' | 'getting-ready';
 		/** The words in the strip: "Hold your hands where the camera can see them.", "Sign A now", or what happened. */
 		text: string;
-		/** "Camera on", or "Camera off" when the state is off. */
+		/** "Camera on", or "Camera off" when the state is off or `cameraOff` is set. */
 		camera: string;
+		/** Getting ready, and the camera is not open yet. */
+		cameraOff?: boolean;
 		/** "Mirror view" (FR-50); not shown while the camera is off. */
 		mirror?: string;
 		/** The tries mark: "Try 1 of 3", "No try used". */
@@ -28,7 +30,7 @@
 		/** What a screen reader hears when the live words change, in one polite status region. */
 		say?: string;
 	};
-	let { state, text, camera, mirror, tries, picture, bubble = null, ring, say }: Props = $props();
+	let { state, text, camera, cameraOff = false, mirror, tries, picture, bubble = null, ring, say }: Props = $props();
 	const BUBBLE_ICON = { hold: 'circle-dot', 'cant-see': 'eye-off', nice: 'sparkles' } as const;
 	const off = $derived(state === 'off');
 	const showPicture = $derived(Boolean(picture) && !off && state !== 'getting-ready');
@@ -49,7 +51,7 @@
 	{#if say !== undefined}<p class="say" role="status">{say}</p>{/if}
 	<div class="row top">
 		{#if mirror && !off}<span class="tag"><Icon name="eye" />{mirror}</span>{/if}
-		<StatusChip status={off ? 'camera-off' : 'camera-on'} text={camera} />
+		<StatusChip status={off || cameraOff ? 'camera-off' : 'camera-on'} text={camera} />
 	</div>
 	<div class="row bottom">
 		<div class="strip" data-strip>

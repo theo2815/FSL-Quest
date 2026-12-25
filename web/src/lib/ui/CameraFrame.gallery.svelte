@@ -25,6 +25,10 @@
 		<small>getting ready</small>
 	</div>
 	<div class="cell">
+		<CameraStep label={t('btn.skip')}><CameraFrame state="getting-ready" text={t('s18a.title')} camera={t('cam.off')} cameraOff /></CameraStep>
+		<small>getting ready, the camera not open yet</small>
+	</div>
+	<div class="cell">
 		<CameraStep label={t('btn.skip')}>
 			<CameraFrame state="ready" text={t('cam.guide')} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1', { n: 1, total: 3 })} />
 		</CameraStep>

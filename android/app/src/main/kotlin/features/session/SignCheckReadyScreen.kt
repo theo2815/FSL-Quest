@@ -71,7 +71,8 @@ fun SignCheckReadyScreen(
                     InlineStatus(R.drawable.ic_timer, text.t(TextKeys.s62_notimer))
                     InlineStatus(R.drawable.ic_trophy, text.t(TextKeys.s62_better))
                 }
-                CameraFrame(
+                if (header.cameraOff) CameraFrame(CameraState.OFF, text.t(TextKeys.s16_f3), text.t(TextKeys.cam_off))
+                else CameraFrame(
                     if (state.handsSeen) CameraState.HANDS_SEEN else CameraState.READY,
                     text.t(if (state.handsSeen) TextKeys.cam_handsSeen else TextKeys.cam_guide), text.t(TextKeys.cam_on),
                     mirror = text.t(TextKeys.cam_mirror), tries = text.t(TextKeys.cam_try1, Slots.n to state.tries.n, Slots.total to state.tries.total),
