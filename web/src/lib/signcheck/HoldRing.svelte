@@ -8,10 +8,13 @@
 	let { feed }: { feed: LiveFeed | null } = $props();
 	let svg: SVGSVGElement | undefined = $state();
 
+	// The same feed handed in again with a new cue must not run the effect again: its clean-up would blank a filling ring.
+	const live = $derived(feed);
+
 	$effect(() => {
 		const el = svg;
-		if (!el || !feed) return;
-		const off = feed.onFrame((f) => el.style.setProperty('--ring', String(Math.min(1, Math.max(0, f.ring || 0)))));
+		if (!el || !live) return;
+		const off = live.onFrame((f) => el.style.setProperty('--ring', String(Math.min(1, Math.max(0, f.ring || 0)))));
 		return () => {
 			off();
 			el.style.setProperty('--ring', '0');

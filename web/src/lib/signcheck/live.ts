@@ -1,9 +1,9 @@
 // The live feed (LH-2, F-454 to F-457): the hand and whether it matches the asked sign now, read from the judge's own
-// mark of each frame of the try and its own run (frameTest, holdStep): no second test, so a full ring and a pass agree.
+// mark of each frame of the try and its own run (frameTest, stepHold): no second test, so a full ring and a pass agree.
 // Points live only in the frame handed to the callbacks and the last half second of the try: nothing is stored, logged
 // or sent, and close() lets go of all of it (FR-42).
 import type { Numbers } from '#lib/core/numbers.ts';
-import { cantSeeReason, HOLD_START, holdStep, type FrameMark, type HandFrame, type HandPoint, type HoldRun } from './judge.ts';
+import { cantSeeReason, HOLD_START, stepHold, type FrameMark, type HandFrame, type HandPoint, type HoldRule, type HoldRun } from './judge.ts';
 import type { LiveCue, LiveFeed, LiveFrame } from './signchecker.ts';
 
 // Suggested values (LH-2). A cue must stay the same this long before it goes out: one stray frame never flickers the
@@ -13,8 +13,8 @@ export const LIVE_STEADY_MS = 300;
 export const LIVE_REASON_MS = 500;
 export const LIVE_REASON_MIN = 5;
 
-/** The try a frame belongs to: the sign's hold time and this frame's mark, set by tryOnce's collector (null: a move sign). */
-export type LiveTry = { readonly holdMs: number; mark: FrameMark | null };
+/** The try a frame belongs to: the sign's hold rule and this frame's mark, set by tryOnce's collector (null: a move sign). */
+export type LiveTry = Readonly<HoldRule> & { mark: FrameMark | null };
 
 function tell<T>(cbs: Set<(x: T) => void>, x: T) {
 	for (const cb of [...cbs])
@@ -76,7 +76,7 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 		if (now !== at) [at, run, seen, recent] = [now, HOLD_START, false, []];
 		const m = now?.mark ?? null;
 		if (now && m) {
-			run = holdStep(run, m, now.holdMs);
+			run = stepHold(run, m, now);
 			seen ||= m.usable;
 			recent.push({ f, usable: m.usable });
 		}
@@ -86,7 +86,9 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 		const hand = f.hands[0]?.points.map((p): HandPoint => [p[0], p[1], p[2]]) ?? null;
 		// The picture is mirrored: a hand on the image's right shows on the screen's left, so the far corner is the right.
 		if (hand) corner = hand.reduce((s, p) => s + p[0], 0) / hand.length > 0.5 ? 'right' : 'left';
-		const ring = run.passedAt !== null ? 1 : run.start === null || !now ? 0 : Math.min(1, Math.max(0, (f.t - run.start) / now.holdMs));
+		// A forgiving run can last holdMs and still lack good frames: its ring stays just short of full until the pass.
+		const most = now && 'forgiveMs' in now ? 0.95 : 1;
+		const ring = run.passedAt !== null ? 1 : run.start === null || !now ? 0 : Math.min(most, Math.max(0, (f.t - run.start) / now.holdMs));
 		tell(frameCbs, { hand, aspect: f.aspect ?? 1, matching: m?.good ?? false, ring });
 		const blind = recent.length >= LIVE_REASON_MIN && !recent.some((r) => r.usable);
 		const say = run.start !== null ? 'hold' : blind ? cantSeeReason(recent.map((r) => r.f), n) : null;

@@ -7,9 +7,9 @@ import numbersJson from '#shared/rules/numbers.json';
 const numbers: Numbers = numbersJson;
 import { createCamera } from './camera.ts';
 import { createEyes } from './eyes.ts';
-import { answerFromMarks, frameTest, HOLD_START, holdStep, judge, type FrameMark, type HandFrame } from './judge.ts';
+import { answerFromMarks, entriesOf, frameTest, HOLD_START, holdOf, judge, stepHold, type FrameMark, type HandFrame, type NetChecker, type Others } from './judge.ts';
 import { createLive, type LiveTry } from './live.ts';
-import { loadModels, type CheckerFile } from './load.ts';
+import { loadModels, type CheckerFile, type ModelBundle } from './load.ts';
 import { CheckerError, type CheckerFailure, type CheckerState, type SignChecker } from './signchecker.ts';
 
 export type WebCheckerParts = {
@@ -33,7 +33,7 @@ const listOf = (v: unknown, size: number, item: (x: unknown) => boolean) => Arra
 // 0 ms, so a bad file fails closed (RG-5): JSON reads 1e999 as Infinity, and a pass line of Infinity would pass any hand.
 // A version 2 entry carries the weights of its distances, 63 spreads of at least 1e-6 and a depthWeight from 0 to 1, so
 // every weight depthWeight / spread is finite; a version 1 entry carries neither (RG-5b).
-function wellFormed(file: CheckerFile | null | undefined): boolean {
+function wellFormed(file: CheckerFile | null | undefined): file is CheckerFile {
 	if ((file?.version !== 1 && file?.version !== 2) || typeof file.signs !== 'object' || file.signs === null) return false;
 	const signs = file.signs;
 	const v2 = file.version === 2;
@@ -66,6 +66,43 @@ function wellFormed(file: CheckerFile | null | undefined): boolean {
 	);
 }
 
+const only = (v: unknown, keys: readonly string[]) =>
+	typeof v === 'object' && v !== null && Object.keys(v).length === keys.length && keys.every((k) => Object.hasOwn(v, k));
+const above0 = (v: unknown) => num(v) && v > 0;
+// rows rows of width numbers, and one bias a row.
+const layerOf = (v: NetChecker['hidden'], rows: number, width: number) =>
+	only(v, ['weights', 'bias']) && listOf(v.weights, rows, (r) => listOf(r, width, num)) && listOf(v.bias, rows, num);
+
+// The same for a version 3 file (SC-SMARTER-2b), as tools/content.py checker_faults: its own fields and no other, sizes
+// that agree, every number finite and in its range, and each letter a sign id, once.
+function wellFormedNet(f: NetChecker): boolean {
+	return (
+		only(f, ['version', 'letters', 'mean', 'spread', 'hidden', 'output', 'passLine', 'hold']) &&
+		Array.isArray(f.letters) &&
+		f.letters.length >= 2 &&
+		f.letters.every((id) => typeof id === 'string' && /^sign-[a-z0-9-]+$/.test(id)) &&
+		new Set(f.letters).size === f.letters.length &&
+		listOf(f.mean, 81, num) &&
+		listOf(f.spread, 81, (x) => num(x) && x >= 1e-6) &&
+		Array.isArray(f.hidden?.weights) &&
+		f.hidden.weights.length > 0 &&
+		layerOf(f.hidden, f.hidden.weights.length, 81) &&
+		layerOf(f.output, f.letters.length, f.hidden.weights.length) &&
+		num(f.passLine) &&
+		f.passLine >= 0.5 &&
+		f.passLine <= 1 &&
+		only(f.hold, ['holdMs', 'forgiveMs', 'minGood', 'goodShare']) &&
+		above0(f.hold.holdMs) &&
+		above0(f.hold.forgiveMs) &&
+		Number.isInteger(f.hold.minGood) &&
+		f.hold.minGood >= 1 &&
+		above0(f.hold.goodShare) &&
+		f.hold.goodShare <= 1
+	);
+}
+
+const readable = (file: ModelBundle['checker'] | null | undefined) => (file?.version === 3 ? wellFormedNet(file) : wellFormed(file));
+
 export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 	const camera = (parts.createCamera ?? createCamera)();
 	const load = parts.loadModels ?? loadModels;
@@ -74,7 +111,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 	const n = parts.numbers ?? numbers.signCheck;
 	const listeners = new Set<(s: CheckerState) => void>();
 	let state: CheckerState = 'loading';
-	let file: CheckerFile | null = null;
+	let entries: Others | null = null;
 	let eyes: ReturnType<typeof createEyes> | null = null;
 	let dropFrames: (() => void) | null = null;
 	// One collector per try in flight, so tries at the same time each get every frame.
@@ -98,7 +135,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 		eyes?.stop();
 		eyes = null;
 		camera.stop();
-		file = null;
+		entries = null;
 		collecting.clear();
 		trying.length = 0;
 		for (const l of [...lives]) l.feed.close();
@@ -124,7 +161,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				throw new CheckerError('load');
 			}
 			stopped();
-			if (!wellFormed(bundle.checker)) throw new CheckerError('load');
+			if (!readable(bundle.checker)) throw new CheckerError('load');
 			const e = (eyes = makeEyes(bundle));
 			dropFrames = e.onFrame((f) => {
 				for (const take of collecting) take(f);
@@ -144,7 +181,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 				throw new CheckerError(EYES_FAILURES.has(reason) ? (reason as CheckerFailure) : 'load');
 			}
 			stopped();
-			file = bundle.checker;
+			entries = entriesOf(bundle.checker);
 			setState('ready');
 		} catch (err) {
 			// A stop() that came meanwhile already ended everything, and it is the reason, whatever failed after it.
@@ -169,9 +206,10 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 		onCamera: camera.onChange,
 		start,
 		async tryOnce(sign, windowMs) {
-			const entry = file && Object.hasOwn(file.signs, sign) ? file.signs[sign] : undefined;
-			if (!file || !entry) throw new CheckerError('load');
-			const signs = file.signs;
+			const signs = entries;
+			const entry = signs && Object.hasOwn(signs, sign) ? signs[sign] : undefined;
+			if (!signs || !entry) throw new CheckerError('load');
+			const hold = holdOf(entry);
 			const asked = stops;
 			// Not named frames: that name is walled inside signcheck (eslint.config.js).
 			const taken: HandFrame[] = [];
@@ -182,7 +220,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			const marks: FrameMark[] = [];
 			let broken = false;
 			// The live feed reads each frame's mark here, never a second test (F-455).
-			const now: LiveTry = { holdMs: entry.holdMs, mark: null };
+			const now: LiveTry = { ...hold, mark: null };
 			const take = (f: HandFrame) => {
 				taken.push(f);
 				now.mark = null;
@@ -195,12 +233,12 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			};
 			collecting.add(take);
 			trying.push(now);
-			// A hold sign passes as soon as its run reaches holdMs: more frames never break a run that passed (judge.ts),
+			// A hold sign passes as soon as its run holds long enough: more frames never break a run that passed (judge.ts),
 			// so the early answer is the whole-window answer, only sooner. Each poll steps the run over the new marks only.
 			let run = HOLD_START;
 			let stepped = 0;
 			const heldAlready = () => {
-				for (; stepped < marks.length && run.passedAt === null; stepped++) run = holdStep(run, marks[stepped], entry.holdMs);
+				for (; stepped < marks.length && run.passedAt === null; stepped++) run = stepHold(run, marks[stepped], hold);
 				return run.passedAt !== null;
 			};
 			try {
