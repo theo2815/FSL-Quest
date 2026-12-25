@@ -3,7 +3,7 @@
 // counts.ts and nothing else: no lesson, star, badge or study count. In dev and study builds only (test-page.ts).
 import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
-import { CheckerError, type CheckerFailure, type LiveCue, type LiveFeed, type SignChecker, type SignCheckerFactory } from '#lib/signcheck/index.ts';
+import { CheckerError, loadLimit, type CheckerFailure, type LiveCue, type LiveFeed, type SignChecker, type SignCheckerFactory } from '#lib/signcheck/index.ts';
 import { addTry, EMPTY, loadCounts, reportText, saveCounts, type Counts, type Why } from './counts.ts';
 import type { SignCheckTestEvents, SignCheckTestState } from './SignCheckTestScreen.state.ts';
 
@@ -92,11 +92,11 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 	async function open() {
 		const mine = (checker = d.checker());
 		offCamera = mine.onCamera?.(drawCamera);
-		const limit = setTimeout(() => checker === mine && fail('load'), d.numbers.signCheck.loadLimitSeconds * 1000);
+		const endLimit = loadLimit(mine, d.numbers.signCheck, () => checker === mine && fail('load'));
 		try {
 			await mine.start();
 		} finally {
-			clearTimeout(limit);
+			endLimit();
 		}
 		if (checker !== mine) throw new CheckerError('stopped');
 		const live = mine.openLive();

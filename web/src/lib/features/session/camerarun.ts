@@ -14,6 +14,7 @@ import { triesAction } from '#lib/core/tries.ts';
 import { findSign, meaning } from '#lib/data/content.ts';
 import {
 	CheckerError,
+	loadLimit,
 	type CantSeeReason,
 	type CheckerFailure,
 	type Hint,
@@ -135,7 +136,7 @@ export function createCameraRun(opts: {
 	let unsubCue: (() => void) | null = null;
 	let cue: LiveCue = NO_CUE;
 	let unsubCamera: (() => void) | undefined;
-	let loadTimer: ReturnType<typeof setTimeout> | null = null;
+	let endLoadLimit: (() => void) | null = null;
 	let cantSeeTimer: ReturnType<typeof setTimeout> | null = null;
 	let niceTimer: ReturnType<typeof setTimeout> | null = null;
 	// The cancelGen of the pass being saved, or null: a Skip tap then only moves on to the passed screen, since a skip
@@ -155,10 +156,8 @@ export function createCameraRun(opts: {
 	const batchTryNo = (signMisses: number) => (signMisses % opts.numbers.tries.base) + 1;
 
 	const clearLoadTimer = () => {
-		if (loadTimer !== null) {
-			clearTimeout(loadTimer);
-			loadTimer = null;
-		}
+		endLoadLimit?.();
+		endLoadLimit = null;
 	};
 
 	const clearCantSeeTimer = () => {
@@ -280,13 +279,12 @@ export function createCameraRun(opts: {
 
 		unsubCamera = c.onCamera?.(drawIfCamera);
 
-		loadTimer = setTimeout(() => {
+		endLoadLimit = loadLimit(c, opts.numbers.signCheck, () => {
 			if (myGen !== gen) return;
-			loadTimer = null;
 			stopChecker();
 			screen = { kind: 'loading', failed: 'load' };
 			emit();
-		}, opts.numbers.signCheck.loadLimitSeconds * 1000);
+		});
 
 		void c.start().then(
 			() => {

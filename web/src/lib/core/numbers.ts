@@ -14,5 +14,5 @@ export type Numbers = {
 	practice: { setSize: number; mistakesKept: number };
 	unlock: { starsToOpenOtherCards: number };
 	badges: { cameraProSigns: number };
-	signCheck: { loadLimitSeconds: number; tryWindowSeconds: number; cameraOffWithinMs: number; tooDarkBelow: number; edgeMargin: number; tooFarBelow: number };
+	signCheck: { loadLimitSeconds: number; firstLoadLimitSeconds: number; tryWindowSeconds: number; cameraOffWithinMs: number; tooDarkBelow: number; edgeMargin: number; tooFarBelow: number };
 };

@@ -31,7 +31,7 @@ const netTake = (name: string) => {
 	return take;
 };
 
-function rig(opts: { file?: CheckerFile | NetChecker; cameraFails?: CheckerError; loadFails?: boolean; takes?: readonly HandFrame[]; eyesStart?: () => Promise<void>; duringWait?: () => void; stats?: (readyMs: number, fps: number) => void } = {}) {
+function rig(opts: { file?: CheckerFile | NetChecker; cameraFails?: CheckerError; saved?: boolean; loadFails?: boolean; takes?: readonly HandFrame[]; eyesStart?: () => Promise<void>; duringWait?: () => void; stats?: (readyMs: number, fps: number) => void } = {}) {
 	const stream = {} as MediaStream;
 	const log: string[] = [];
 	const callbacks = new Set<(f: HandFrame) => void>();
@@ -71,6 +71,7 @@ function rig(opts: { file?: CheckerFile | NetChecker; cameraFails?: CheckerError
 		stats: opts.stats,
 		createCamera: () => camera,
 		createEyes: () => eyes,
+		modelsSaved: () => Promise.resolve(opts.saved ?? true),
 		loadModels: (): Promise<ModelBundle> => {
 			log.push('loadModels');
 			if (opts.loadFails) return Promise.reject(new Error('checker'));
@@ -102,6 +103,26 @@ describe('webchecker', () => {
 		// A second start ends the first camera and eyes before it opens again.
 		await checker.start();
 		expect(log.slice(3)).toEqual(['eyes.stop', 'camera.stop', 'camera.open', 'loadModels', 'eyes.start']);
+	});
+
+	it('FR-45 webchecker: downloading is true only while files not on the device load, never while the camera is asked for', async () => {
+		for (const saved of [false, true]) {
+			let done = () => {};
+			const { checker } = rig({ saved, eyesStart: () => new Promise((r) => (done = r)) });
+			expect(checker.downloading?.()).toBe(false);
+			const started = checker.start();
+			expect(checker.downloading?.()).toBe(false);
+			await new Promise((r) => setTimeout(r));
+			expect(checker.downloading?.()).toBe(!saved);
+			done();
+			await started;
+			expect(checker.downloading?.()).toBe(false);
+		}
+		const { checker } = rig({ saved: false, eyesStart: () => new Promise(() => {}) });
+		void checker.start().catch(() => {});
+		await new Promise((r) => setTimeout(r));
+		checker.stop();
+		expect(checker.downloading?.()).toBe(false);
 	});
 
 	it('webchecker: a frame with a hand makes the state hands-seen and a frame without one makes it ready again', async () => {

@@ -37,6 +37,18 @@ export async function loadModels(): Promise<ModelBundle> {
 	return { hand: handBytes, checker: parsed, wasmDir };
 }
 
+/** Whether every file the check needs is already kept on the device by the service worker, so nothing is downloaded. */
+export async function modelsSaved(): Promise<boolean> {
+	const { checker, hand, wasmDir } = models;
+	// The two engine files the module worker loads (tracker.worker.ts).
+	const engine = ['js', 'wasm'].map((ext) => `${wasmDir}/vision_wasm_module_internal.${ext}`);
+	try {
+		return (await Promise.all([hand, checker, ...engine].map((url) => caches.match(url)))).every(Boolean);
+	} catch {
+		return false; // a browser that refuses its storage keeps nothing
+	}
+}
+
 // The hand model alone, for the study build's recorder (S3-16): it needs no checker, which S3-17 builds from its takes.
 export async function loadHand(): Promise<Pick<ModelBundle, 'hand' | 'wasmDir'>> {
 	return { hand: await loadFile(models.hand), wasmDir: models.wasmDir };

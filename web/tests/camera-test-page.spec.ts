@@ -2,6 +2,7 @@
 // checker answers as scripted (its camera list holds the letter A only), and the ordinary dev build at 4173, with the real
 // checker and all 21 letters on a plain grey picture, which shows no hand. A normal build has no such page: verify.py web.
 import type { Page } from '@playwright/test';
+import numbers from '../../shared/rules/numbers.json' with { type: 'json' };
 import settings from '../../shared/text/settings.json' with { type: 'json' };
 import text from '../src/lib/features/signchecktest/text/signchecktest.json' with { type: 'json' };
 import type { StandInStep } from '../src/lib/signcheck/standin.ts';
@@ -167,6 +168,19 @@ test('test-page: the dev build has the 21 letters; a try with no hand says so, a
 	await tap(page, w('sctest.next'));
 	await expect(page.getByText(say('s20.now', 'en', { sign: 'Letter V' }))).toBeVisible();
 	expect(await tracks(page)).toEqual(['live']);
+});
+
+test('FR-45 test-page: on a first visit a hand file slower than the short load limit is waited for, and the try starts', async ({ page, context }) => {
+	test.slow();
+	await context.route('**/models/hand_landmarker.*', async (route) => {
+		await new Promise((done) => setTimeout(done, (numbers.signCheck.loadLimitSeconds + 3) * 1000));
+		await route.continue();
+	});
+	await openDev(page);
+	const tapped = Date.now();
+	await letter(page, 'A').click();
+	await expect(page.locator('[data-camera="signing"] video')).toBeVisible({ timeout: 40_000 });
+	expect(Date.now() - tapped).toBeGreaterThan(numbers.signCheck.loadLimitSeconds * 1000);
 });
 
 const OFF: Record<string, (page: Page) => Promise<void>> = {

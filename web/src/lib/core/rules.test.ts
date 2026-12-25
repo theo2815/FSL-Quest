@@ -83,8 +83,9 @@ it('numbers.json limits: the name limit is 60, the note limit 500, the last minu
 	});
 });
 
-it('FR-45 FR-54: numbers.signCheck keeps the load limit at 10 seconds and the camera-off limit at 1000 milliseconds', () => {
+it('FR-45 FR-54: numbers.signCheck keeps the load limit at 10 seconds, 90 for a first download, and the camera-off limit at 1000 milliseconds', () => {
 	expect(numbers.signCheck.loadLimitSeconds).toBe(10);
+	expect(numbers.signCheck.firstLoadLimitSeconds).toBe(90);
 	expect(numbers.signCheck.cameraOffWithinMs).toBe(1000);
 });
 
