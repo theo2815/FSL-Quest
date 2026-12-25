@@ -71,6 +71,9 @@ data class Header(
     val noCamera: Boolean = false,
 )
 
+/** The run could not be read from the phone, or its result not saved in full: try again, or leave. What was saved stays saved. */
+data object StoreFailed : LessonView, ChallengeView, FinalQuestView, PracticeRunView, SignCheckLaterView
+
 /** "Sign 2 of 5", "Question 4 of 5". */
 data class Count(val n: Int, val total: Int)
 

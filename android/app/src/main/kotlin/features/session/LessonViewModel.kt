@@ -71,6 +71,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
     private var half = false
     private var online = true
     private var busy = false // one event at a time: a second tap while a step saves is dropped
+    private var failed = false // the store could not be read or written: [StoreFailed] shows
     private val camera = cameraSigns(c.content, c.kind)
     private var badges: List<String> = emptyList() // what this run earned (FR-58, F-022)
     private var cardsOpened: List<CardId> = emptyList() // the course cards this run opened (FR-59, F-061)
@@ -81,7 +82,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
 
     init {
         viewModelScope.launch {
-            open()
+            load()
             render()
             c.online.collect {
                 online = it
@@ -89,6 +90,22 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
             }
         }
         viewModelScope.launch { cameraRun.changes.collect { render() } }
+    }
+
+    private suspend fun load() {
+        failed = !tried { open() }
+        if (failed) run = null
+    }
+
+    /** On [StoreFailed]: opens again from what is saved, which also saves a result's best row and rewards (F-188). */
+    fun tryAgain() {
+        if (!failed) return
+        failed = false
+        render()
+        viewModelScope.launch {
+            load()
+            render()
+        }
     }
 
     private suspend fun open() {
@@ -172,7 +189,11 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         busy = true
         viewModelScope.launch {
             try {
-                f(r)
+                // Not saved: the screen stays, so the tap can be made again. Saved in part (a settled result): the store opens it again.
+                if (!tried { f(r) } && run !== r) {
+                    failed = true
+                    run = null
+                }
             } finally {
                 busy = false
                 render()
@@ -263,6 +284,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
 
     private fun build(): LessonView {
         if (missing) return LessonView.Missing
+        if (failed) return StoreFailed
         val lesson = findLesson(c.content, id)
         val (plan, state) = run ?: return LessonView.Loading
         if (lesson == null) return LessonView.Loading
