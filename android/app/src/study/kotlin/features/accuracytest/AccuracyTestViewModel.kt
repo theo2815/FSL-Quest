@@ -2,9 +2,8 @@ package ph.fslquest.app.features.accuracytest
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -75,8 +74,8 @@ class AccuracyTestViewModel(private val c: AppContainer, private val store: Accu
                     is CheckAnswer.NotMatched -> Outcome.NOT_MATCHED
                     is CheckAnswer.CannotSee -> Outcome.CANT_SEE
                 }
-            } catch (e: Exception) {
-                if (e is CancellationException && e !is TimeoutCancellationException) throw e // stop() ended the try
+            } catch (_: Exception) {
+                ensureActive() // else stop() ended the try, and the screen is as it left it
                 // The camera did not start or the try broke off: nothing is counted.
                 _state.update { it.copy(view = View.PROBLEM) }
                 return@launch
@@ -86,17 +85,18 @@ class AccuracyTestViewModel(private val c: AppContainer, private val store: Accu
         }
     }
 
-    private suspend fun ask(sign: SignId): CheckAnswer = try {
-        val checker = c.checker().also { running = it }
-        withTimeout(c.numbers.signCheck.loadLimitSeconds * 1000L) { checker.start() }
-        checker.tryOnce(sign, c.numbers.signCheck.tryWindowSeconds * 1000L)
-    } finally {
-        cameraOff() // whatever the answer (FR-54)
+    private suspend fun ask(sign: SignId): CheckAnswer {
+        val checker = c.checker()
+        running = checker
+        try {
+            withTimeout(c.numbers.signCheck.loadLimitSeconds * 1000L) { checker.start() }
+            return checker.tryOnce(sign, c.numbers.signCheck.tryWindowSeconds * 1000L)
+        } finally {
+            cameraOff(checker) // whatever the answer (FR-54). Its own: a stopped try can end late, with the next one running.
+        }
     }
 
-    private fun cameraOff() {
-        val checker = running
-        running = null
+    private fun cameraOff(checker: SignChecker?) {
         try {
             checker?.stop()
         } catch (_: Exception) { // a camera that closes badly never ends the app, as CameraRun
@@ -106,20 +106,15 @@ class AccuracyTestViewModel(private val c: AppContainer, private val store: Accu
     /** The screen is left or turned: the camera goes off now, and the try that ran counts nothing. */
     fun stop() {
         trying?.cancel()
-        cameraOff()
+        cameraOff(running)
         _state.update { if (it.view == View.TRYING) it.copy(view = View.IDLE) else it }
     }
 
     override fun onCleared() = stop()
 
-    private fun save(): String = store.saveFile(c.clock.now().take(10), store.read()).name
+    private fun today() = c.clock.now().take(10)
 
-    fun onSave() = stored { it.copy(savedName = save()) }
+    fun onSave() = stored { it.copy(savedName = store.saveFile(today()).name) }
 
-    /** The counts are saved as a file first, so one mis-tap never loses them. */
-    fun onClear() = stored {
-        val name = save()
-        store.clear()
-        it.copy(lines = emptyList(), outcome = null, savedName = name)
-    }
+    fun onClear() = stored { it.copy(savedName = store.saveAndClear(today()).name, lines = emptyList(), outcome = null) }
 }

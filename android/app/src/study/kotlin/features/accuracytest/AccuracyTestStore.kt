@@ -11,6 +11,9 @@ import ph.fslquest.core.addTry
 import ph.fslquest.core.exportText
 import ph.fslquest.core.parseRows
 
+// Far over what the 26 letters fill (a few kB): a bigger file is not ours, and is not read into memory.
+private const val MAX_BYTES = 1_000_000L
+
 /** The counts could not be read or written; they are as they were. */
 class AccuracyStoreException(cause: Throwable) : Exception(cause)
 
@@ -23,17 +26,34 @@ class AccuracyStoreException(cause: Throwable) : Exception(cause)
  */
 class AccuracyTestStore(private val counts: File, private val outDir: File?) {
     /** A file that cannot be read throws, so a later [add] never writes over it. */
-    fun read(): List<TryRow> = safely { if (counts.exists()) parseRows(counts.readText()) else emptyList() }
+    fun read(): List<TryRow> = safely {
+        if (counts.length() > MAX_BYTES) throw IOException()
+        if (counts.exists()) parseRows(counts.readText()) else emptyList()
+    }
 
     fun add(sign: String, intent: Intent, outcome: Outcome): List<TryRow> = safely { addTry(read(), sign, intent, outcome).also(::write) }
 
-    fun clear() = safely { write(emptyList()) }
-
     /** Writes a new file of [day] and never replaces one: after a clear, a second save on that day must not lose the first. */
-    fun saveFile(day: String, rows: List<TryRow>): File = safely {
+    fun saveFile(day: String): File = safely { newFile(day) { it.writeText(exportText(read(), STUDY_ONLY)) } }
+
+    /** Saves first, so one mis-tap never loses the counts. The counts go out as they are, so a damaged file is kept too
+     *  and a clear is always the way back to a working one. */
+    fun saveAndClear(day: String): File = safely {
+        if (!counts.exists()) write(emptyList())
+        newFile(day) { counts.copyTo(it, overwrite = true) }.also { write(emptyList()) }
+    }
+
+    private fun newFile(day: String, fill: (File) -> Unit): File {
         val dir = outDir ?: throw IOException()
-        generateSequence(1) { it + 1 }.map { File(dir, savedFileName(day, it)) }.first { it.createNewFile() }
-            .also { it.writeText(exportText(rows, STUDY_ONLY)) }
+        val file = generateSequence(1) { it + 1 }.map { File(dir, savedFileName(day, it)) }.first { it.createNewFile() }
+        var filled = false
+        try {
+            fill(file)
+            filled = true
+        } finally {
+            if (!filled) file.delete() // half a file never passes for a save
+        }
+        return file
     }
 
     /** Written beside the counts and then moved over them, so a phone that dies meanwhile keeps the old ones. */

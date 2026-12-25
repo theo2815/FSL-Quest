@@ -34,13 +34,15 @@ private val PRETTY = Json { prettyPrint = true }
 
 private fun word(intent: Intent) = intent.name.lowercase()
 
+private fun more(n: Int) = if (n == Int.MAX_VALUE) n else n + 1
+
 fun addTry(rows: List<TryRow>, sign: String, intent: Intent, outcome: Outcome): List<TryRow> {
     require(SIGN_ID.matches(sign)) { "not a sign id" }
     val old = rows.find { it.sign == sign && it.intent == intent } ?: TryRow(sign, intent, 0, 0, 0)
     val new = when (outcome) {
-        Outcome.MATCHED -> old.copy(matched = old.matched + 1)
-        Outcome.NOT_MATCHED -> old.copy(notMatched = old.notMatched + 1)
-        Outcome.CANT_SEE -> old.copy(cantSee = old.cantSee + 1)
+        Outcome.MATCHED -> old.copy(matched = more(old.matched))
+        Outcome.NOT_MATCHED -> old.copy(notMatched = more(old.notMatched))
+        Outcome.CANT_SEE -> old.copy(cantSee = more(old.cantSee))
     }
     return rows - old + new
 }
@@ -78,7 +80,7 @@ fun parseRows(text: String): List<TryRow> {
     val file = Json.parseToJsonElement(text) as? JsonObject
     val rows = file?.get("rows") as? JsonArray
     require(rows != null && file["version"] == JsonPrimitive(1)) { "not a counts file" }
-    return rows.mapNotNull { (it as? JsonObject)?.let(::clean) }
+    return rows.mapNotNull { (it as? JsonObject)?.let(::clean) }.distinctBy { it.key }
 }
 
 private fun clean(r: JsonObject): TryRow? {

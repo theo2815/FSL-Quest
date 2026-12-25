@@ -35,6 +35,7 @@ class AccuracyTestActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        window.decorView.filterTouchesWhenObscured = true // on Android 10 and 11 another app can draw over this one
         val c = (application as FslApplication).container
         // The app's own language and motion, read before the first frame, as MainActivity does.
         val row = runBlocking { c.settings.get() }

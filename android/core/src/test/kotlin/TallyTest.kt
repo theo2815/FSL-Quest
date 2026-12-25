@@ -134,4 +134,16 @@ class TallyTest {
         assertEquals(kept, parseRows(file(row("\"3\"", "null"))))
         assertEquals(kept, parseRows(file(row("[1]", "2147483648"))))
     }
+
+    @Test
+    fun `a full count stays full and never turns negative`() {
+        val full = listOf(TryRow("sign-a", Intent.CORRECT, Int.MAX_VALUE, 0, 0))
+        assertEquals(full, addTry(full, "sign-a", Intent.CORRECT, Outcome.MATCHED))
+    }
+
+    @Test
+    fun `parseRows keeps the first of two rows with one key`() {
+        fun row(matched: Int) = """{"key":"sign-a|correct","sign":"sign-a","intent":"correct","matched":$matched,"notMatched":0,"cantSee":0}"""
+        assertEquals(listOf(TryRow("sign-a", Intent.CORRECT, 1, 0, 0)), parseRows(file(row(1), row(2))))
+    }
 }
