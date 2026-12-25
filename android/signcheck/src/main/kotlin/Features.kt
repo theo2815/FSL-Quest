@@ -48,9 +48,11 @@ private data class Vec(val x: Double, val y: Double, val z: Double) {
     override fun toString() = "Vec" // as Hand: a hand point never reaches a log
 }
 
-/** The 81 numbers a version 3 checker reads, or null as frameFeatures: the twin of net_features in ml/features.py, whose comment says which number is which. */
+/** The 81 numbers a version 3 checker reads, or null as frameFeatures and for a point that is not finite: the twin of net_features in ml/features.py, whose comment says which number is which. */
 internal fun netFeatures(f: HandFrame): List<Double>? {
-    val p = (frameFeatures(f) ?: return null).chunked(3) { (x, y, z) -> Vec(x, y, z) }
+    // An endless depth would come out as a plain angle, and the net could take it for a sure letter.
+    val v = frameFeatures(f)?.takeIf { v -> v.all { it.isFinite() } } ?: return null
+    val p = v.chunked(3) { (x, y, z) -> Vec(x, y, z) }
     val s = p[9].length // at least 1: its x and y alone have length 1
     return buildList(81) {
         for (q in p.drop(1)) { add(q.x); add(q.y) }

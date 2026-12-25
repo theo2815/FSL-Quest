@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -148,6 +149,20 @@ class JudgeExamplesTest {
             for (i in 40..74) assertEquals("number $i leaned $by", flat[i], got[i], 1e-9)
             assertEquals(1.0, sqrt((75..77).sumOf { got[it] * got[it] }), 1e-9) // where the hand points has length 1
             assertTrue("it does lean", abs(got[77]) > 0.2)
+        }
+    }
+
+    /** The edge check reads x and y only, and a net whose units all lean one way would score an endless depth 1. */
+    @Test
+    fun aPointWithNoFiniteDepthIsNeverGood() {
+        val frame = files.getValue("v3/net-synthetic.json").first { it.name == "v3-features-wide-picture" }.input.frames.single()
+        val ones = NetLayer(List(2) { List(81) { 1.0 } }, listOf(0.0, 0.0))
+        val net = NetChecker(3, listOf("sign-a", "sign-b"), List(81) { 0.0 }, List(81) { 1.0 }, ones, NetLayer(listOf(listOf(1.0, 1.0), listOf(-1.0, -1.0)), listOf(0.0, 0.0)), 0.6, NetHold(1000.0, 250.0, 5, 0.75))
+        val test = Judge.frameTest(SignEntry("hold", 0.6, 0.0, 1000.0, emptyList(), emptyList(), net = net), n)
+        assertTrue("this net takes the hand as it is", test(frame).good)
+        for (deep in listOf(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NaN)) for (at in 0..20) {
+            val bad = frame.copy(hands = frame.hands.map { h -> h.copy(points = h.points.mapIndexed { i, q -> if (i == at) listOf(q[0], q[1], deep) else q }) })
+            assertFalse("point $at at depth $deep", test(bad).good)
         }
     }
 

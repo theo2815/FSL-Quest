@@ -126,7 +126,7 @@ object Judge {
         val built by lazy { lookAlikes(entry, others) to weights(entry) } // the asked entry's weights, for its look-alikes' examples too
         val net = entry.net
         return { f ->
-            // a usable frame always has features: its scale is above 0
+            // a usable frame has features: its scale is above 0 (netFeatures also refuses a depth that is not finite)
             val feats = if (!isUsable(f, n)) null else if (net != null) netFeatures(f) else frameFeatures(f)
             if (feats == null) {
                 FrameMark(f.t, f.light, usable = false, good = false)
@@ -216,9 +216,9 @@ object Judge {
 /** Each letter's score, 0 to 1, in the order of the net's letters: the twin of net_scores in ml/judge.py. */
 internal fun netScores(net: NetChecker, features: List<Double>): List<Double> {
     fun NetLayer.of(v: List<Double>) = weights.mapIndexed { j, row ->
-        var sum = bias[j]
+        var sum = 0.0
         for (i in row.indices) sum += v[i] * row[i]
-        sum
+        sum + bias[j]
     }
     val x = features.mapIndexed { i, f -> (f - net.mean[i]) / net.spread[i] }
     val units = net.hidden.of(x).map { maxOf(0.0, it) }
