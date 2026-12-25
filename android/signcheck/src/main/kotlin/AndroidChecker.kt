@@ -83,7 +83,7 @@ class AndroidChecker(
      * What one [start] opened. The tracker is made, used and closed on [thread] alone, in that order: a close never meets
      * a detect, and a stop during the load closes the tracker as soon as it is made.
      */
-    private class Session(began: Long) : LifecycleOwner {
+    private class Session(began: Long, tooDarkBelow: Double) : LifecycleOwner {
         override val lifecycle = LifecycleRegistry(this).apply { currentState = Lifecycle.State.CREATED }
         val thread = Executors.newSingleThreadExecutor()
         var eyes: HandLandmarker? = null
@@ -93,6 +93,7 @@ class AndroidChecker(
         var turnOff: () -> Future<*>? = { null } // done when the camera is closed
         var preview: Preview? = null
         val trying = CopyOnWriteArrayList<TryRunner>()
+        val room = RoomLight(tooDarkBelow)
         val opened = CompletableDeferred<Boolean>() // true: the camera is open; false: it cannot, or was stopped first
 
         @Volatile var cameraOn = false
@@ -105,6 +106,12 @@ class AndroidChecker(
 
     /** True from the moment CameraX may open the camera until it is lost or stopped. */
     override var cameraOn = false
+        private set(next) {
+            if (field == next) return
+            field = next
+            for (l in cameraListeners.toList()) l()
+        }
+    override var tooDark = false
         private set(next) {
             if (field == next) return
             field = next
@@ -135,7 +142,7 @@ class AndroidChecker(
         val context = contextProvider()
         if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) throw CheckerError(CheckerFailure.REFUSED)
         val began = SystemClock.elapsedRealtime()
-        val s = Session(began)
+        val s = Session(began, numbers.tooDarkBelow)
         session = s
         try {
             withContext(s.thread.asCoroutineDispatcher()) { load(context, s) }
@@ -251,7 +258,9 @@ class AndroidChecker(
             val frame = HandFrame(s.lastTs.toDouble(), light, aspect, hands)
             for (r in s.trying) r.offer(frame)
             s.speed.frame(SystemClock.elapsedRealtime())
+            val dark = s.room.frame(light, frame.t)
             context.mainExecutor.execute {
+                if (session === s) tooDark = dark
                 if (session === s && state != CheckState.LOADING) set(if (hands.isEmpty()) CheckState.READY else CheckState.HANDS_SEEN)
             }
         } catch (_: Throwable) { // out of memory too, on a cheap phone: it must not end the app
@@ -307,6 +316,7 @@ class AndroidChecker(
             }
             s.thread.shutdown()
             cameraOn = false
+            tooDark = false
             set(CheckState.LOADING)
         }
     }

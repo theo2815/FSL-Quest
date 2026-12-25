@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import ph.fslquest.core.Counts
 import ph.fslquest.core.Intent
 import ph.fslquest.core.Outcome
@@ -37,6 +40,7 @@ data class SignChoice(val id: SignId, val label: String, val chosen: Boolean)
 /**
  * @param savedName the file name of the last save.
  * @param failed the counts could not be read or written; they are as they were.
+ * @param tooDark the room is too dark to see a hand, while a try runs (FR-51).
  */
 data class AccuracyTestState(
     val view: View,
@@ -46,6 +50,7 @@ data class AccuracyTestState(
     val lines: List<TallyLine> = emptyList(),
     val savedName: String? = null,
     val failed: Boolean = false,
+    val tooDark: Boolean = false,
 )
 
 class AccuracyTestEvents(
@@ -92,6 +97,8 @@ fun AccuracyTestScreen(state: AccuracyTestState, text: Text, events: AccuracyTes
                 }
             } else {
                 Instruction(R.drawable.ic_camera, text.t(if (state.view == View.TRYING) TextKeys.s43_trying else TextKeys.s43_ins))
+                // No camera view here, so the dark room's message is a line of the page.
+                if (state.tooDark) InlineStatus(R.drawable.ic_eye_off, text.t(TextKeys.cam_dark), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 Group(text.t(TextKeys.s43_sign), R.drawable.ic_type) {
                     for (sign in state.signs) ChoiceRow(sign.label, sign.chosen, { events.onPickSign(sign.id) }, off = !choosing)
                 }

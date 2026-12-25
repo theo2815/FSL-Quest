@@ -27,6 +27,7 @@ import ph.fslquest.ui.SignerKind
  * @param row a Challenge item of 2 or 3 signs in a row, in order (SCR-27, FR-34); [sign] is the one checked now.
  * @param handsSeen the checker sees hands now (CheckState.HANDS_SEEN), shown before a try is used (FR-51).
  * @param photoPath optional stand-in or demo photo path (F-418).
+ * @param tooDark the room is too dark to see a hand: the camera view says so, and Start still works (FR-51).
  */
 data class SignCheckReadyState(
     val header: Header,
@@ -36,6 +37,7 @@ data class SignCheckReadyState(
     val row: List<RowSign>? = null,
     val handsSeen: Boolean = false,
     val photoPath: String? = null,
+    val tooDark: Boolean = false,
 )
 
 /**
@@ -47,11 +49,12 @@ data class SignCheckReadyState(
  * result replaces the skip; if it does not pass, the better of the two results stays, and it says so before Start (FR-100).
  *
  * @param preview the live picture for the camera view; none in the gallery. [mirrorPreview] is false when it is a mirror already (FR-50).
+ * @param sayDark TalkBack says the dark room's message when it comes; false when it was said on the screen before.
  */
 @Composable
 fun SignCheckReadyScreen(
     state: SignCheckReadyState, text: Text, onClose: () -> Unit, onStart: () -> Unit, onSkip: () -> Unit,
-    preview: (@Composable () -> Unit)? = null, mirrorPreview: Boolean = true,
+    preview: (@Composable () -> Unit)? = null, mirrorPreview: Boolean = true, sayDark: Boolean = true,
 ) {
     val header = state.header
     val row = state.row
@@ -77,6 +80,7 @@ fun SignCheckReadyScreen(
                     text.t(if (state.handsSeen) TextKeys.cam_handsSeen else TextKeys.cam_guide), text.t(TextKeys.cam_on),
                     mirror = text.t(TextKeys.cam_mirror), tries = text.t(TextKeys.cam_try1, Slots.n to state.tries.n, Slots.total to state.tries.total),
                     mirrorPreview = mirrorPreview, preview = preview,
+                    dark = if (state.tooDark) text.t(TextKeys.cam_dark) else null, sayDark = sayDark,
                 )
                 if (row != null) {
                     SignRow(row, text)

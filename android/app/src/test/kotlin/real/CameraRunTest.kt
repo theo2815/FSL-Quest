@@ -3,6 +3,7 @@ package ph.fslquest.app.real
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
@@ -97,8 +98,8 @@ class CameraRunTest {
     }
 
     /** A checker that says when its camera opens and is lost, as the real one does. */
-    private class DeviceChecker(vararg answers: CheckAnswer) : SignChecker {
-        private val script = answers.toMutableList()
+    private class DeviceChecker(vararg given: CheckAnswer, private val answers: Channel<CheckAnswer>? = null) : SignChecker {
+        private val script = given.toMutableList()
         private var heard: () -> Unit = {}
         val loaded = CompletableDeferred<Unit>()
         override var cameraOn = false
@@ -110,10 +111,16 @@ class CameraRunTest {
             if (loaded.isCompleted) camera(true) // a later start: allowed and loaded already
             loaded.await()
         }
-        override suspend fun tryOnce(sign: SignId, windowMs: Long) = script.removeAt(0)
+        override suspend fun tryOnce(sign: SignId, windowMs: Long) = answers?.receive() ?: script.removeAt(0)
         override fun stop() = camera(false)
         fun camera(on: Boolean) {
             cameraOn = on
+            heard()
+        }
+        override var tooDark = false
+            private set
+        fun dark(now: Boolean) {
+            tooDark = now
             heard()
         }
     }
@@ -141,6 +148,54 @@ class CameraRunTest {
 
     private fun viewOf(r: Rig, p: Plan = plan(), s: RunState = startRun(p, NOW)) =
         cameraView(CameraViewArgs(r.run, c.content, p, s, HEADER, c.text, c.numbers))
+
+    /** The dark room's message on the run's screen now; null on a screen with no camera view. */
+    private fun darkOn(r: Rig): Boolean? = when (val v = viewOf(r)) {
+        is CameraView.Ready -> v.state.tooDark
+        is CameraView.Signing -> v.state.tooDark
+        is CameraView.Missed -> v.state.tooDark
+        else -> null
+    }
+
+    @Test
+    fun `FR-51 a dark room shows on the ready, signing and missed screens, is drawn at once, and uses no try`() = runTest {
+        val d = DeviceChecker(CannotSee(CannotSeeReason.TOO_DARK), NotMatched(MissHint.MORE_LIGHT), Matched)
+        val r = ready(d)
+        val drawn = mutableListOf<Boolean?>()
+        backgroundScope.launch { r.run.changes.collect { drawn += darkOn(r) } } // as the holders draw it
+        runCurrent()
+        assertEquals(false, drawn.last())
+        tap { d.dark(true) }
+        assertEquals(CameraScreen.Ready(0, 1, handsSeen = false) to true, r.screen to drawn.last())
+        tap { r.run.startTry() } // Start still works
+        assertEquals(CameraScreen.Missed(0, 2, MissHint.MORE_LIGHT) to true, r.screen to drawn.last())
+        assertEquals("the dark answer used no try", listOf(CameraOutcome.Missed(A, 1)), r.outcomes)
+        tap { d.dark(false) }
+        assertEquals(false, drawn.last())
+        tap { d.dark(true) }
+        tap { r.run.skip() } // and so does Skip for now
+        assertTrue(CameraOutcome.Skipped in r.outcomes)
+        assertFalse("nothing is dark once the camera is off", r.run.tooDark)
+    }
+
+    @Test
+    fun `FR-51 when the light is back after a too-dark answer the strip stops saying it is dark, still the same try`() = runTest {
+        val answers = Channel<CheckAnswer>()
+        val d = DeviceChecker(answers = answers)
+        val r = ready(d)
+        tap { d.dark(true) }
+        tap { r.run.startTry() }
+        assertEquals(true, darkOn(r))
+        tap { answers.trySend(CannotSee(CannotSeeReason.TOO_DARK)) }
+        assertEquals(CameraScreen.Signing(0, 1, CannotSeeReason.TOO_DARK) to true, r.screen to darkOn(r))
+        tap { d.dark(false) }
+        assertEquals(CameraScreen.Signing(0, 1) to false, r.screen to darkOn(r))
+        // Another reason stays: the light has nothing to do with it.
+        tap { answers.trySend(CannotSee(CannotSeeReason.NO_HAND)) }
+        tap { d.dark(true) }
+        tap { d.dark(false) }
+        assertEquals(CameraScreen.Signing(0, 1, CannotSeeReason.NO_HAND), r.screen)
+    }
 
     @Test
     fun `FR-54 the passed screen knows the camera is still on, and that it went off when the app was left`() = runTest {

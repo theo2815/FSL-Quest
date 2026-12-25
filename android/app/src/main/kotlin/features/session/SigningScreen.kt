@@ -21,6 +21,7 @@ import ph.fslquest.ui.R
  * @param reason the checker cannot see the hands, for one of four reasons: a plain message, and no try is used (FR-51).
  * @param cameraOn false once the checker stops: the frame reads "Camera off" (FR-54).
  * @param row a Challenge item of 2 or 3 signs in a row, each with its mark (SCR-27, FR-34); [sign] is the one now.
+ * @param tooDark the room is too dark to see a hand: the camera view says so until there is light (FR-51).
  */
 data class SigningState(
     val header: Header,
@@ -30,6 +31,7 @@ data class SigningState(
     val reason: CannotSeeReason? = null,
     val cameraOn: Boolean = true,
     val row: List<RowSign>? = null,
+    val tooDark: Boolean = false,
 )
 
 private fun cantSeeKey(reason: CannotSeeReason): TextKey = when (reason) {
@@ -46,11 +48,12 @@ private fun cantSeeKey(reason: CannotSeeReason): TextKey = when (reason) {
  * camera view. When the window ends the app moves on by itself (no event).
  *
  * @param preview the live picture for the camera view; none in the gallery. [mirrorPreview] is false when it is a mirror already (FR-50).
+ * @param sayDark TalkBack says the dark room's message when it comes; false when it was said on the screen before.
  */
 @Composable
 fun SigningScreen(
     state: SigningState, text: Text, onClose: () -> Unit, onSkip: () -> Unit,
-    preview: (@Composable () -> Unit)? = null, mirrorPreview: Boolean = true,
+    preview: (@Composable () -> Unit)? = null, mirrorPreview: Boolean = true, sayDark: Boolean = true,
 ) {
     val header = state.header
     val sign = Slots.sign to state.sign.word
@@ -68,6 +71,7 @@ fun SigningScreen(
                         text.t(TextKeys.cam_on), mirror = text.t(TextKeys.cam_mirror),
                         tries = if (reason != null) text.t(TextKeys.cam_notry) else text.t(TextKeys.cam_try1, Slots.n to state.tries.n, Slots.total to state.tries.total),
                         mirrorPreview = mirrorPreview, preview = preview,
+                        dark = if (state.tooDark) text.t(TextKeys.cam_dark) else null, sayDark = sayDark,
                     )
                 }
                 // The frames stay on this device (FR-42), as on SCR-18a.
