@@ -49,6 +49,7 @@ fun NavGraphBuilder.homeGraph(c: AppContainer, nav: Nav) {
                 onBack = nav::back,
                 onNext = { vm.onNext(nav) },
                 onOpenStop = { id -> vm.onOpenStop(nav, id) },
+                onSignCheckLater = { id -> vm.onSignCheckLater(nav, id) },
                 onPractice = { nav.tab(PracticeRoute) }, onProgress = { nav.tab(ProgressRoute) },
                 onSettings = { nav.tab(SettingsRoute) },
             )

@@ -93,7 +93,7 @@ class RealStatesTest {
         show {
             QuestMapScreen(
                 QuestMapState(CourseId.ALPHABET, false, Backup.ON_PHONE, Next("alphabet-l1", "Next name", started = false), listOf(Stop("alphabet-l1", "Stop name", StopKind.LESSON, StopStatus.NOT_STARTED))),
-                text, {}, {}, { opened += it }, {}, {}, {},
+                text, {}, {}, { opened += it }, {}, {}, {}, {},
             )
         }
         rule.onNodeWithText("Stop name", substring = true).performClick()
@@ -104,7 +104,7 @@ class RealStatesTest {
     fun `a replay gives the lesson id`() {
         val replayed = mutableListOf<LessonId>()
         show {
-            PracticeScreen(PracticeState(PracticeBackup.ON_PHONE, 0, listOf(Replay(LessonId("alphabet-l1"), "Replay name", 2)), false), text, {}, {}, { replayed += it }, {}, {}, {})
+            PracticeScreen(PracticeState(PracticeBackup.ON_PHONE, 0, listOf(Replay(LessonId("alphabet-l1"), "Replay name", 2)), false), text, {}, {}, { replayed += it }, {}, {}, {}, {})
         }
         // The row sits below a phone's fold.
         rule.onNodeWithText("Replay name").performScrollTo().performClick()
