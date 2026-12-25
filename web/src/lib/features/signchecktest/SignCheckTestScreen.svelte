@@ -269,6 +269,10 @@
 		grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
 		gap: var(--space-2);
 	}
+	/* One under the other on a phone: "Tangtangon ang mga ihap" does not fit half of it. */
+	.ends {
+		grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+	}
 
 	/* A laptop: the camera with the photo, the result and the buttons beside it, and the letters on the right. */
 	@container app (min-width: 64em) {

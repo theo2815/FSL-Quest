@@ -25,9 +25,10 @@
 						return { name: meaning(s, lang()), photoSrc: s.media?.photo };
 					},
 					file: checkerFile.CHECKER_FILE,
-					storage: localStorage,
+					// Reached at each call: a browser that blocks site data throws on the word itself, and counts.ts catches it there.
+					storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) },
 					now: () => performance.now(),
-					copy: (text) => navigator.clipboard.writeText(text),
+					copy: async (text) => navigator.clipboard.writeText(text), // async: a browser with no clipboard also says "did not work"
 					back: () => d.nav.home()
 				});
 

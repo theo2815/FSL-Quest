@@ -317,12 +317,14 @@ def test_page_left_out():
         (Path(tmp) / 'sitecustomize.py').write_text(
             "import os, sys\nif any(a.endswith('content.py') for a in sys.orig_argv):\n    os._exit(0)\n", 'utf-8')
         p = subprocess.run([npm_tool, 'run', 'build'], cwd=ROOT / 'web', capture_output=True, text=True, encoding='utf-8',
-                           env={**os.environ, 'FSLQ_BUILD': 'normal', 'PYTHONPATH': tmp})
+                           env={**os.environ, 'FSLQ_BUILD': 'normal',
+                                'PYTHONPATH': os.pathsep.join(filter(None, [tmp, os.environ.get('PYTHONPATH')]))})
     if p.returncode != 0:
         return False, ['FAIL the normal build did not build'] + ((p.stdout or '') + (p.stderr or '')).strip().splitlines()[-15:]
     found, _ = test_page_finds(ROOT / 'web/build')
     bad = ['FAIL a normal build holds "%s" of the Sign Check test page' % f for f in sorted(found)]
     marks, lines = script('no_samples.py', ROOT / 'web/build', '--normal')
+    shutil.rmtree(ROOT / 'web/build')  # a normal build of draft content is never left behind
     return marks and not bad, bad + ([] if marks else lines)
 
 

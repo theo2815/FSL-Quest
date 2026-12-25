@@ -45,11 +45,19 @@ describe('sign-check-test counts', () => {
 			JSON.stringify({ ...c, rows: [{ ...row, asked: 5 }] }),
 			JSON.stringify({ ...c, rows: [{ ...row, misses: null }] }),
 			JSON.stringify({ ...c, rows: [{ ...row, misses: { 'too-dark': 'x' } }] }),
+			JSON.stringify({ ...c, rows: [{ ...row, misses: { seen: 1 } }] }),
+			JSON.stringify({ ...c, rows: [{ ...row, matched: row.tries + 1 }] }),
+			JSON.stringify({ ...c, rows: [{ ...row, asked: 'sign-a\nmore' }] }),
+			JSON.stringify({ ...c, rows: [row, row] }),
 			JSON.stringify({ ...c, files: 'x' }),
+			JSON.stringify({ ...c, files: ['version 3\nmore'] }),
+			JSON.stringify({ ...c, ms: -1 }),
 			JSON.stringify({ ...c, frames: -1 }),
 			JSON.stringify({ ...c, size: ['a', 'b'] })
 		];
 		for (const text of broken) expect(loadCounts(memory({ [TEST_PAGE]: text })), text).toEqual(EMPTY);
+		// Anything beside the counts is dropped, so it is never written back.
+		expect(loadCounts(memory({ [TEST_PAGE]: JSON.stringify({ ...c, name: 'x', rows: c.rows.map((r) => ({ ...r, name: 'x' })) }) }))).toEqual(c);
 	});
 
 	it('sign-check-test: a browser that keeps nothing still counts on the page', () => {

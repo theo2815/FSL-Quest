@@ -128,6 +128,19 @@ test('test-page: tries change nothing the learner has: lessons, stars, badges, n
 	expect(Object.keys(JSON.parse(kept['FSLQ-TEST-PAGE']) as object).sort()).toEqual(['files', 'frames', 'ms', 'rows', 'size']);
 });
 
+test('test-page: a browser that blocks site data still opens the page, and it counts until it is closed', async ({ page }) => {
+	await page.addInitScript(() =>
+		Object.defineProperty(window, 'localStorage', {
+			get: () => {
+				throw new DOMException('blocked', 'SecurityError');
+			}
+		})
+	);
+	await openWith(page, [{ kind: 'matched' }]);
+	await letter(page, 'A').click();
+	await expect(letter(page, 'A')).toHaveText('A1/1');
+});
+
 // The real checker on the fake camera, in the dev build.
 async function openDev(page: Page) {
 	// Keeps the page's camera tracks, to see them end.

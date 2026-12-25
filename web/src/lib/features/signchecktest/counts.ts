@@ -35,8 +35,14 @@ export function addTry(c: Counts, t: TryDone): Counts {
 }
 
 const isCount = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0;
+const isSign = (v: unknown) => typeof v === 'string' && /^sign-[\w-]+$/.test(v);
 const isRow = (r: Row) =>
-	typeof r.asked === 'string' && (r.signed === null || typeof r.signed === 'string') && isCount(r.matched) && isCount(r.tries) && Object.values(r.misses).every(isCount);
+	isSign(r.asked) &&
+	(r.signed === null || isSign(r.signed)) &&
+	isCount(r.matched) &&
+	isCount(r.tries) &&
+	r.matched <= r.tries &&
+	Object.entries(r.misses).every(([why, n]) => Object.hasOwn(WHY, why) && isCount(n));
 
 /** The stored counts; anything the browser's tools or an older page left that is not this shape reads as none. */
 export function loadCounts(from: Pick<Storage, 'getItem'>): Counts {
@@ -44,12 +50,17 @@ export function loadCounts(from: Pick<Storage, 'getItem'>): Counts {
 		const c = JSON.parse(from.getItem(TEST_PAGE) ?? '') as Counts;
 		const good =
 			c.rows.every(isRow) &&
+			// One row a pair: the screen's list is keyed by it.
+			new Set(c.rows.map((r) => `${r.asked}|${r.signed}`)).size === c.rows.length &&
 			Array.isArray(c.files) &&
-			c.files.every((f) => typeof f === 'string') &&
+			c.files.every((f) => typeof f === 'string' && /^version \d+ \([\w ]+\)$/.test(f)) &&
 			isCount(c.frames) &&
 			Number.isFinite(c.ms) &&
+			c.ms >= 0 &&
 			(c.size === null || (c.size.length === 2 && c.size.every(isCount)));
-		return good ? c : EMPTY;
+		if (!good) return EMPTY;
+		const rows = c.rows.map(({ asked, signed, matched, tries, misses }) => ({ asked, signed, matched, tries, misses }));
+		return { rows, files: c.files, frames: c.frames, ms: c.ms, size: c.size };
 	} catch {
 		return EMPTY;
 	}
@@ -74,7 +85,8 @@ const WHY: Record<Why, string> = {
 	slower: 'sign slower'
 };
 
-/** The counts as plain text: no rate or grade, no date, and nothing about the person or the device. */
+/** The counts as plain text: no rate or grade, no date, and nothing about the person. Of the device, only
+ *  the camera's picture size and the checked frames a second, which the test needs. */
 export function reportText(c: Counts, letters: readonly SignId[]): string {
 	const missed = (r: Row) => {
 		const why = (Object.keys(WHY) as Why[]).filter((w) => r.misses[w]).map((w) => `${WHY[w]} ${r.misses[w]}`);
