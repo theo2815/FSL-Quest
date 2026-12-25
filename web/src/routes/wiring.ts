@@ -7,7 +7,7 @@ import type { Content } from '#lib/core/content.ts';
 import type { CardId, ChallengeId, FinalQuestId, LessonId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import type { PracticeKind } from '#lib/core/practice.ts';
-import { buildKind } from '#lib/data/buildKind.ts';
+import { buildKind, previewLine } from '#lib/data/buildKind.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { online } from '#lib/data/online.svelte.ts';
 import { numbers } from '#lib/data/rules.ts';
@@ -52,6 +52,9 @@ export type Deps = {
 	checker: SignCheckerFactory;
 };
 
+// The speed of a camera step, for the owner's phone check (OS-5): two numbers, printed and never stored or sent.
+const printStats = (readyMs: number, fps: number) => console.info(`FSLQ-STATS ready_ms=${readyMs} fps=${fps.toFixed(1)}`);
+
 let deps: Deps | undefined;
 
 export function getDeps(): Deps {
@@ -83,6 +86,6 @@ export function getDeps(): Deps {
 			practiceRun: (kind, lessonId) =>
 				void goto(kind === 'lesson' ? resolve('/practice/lesson/[id]', { id: lessonId ?? '' }) : resolve('/practice/[kind]', { kind }))
 		},
-		checker: __FSLQ_CHECKER__ === 'standin' ? standInFromStorage : () => createWebChecker()
+		checker: __FSLQ_CHECKER__ === 'standin' ? standInFromStorage : () => createWebChecker({ stats: previewLine(buildKind()) ? printStats : undefined })
 	});
 }
