@@ -15,6 +15,7 @@ import {
 	stepHold,
 	type FrameMark,
 	type HandFrame,
+	type HandPoint,
 	type NetChecker,
 	type Others,
 	type SignEntry
@@ -146,6 +147,19 @@ describe('judge', () => {
 			if ('hint' in a) expect(['light', 'distance', 'slower']).toContain(a.hint);
 			if ('reason' in a) expect(['no-hand', 'partly-out', 'too-dark', 'too-far']).toContain(a.reason);
 		}
+	});
+
+	it('netFeatures: a hand leaned back in depth keeps its angles and lengths, measured in 3D (version 3)', () => {
+		// The shared hands all have the middle knuckle at depth 0, where the size in the picture and in 3D are the same.
+		const { frames: take } = netFiles.flatMap((f) => f.examples).find((x) => x.name === 'v3-features-right-hand')!.input;
+		const flat: HandFrame = { ...take[0], aspect: 1 };
+		const [, y0, z0] = flat.hands[0].points[0];
+		const [cos, sin] = [Math.cos(0.6), Math.sin(0.6)];
+		const lean = ([x, y, z]: HandPoint): HandPoint => [x, y0 + (y - y0) * cos - (z - z0) * sin, z0 + (y - y0) * sin + (z - z0) * cos];
+		const leaned = netFeatures({ ...flat, hands: flat.hands.map((h) => ({ ...h, points: h.points.map(lean) })) })!;
+		const before = netFeatures(flat)!;
+		for (let i = 40; i < 75; i++) expect(Math.abs(leaned[i] - before[i]), `number ${i}`).toBeLessThanOrEqual(1e-9);
+		expect(Math.hypot(...leaned.slice(75, 78))).toBeCloseTo(1, 9);
 	});
 
 	it('netScores: sums past 30 count as 30, so two letters the net is that sure of tie (version 3)', () => {
