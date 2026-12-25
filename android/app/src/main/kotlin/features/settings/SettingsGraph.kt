@@ -13,13 +13,19 @@ import ph.fslquest.app.Nav
 import ph.fslquest.app.PracticeRoute
 import ph.fslquest.app.ProgressRoute
 import ph.fslquest.app.SettingsRoute
+import ph.fslquest.app.StoreFailedScreen
 
 /** SCR-38 at its own address (S2-20): a guest's settings. */
 fun NavGraphBuilder.settingsGraph(c: AppContainer, nav: Nav) {
     composable<SettingsRoute> {
         val vm = viewModel { SettingsViewModel(c) }
         val state by vm.state.collectAsStateWithLifecycle()
+        val unsaved by vm.unsaved.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
+        unsaved?.let { lang ->
+            StoreFailedScreen(c.text, nav, { scope.launch { vm.setLang(lang) } })
+            return@composable
+        }
         SettingsScreen(
             state, c.text,
             onLang = { lang -> scope.launch { vm.setLang(lang) } },

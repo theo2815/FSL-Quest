@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.Nav
+import ph.fslquest.app.tried
 import ph.fslquest.core.CARDS
 import ph.fslquest.core.CardId
 import ph.fslquest.core.ChallengeId
@@ -34,6 +35,10 @@ import ph.fslquest.ui.StopStatus
 class ProgressViewModel(private val c: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow<ProgressState?>(null)
     val state: StateFlow<ProgressState?> = _state
+    private val _failed = MutableStateFlow(false)
+
+    /** The stored facts could not be read: the failed card shows, never an empty or older screen. */
+    val failed: StateFlow<Boolean> = _failed
     private var next: NextStep? = null
     private var offline = false
 
@@ -43,6 +48,13 @@ class ProgressViewModel(private val c: AppContainer) : ViewModel() {
 
     /** Reads the stored facts again each time Progress opens. */
     suspend fun load() {
+        _failed.value = false
+        if (tried { read() }) return
+        _state.value = null
+        _failed.value = true
+    }
+
+    private suspend fun read() {
         val content = c.content
         val ids = CARDS.flatMap { card -> cardStops(content, card).map { it.id } }
         val best = c.best.all()

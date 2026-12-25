@@ -1,6 +1,5 @@
 package ph.fslquest.app.features.session
 
-import kotlinx.coroutines.CancellationException
 import ph.fslquest.app.AppContainer
 import ph.fslquest.core.BadgeFacts
 import ph.fslquest.core.BadgeInfo
@@ -236,16 +235,6 @@ internal fun answerPair(plan: Plan, state: RunState, board: Board, side: MatchSi
     var after = state
     for (right in List(misses) { false } + List(q.options.size) { true }) after = advance(plan, after, RunEvent.Answer(right), now)
     return done to Answered(after, done, done.pairs.map { it.sign to (it.sign == it.meaning) })
-}
-
-/** Runs [work]; false when the phone could not read or save. */
-internal suspend fun tried(work: suspend () -> Unit): Boolean = try {
-    work()
-    true
-} catch (e: CancellationException) {
-    throw e
-} catch (_: Exception) {
-    false
 }
 
 /** A sign's note after a right or missed answer (FR-67). */

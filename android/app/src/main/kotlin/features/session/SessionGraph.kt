@@ -10,11 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,6 +27,7 @@ import ph.fslquest.app.MainActivity
 import ph.fslquest.app.Nav
 import ph.fslquest.app.PracticeRunRoute
 import ph.fslquest.app.SignCheckRoute
+import ph.fslquest.app.StoreFailedScreen
 import ph.fslquest.app.hasCameraPermission
 import ph.fslquest.app.openAppCameraSettings
 import ph.fslquest.app.rememberCameraPermissionRequester
@@ -40,17 +37,12 @@ import ph.fslquest.core.LessonId
 import ph.fslquest.core.PracticeKind
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
-import ph.fslquest.ui.ActionRow
-import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
-import ph.fslquest.ui.CardScreen
 import ph.fslquest.ui.EmptyState
 import ph.fslquest.ui.ErrorState
-import ph.fslquest.ui.InlineStatus
 import ph.fslquest.ui.Loading
 import ph.fslquest.ui.R
-import ph.fslquest.ui.Tone
 
 /**
  * The lesson's address (S2-15b, F-186): one [LessonViewModel] per open lesson, drawing the existing screens. Back, the
@@ -186,21 +178,6 @@ private fun Missing(text: Text, nav: Nav) = ErrorState(
     text = text.t(TextKeys.lesson_missing_text),
     actions = { Button(label = text.t(TextKeys.btn_tohome), onClick = { nav.home() }) },
 )
-
-/** [StoreFailed]: the website's line for a failed store (AccuracyTestScreen), a new try, and Home. */
-@Composable
-private fun StoreFailedScreen(text: Text, nav: Nav, onTryAgain: () -> Unit) = AppFrame {
-    CardScreen {
-        InlineStatus(
-            R.drawable.ic_triangle_exclamation_point, text.t(TextKeys.err_generic),
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, tone = Tone.MISS,
-        )
-        ActionRow {
-            Button(text.t(TextKeys.btn_tryagain), onTryAgain, icon = R.drawable.ic_refresh_cw)
-            Button(text.t(TextKeys.btn_tohome), nav::home, kind = ButtonKind.SECOND)
-        }
-    }
-}
 
 private fun CameraView.header(): Header? = when (this) {
     is CameraView.Permission -> state.header

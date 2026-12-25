@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.Nav
+import ph.fslquest.app.tried
 import ph.fslquest.core.CARDS
 import ph.fslquest.core.CardId
 import ph.fslquest.core.ChallengeId
@@ -66,6 +67,10 @@ internal fun Status.stop() = StopStatus.valueOf(name)
 class HomeViewModel(private val c: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow<HomeState?>(null)
     val state: StateFlow<HomeState?> = _state
+    private val _failed = MutableStateFlow(false)
+
+    /** The stored facts could not be read: the failed card shows, never an empty or older screen. */
+    val failed: StateFlow<Boolean> = _failed
     private var next: NextStep? = null
     private var offline = false
 
@@ -75,6 +80,13 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
 
     /** Reads the stored facts again: each time Home opens, so a lesson just played shows at once. */
     suspend fun load() {
+        _failed.value = false
+        if (tried { read() }) return
+        _state.value = null
+        _failed.value = true
+    }
+
+    private suspend fun read() {
         val (best, runs, camera) = loadFacts(c)
         val n = nextStep(best, c.content, camera, c.numbers, runs)
         next = n

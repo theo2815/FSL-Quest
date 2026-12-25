@@ -2,6 +2,7 @@ package ph.fslquest.app.features.certificate
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -11,6 +12,8 @@ import androidx.navigation.toRoute
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.CertificateRoute
 import ph.fslquest.app.Nav
+import ph.fslquest.app.StoreFailedScreen
+import ph.fslquest.app.tried
 import ph.fslquest.core.CARDS
 import ph.fslquest.core.CardId
 import ph.fslquest.data.TextKeys
@@ -36,7 +39,10 @@ fun NavGraphBuilder.certificateGraph(c: AppContainer, nav: Nav) {
     composable<CertificateRoute> { entry ->
         val route = entry.toRoute<CertificateRoute>()
         var shown by remember { mutableStateOf<Boolean?>(null) } // null while the stored rows are read
-        LaunchedEffect(route) { shown = certificateCard(c, route.card) != null }
+        var failed by remember { mutableStateOf(false) }
+        var tries by remember { mutableIntStateOf(0) }
+        LaunchedEffect(route, tries) { failed = !tried { shown = certificateCard(c, route.card) != null } }
+        if (failed) StoreFailedScreen(c.text, nav, { failed = false; tries++ })
         if (shown == false) LaunchedEffect(Unit) { nav.home() } // navigates from the main thread, as the quest map's
         // offline = false: its offline variant talks about the sign-up button, which a guest does not see yet.
         if (shown == true) CertificateNeedsAccountScreen(
