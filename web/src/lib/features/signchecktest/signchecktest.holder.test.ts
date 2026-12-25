@@ -8,7 +8,7 @@ import { createSignCheckTestHolder } from './signchecktest.holder.svelte.ts';
 const SIGNS = ['sign-a', 'sign-b', 'sign-u'];
 const until = (check: () => void) => vi.waitFor(check);
 
-function setup(opts: { fail?: CheckerFailure; slow?: boolean; stored?: Record<string, string>; noCopy?: boolean } = {}) {
+function setup(opts: { fail?: CheckerFailure; slow?: boolean; downloading?: boolean; stored?: Record<string, string>; noCopy?: boolean } = {}) {
 	const made: { asked: string[]; stops: number; answers: ((a: TryAnswer) => void)[]; frame(f: LiveFrame): void; lost(): void; open(): void }[] = [];
 	const kept: Record<string, string> = { ...opts.stored };
 	const copied: string[] = [];
@@ -48,6 +48,7 @@ function setup(opts: { fail?: CheckerFailure; slow?: boolean; stored?: Record<st
 				me.stops++;
 				setOn(false);
 			},
+			downloading: () => opts.downloading ?? false,
 			cameraOn: () => on,
 			onCamera(cb) {
 				cams.add(cb);
@@ -224,6 +225,20 @@ describe('sign-check-test holder', () => {
 			await vi.advanceTimersByTimeAsync(numbers.signCheck.loadLimitSeconds * 1000);
 			expect(h.view).toMatchObject({ phase: 'problem', failure: 'load', cameraOn: false });
 			expect(made[0].stops).toBe(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('sign-check-test: a first download gets the longer limit', async () => {
+		vi.useFakeTimers();
+		try {
+			const { h } = setup({ slow: true, downloading: true });
+			h.events.onPick('sign-a');
+			await vi.advanceTimersByTimeAsync(numbers.signCheck.firstLoadLimitSeconds * 1000 - 1);
+			expect(h.view).toMatchObject({ phase: 'opening' });
+			await vi.advanceTimersByTimeAsync(1);
+			expect(h.view).toMatchObject({ phase: 'problem', failure: 'load', cameraOn: false });
 		} finally {
 			vi.useRealTimers();
 		}

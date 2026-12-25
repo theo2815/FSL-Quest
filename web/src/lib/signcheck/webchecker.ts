@@ -1,6 +1,6 @@
 // The real checker of the website (S3-18b): the camera, the eyes and the judge behind the one SignChecker plug (AR-4).
 // A frame lives only in the local array of one tryOnce and is dropped when it returns, and in an open live feed
-// (live.ts) until it closes: nothing is stored, logged or sent (FR-42). The ten-second load limit is the camera-run helper's (S3-12a), not this file's.
+// (live.ts) until it closes: nothing is stored, logged or sent (FR-42). The load limit is loadLimit's (signchecker.ts), not this file's.
 import type { Numbers } from '#lib/core/numbers.ts';
 import numbersJson from '#shared/rules/numbers.json';
 
@@ -9,13 +9,14 @@ import { createCamera } from './camera.ts';
 import { createEyes } from './eyes.ts';
 import { answerFromMarks, entriesOf, frameTest, HOLD_START, holdOf, judge, stepHold, type FrameMark, type HandFrame, type NetChecker, type Others } from './judge.ts';
 import { createLive, type LiveTry } from './live.ts';
-import { loadModels, type CheckerFile, type ModelBundle } from './load.ts';
+import { loadModels, modelsSaved, type CheckerFile, type ModelBundle } from './load.ts';
 import { CheckerError, type CheckerFailure, type CheckerState, type SignChecker } from './signchecker.ts';
 
 export type WebCheckerParts = {
 	createCamera?: typeof createCamera;
 	createEyes?: typeof createEyes;
 	loadModels?: typeof loadModels;
+	modelsSaved?: typeof modelsSaved;
 	wait?: (ms: number) => Promise<void>;
 	numbers?: Numbers['signCheck'];
 	/** Told once when a camera step ends: ms from asking for the camera to the first checked frame, and checked frames a second. */
@@ -108,6 +109,7 @@ const readable = (file: ModelBundle['checker'] | null | undefined) => (file?.ver
 export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 	const camera = (parts.createCamera ?? createCamera)();
 	const load = parts.loadModels ?? loadModels;
+	const areSaved = parts.modelsSaved ?? modelsSaved;
 	const makeEyes = parts.createEyes ?? createEyes;
 	const wait = parts.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 	const n = parts.numbers ?? numbers.signCheck;
@@ -123,6 +125,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 	const trying: LiveTry[] = [];
 	// Counts stop() calls, so a start or a try still waiting knows it was stopped meanwhile.
 	let stops = 0;
+	let downloading = false;
 	// The open camera step, in numbers only: when the camera was asked for, its first checked frame, how many came.
 	let step: { asked: number; first: number; count: number } | null = null;
 
@@ -134,6 +137,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 
 	function stop() {
 		stops++;
+		downloading = false;
 		const ended = step;
 		const end = performance.now();
 		step = null;
@@ -166,6 +170,8 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 		try {
 			const stream = await camera.open();
 			stopped();
+			// Beside the load, so it holds nothing up; only once the camera is open, so a camera that hangs is told soon.
+			void areSaved().then((yes) => (downloading = !yes && stops === asked && state === 'loading'));
 			let bundle;
 			try {
 				bundle = await load();
@@ -195,6 +201,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			}
 			stopped();
 			entries = entriesOf(bundle.checker);
+			downloading = false;
 			setState('ready');
 		} catch (err) {
 			// A stop() that came meanwhile already ended everything, and it is the reason, whatever failed after it.
@@ -215,6 +222,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			listeners.add(cb);
 			return () => void listeners.delete(cb);
 		},
+		downloading: () => downloading,
 		cameraOn: camera.isOn,
 		onCamera: camera.onChange,
 		start,

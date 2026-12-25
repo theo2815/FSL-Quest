@@ -4,7 +4,7 @@ import type { Header } from './main.ts';
 
 export type CheckerLoadingState = {
 	header: Header;
-	/** load: not ready in 10 seconds (numbers.signCheck.loadLimitSeconds); too-old: this browser cannot run the checker,
+	/** load: not ready in time (loadLimit in signcheck); too-old: this browser cannot run the checker,
 	 * so only Skip works; stopped: the checker stopped. In every case the camera is off and "Skip for now" is the main
 	 * button (FR-45). */
 	failed?: Extract<CheckerFailure, 'load' | 'too-old' | 'stopped'>;

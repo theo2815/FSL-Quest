@@ -13,7 +13,7 @@ const files = vi.hoisted(() => {
 });
 vi.mock('virtual:fslq-models', () => ({ default: files.models }));
 
-import { loadHand, loadModels } from './load.ts';
+import { loadHand, loadModels, modelsSaved } from './load.ts';
 
 type Answer = { status?: number; type?: string; body?: Uint8Array<ArrayBuffer> } | 'network';
 let answers: Record<string, Answer>;
@@ -85,6 +85,30 @@ describe('loadModels', () => {
 			expect(init?.body).toBeUndefined();
 			expect(init?.headers).toBeUndefined();
 		}
+	});
+});
+
+describe('modelsSaved', () => {
+	const device = (...urls: string[]) => vi.stubGlobal('caches', { match: (url: string) => Promise.resolve(urls.includes(url) ? new Response() : undefined) });
+	const { hand, checker, wasmDir } = files.first;
+	const js = `${wasmDir}/vision_wasm_module_internal.js`;
+	const wasm = `${wasmDir}/vision_wasm_module_internal.wasm`;
+
+	it('FR-45 modelsSaved: true only when every file the check needs is on the device', async () => {
+		device(hand, checker, js, wasm);
+		expect(await modelsSaved()).toBe(true);
+		for (const gone of [hand, checker, js, wasm]) {
+			device(...[hand, checker, js, wasm].filter((u) => u !== gone));
+			expect(await modelsSaved(), gone).toBe(false);
+		}
+		expect(get).not.toHaveBeenCalled();
+	});
+
+	it('FR-45 modelsSaved: a browser that refuses its storage has nothing saved', async () => {
+		vi.stubGlobal('caches', { match: () => Promise.reject(new Error('refused')) });
+		expect(await modelsSaved()).toBe(false);
+		vi.stubGlobal('caches', undefined);
+		expect(await modelsSaved()).toBe(false);
 	});
 });
 

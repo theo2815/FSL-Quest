@@ -22,7 +22,7 @@ NUMBERS = {  # every key numbers.json must hold, with its type; a later task may
                'syncItems': int, 'syncBytes': int, 'progressRows': int, 'personNameChars': int},
     'tries': {'base': int, 'demoReplay': bool, 'more': int}, 'practice': {'setSize': int, 'mistakesKept': int},
     'unlock': {'starsToOpenOtherCards': int}, 'badges': {'cameraProSigns': int},
-    'signCheck': {'loadLimitSeconds': int, 'tryWindowSeconds': int, 'cameraOffWithinMs': int,
+    'signCheck': {'loadLimitSeconds': int, 'firstLoadLimitSeconds': int, 'tryWindowSeconds': int, 'cameraOffWithinMs': int,
                   'tooDarkBelow': float, 'edgeMargin': float, 'tooFarBelow': float},
 }
 NOT_RULES = {'index.json', 'text-examples.json'}  # text-examples.json has its own shape and check (verify.py)
@@ -109,6 +109,8 @@ def order(d, bad):
     for name in ('loadLimitSeconds', 'tryWindowSeconds'):
         if sc[name] < 1:
             bad.append('signCheck.%s is %d, under 1' % (name, sc[name]))
+    if sc['firstLoadLimitSeconds'] < sc['loadLimitSeconds']:
+        bad.append('signCheck.firstLoadLimitSeconds is %d, under loadLimitSeconds %d' % (sc['firstLoadLimitSeconds'], sc['loadLimitSeconds']))
     if sc['cameraOffWithinMs'] < 1:
         bad.append('signCheck.cameraOffWithinMs is %d, under 1' % sc['cameraOffWithinMs'])
     elif sc['cameraOffWithinMs'] > 1000:
