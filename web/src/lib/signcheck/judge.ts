@@ -45,6 +45,20 @@
  * Hint of a not-matched (FR-52). Hold: slower when some frame was good (a run too short); else light when the mean light
  * of the usable frames is under HINT_MARGIN * tooDarkBelow; else distance. Move: light when that mean light is under
  * HINT_MARGIN * tooDarkBelow; else slower when len < minMove; else distance.
+ *
+ * Version 3 (SC-SMARTER-2b; shared/rules/signcheck/v3/): one small net for all letters in place of saved examples, hold
+ * signs only (entriesOf). Usable frames, the reasons and the hints are as above; what a good frame is and the hold differ.
+ * Features (netFeatures), 81 numbers. p[0] to p[20] are the points of the 63 numbers above, lengths are 3D and size is the
+ * length of p[9]; in this order: x, y of p[1] to p[20]; the angle at b for each a, b, c next to each other in a chain, as
+ * atan2(length(u x v), u . v) with u = p[a] - p[b] and v = p[c] - p[b], pi when u or v has no length; length(p[tip] -
+ * p[9] / 2) / size of the 5 tips; length(p[4] - p[t]) / size for each t of TOUCH; the same for the neighbour tips 8-12,
+ * 12-16, 16-20; p[9] / size; and p[5] x p[17] / its length (0, 0, 0 when it has none).
+ * Scores (netScores). x = (feature - mean) / spread; unit j = max(0, x . hidden.weights[j] + hidden.bias[j]); letter k =
+ * 1 / (1 + exp(-z)), z = units . output.weights[k] + output.bias[k] held to -30 to 30. A usable frame is good when the
+ * asked letter's score is at least passLine and no other score is higher.
+ * Hold (forgivingStep). A run starts at a good frame and lives while two good frames next to each other are at most
+ * forgiveMs apart; a bad frame inside it counts in all. It passes at a good frame at least holdMs after its start, with at
+ * least minGood good frames that are at least goodShare of all its frames.
  */
 import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
@@ -70,7 +84,25 @@ export type SignEntry = {
 	spread?: number[];
 	depthWeight?: number;
 };
-export type Others = Readonly<Record<SignId, SignEntry>>;
+// The hold rule of a version 3 checker: holdMs as before, over a run that forgives short gaps.
+export type ForgivingHold = { holdMs: number; forgiveMs: number; minGood: number; goodShare: number };
+export type HoldRule = { holdMs: number } | ForgivingHold;
+type Layer = { weights: number[][]; bias: number[] };
+// A version 3 checker file. letters names the net's outputs in order.
+export type NetChecker = {
+	version: 3;
+	letters: SignId[];
+	mean: number[];
+	spread: number[];
+	hidden: Layer;
+	output: Layer;
+	passLine: number;
+	hold: ForgivingHold;
+};
+// One letter of a version 3 checker: the net it shares with the others, and its place in the scores.
+export type NetEntry = { kind: 'hold'; net: NetChecker; at: number };
+export type Entry = SignEntry | NetEntry;
+export type Others = Readonly<Record<SignId, Entry>>;
 
 type Hand = HandFrame['hands'][number];
 type Signs = Numbers['signCheck'];
@@ -104,6 +136,56 @@ function frameFeatures(f: HandFrame): number[] | null {
 
 export function normalize(frames: readonly HandFrame[]): number[] {
 	return frames.flatMap((f) => frameFeatures(f) ?? []);
+}
+
+type Point = readonly number[];
+const sub = (a: Point, b: Point): number[] => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: Point, b: Point): number[] => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const length = (a: Point) => Math.sqrt(dot(a, a));
+
+const TIPS = [4, 8, 12, 16, 20];
+// What the thumb tip is measured to: the other tips, the middle joints, the knuckles.
+const TOUCH = [8, 12, 16, 20, 6, 10, 14, 18, 5, 9, 13, 17];
+
+export function netFeatures(f: HandFrame): number[] | null {
+	const v = frameFeatures(f);
+	if (!v) return null;
+	const p = Array.from({ length: 21 }, (_, i) => v.slice(3 * i, 3 * i + 3));
+	const s = length(p[9]); // at least 1: its x and y alone have length 1
+	const angles = TIPS.flatMap((tip) =>
+		[tip - 3, tip - 2, tip - 1].map((b) => {
+			const u = sub(p[b === tip - 3 ? 0 : b - 1], p[b]); // every finger's chain starts at the wrist
+			const w = sub(p[b + 1], p[b]);
+			return length(u) === 0 || length(w) === 0 ? Math.PI : Math.atan2(length(cross(u, w)), dot(u, w));
+		})
+	);
+	const middle = p[9].map((c) => c / 2);
+	const faces = cross(p[5], p[17]);
+	const side = length(faces);
+	return [
+		...p.slice(1).flatMap((q) => [q[0], q[1]]),
+		...angles,
+		...TIPS.map((tip) => length(sub(p[tip], middle)) / s),
+		...TOUCH.map((t) => length(sub(p[4], p[t])) / s),
+		...[8, 12, 16].map((tip) => length(sub(p[tip], p[tip + 4])) / s),
+		...p[9].map((c) => c / s),
+		...faces.map((c) => (side > 0 ? c / side : 0))
+	];
+}
+
+const layer = (v: readonly number[], to: Layer) => to.weights.map((row, j) => row.reduce((sum, w, i) => sum + w * v[i], 0) + to.bias[j]);
+
+export function netScores(net: NetChecker, features: readonly number[]): number[] {
+	const x = features.map((v, i) => (v - net.mean[i]) / net.spread[i]);
+	const units = layer(x, net.hidden).map((u) => Math.max(0, u));
+	return layer(units, net.output).map((z) => 1 / (1 + Math.exp(-Math.min(30, Math.max(-30, z)))));
+}
+
+// The entries of a checker file, one a sign.
+export function entriesOf(file: { version: 1 | 2; signs: Record<SignId, SignEntry> } | NetChecker): Others {
+	if (file.version !== 3) return file.signs;
+	return Object.fromEntries(file.letters.map((id, at) => [id, { kind: 'hold', net: file, at }]));
 }
 
 function weights(entry: SignEntry): number[] | null {
@@ -195,22 +277,29 @@ export function cantSeeReason(frames: readonly HandFrame[], n: Signs): CantSeeRe
 function lookAlikes(entry: SignEntry, others: Others): SignEntry[] {
 	return entry.lookAlikes.map((id) => {
 		const o = others[id];
-		if (!o) throw new Error(`no entry for look-alike ${id}`);
+		if (!o || 'net' in o) throw new Error(`no entry for look-alike ${id}`);
 		return o;
 	});
 }
 
 export type FrameMark = { readonly t: number; readonly light: number; readonly usable: boolean; readonly good: boolean };
-export type HoldRun = { readonly start: number | null; readonly anyGood: boolean; readonly passedAt: number | null };
+// last, good and all: the last good frame, the good frames and all frames of a forgiving run (version 3), once it started.
+export type HoldRun = { readonly start: number | null; readonly anyGood: boolean; readonly passedAt: number | null; readonly last?: number; readonly good?: number; readonly all?: number };
 export const HOLD_START: HoldRun = { start: null, anyGood: false, passedAt: null };
 
 // Called once per try. The look-alikes and weights are built on the try's first usable frame, so a missing look-alike
 // throws only then, as judge does (a try with no usable frame still answers can't-see).
-export function frameTest(entry: SignEntry, n: Signs, others: Others = {}): (f: HandFrame) => FrameMark {
+export function frameTest(entry: Entry, n: Signs, others: Others = {}): (f: HandFrame) => FrameMark {
 	let built: { alike: readonly SignEntry[]; w: readonly number[] | null } | undefined;
 	return (f) => {
 		const usable = isUsable(f, n);
 		if (!usable) return { t: f.t, light: f.light, usable, good: false };
+		if ('net' in entry) {
+			const feats = netFeatures(f);
+			const scores = feats ? netScores(entry.net, feats) : [];
+			const own = scores[entry.at];
+			return { t: f.t, light: f.light, usable, good: own >= entry.net.passLine && scores.every((s) => own >= s) };
+		}
 		built ??= { alike: lookAlikes(entry, others), w: weights(entry) }; // the asked entry's weights, for its look-alikes' examples too
 		const { alike, w } = built;
 		const feats = frameFeatures(f);
@@ -228,19 +317,36 @@ export function holdStep(run: HoldRun, m: FrameMark, holdMs: number): HoldRun {
 	return { start, anyGood: true, passedAt: m.t - start >= holdMs ? m.t : null };
 }
 
-export function answerFromMarks(entry: SignEntry, frames: readonly HandFrame[], marks: readonly FrameMark[], n: Signs): TryAnswer {
+function forgivingStep(run: HoldRun, m: FrameMark, hold: ForgivingHold): HoldRun {
+	if (run.passedAt !== null) return run;
+	const { last = 0, good = 0, all = 0 } = run;
+	const start = run.start !== null && m.t - last > hold.forgiveMs ? null : run.start;
+	if (!m.good) return { ...run, start, all: all + 1 };
+	if (start === null) return { start: m.t, anyGood: true, passedAt: null, last: m.t, good: 1, all: 1 };
+	const next = { start, anyGood: true, last: m.t, good: good + 1, all: all + 1 };
+	const passed = m.t - start >= hold.holdMs && next.good >= hold.minGood && next.good >= hold.goodShare * next.all;
+	return { ...next, passedAt: passed ? m.t : null };
+}
+
+// The hold rule of an entry, and one mark further by it: the try, the answer and the live ring all step a run here.
+export const holdOf = (entry: Entry): HoldRule => ('net' in entry ? entry.net.hold : { holdMs: entry.holdMs });
+export const stepHold = (run: HoldRun, m: FrameMark, rule: HoldRule): HoldRun =>
+	'forgiveMs' in rule ? forgivingStep(run, m, rule) : holdStep(run, m, rule.holdMs);
+
+export function answerFromMarks(entry: Entry, frames: readonly HandFrame[], marks: readonly FrameMark[], n: Signs): TryAnswer {
 	const usable = marks.filter((m) => m.usable);
 	if (usable.length === 0) return { kind: 'cant-see', reason: cantSeeReason(frames, n) };
+	const hold = holdOf(entry);
 	let run = HOLD_START;
 	for (const m of marks) {
-		run = holdStep(run, m, entry.holdMs);
+		run = stepHold(run, m, hold);
 		if (run.passedAt !== null) return { kind: 'matched' };
 	}
 	const dim = mean(usable.map((m) => m.light)) < HINT_MARGIN * n.tooDarkBelow;
 	return { kind: 'not-matched', hint: run.anyGood ? 'slower' : dim ? 'light' : 'distance' };
 }
 
-export function judge(entry: SignEntry, frames: readonly HandFrame[], n: Signs, others: Others = {}): TryAnswer {
+export function judge(entry: Entry, frames: readonly HandFrame[], n: Signs, others: Others = {}): TryAnswer {
 	if (entry.kind === 'hold') return answerFromMarks(entry, frames, frames.map(frameTest(entry, n, others)), n);
 	const usable = frames.filter((f) => isUsable(f, n));
 	if (usable.length < 2) return { kind: 'cant-see', reason: cantSeeReason(frames, n) };

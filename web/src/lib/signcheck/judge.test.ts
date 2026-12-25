@@ -3,14 +3,19 @@ import { describe, expect, it } from 'vitest';
 import type { Numbers } from '#lib/core/numbers.ts';
 import {
 	answerFromMarks,
+	entriesOf,
 	frameTest,
 	HOLD_START,
 	holdStep,
 	judge,
+	netFeatures,
+	netScores,
 	normalize,
 	pathFromFrames,
+	stepHold,
 	type FrameMark,
 	type HandFrame,
+	type NetChecker,
 	type Others,
 	type SignEntry
 } from './judge.ts';
@@ -38,6 +43,15 @@ const files = readdirSync(folder)
 const judged = files.flatMap(({ examples }) => examples.filter((x) => x.input.op !== 'features'));
 // The run over a try's marks, as the poll steps it.
 const runOver = (marks: readonly FrameMark[], holdMs: number) => marks.reduce((run, m) => holdStep(run, m, holdMs), HOLD_START);
+
+// Version 3 (SC-SMARTER-2b): the cases of v3/, one checker a file. A folder that is gone throws here, and the last test
+// of its block fails when a case did not run or a folder here is read by nobody.
+type NetExample = { name: string; input: { op: 'judge' | 'features' | 'scores' | 'frames'; sign: string; frames: HandFrame[] }; expect: Example['expect'] & { scores?: number[] } };
+const v3 = new URL('v3/', folder);
+const netFiles = readdirSync(v3)
+	.filter((f) => f.endsWith('.json'))
+	.sort()
+	.map((f) => ({ file: `v3/${f}`, ...(JSON.parse(readFileSync(new URL(f, v3), 'utf8')) as { checker: NetChecker; examples: NetExample[] }) }));
 const find = (name: string) => judged.find((x) => x.name === name)!;
 
 describe('signcheck examples', () => {
@@ -65,6 +79,41 @@ describe('signcheck examples', () => {
 			});
 		}
 	}
+});
+
+describe('signcheck version 3 examples', () => {
+	const ran: string[] = [];
+	const close = (got: readonly number[], want: readonly number[], limit: number) => {
+		expect(got.length).toBe(want.length);
+		got.forEach((v, i) => expect(Math.abs(v - want[i]), `number ${i}`).toBeLessThanOrEqual(limit));
+	};
+	for (const { file, checker, examples } of netFiles) {
+		const entries = entriesOf(checker);
+		for (const x of examples) {
+			it(`${file}: ${x.name}`, () => {
+				const { op, sign, frames: take } = x.input;
+				if (op === 'features') close(netFeatures(take[0])!, x.expect.features!, 1e-9);
+				else if (op === 'scores') close(netScores(checker, netFeatures(take[0])!), x.expect.scores!, 1e-6);
+				else if (op === 'frames') {
+					const marks = take.map(frameTest(entries[sign], n, entries));
+					const { passedAt } = marks.reduce((run, m) => stepHold(run, m, checker.hold), HOLD_START);
+					expect({ usable: marks.map((m) => m.usable), good: marks.map((m) => m.good), passedAt }).toEqual(x.expect);
+				} else {
+					const { kind, ...why } = judge(entries[sign], take, n, entries);
+					expect({ answer: kind, ...why }).toEqual(x.expect);
+				}
+				ran.push(op);
+			});
+		}
+	}
+
+	it('every version 3 case ran, with all four ops, and no folder of cases is skipped', () => {
+		expect(ran.length).toBe(netFiles.reduce((sum, f) => sum + f.examples.length, 0));
+		expect(ran.length).toBeGreaterThanOrEqual(58);
+		expect([...new Set(ran)].sort()).toEqual(['features', 'frames', 'judge', 'scores']);
+		const folders = readdirSync(folder, { withFileTypes: true }).filter((d) => d.isDirectory());
+		expect(folders.map((d) => d.name)).toEqual(['v3']);
+	});
 });
 
 describe('judge', () => {
@@ -97,6 +146,14 @@ describe('judge', () => {
 			if ('hint' in a) expect(['light', 'distance', 'slower']).toContain(a.hint);
 			if ('reason' in a) expect(['no-hand', 'partly-out', 'too-dark', 'too-far']).toContain(a.reason);
 		}
+	});
+
+	it('netScores: sums past 30 count as 30, so two letters the net is that sure of tie (version 3)', () => {
+		const zeros = (k: number) => Array.from({ length: k }, () => 0);
+		const { checker } = netFiles[0];
+		const sure = { ...checker, output: { weights: checker.letters.map(() => zeros(checker.hidden.bias.length)), bias: checker.letters.map((_, k) => 31 + 4 * k) } };
+		const scores = netScores(sure, zeros(81));
+		expect(new Set(scores).size).toBe(1);
 	});
 
 	it('judge: a look-alike with no entry throws', () => {
