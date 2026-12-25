@@ -11,7 +11,8 @@ export const samples = {
 				return {
 					header: { title: 's10.l1', part: 2 },
 					count: { n: 1, total: 3 },
-					sign: { id: 'sign-a', word: t('letter.a') }
+					sign: { id: 'sign-a', word: t('letter.a') },
+					camera: 'on'
 				} satisfies SignPassedState;
 			},
 			leads: { onClose: 'scr-10a', onNext: 'scr-24a', onSkip: 'scr-23' }
