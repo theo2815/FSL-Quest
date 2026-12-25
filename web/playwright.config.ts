@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { FILE_CAMERA } from './tests/file-camera.ts';
 
 // The live site's address (S2-34): when it is set, the project deployed exists and nothing is built or served here.
 const deployUrl = process.env.DEPLOY_URL;
@@ -52,7 +53,7 @@ export default defineConfig({
 					use: {
 						baseURL: 'http://localhost:4175',
 						permissions: ['camera'],
-						launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }
+						launchOptions: { args: [...FILE_CAMERA, '--use-fake-ui-for-media-stream'] }
 					}
 				},
 				// The live site (S2-34): over the internet, so a slow answer gets two more tries.
