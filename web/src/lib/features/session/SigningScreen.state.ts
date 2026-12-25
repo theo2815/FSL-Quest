@@ -1,5 +1,5 @@
 import type { SignId } from '#lib/core/ids.ts';
-import type { TextKey } from '#lib/data/text.svelte.ts';
+import { t, type TextKey } from '#lib/data/text.svelte.ts';
 import type { CantSeeReason } from '#lib/signcheck/index.ts';
 import type { Count, Header, RowSign } from './main.ts';
 
@@ -9,6 +9,9 @@ export const cantSeeKey: Record<CantSeeReason, TextKey> = {
 	'too-dark': 's20b.alert.toodark',
 	'too-far': 's20b.alert.toofar'
 };
+
+/** The room is too dark (dark-room-message-1), on every camera screen: the frame's bubble. Its width is the frame's, so the corner says nothing. */
+export const darkBubble = () => ({ words: t('cam.dark'), tone: 'dark' as const, corner: 'left' as const });
 
 export type SigningState = {
 	header: Header;

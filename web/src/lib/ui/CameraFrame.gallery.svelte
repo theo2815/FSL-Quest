@@ -83,9 +83,15 @@
 	</div>
 	<div class="cell">
 		<CameraStep label={t('btn.skip')}>
-			<CameraFrame state="signing" text={t('s20.now', { sign: 'A' })} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1', { n: 1, total: 3 })} picture={dark} ring={empty} bubble={{ words: t('s20b.alert.toodark'), tone: 'cant-see', corner: 'left' }} say={t('s20b.alert.toodark')} />
+			<CameraFrame state="signing" text={t('s20.now', { sign: 'A' })} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1', { n: 1, total: 3 })} picture={dark} ring={empty} bubble={{ words: t('s20b.alert.partlyout'), tone: 'cant-see', corner: 'left' }} say={t('s20b.alert.partlyout')} />
 		</CameraStep>
 		<small>live, can't see: dark backdrop, bubble left, ring empty</small>
+	</div>
+	<div class="cell">
+		<CameraStep label={t('btn.skip')}>
+			<CameraFrame state="signing" text={t('s20.now', { sign: 'A' })} camera={t('cam.on')} mirror={t('cam.mirror')} tries={t('cam.try1', { n: 1, total: 3 })} picture={dark} ring={empty} bubble={{ words: t('cam.dark'), tone: 'dark', corner: 'left' }} say={t('cam.dark')} />
+		</CameraStep>
+		<small>a dark room: the message over the whole width, above the middle</small>
 	</div>
 	<div class="cell">
 		<CameraStep label={t('btn.skip')}>

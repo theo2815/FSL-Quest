@@ -42,11 +42,13 @@
 
 	const busy = $derived(state.phase === 'opening' || state.phase === 'trying');
 	const sign = $derived({ sign: state.sign.name });
-	// The live words of the signing screen (SCR-20), only while a try runs.
-	const say = $derived(state.phase === 'trying' ? state.cue.say : null);
+	// The live words of the signing screen (SCR-20), only while a try runs; the dark room's message whenever the camera is on.
+	const say = $derived(state.phase === 'trying' || state.cue.say === 'too-dark' ? state.cue.say : null);
 	const bubble = $derived(
 		say === null
 			? null
+			: say === 'too-dark'
+			? { words: t('cam.dark'), tone: 'dark' as const, corner: 'left' as const }
 			: { words: t(say === 'hold' ? 's20.live.hold' : WHY[say]), tone: say === 'hold' ? ('hold' as const) : ('cant-see' as const), corner: state.cue.corner }
 	);
 	const wrongRows = $derived(state.counts.rows.filter((r) => r.signed !== r.asked));

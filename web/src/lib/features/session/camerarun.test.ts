@@ -993,6 +993,28 @@ it("camerarun: live F-471 after a can't-see answer the next try keeps the can't-
 	run.stop();
 });
 
+it("camerarun: when light is back after a too-dark answer the strip stops saying it is dark, still the same try", async () => {
+	const s = spyLive();
+	const { run } = makeRun([], { factory: () => s.checker });
+	run.begin(['sign-a']);
+	run.allow();
+	await flush();
+	s.cue({ say: 'too-dark', seen: false, corner: 'right' });
+	run.startTry();
+	s.answer({ kind: 'cant-see', reason: 'too-dark' });
+	await vi.advanceTimersByTimeAsync(1);
+	expect(run.screen).toEqual({ kind: 'signing', at: 0, tryNo: 1, cantSee: 'too-dark' });
+	s.cue({ say: null, seen: false, corner: 'right' });
+	expect(run.screen).toEqual({ kind: 'signing', at: 0, tryNo: 1 });
+	// Another reason waits for the hand, as before.
+	s.answer({ kind: 'cant-see', reason: 'no-hand' });
+	await vi.advanceTimersByTimeAsync(1);
+	s.cue({ say: 'no-hand', seen: false, corner: 'right' });
+	s.cue({ say: null, seen: false, corner: 'left' });
+	expect(run.screen).toEqual({ kind: 'signing', at: 0, tryNo: 1, cantSee: 'no-hand' });
+	run.stop();
+});
+
 it('camerarun: live F-491 the screen, the outcomes and the run state carry nothing live', async () => {
 	const { plan, state } = makePlan('lesson', ['sign-a']);
 	const { run, outcomes } = makeRun([

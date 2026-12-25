@@ -16,7 +16,7 @@
 	import SessionTop from './SessionTop.svelte';
 	import SignRow from './SignRow.svelte';
 	import { countKey, skipWords } from './main.ts';
-	import { cantSeeKey, type SigningEvents, type SigningState } from './SigningScreen.state.ts';
+	import { cantSeeKey, darkBubble, type SigningEvents, type SigningState } from './SigningScreen.state.ts';
 
 	type Props = {
 		state: SigningState;
@@ -30,7 +30,8 @@
 
 	const sign = $derived({ sign: state.sign.word });
 	// While the strip says what it cannot see, the bubble stays empty: the same line twice would only repeat it (F-482).
-	const say = $derived(state.cantSee ? null : (cue?.say ?? null));
+	// The dark room's message says what to do, so it stays until there is light (dark-room-message-1).
+	const say = $derived(state.cantSee && cue?.say !== 'too-dark' ? null : (cue?.say ?? null));
 	// "Nice!" comes only from the try's saved answer, never from the feed (F-457): the run sets `nice` (LH-8).
 	const bubble = $derived(
 		state.nice
@@ -38,6 +39,8 @@
 			: say && cue
 			? say === 'hold'
 				? { words: t('s20.live.hold'), tone: 'hold' as const, corner: cue.corner }
+				: say === 'too-dark'
+				? darkBubble()
 				: { words: t(cantSeeKey[say]), tone: 'cant-see' as const, corner: cue.corner }
 			: null
 	);

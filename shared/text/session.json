@@ -26,6 +26,15 @@
     "ceb": "Pasar sa imong unang Sign\u00a0Check",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "cam.dark": {
+    "screen": "SCR-19",
+    "kind": "message",
+    "icon": null,
+    "en": "It's a bit dark here. Turn on a light so I can see your hand.",
+    "fil": "Medyo madilim dito. Buksan ang ilaw para makita ko ang kamay mo.",
+    "ceb": "Medyo ngitngit diri. Pasigaa ang suga aron makita nako ang imong kamot.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "cam.guide": {
     "screen": "SCR-19",
     "kind": "label",

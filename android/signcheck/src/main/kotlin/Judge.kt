@@ -108,8 +108,9 @@ object Judge {
 
     fun cantSeeReason(frames: List<HandFrame>, n: Numbers.SignCheck): CannotSeeReason {
         val withHand = frames.mapNotNull { f -> mainHand(f)?.let { f to it } }
-        if (withHand.isEmpty()) return CannotSeeReason.NO_HAND
+        // The light first: in a dark room the tracker often finds no hand at all (dark-room-message-1). No frame at all is NaN: NO_HAND.
         if (frames.map { it.light }.average() < n.tooDarkBelow) return CannotSeeReason.TOO_DARK
+        if (withHand.isEmpty()) return CannotSeeReason.NO_HAND
         val out = withHand.count { (_, h) -> !inside(h, n) }
         val far = withHand.count { (f, h) -> !near(f, h, n) }
         return if (out >= far) CannotSeeReason.PARTLY_OUT else CannotSeeReason.TOO_FAR

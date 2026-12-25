@@ -41,10 +41,10 @@ def is_usable(f, n):
 
 def cant_see_reason(frames, n):
     with_hand = [(f, h) for f, h in ((f, main_hand(f)) for f in frames) if h is not None]
+    if frames and mean([f['light'] for f in frames]) < n['tooDarkBelow']:
+        return 'too-dark'
     if not with_hand:
         return 'no-hand'
-    if mean([f['light'] for f in frames]) < n['tooDarkBelow']:
-        return 'too-dark'
     out = len([h for _, h in with_hand if not inside(h, n)])
     far = len([h for f, h in with_hand if not near(f, h, n)])
     return 'partly-out' if out >= far else 'too-far'

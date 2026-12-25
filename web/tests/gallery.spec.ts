@@ -379,6 +379,35 @@ test('camera frame: the picture layer is mirrored and the words on top are not (
 	expect(await frame.locator('.strip').evaluate((el) => getComputedStyle(el).backgroundColor), 'the strip is solid').not.toMatch(/rgba|transparent/);
 });
 
+// The dark room's message (dark-room-message-1): on a phone, with normal and 200% text, in every language, it leaves the
+// middle of the picture free; with normal text the frame keeps its height, so no button below it moves.
+test('camera frame dark: the message never covers the middle of the picture, Skip or the tags, also at 200% text', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	for (const width of [360, 1366])
+		for (const lang of LANGS)
+			for (const big of width === 360 ? [false, true] : [false]) {
+				await page.setViewportSize({ width, height: 800 });
+				await page.goto(`/gallery/screen/scr-20l?lang=${lang}`);
+				await page.locator('.live-bubble.dark').waitFor();
+				if (big) await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+				const where = `${lang} at ${width} px${big ? ', 200% text' : ''}`;
+				const at = await page.locator('[data-entry]').evaluate((entry) => {
+					const box = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect;
+					const cam = entry.querySelector('[data-camera]')!;
+					const [frame, bubble] = [box(cam), box(cam.querySelector('.live-bubble')!)];
+					const others = [...cam.querySelectorAll('.top > *, .strip, .tag'), entry.querySelector('[data-skip]')!].map(box).filter((b) => b.width > 0);
+					cam.querySelector('.live-layer')!.remove();
+					return { frame, bubble, others, without: box(cam).height };
+				});
+				const middle = at.frame.top + at.frame.height / 2;
+				expect(at.bubble.bottom < middle || at.bubble.top > middle, `${where}: the middle is free`).toBe(true);
+				expect(at.bubble.top >= at.frame.top && at.bubble.bottom <= at.frame.bottom, `${where}: inside the frame`).toBe(true);
+				for (const o of at.others)
+					expect(at.bubble.right <= o.left || o.right <= at.bubble.left || at.bubble.bottom <= o.top || o.bottom <= at.bubble.top, `${where}: clear of the tags, the strip and Skip`).toBe(true);
+				if (!big) expect(at.frame.height, `${where}: the frame does not grow`).toBeCloseTo(at.without, 0);
+			}
+});
+
 // SignCheckReadyScreen (S3-11a, F-190, F-202): hands-seen shows its frame state and line before a try is used (FR-51).
 test('camera ready: hands seen draws the hands-seen frame and its line, a plain ready screen does not', async ({ page }) => {
 	await page.goto('/gallery/screen/scr-19');
