@@ -4,7 +4,9 @@ import { CheckerError, type CheckerFailure } from './signchecker.ts';
 // The stream stays in memory; nothing here stores, logs or sends a frame (FR-42). It ends the camera on stop(), on
 // pagehide, when a track ends, and when the camera permission is taken back: the S3-01 trial (Result 14) ended the
 // track from its own permission handler, so a revoke is not left to the browser.
-export type Camera = { open(): Promise<MediaStream>; readonly stream: MediaStream | null; stop(): void };
+// isOn is what the camera marks say: true from the moment the browser may open the camera, so before the stream is here,
+// until the camera ends or could not open. onChange calls back at each change of it.
+export type Camera = { open(): Promise<MediaStream>; readonly stream: MediaStream | null; stop(): void; isOn: () => boolean; onChange: (cb: () => void) => () => void };
 
 export function failureOf(error: unknown): CheckerFailure {
 	const name = error instanceof Error ? error.name : '';
@@ -27,6 +29,14 @@ export function createCamera(): Camera {
 	let permission: PermissionStatus | null = null;
 	// Counts stop() calls, so an open still waiting on the browser knows it was stopped meanwhile.
 	let stops = 0;
+	let on = false;
+	const listeners = new Set<() => void>();
+
+	const setOn = (next: boolean) => {
+		if (on === next) return;
+		on = next;
+		for (const cb of [...listeners]) cb();
+	};
 
 	// Any change away from granted (revoked to prompt, or denied) ends the camera; prompt to granted does not.
 	const onPermission = () => {
@@ -39,7 +49,7 @@ export function createCamera(): Camera {
 		permission?.removeEventListener('change', onPermission);
 		permission = null;
 		const live = stream;
-		if (!live) return;
+		if (!live) return setOn(false);
 		stream = null;
 		for (const track of live.getTracks()) {
 			track.removeEventListener('ended', stop);
@@ -47,6 +57,7 @@ export function createCamera(): Camera {
 			// track.stop() fires no 'ended': say it, so a picture on screen clears when the camera ends itself (live-picture).
 			track.dispatchEvent(new Event('ended'));
 		}
+		setOn(false);
 	}
 
 	async function open(): Promise<MediaStream> {
@@ -59,10 +70,16 @@ export function createCamera(): Camera {
 			// A denied permission is never asked again from code (SR-12).
 			if (now?.state === 'denied') throw new CheckerError('blocked');
 			let opened: MediaStream;
+			// While the browser's question is open the camera is not. A browser that cannot tell us counts as may be open.
+			const answered = () => setOn(now?.state === 'granted');
+			if (now?.state === 'prompt') now.addEventListener('change', answered);
+			else setOn(true);
 			try {
 				opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
 			} catch (e) {
 				throw new CheckerError(failureOf(e));
+			} finally {
+				now?.removeEventListener('change', answered);
 			}
 			if (stream || stops !== asked) {
 				// Two opens raced, or stop() came while the browser was asking: the camera never stays on behind a stop.
@@ -71,12 +88,16 @@ export function createCamera(): Camera {
 				throw new CheckerError('stopped');
 			}
 			stream = opened;
+			setOn(true);
 			permission = now;
 			permission?.addEventListener('change', onPermission);
 			for (const track of opened.getVideoTracks()) track.addEventListener('ended', stop);
 			return opened;
 		} catch (e) {
-			if (!stream) window.removeEventListener('pagehide', stop);
+			if (!stream) {
+				window.removeEventListener('pagehide', stop);
+				setOn(false);
+			}
 			throw e;
 		}
 	}
@@ -86,6 +107,11 @@ export function createCamera(): Camera {
 		stop,
 		get stream() {
 			return stream;
+		},
+		isOn: () => on,
+		onChange(cb) {
+			listeners.add(cb);
+			return () => void listeners.delete(cb);
 		}
 	};
 }

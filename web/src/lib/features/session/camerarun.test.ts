@@ -4,11 +4,13 @@ import type { Content } from '#lib/core/content.ts';
 import { assemblePlan, type Activity, type Plan } from '#lib/core/engine/plan.ts';
 import type { RunState } from '#lib/core/engine/state.ts';
 import { startRun } from '#lib/core/engine/step.ts';
+import type { SignId } from '#lib/core/ids.ts';
 import { loadContent } from '#lib/data/content.ts';
 import { numbers } from '#lib/data/rules.ts';
 import { setLang } from '#lib/data/text.svelte.ts';
 import {
 	CheckerError,
+	createWebChecker,
 	NO_LIVE,
 	type CantSeeReason,
 	type CheckerFailure,
@@ -86,6 +88,15 @@ function makeRun(
 	const run = createCameraRun({ checker, numbers, clock, activity: opts.activity ?? 'lesson', onOutcome });
 	return { run, outcomes, checkers };
 }
+
+/** What a checker with a camera on this made-up track tells the run (FR-54). */
+const cameraOf = (track: EventTarget & { readyState: string }): Pick<SignChecker, 'cameraOn' | 'onCamera'> => ({
+	cameraOn: () => track.readyState === 'live',
+	onCamera(cb) {
+		track.addEventListener('ended', cb);
+		return () => track.removeEventListener('ended', cb);
+	}
+});
 
 function makePlan(activity: Activity, camera: string[] = ['sign-a']): { plan: Plan; state: RunState } {
 	const plan = assemblePlan({
@@ -712,6 +723,7 @@ it('camerarun: the signing view says camera on only while the camera is on', asy
 	const custom: SignChecker = {
 		state: 'ready',
 		stream: fakeStream,
+		...cameraOf(trackTarget),
 		onState: () => () => {},
 		start: () => Promise.resolve(),
 		tryOnce: () => new Promise<TryAnswer>(() => {}),
@@ -747,6 +759,7 @@ it('FR-54 camerarun: the passed view says camera on until the camera stops, by i
 		const checker: SignChecker = {
 			state: 'ready',
 			stream: { getTracks: () => [track] } as unknown as MediaStream,
+			...cameraOf(track),
 			onState: () => () => {},
 			start: () => Promise.resolve(),
 			tryOnce: () => Promise.resolve<TryAnswer>({ kind: 'matched' }),
@@ -838,6 +851,7 @@ it("camerarun: live-picture FR-50 the ready, signing and missed views carry the 
 		factory: () => ({
 			state: 'ready',
 			stream: fakeStream,
+			...cameraOf(track),
 			onState: () => () => {},
 			start: () => Promise.resolve(),
 			tryOnce: () => new Promise<TryAnswer>((r) => (answer = r)),
@@ -859,11 +873,11 @@ it("camerarun: live-picture FR-50 the ready, signing and missed views carry the 
 	await flush();
 	const vMiss = view();
 	expect(vMiss?.screen === 'sign-missed' && !vMiss.state.replay && vMiss.state.stream).toBe(fakeStream);
-	// The camera ends while the Missed screen waits: no frozen picture stays.
+	// The camera ends while the Missed screen waits: no frozen picture stays, and the stopped screen comes.
 	track.readyState = 'ended';
 	track.dispatchEvent(new Event('ended'));
-	const vEnded = view();
-	expect(vEnded?.screen === 'sign-missed' && !vEnded.state.replay && vEnded.state.stream).toBeNull();
+	expect(run.stream).toBeNull();
+	expect(view()).toMatchObject({ screen: 'checker-loading', state: { failed: 'stopped' } });
 	run.stop();
 	expect(run.stream).toBeNull();
 });
@@ -1198,4 +1212,183 @@ it('camerarun: nice F-473 a double Skip tap through the Nice moment records no s
 	run.skip();
 	await flush();
 	expect(outcomes.slice(1)).toEqual([{ t: 'skipped' }, { t: 'item-over' }]);
+});
+
+/** The website's own checker and camera on a made-up device, with the answers of [script]; no real camera, no picture. */
+function deviceRun(script: TryAnswer[] = [], opts: { permission?: 'prompt' | 'granted'; activity?: Activity; onOutcome?: (o: CameraOutcome) => Promise<void> } = {}) {
+	const track: EventTarget & { readyState: string; stop: () => void } = Object.assign(new EventTarget(), { readyState: 'live', stop: () => void (track.readyState = 'ended') });
+	const permission = Object.assign(new EventTarget(), { state: opts.permission ?? 'prompt' });
+	let answer!: (s: MediaStream) => void;
+	let loaded!: () => void;
+	const getUserMedia = vi.fn(() => new Promise<MediaStream>((done) => (answer = done)));
+	vi.stubGlobal('window', winTarget);
+	vi.stubGlobal('navigator', { mediaDevices: { getUserMedia }, permissions: { query: () => Promise.resolve(permission) } });
+	const factory = (): SignChecker => {
+		const real = createWebChecker({
+			loadModels: () => new Promise((done) => (loaded = () => done({ hand: new Uint8Array(), checker: { version: 1, signs: {} }, wasmDir: '' }))),
+			createEyes: () => ({ start: () => Promise.resolve(), onFrame: () => () => {}, stop: () => {} })
+		});
+		return Object.assign(Object.create(real) as SignChecker, { tryOnce: () => Promise.resolve(script.shift()!) });
+	};
+	const { run } = makeRun([], { factory, activity: opts.activity, onOutcome: opts.onOutcome });
+	const { plan, state } = makePlan('lesson', ['sign-a', 'sign-b']);
+	// As the holders draw it: the header's mark from the run, again on every change, and only then.
+	let drawn: ReturnType<typeof cameraView>;
+	run.onChange(() => (drawn = cameraView({ run, c: content, plan, state, header: { ...header, cameraOff: !run.cameraOn }, l: 'en', n: numbers, onClose: () => {} })));
+	return {
+		run,
+		/** What the learner sees now: the screen, and whether its marks say the camera is on. */
+		shows: () => `${drawn?.screen} ${drawn?.state.header.cameraOff ? 'off' : 'on'}`,
+		drawn: () => drawn,
+		async allowed() {
+			permission.state = 'granted';
+			permission.dispatchEvent(new Event('change'));
+			await flush();
+		},
+		async opened() {
+			track.readyState = 'live';
+			answer({ getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream);
+			await flush();
+		},
+		async loaded() {
+			loaded();
+			await flush();
+		},
+		async ready(signs: SignId[] = ['sign-a']) {
+			run.begin(signs);
+			run.allow();
+			await flush();
+			await this.opened();
+			await this.loaded();
+		},
+		async unplug() {
+			track.readyState = 'ended';
+			track.dispatchEvent(new Event('ended'));
+			await flush();
+		}
+	};
+}
+
+it('FR-54 camerarun: while it loads the marks say off until the camera may open, then on', async () => {
+	const asked = deviceRun();
+	asked.run.begin(['sign-a']);
+	asked.run.allow();
+	await flush();
+	expect(asked.shows()).toBe('checker-loading off'); // the browser's question is not answered yet
+	await asked.allowed();
+	expect(asked.shows()).toBe('checker-loading on');
+	await asked.opened();
+	expect(asked.shows()).toBe('checker-loading on');
+	await asked.loaded();
+	expect(asked.shows()).toBe('sign-check-ready on');
+	asked.run.stop();
+
+	const before = deviceRun([], { permission: 'granted' }); // allowed on an earlier visit: no question comes
+	before.run.begin(['sign-a']);
+	before.run.allow();
+	await flush();
+	expect(before.shows()).toBe('checker-loading on');
+	await before.opened();
+	await before.unplug(); // lost while the models load
+	expect(before.shows()).toBe('checker-loading off');
+	before.run.stop();
+});
+
+it('FR-54 camerarun: a camera lost on the ready or missed screen shows the stopped screen, as one lost in a try does', async () => {
+	const ready = deviceRun();
+	await ready.ready();
+	expect(ready.shows()).toBe('sign-check-ready on');
+	await ready.unplug();
+	expect(ready.run.screen).toEqual({ kind: 'loading', failed: 'stopped' });
+	expect(ready.shows()).toBe('checker-loading off');
+	ready.run.stop();
+
+	const missed = deviceRun([{ kind: 'not-matched', hint: 'light' }]);
+	await missed.ready();
+	missed.run.startTry();
+	await flush();
+	expect(missed.shows()).toBe('sign-missed on');
+	await missed.unplug();
+	expect(missed.run.screen).toEqual({ kind: 'loading', failed: 'stopped' });
+	expect(missed.shows()).toBe('checker-loading off');
+	missed.run.stop();
+});
+
+it('FR-54 camerarun: a camera lost on the passed screen keeps the pass with the mark off, and Next shows the stopped screen', async () => {
+	const r = deviceRun([{ kind: 'matched' }]);
+	await r.ready(['sign-a', 'sign-b']);
+	r.run.startTry();
+	await flush();
+	await vi.advanceTimersByTimeAsync(NICE_MS);
+	const mark = () => {
+		const v = r.drawn();
+		return v?.screen === 'sign-passed' ? v.state.camera : undefined;
+	};
+	expect(mark()).toBe('on');
+	await r.unplug();
+	expect(r.shows()).toBe('sign-passed off');
+	expect(mark()).toBe('off');
+	r.run.next();
+	expect(r.run.screen).toEqual({ kind: 'loading', failed: 'stopped' });
+	r.run.stop();
+});
+
+it('FR-44 FR-54 camerarun: a camera lost when no try is left keeps the missed screen with the mark off', async () => {
+	const miss: TryAnswer = { kind: 'not-matched', hint: 'light' };
+	const r = deviceRun([miss, miss, miss, miss, miss, miss]);
+	await r.ready();
+	for (let i = 0; i < 3; i++) {
+		r.run.startTry();
+		await flush();
+	}
+	r.run.tryAgain(); // after the demo replay: the camera again
+	await flush();
+	await r.opened();
+	await r.loaded();
+	for (let i = 0; i < 3; i++) {
+		r.run.startTry();
+		await flush();
+	}
+	expect(r.run.screen).toMatchObject({ kind: 'missed', only: 'skip' });
+	expect(r.shows()).toBe('sign-missed on');
+	await r.unplug();
+	expect(r.run.screen).toMatchObject({ kind: 'missed', only: 'skip' });
+	expect(r.shows()).toBe('sign-missed off');
+	r.run.stop();
+});
+
+it('FR-54 camerarun: Skip turns the marks off at once on every camera screen, before the skip is saved', async () => {
+	const slow = (o: CameraOutcome) => (o.t === 'skipped' ? new Promise<void>(() => {}) : Promise.resolve());
+	const ready = deviceRun([], { onOutcome: slow });
+	await ready.ready();
+	ready.run.skip();
+	expect(ready.shows()).toBe('sign-check-ready off');
+	ready.run.stop();
+
+	const missed = deviceRun([{ kind: 'not-matched', hint: 'light' }], { onOutcome: slow });
+	await missed.ready();
+	missed.run.startTry();
+	await flush();
+	missed.run.skip();
+	expect(missed.shows()).toBe('sign-missed off');
+	missed.run.stop();
+
+	const signing = makeRun([], {
+		onOutcome: slow,
+		factory: () => ({ ...createStandInChecker([]), state: 'ready', tryOnce: () => new Promise<TryAnswer>(() => {}) })
+	});
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	let drawn: string | undefined;
+	signing.run.onChange(() => {
+		const v = cameraView({ run: signing.run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} });
+		drawn = v?.screen === 'signing' ? v.state.camera : undefined;
+	});
+	signing.run.begin(['sign-a']);
+	signing.run.allow();
+	await flush();
+	signing.run.startTry();
+	expect(drawn).toBe('on');
+	signing.run.skip();
+	expect(drawn).toBe('off');
+	signing.run.stop();
 });

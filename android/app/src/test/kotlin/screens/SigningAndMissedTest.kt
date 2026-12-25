@@ -24,6 +24,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import ph.fslquest.app.LocalNumbers
+import ph.fslquest.app.features.session.CheckerLoadingScreen
+import ph.fslquest.app.features.session.CheckerLoadingState
 import ph.fslquest.app.features.session.Count
 import ph.fslquest.app.features.session.Header
 import ph.fslquest.app.features.session.Miss
@@ -108,6 +110,24 @@ class SigningAndMissedTest {
         shown(text.t(TextKeys.cam_on))
         rule.runOnIdle { screen = { SignPassedScreen(passed, text, {}, {}, {}) } }
         gone(text.t(TextKeys.cam_on))
+    }
+
+    @Test
+    fun `FR-54 the top bar and the camera frame say Camera off together`() {
+        val header = signing.header.copy(cameraOff = true)
+        val whileOff = mapOf<String, @Composable () -> Unit>(
+            "loading" to { CheckerLoadingScreen(CheckerLoadingState(header), text, {}, {}, {}) },
+            "ready" to { SignCheckReadyScreen(SignCheckReadyState(header, signing.count, sign, signing.tries), text, {}, {}, {}) },
+            "signing" to { SigningScreen(signing.copy(header = header, cameraOn = false), text, {}, {}) },
+            "missed" to { SignMissedScreen(missed(Miss(Count(6, 6), MissHint.MORE_LIGHT, onlySkip = true)).copy(header = header), text, {}, {}, {}) },
+        )
+        var screen by mutableStateOf(whileOff.getValue("loading"))
+        rule.setContent { FslTheme { screen() } }
+        for ((name, one) in whileOff) {
+            rule.runOnIdle { screen = one }
+            val said = listOf(TextKeys.cam_off, TextKeys.cam_on).map { rule.onAllNodesWithText(text.t(it), useUnmergedTree = true).fetchSemanticsNodes().size }
+            assertEquals(name, listOf(2, 0), said)
+        }
     }
 
     @Test

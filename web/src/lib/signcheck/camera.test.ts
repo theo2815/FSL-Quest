@@ -164,6 +164,41 @@ describe('camera', () => {
 		expect(camera.stream).toBeNull();
 	});
 
+	it('FR-54 camera: isOn is true from the moment the browser may open the camera until it ends, and each change is told', async () => {
+		const camera = createCamera();
+		const told: boolean[] = [];
+		camera.onChange(() => told.push(camera.isOn()));
+		let answer!: (s: MediaStream) => void;
+		getUserMedia.mockReturnValue(new Promise<MediaStream>((done) => (answer = done)));
+		const opening = camera.open();
+		await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+		expect(camera.isOn()).toBe(false); // the question is still open
+		status.state = 'granted';
+		status.dispatchEvent(new Event('change'));
+		expect(camera.isOn()).toBe(true); // before the stream is here
+		answer(current.stream);
+		await opening;
+		current.tracks[0].dispatchEvent(new Event('ended'));
+		expect(camera.isOn()).toBe(false);
+		expect(told).toEqual([true, false]);
+	});
+
+	it('FR-54 camera: isOn is true at once when the camera is allowed already or the browser cannot tell, and false when it does not open', async () => {
+		for (const known of [true, false]) {
+			if (known) query.mockResolvedValueOnce(Object.assign(new EventTarget(), { state: 'granted' }));
+			else query.mockRejectedValueOnce(new TypeError('camera'));
+			let refuse!: (e: Error) => void;
+			getUserMedia.mockClear().mockReturnValueOnce(new Promise<MediaStream>((_, no) => (refuse = no)));
+			const camera = createCamera();
+			const opening = camera.open();
+			await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+			expect(camera.isOn()).toBe(true);
+			refuse(Object.assign(new Error('NotReadableError'), { name: 'NotReadableError' }));
+			await expect(opening).rejects.toSatisfy(failure('in-use'));
+			expect(camera.isOn()).toBe(false);
+		}
+	});
+
 	it('camera: an error with no known name is in-use', async () => {
 		failWith('SomethingNewError');
 		await expect(createCamera().open()).rejects.toSatisfy(failure('in-use'));

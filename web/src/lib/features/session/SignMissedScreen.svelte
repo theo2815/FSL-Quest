@@ -39,6 +39,8 @@
 			{#if state.replay}
 				<p class="word">{t('s19.word', sign)}</p>
 				<SignerBox kind="demo" text={t('s19.demo', sign)} photoSrc={state.photoSrc} />
+			{:else if state.header.cameraOff}
+				<CameraFrame state="off" text={t('s16.f3')} camera={t('cam.off')} />
 			{:else}
 				<CameraFrame
 					state="ready"

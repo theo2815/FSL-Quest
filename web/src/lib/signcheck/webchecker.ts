@@ -165,6 +165,8 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			listeners.add(cb);
 			return () => void listeners.delete(cb);
 		},
+		cameraOn: camera.isOn,
+		onCamera: camera.onChange,
 		start,
 		async tryOnce(sign, windowMs) {
 			const entry = file && Object.hasOwn(file.signs, sign) ? file.signs[sign] : undefined;

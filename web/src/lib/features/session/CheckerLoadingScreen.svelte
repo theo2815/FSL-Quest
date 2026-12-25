@@ -1,9 +1,9 @@
 <script lang="ts">
-	// SCR-18 Getting the sign check ready (F-12, F-13; FR-45, FR-54, NFR-05, NFR-33): the camera is on, so its mark
-	// shows, and "Skip for now" works while it loads. If the sign check is not ready in 10 seconds, or stops, it says so
-	// in plain words with no error code, the camera turns off, and skipping becomes the main way on. In an exam
-	// (SCR-56) it says the teacher can allow a redo (FR-100), and shows no character.
-	// While it loads, a line under the camera-on mark says the frames stay on this device (FR-42; OS-8: "device").
+	// SCR-18 Getting the sign check ready (F-12, F-13; FR-45, FR-54, NFR-05, NFR-33): the camera mark says on from the
+	// moment the camera may open, as the top bar does, and "Skip for now" works while it loads. If the sign check is not
+	// ready in 10 seconds, or stops, it says so in plain words with no error code, the camera turns off, and skipping
+	// becomes the main way on. In an exam (SCR-56) it says the teacher can allow a redo (FR-100), and shows no character.
+	// While it loads, a line under the camera frame says the frames stay on this device (FR-42; OS-8: "device").
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import FocusScreen from '#lib/ui/FocusScreen.svelte';
@@ -41,7 +41,7 @@
 	{:else}
 		<FocusScreen>
 			{#snippet media()}
-				<CameraFrame state="getting-ready" text={t('s18a.title')} camera={t('cam.on')} />
+				<CameraFrame state="getting-ready" text={t('s18a.title')} camera={t(state.header.cameraOff ? 'cam.off' : 'cam.on')} cameraOff={state.header.cameraOff} />
 				<InlineStatus icon="shield-check" text={t('s18a.device')} />
 			{/snippet}
 			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>

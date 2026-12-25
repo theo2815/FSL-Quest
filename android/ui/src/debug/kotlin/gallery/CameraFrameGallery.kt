@@ -19,6 +19,9 @@ fun CameraFrameGallery(t: Lines) = States {
     Cell("getting ready") {
         CameraStep(skip, {}, name = "$skip, getting ready") { CameraFrame(CameraState.GETTING_READY, t("s18a.title"), t("cam.on")) }
     }
+    Cell("getting ready, the camera not open yet") {
+        CameraStep(skip, {}, name = "$skip, not open yet") { CameraFrame(CameraState.GETTING_READY, t("s18a.title"), t("cam.off"), cameraOff = true) }
+    }
     Cell("ready: the words in the strip, mirror view, try 1 of 3") {
         CameraStep(skip, {}, name = "$skip, ready") { CameraFrame(CameraState.READY, t("cam.guide"), t("cam.on"), mirror = t("cam.mirror"), tries = try1) }
     }

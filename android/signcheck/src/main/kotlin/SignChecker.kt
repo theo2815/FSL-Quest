@@ -9,6 +9,12 @@ interface SignChecker {
     // Returns the function that removes the listener.
     fun onState(listener: (CheckState) -> Unit): () -> Unit
 
+    // Whether the camera is, or may be, open now (FR-54). A checker with no camera of its own counts as on once it is ready.
+    val cameraOn: Boolean get() = true
+
+    // Called at each change of cameraOn. Returns the function that removes the listener.
+    fun onCamera(listener: () -> Unit): () -> Unit = {}
+
     // Throws a CheckerError.
     suspend fun start()
 

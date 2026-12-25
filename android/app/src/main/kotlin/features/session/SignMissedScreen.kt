@@ -30,7 +30,7 @@ import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
 
 /**
- * A miss, with the camera still on.
+ * A miss, with the camera still on, unless it was lost or a skip is being saved (the header's cameraOff).
  * @param tries the try that comes next (FR-44).
  * @param hint the one camera hint of three (FR-52).
  * @param tip the FSL reviewer's tip for the sign; null until the reviewer has written it, and then no tip row shows.
@@ -69,6 +69,8 @@ fun SignMissedScreen(state: SignMissedState, text: Text, onClose: () -> Unit, on
                 if (miss == null) {
                     SignWord(text.t(TextKeys.s19_word, sign))
                     SignerBox(text.t(TextKeys.s19_demo, sign), kind = SignerKind.DEMO, photoPath = state.photoPath)
+                } else if (header.cameraOff) {
+                    CameraFrame(CameraState.OFF, text.t(TextKeys.s16_f3), text.t(TextKeys.cam_off))
                 } else {
                     CameraFrame(
                         CameraState.READY, text.t(TextKeys.cam_guide), text.t(TextKeys.cam_on),

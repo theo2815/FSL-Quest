@@ -50,14 +50,18 @@
 				<InlineStatus icon="timer" text={t('s62.notimer')} />
 				<InlineStatus icon="trophy" text={t('s62.better')} />
 			{/if}
-			<CameraFrame
-				state={state.handsSeen ? 'hands-seen' : 'ready'}
-				text={t(state.handsSeen ? 'cam.handsSeen' : 'cam.guide')}
-				camera={t('cam.on')}
-				mirror={t('cam.mirror')}
-				tries={t('cam.try1', state.tries)}
-				picture={state.stream === undefined ? undefined : live}
-			/>
+			{#if state.header.cameraOff}
+				<CameraFrame state="off" text={t('s16.f3')} camera={t('cam.off')} />
+			{:else}
+				<CameraFrame
+					state={state.handsSeen ? 'hands-seen' : 'ready'}
+					text={t(state.handsSeen ? 'cam.handsSeen' : 'cam.guide')}
+					camera={t('cam.on')}
+					mirror={t('cam.mirror')}
+					tries={t('cam.try1', state.tries)}
+					picture={state.stream === undefined ? undefined : live}
+				/>
+			{/if}
 			{#if state.row}
 				<SignRow row={state.row} />
 				<InlineStatus icon="info" text={t('s27.each')} />

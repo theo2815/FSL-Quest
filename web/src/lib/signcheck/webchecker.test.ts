@@ -38,7 +38,9 @@ function rig(opts: { file?: CheckerFile; cameraFails?: CheckerError; loadFails?:
 		stop() {
 			log.push('camera.stop');
 			live = null;
-		}
+		},
+		isOn: () => live !== null,
+		onChange: () => () => {}
 	};
 	const emit = (f: HandFrame) => callbacks.forEach((cb) => cb(f));
 	const eyes: Eyes = {
