@@ -144,6 +144,7 @@ test('camera-live: F-485 FR-50 the bubble, the spoken line and the ring follow t
 	await expect.poll(level, { timeout: 5_000 }).toBe(1);
 	// "Hold it!" arrives while the ring fills: it must not blank it, not even for one frame (SC-SMARTER-2b).
 	const seen = await levels.jsonValue();
+	expect(seen).toContain(1); // the ring watched is the one that filled
 	const filling = seen.slice(seen.findIndex((v) => v > 0), seen.indexOf(1));
 	expect(filling.length).toBeGreaterThan(1);
 	expect(filling).not.toContain(0);
