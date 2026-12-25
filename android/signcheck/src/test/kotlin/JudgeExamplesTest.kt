@@ -2,9 +2,14 @@ package ph.fslquest.signcheck
 
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,6 +32,7 @@ class JudgeExamplesTest {
         val reason: String? = null,
         val hint: String? = null,
         val features: List<Double>? = null,
+        val scores: List<Double>? = null,
         val usable: List<Boolean>? = null,
         val good: List<Boolean>? = null,
         val passedAt: Double? = null,
@@ -36,14 +42,26 @@ class JudgeExamplesTest {
     private data class Example(val name: String, val why: String? = null, val input: Input, val expect: Expect)
 
     @Serializable
-    private data class Examples(val examples: List<Example>)
+    private data class Examples(val checker: JsonObject? = null, val examples: List<Example>)
 
     private val json = Json { ignoreUnknownKeys = true }
     private val n = Json.decodeFromString<Numbers>(File("../../shared/rules/numbers.json").readText()).signCheck
-    private val files = File("../../shared/rules/signcheck").listFiles().orEmpty()
+    private val folder = File("../../shared/rules/signcheck")
+
+    private fun casesIn(folder: File) = folder.listFiles().orEmpty()
         .filter { it.name.endsWith(".json") && !it.name.endsWith(".hands.json") }.sortedBy { it.name }
-        .associate { it.name to json.decodeFromString<Examples>(it.readText()).examples }
-    private val judged = files.values.flatten().filter { it.input.op != "features" }
+
+    // A file of v3/ has one checker for all its examples: each gets the entry the app itself would read from it.
+    private fun v3Examples(file: File): List<Example> {
+        val (checker, examples) = json.decodeFromString<Examples>(file.readText())
+        val read = Judge.checkerFrom(checker!!.toString())
+        assertTrue(file.name, wellFormed(read))
+        return examples.map { it.copy(input = it.input.copy(checker = read.signs.getValue(it.input.sign), others = read.signs)) }
+    }
+
+    private val files = casesIn(folder).associate { it.name to json.decodeFromString<Examples>(it.readText()).examples } +
+        casesIn(File(folder, "v3")).associate { "v3/${it.name}" to v3Examples(it) }
+    private val judged = files.values.flatten().filter { it.input.op == "judge" || it.input.op == "frames" }
 
     // The word map to the website's answers; no else, so a new word stops the build here.
     private fun words(a: CheckAnswer): String = when (a) {
@@ -72,17 +90,18 @@ class JudgeExamplesTest {
             fun compare(gave: Any?, expected: Any?) {
                 if (gave != expected) problems += "$file: ${x.name}: gave $gave, expected $expected"
             }
+            fun compareNumbers(got: List<Double>, want: List<Double>, within: Double) {
+                if (got.size != want.size) compare("${got.size} numbers", "${want.size} numbers")
+                else got.indices.firstOrNull { !(abs(got[it] - want[it]) <= within) }
+                    ?.let { compare("${input.op}[$it] = ${got[it]}", want[it]) }
+            }
+            val net = input.checker?.net
             when (input.op) {
-                "features" -> {
-                    val got = normalize(input.frames)
-                    val want = expect.features!!
-                    if (got.size != want.size) compare("${got.size} numbers", "${want.size} numbers")
-                    else got.indices.firstOrNull { !(abs(got[it] - want[it]) <= 1e-9) }
-                        ?.let { compare("features[$it] = ${got[it]}", want[it]) }
-                }
+                "features" -> compareNumbers(if (net != null) netFeatures(input.frames.single())!! else normalize(input.frames), expect.features!!, 1e-9)
+                "scores" -> compareNumbers(netScores(net!!, netFeatures(input.frames.single())!!), expect.scores!!, 1e-6)
                 "frames" -> {
                     val marks = input.frames.map(Judge.frameTest(input.checker!!, n, input.others))
-                    val run = marks.fold(HOLD_START) { r, m -> Judge.holdStep(r, m, input.checker.holdMs) }
+                    val run = marks.fold(HOLD_START) { r, m -> Judge.holdStep(r, m, input.checker) }
                     compare(marks.map { it.usable }, expect.usable!!)
                     compare(marks.map { it.good }, expect.good!!)
                     compare(run.passedAt, expect.passedAt)
@@ -90,14 +109,61 @@ class JudgeExamplesTest {
                 "judge" -> compare(words(judgeOf(x)), listOfNotNull(expect.answer!!, expect.reason, expect.hint).joinToString(" "))
                 else -> error("$file: ${x.name}: unknown op ${input.op}")
             }
-            ran.merge(input.op, 1, Int::plus)
+            ran.merge(if (net != null) "v3 ${input.op}" else input.op, 1, Int::plus)
         }
         println("INFO signcheck examples: $ran")
         assertEquals(emptyList<String>(), problems)
-        val four = setOf("frames-synthetic.json", "hold-synthetic.json", "move-synthetic.json", "reasons-synthetic.json")
-        assertTrue("${files.keys}", files.keys.containsAll(four) && files.values.all { it.isNotEmpty() })
+        val named = setOf(
+            "frames-synthetic.json", "hold-synthetic.json", "move-synthetic.json", "reasons-synthetic.json",
+            "v3/hold-synthetic.json", "v3/min-good-synthetic.json", "v3/net-synthetic.json",
+        )
+        assertTrue("${files.keys}", files.keys.containsAll(named) && files.values.all { it.isNotEmpty() })
+        // Every case file under the folder ran, whatever folder it sits in: a new one is never skipped in silence.
+        val there = folder.walk().filter { it.name.endsWith(".json") && !it.name.endsWith(".hands.json") }
+        assertEquals(there.map { it.relativeTo(folder).invariantSeparatorsPath }.toSet(), files.keys)
         assertEquals(files.values.sumOf { it.size }, ran.values.sum())
-        assertEquals(setOf("judge", "features", "frames"), ran.keys)
+        assertEquals(setOf("judge", "features", "frames", "v3 judge", "v3 features", "v3 frames", "v3 scores"), ran.keys)
+        val v3 = ran.filterKeys { it.startsWith("v3 ") }.values.sum()
+        assertTrue("only $v3 version 3 cases ran, SC-SMARTER-2a wrote 58", v3 >= 58)
+    }
+
+    /**
+     * The shared hands all have the middle knuckle at the wrist's depth, so they cannot tell whether a length is divided by
+     * the hand's own 3D size. Leaning a hand back changes no angle and no length between its points, seen from the hand.
+     */
+    @Test
+    fun aHandThatLeansBackKeepsItsAnglesAndDistances() {
+        val frame = files.getValue("v3/net-synthetic.json").first { it.name == "v3-features-wide-picture" }.input.frames.single()
+        val (x0, y0, z0) = frame.hands[0].points[0]
+        fun leaned(by: Double) = netFeatures(
+            frame.copy(hands = frame.hands.map { h ->
+                h.copy(points = h.points.map { (x, y, z) ->
+                    val (up, deep) = y - y0 to (z - z0) * frame.aspect // the depth counts in picture widths, as x does
+                    listOf(x, y0 + up * cos(by) - deep * sin(by), z0 + (up * sin(by) + deep * cos(by)) / frame.aspect)
+                })
+            }),
+        )!!
+        val flat = leaned(0.0)
+        for (by in listOf(-0.7, 0.3, 0.9)) {
+            val got = leaned(by)
+            for (i in 40..74) assertEquals("number $i leaned $by", flat[i], got[i], 1e-9)
+            assertEquals(1.0, sqrt((75..77).sumOf { got[it] * got[it] }), 1e-9) // where the hand points has length 1
+            assertTrue("it does lean", abs(got[77]) > 0.2)
+        }
+    }
+
+    /** The edge check reads x and y only, and a net whose units all lean one way would score an endless depth 1. */
+    @Test
+    fun aPointWithNoFiniteDepthIsNeverGood() {
+        val frame = files.getValue("v3/net-synthetic.json").first { it.name == "v3-features-wide-picture" }.input.frames.single()
+        val ones = NetLayer(List(2) { List(81) { 1.0 } }, listOf(0.0, 0.0))
+        val net = NetChecker(3, listOf("sign-a", "sign-b"), List(81) { 0.0 }, List(81) { 1.0 }, ones, NetLayer(listOf(listOf(1.0, 1.0), listOf(-1.0, -1.0)), listOf(0.0, 0.0)), 0.6, NetHold(1000.0, 250.0, 5, 0.75))
+        val test = Judge.frameTest(SignEntry("hold", 0.6, 0.0, 1000.0, emptyList(), emptyList(), net = net), n)
+        assertTrue("this net takes the hand as it is", test(frame).good)
+        for (deep in listOf(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NaN)) for (at in 0..20) {
+            val bad = frame.copy(hands = frame.hands.map { h -> h.copy(points = h.points.mapIndexed { i, q -> if (i == at) listOf(q[0], q[1], deep) else q }) })
+            assertFalse("point $at at depth $deep", test(bad).good)
+        }
     }
 
     /** FR-41: an answer names no other sign. */
@@ -115,7 +181,7 @@ class JudgeExamplesTest {
 
     @Test
     fun anUnknownCheckerVersionIsRefused() {
-        for (v in listOf("3", "0", "-1", "\"x\"", "null")) {
+        for (v in listOf("4", "0", "-1", "3.5", "\"x\"", "null")) {
             assertThrows(v, IllegalArgumentException::class.java) { Judge.checkerFrom("""{"version": $v, "signs": {}}""") }
         }
         assertThrows(IllegalArgumentException::class.java) { Judge.checkerFrom("""{"signs": {}}""") }

@@ -30,11 +30,11 @@ class TryRunner(private val signs: Map<String, SignEntry>, private val n: Number
         val marks = Collections.synchronizedList(mutableListOf<FrameMark>())
         // A throw while marking (a look-alike with no entry, say) or a misshapen hand is kept and ends the try in LOAD: never a pass.
         val broken = AtomicBoolean()
-        // A hold sign passes as soon as its run reaches holdMs: more frames never break a run that passed (Judge.holdStep).
+        // A hold sign passes as soon as its run does: more frames never break a run that passed (Judge.holdStep).
         var held = HOLD_START
         var stepped = 0
         fun heldAlready(): Boolean {
-            while (stepped < marks.size && held.passedAt == null) held = Judge.holdStep(held, marks[stepped++], entry.holdMs)
+            while (stepped < marks.size && held.passedAt == null) held = Judge.holdStep(held, marks[stepped++], entry)
             return held.passedAt != null
         }
         try {

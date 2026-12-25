@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -19,16 +20,26 @@ class TryRunnerTest {
     }
 
     @Serializable
-    private data class Example(val name: String, val input: Input)
+    private data class Expect(val answer: String? = null, val passedAt: Double? = null)
 
     @Serializable
-    private data class Examples(val examples: List<Example>)
+    private data class Example(val name: String, val input: Input, val expect: Expect)
+
+    @Serializable
+    private data class Examples(val checker: JsonObject? = null, val examples: List<Example>)
 
     private val json = Json { ignoreUnknownKeys = true }
     private val n = json.decodeFromString<Numbers>(File("../../shared/rules/numbers.json").readText()).signCheck
 
     private fun example(file: String, name: String) =
         json.decodeFromString<Examples>(File("../../shared/rules/signcheck/$file").readText()).examples.first { it.name == name }.input
+
+    /** A case of v3/, with the entries the app reads from the file's one checker. */
+    private fun v3Cases(file: String): List<Example> {
+        val (checker, examples) = json.decodeFromString<Examples>(File("../../shared/rules/signcheck/v3/$file").readText())
+        val signs = Judge.checkerFrom(checker!!.toString()).signs
+        return examples.map { it.copy(input = it.input.copy(checker = signs.getValue(it.input.sign), others = signs)) }
+    }
 
     private val matched = example("hold-synthetic.json", "hold-matches-inside-line-for-hold-time")
     private val lookAlike = example("hold-synthetic.json", "hold-look-alike-pose-not-matched")
@@ -83,6 +94,30 @@ class TryRunnerTest {
         assertEquals(List(32) { 250L }, waits)
     }
 
+    /** The runner steps the hold itself, a few frames a poll: it must end as the judge does on every version 3 hold. */
+    @Test
+    fun `a version 3 try gives the answer of the shared cases, whether its frames come at once or a few a poll`() = runTest {
+        val cases = v3Cases("hold-synthetic.json") + v3Cases("min-good-synthetic.json")
+        assertEquals(19, cases.size)
+        for (x in cases) {
+            val matches = x.expect.answer == "matched" || x.expect.passedAt != null
+            assertEquals(x.name, matches, tryOf(x.input, 8000) == CheckAnswer.Matched)
+            assertEquals(x.name, if (matches) 1 else 32, waits.size) // a pass ends the try at once, a miss waits the whole window
+            val few = tryOf(x.input, 8000) { r, poll -> x.input.frames.drop(3 * poll).take(3).forEach(r::offer) }
+            assertEquals("${x.name}, a few a poll", matches, few == CheckAnswer.Matched)
+        }
+    }
+
+    @Test
+    fun `a version 3 try with a long gap waits the whole window and answers slower, and another sign never passes`() = runTest {
+        val gap = v3Cases("hold-synthetic.json").first { it.name == "v3-hold-long-gap-gives-slower-hint" }.input
+        assertEquals(CheckAnswer.NotMatched(MissHint.SIGN_SLOWER), tryOf(gap, 1100))
+        assertEquals(listOf(250L, 250L, 250L, 250L, 100L), waits)
+        val other = v3Cases("net-synthetic.json").first { it.name == "v3-asked-u-signed-r" }.input
+        assertEquals(CheckAnswer.NotMatched(MissHint.MOVE_CLOSER_OR_FARTHER), tryOf(other, 1000))
+        assertEquals(CheckerFailure.LOAD, failureOf { tryOf(other, 1000, sign = "sign-j") }) // the net has no J
+    }
+
     /** Six frames (165 ms) a poll: the 300 ms run reaches holdMs only with frames of both polls. */
     @Test
     fun `a good run that spans two polls passes at the second poll`() = runTest {
@@ -120,7 +155,9 @@ class TryRunnerTest {
             { it.copy(points = it.points + it.points.take(1)) },
             { h -> h.copy(points = h.points.map { it.take(2) }) },
         )
-        for (x in listOf(matched, move)) for ((i, change) in broken.withIndex()) {
+        val net = v3Cases("hold-synthetic.json").first { it.name == "v3-hold-forgiven-gap-matches" }.input
+        assertEquals(CheckAnswer.Matched, tryOf(net, 1000))
+        for (x in listOf(matched, move, net)) for ((i, change) in broken.withIndex()) {
             val bad = x.copy(frames = x.frames.map { f -> f.copy(hands = f.hands.map(change)) })
             assertEquals("${x.sign} $i", CheckerFailure.LOAD, failureOf { tryOf(bad, 1000) })
         }

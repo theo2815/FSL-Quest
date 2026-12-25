@@ -1,6 +1,13 @@
 package ph.fslquest.signcheck
 
 import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -81,5 +88,90 @@ class CheckerFileCheckTest {
         for ((what, entry) in refused) assertFalse(what, wellFormed(fileOf(entry, 2, other)))
         assertFalse("version 1 with a spread", wellFormed(fileOf(hold.copy(spread = ones(63)))))
         assertFalse("version 1 with a depthWeight", wellFormed(fileOf(hold.copy(depthWeight = 1.0))))
+    }
+
+    // A made-up version 3 file: 2 letters, 2 hidden units.
+    private val net = Json.parseToJsonElement(File("../../shared/rules/signcheck/v3/min-good-synthetic.json").readText()).jsonObject.getValue("checker").jsonObject
+
+    /** As AndroidChecker.load: a file that does not read, or that wellFormed refuses, never reaches the judge. */
+    private fun trusted(file: JsonObject) = try {
+        wellFormed(Judge.checkerFrom(file.toString()))
+    } catch (_: IllegalArgumentException) {
+        false
+    }
+
+    private fun raw(v: String) = Json.parseToJsonElement(v)
+
+    /** The file with the value at [path] ("hold.minGood", "mean.0") changed; null takes the field or the item out. */
+    private fun JsonElement.with(path: String, change: (JsonElement?) -> JsonElement?): JsonElement {
+        val key = path.substringBefore('.')
+        val rest = path.substringAfter('.', "")
+        fun next(old: JsonElement?) = if (rest.isEmpty()) change(old) else old!!.with(rest, change)
+        if (this is JsonArray) return JsonArray(mapIndexedNotNull { i, v -> if (i == key.toInt()) next(v) else v })
+        val new = next(jsonObject[key])
+        return JsonObject(if (new == null) jsonObject - key else jsonObject + (key to new))
+    }
+
+    private fun put(path: String, value: String) = net.with(path) { raw(value) }.jsonObject
+    private fun without(path: String) = net.with(path) { null }.jsonObject
+    private fun oneMore(path: String) = net.with(path) { JsonArray(it!!.jsonArray + it.jsonArray.last()) }.jsonObject
+
+    @Test
+    fun `a good version 3 file is trusted, with one entry a letter`() {
+        val file = Judge.checkerFrom(net.toString())
+        assertTrue(wellFormed(file))
+        assertEquals(setOf("sign-y", "sign-a"), file.signs.keys)
+        val edges = listOf("passLine" to "0.5", "passLine" to "1", "hold.goodShare" to "1", "hold.minGood" to "1", "spread.3" to "0.000001", "mean.3" to "-7")
+        for ((path, value) in edges) assertTrue("$path $value", trusted(put(path, value)))
+    }
+
+    @Test
+    fun `a broken version 3 file is refused`() {
+        val fields = net.keys + listOf("hidden", "output").flatMap { listOf("$it.weights", "$it.bias") } +
+            net.getValue("hold").jsonObject.keys.map { "hold.$it" }
+        assertEquals(16, fields.size)
+        for (f in fields) assertFalse("no $f", trusted(without(f)))
+        for (at in listOf("", "hidden.", "output.", "hold.")) assertFalse("another field ${at}x", trusted(put("${at}x", "1")))
+        assertFalse("signs beside the net", trusted(put("signs", "{}")))
+
+        // A size that does not agree: one number, row or letter fewer or more.
+        for (list in listOf("mean", "spread", "hidden.weights.1", "hidden.weights", "hidden.bias", "output.weights.1", "output.weights", "output.bias")) {
+            assertFalse("$list one fewer", trusted(without("$list.0")))
+            assertFalse("$list one more", trusted(oneMore(list)))
+        }
+        assertFalse("a letter with no output", trusted(put("letters", """["sign-y", "sign-a", "sign-b"]""")))
+        assertFalse("a letter twice", trusted(put("letters", """["sign-y", "sign-y"]""")))
+        val noUnit = put("hidden", """{"weights": [], "bias": []}""").with("output.weights") { raw("[[], []]") }.jsonObject
+        assertFalse("no hidden unit", trusted(noUnit))
+        val oneLetter = put("letters", """["sign-y"]""").with("output.weights.1") { null }.with("output.bias.1") { null }.jsonObject
+        assertFalse("one letter, with no rival", trusted(oneLetter))
+
+        val numbers = listOf("mean.0", "spread.80", "hidden.weights.0.5", "hidden.bias.1", "output.weights.1.0", "output.bias.0", "passLine") +
+            net.getValue("hold").jsonObject.keys.map { "hold.$it" }
+        for (at in numbers) for (v in listOf("1e999", "null", "\"NaN\"")) assertFalse("$at $v", trusted(put(at, v)))
+        val refused = listOf(
+            "passLine" to "0.49", "passLine" to "1.01", "spread.0" to "0", "spread.0" to "-1", "spread.0" to "9e-7",
+            "hold.holdMs" to "0", "hold.holdMs" to "-1000", "hold.forgiveMs" to "0", "hold.forgiveMs" to "-250",
+            "hold.minGood" to "0", "hold.minGood" to "2.5", "hold.goodShare" to "0", "hold.goodShare" to "1.01", "version" to "4",
+        )
+        for ((path, value) in refused) assertFalse("$path $value", trusted(put(path, value)))
+    }
+
+    /** The reader already stops these; a file made another way must not pass either. */
+    @Test
+    fun `wellFormed itself refuses a version 3 number that is not finite, and a version 3 file with no net`() {
+        val good = Judge.checkerFrom(net.toString())
+        val n = good.net!!
+        fun file(net: NetChecker) = good.copy(net = net)
+        for (bad in listOf(Double.NaN, Double.POSITIVE_INFINITY)) {
+            val refused = listOf(
+                n.copy(mean = n.mean.drop(1) + bad), n.copy(spread = n.spread.drop(1) + bad), n.copy(passLine = bad),
+                n.copy(hidden = n.hidden.copy(bias = listOf(0.0, bad))), n.copy(output = n.output.copy(weights = listOf(listOf(0.0, bad), listOf(0.0, 0.0)))),
+                n.copy(hold = n.hold.copy(holdMs = bad)), n.copy(hold = n.hold.copy(forgiveMs = bad)), n.copy(hold = n.hold.copy(goodShare = bad)),
+            )
+            for ((i, net) in refused.withIndex()) assertFalse("$i $bad", wellFormed(file(net)))
+        }
+        assertTrue(wellFormed(file(n)))
+        assertFalse(wellFormed(good.copy(net = null)))
     }
 }
