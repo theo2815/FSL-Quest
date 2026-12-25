@@ -7,6 +7,7 @@ import numbersJson from '#shared/rules/numbers.json';
 import { frameTest, type HandFrame, type NetChecker, type SignEntry } from './judge.ts';
 import type { CheckerFile, ModelBundle } from './load.ts';
 import { CheckerError, type CheckerState, type LiveFrame } from './signchecker.ts';
+import { STEADY_MS } from './steady.ts';
 import { createWebChecker } from './webchecker.ts';
 
 // Synthetic examples only: the real takes of S3-17 are internet-temp and never enter git (plan log 2026-12-09 later).
@@ -125,13 +126,55 @@ describe('webchecker', () => {
 		expect(checker.downloading?.()).toBe(false);
 	});
 
-	it('webchecker: a frame with a hand makes the state hands-seen and a frame without one makes it ready again', async () => {
-		const { checker, emit } = rig();
-		await checker.start();
-		emit(matchedTake[0]);
-		expect(checker.state).toBe('hands-seen');
-		emit(noHand(1));
-		expect(checker.state).toBe('ready');
+	it('camera-steady: a hand makes the state hands-seen, a frame that loses it changes nothing, and a hand that is gone makes it ready', async () => {
+		vi.useFakeTimers();
+		try {
+			const { checker, emit } = rig();
+			await checker.start();
+			const states: CheckerState[] = [];
+			checker.onState((s) => states.push(s));
+			for (let i = 0; i < 5; i++) {
+				emit(matchedTake[0]);
+				vi.advanceTimersByTime(33);
+				emit(noHand(1));
+				vi.advanceTimersByTime(33);
+			}
+			expect(states).toEqual(['hands-seen']);
+			vi.advanceTimersByTime(STEADY_MS);
+			expect(states).toEqual(['hands-seen', 'ready']);
+			// A stop drops a wait that still runs: a stopped checker never says ready.
+			emit(matchedTake[0]);
+			emit(noHand(1));
+			checker.stop();
+			vi.advanceTimersByTime(STEADY_MS);
+			expect(states).toEqual(['hands-seen', 'ready', 'hands-seen', 'loading']);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('camera-steady: FR-45 a whole try with no picture ends in stopped, with the camera off, for a hold and a move sign', async () => {
+		const move = fileOf(matched);
+		move.signs[matched.sign] = { ...matched.checker, kind: 'move', minMove: 0.5, pathExamples: [Array.from({ length: 16 }, () => [0, 0])] };
+		for (const file of [fileOf(matched), move]) {
+			const { checker, log, emit } = rig({ file });
+			await checker.start();
+			emit(matchedTake[0]); // a picture before the try does not count
+			await expect(checker.tryOnce(matched.sign, 1000)).rejects.toEqual(new CheckerError('stopped'));
+			expect(log.filter((l) => l.startsWith('wait '))).toHaveLength(4); // the whole window, never sooner
+			expect(log.slice(-2)).toEqual(['eyes.stop', 'camera.stop']);
+			expect(checker.state).toBe('loading');
+		}
+	});
+
+	it('camera-steady: FR-51 one picture in a whole try is a slow device, not a stopped one: its own reason stays', async () => {
+		for (const [light, reason] of [[0.5, 'no-hand'], [0.05, 'too-dark']] as const) {
+			let polls = 0;
+			const r = rig({ duringWait: () => void (++polls === 4 && r.emit({ ...noHand(0), light })) });
+			await r.checker.start();
+			expect(await r.checker.tryOnce(matched.sign, 1000)).toEqual({ kind: 'cant-see', reason });
+			expect(r.log).not.toContain('camera.stop');
+		}
 	});
 
 	it('FR-40 webchecker: tryOnce collects frames for windowMs and answers matched for a saved window of the right letter', async () => {
