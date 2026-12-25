@@ -74,6 +74,7 @@ class AndroidChecker(
         var unbind: () -> Unit = {}
         var preview: Preview? = null
         val trying = CopyOnWriteArrayList<TryRunner>()
+        val opened = CompletableDeferred<Boolean>() // true: the camera is open; false: it cannot, or was stopped first
 
         @Volatile var cameraOpen = false
         @Volatile var broken = false // the tracker threw: no later frame can be trusted
@@ -142,7 +143,6 @@ class AndroidChecker(
 
     /** Returns once the camera is open, or throws the CheckerError that says why not. */
     private suspend fun openCamera(context: Context, s: Session) {
-        val opened = CompletableDeferred<Boolean>()
         try {
             val provider = ProcessCameraProvider.awaitInstance(context)
             stillWanted(s) // never bind after a stop
@@ -173,8 +173,8 @@ class AndroidChecker(
             camera.cameraInfo.cameraState.observe(s) { now ->
                 s.cameraOpen = now.type == CameraState.Type.OPEN
                 val error = now.error
-                if (s.cameraOpen) opened.complete(true)
-                else if (error != null && error.code != CameraState.ERROR_OTHER_RECOVERABLE_ERROR) opened.complete(false)
+                if (s.cameraOpen) s.opened.complete(true)
+                else if (error != null && error.code != CameraState.ERROR_OTHER_RECOVERABLE_ERROR) s.opened.complete(false)
             }
             s.lifecycle.currentState = Lifecycle.State.RESUMED
         } catch (e: CancellationException) {
@@ -182,7 +182,7 @@ class AndroidChecker(
         } catch (e: Exception) {
             throw e as? CheckerError ?: CheckerError(CheckerFailure.IN_USE)
         }
-        if (!opened.await()) throw CheckerError(CheckerFailure.IN_USE)
+        if (!s.opened.await()) throw CheckerError(CheckerFailure.IN_USE)
     }
 
     private fun analyze(context: Context, s: Session, image: ImageProxy, turn: Int) {
@@ -209,7 +209,7 @@ class AndroidChecker(
             context.mainExecutor.execute {
                 if (session === s && state != CheckState.LOADING) set(if (hands.isEmpty()) CheckState.READY else CheckState.HANDS_SEEN)
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) { // out of memory too, on a cheap phone: it must not end the app
             s.broken = true // the try ends in STOPPED, never a pass
         } finally {
             image.close()
@@ -244,15 +244,16 @@ class AndroidChecker(
         val s = session ?: return
         session = null
         attachedPreview = null
+        s.opened.complete(false)
         val began = SystemClock.elapsedRealtime()
         try {
             s.unbind()
-            s.lifecycle.currentState = Lifecycle.State.DESTROYED
         } finally {
+            s.lifecycle.currentState = Lifecycle.State.DESTROYED // ends the camera too, should the unbind throw
             s.thread.execute {
                 try {
                     s.eyes?.close()
-                } catch (_: RuntimeException) { // a tracker that closes badly never ends the app
+                } catch (_: Throwable) { // a tracker that closes badly never ends the app
                 }
                 Log.d(TAG, "stopped in ${SystemClock.elapsedRealtime() - began}ms")
             }

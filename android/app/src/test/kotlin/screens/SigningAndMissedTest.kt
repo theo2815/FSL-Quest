@@ -27,8 +27,12 @@ import ph.fslquest.app.LocalNumbers
 import ph.fslquest.app.features.session.Count
 import ph.fslquest.app.features.session.Header
 import ph.fslquest.app.features.session.Miss
+import ph.fslquest.app.features.session.SignCheckReadyScreen
+import ph.fslquest.app.features.session.SignCheckReadyState
 import ph.fslquest.app.features.session.SignMissedScreen
 import ph.fslquest.app.features.session.SignMissedState
+import ph.fslquest.app.features.session.SignPassedScreen
+import ph.fslquest.app.features.session.SignPassedState
 import ph.fslquest.app.features.session.SignRef
 import ph.fslquest.app.features.session.SigningScreen
 import ph.fslquest.app.features.session.SigningState
@@ -79,6 +83,31 @@ class SigningAndMissedTest {
         rule.runOnIdle { assertEquals(listOf("on"), seen) }
         rule.runOnIdle { state = signing.copy(cameraOn = false) }
         rule.runOnIdle { assertEquals(listOf("on", "off"), seen) }
+    }
+
+    @Test
+    fun `FR-54 every screen that shows while the camera runs says Camera on, and the passed screen only then`() {
+        val numbers = RulesLoader.numbers(File("../../shared/rules/numbers.json").readText())
+        val header = signing.header
+        val passed = SignPassedState(header, signing.count, sign)
+        val whileOn = mapOf<String, @Composable () -> Unit>(
+            "ready" to { SignCheckReadyScreen(SignCheckReadyState(header, signing.count, sign, signing.tries), text, {}, {}, {}) },
+            "signing" to { SigningScreen(signing, text, {}, {}) },
+            "cannot see" to { SigningScreen(signing.copy(reason = CannotSeeReason.NO_HAND), text, {}, {}) },
+            "missed" to { SignMissedScreen(missed(Miss(Count(2, 3), MissHint.MORE_LIGHT)), text, {}, {}, {}) },
+            "only skip left" to { SignMissedScreen(missed(Miss(Count(6, 6), MissHint.MORE_LIGHT, onlySkip = true)), text, {}, {}, {}) },
+            "passed" to { SignPassedScreen(passed.copy(cameraOn = true), text, {}, {}, {}) },
+        )
+        var screen by mutableStateOf(whileOn.getValue("ready"))
+        rule.setContent { FslTheme { CompositionLocalProvider(LocalNumbers provides numbers) { screen() } } }
+        for ((name, one) in whileOn) {
+            rule.runOnIdle { screen = one }
+            val marks = rule.onAllNodesWithText(text.t(TextKeys.cam_on), useUnmergedTree = true).fetchSemanticsNodes()
+            assertEquals(name, 1, marks.size)
+        }
+        shown(text.t(TextKeys.cam_on))
+        rule.runOnIdle { screen = { SignPassedScreen(passed, text, {}, {}, {}) } }
+        gone(text.t(TextKeys.cam_on))
     }
 
     @Test

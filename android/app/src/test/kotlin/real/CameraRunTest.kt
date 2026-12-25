@@ -114,6 +114,15 @@ class CameraRunTest {
         cameraView(CameraViewArgs(r.run, c.content, p, s, HEADER, c.text, c.numbers))
 
     @Test
+    fun `FR-54 the passed screen knows the camera is still on, and that it went off when the app was left`() = runTest {
+        val r = allowed(rig(Matched))
+        tap { r.run.startTry() }
+        assertTrue(r.run.cameraOn && (viewOf(r) as CameraView.Passed).state.cameraOn)
+        tap { r.leave.tryEmit(Unit) }
+        assertFalse(r.run.cameraOn || (viewOf(r) as CameraView.Passed).state.cameraOn)
+    }
+
+    @Test
     fun `FR-46 begin shows the permission screen the first time and starts no checker`() = runTest {
         val r = rig()
         r.run.begin(emptyList())

@@ -426,7 +426,7 @@ fun cameraView(a: CameraViewArgs): CameraView? {
         is CameraScreen.Signing -> CameraView.Signing(
             SigningState(header, count, ref(s.at), Count(s.tryNo, base), s.reason, a.run.cameraOn, row(s.at))
         )
-        is CameraScreen.Passed -> CameraView.Passed(SignPassedState(header, count, ref(s.at)))
+        is CameraScreen.Passed -> CameraView.Passed(SignPassedState(header, count, ref(s.at), a.run.cameraOn))
         is CameraScreen.Missed -> {
             val miss = s.hint?.let { Miss(Count(s.tryNo ?: base, base), it, data(s.at).tip?.get(lang), s.onlySkip) } // no hint: the demo replay
             CameraView.Missed(SignMissedState(header, count, ref(s.at), miss, data(s.at).media?.photo))
