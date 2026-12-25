@@ -21,17 +21,18 @@ beforeEach(async () => {
 	await loadSettings();
 });
 
-it('a first open goes to the language choice', async () => {
+it('a first open goes to the language choice', () => {
 	const { h, nav } = holder();
-	await h.start();
+	h.start();
 	expect(nav.language).toHaveBeenCalledOnce();
 	expect(nav.home).not.toHaveBeenCalled();
 });
 
 it('after the first open is marked, start goes to home', async () => {
 	await store.settings.save({ firstOpenDone: true });
+	await loadSettings(); // as the layout does before a page draws
 	const { h, nav } = holder();
-	await h.start();
+	h.start();
 	expect(nav.home).toHaveBeenCalledWith(true);
 	expect(nav.language).not.toHaveBeenCalled();
 
@@ -39,13 +40,13 @@ it('after the first open is marked, start goes to home', async () => {
 	const again = holder();
 	again.h.welcome.events.onStart();
 	await store.settings.save({ firstOpenDone: false });
-	await again.h.start();
+	again.h.start();
 	expect(again.nav.language).not.toHaveBeenCalled();
 });
 
 it('picking a language stores it and goes to welcome', async () => {
 	const { h, nav } = holder();
-	await h.start();
+	h.start();
 	h.language.events.onPick('fil');
 	expect(lang()).toBe('fil');
 	expect(nav.welcome).toHaveBeenCalledOnce();
@@ -54,7 +55,7 @@ it('picking a language stores it and goes to welcome', async () => {
 
 it('Start learning marks the first open and goes home', async () => {
 	const { h, nav } = holder();
-	await h.start();
+	h.start();
 	h.welcome.events.onStart();
 	expect(firstOpenDone()).toBe(true);
 	expect(nav.home).toHaveBeenCalledWith(true);
@@ -71,8 +72,9 @@ it('a stored language that is not en, fil or ceb falls back to en', async () => 
 	const db = new FslDb();
 	await db.settings.put({ key: 'app', lang: 'xx' });
 	db.close();
+	await loadSettings();
 	const { h, nav } = holder();
-	await h.start();
+	h.start();
 	expect(lang()).toBe('en');
 	expect(await store.settings.get()).toEqual({});
 	expect(nav.language).toHaveBeenCalledOnce();

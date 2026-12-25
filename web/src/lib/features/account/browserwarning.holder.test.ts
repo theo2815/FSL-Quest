@@ -49,6 +49,12 @@ it('OK, got it stores that it was shown and it never opens again', async () => {
 	expect((await loaded(store)).open).toBe(false);
 });
 
+it('settings that cannot be read bring no warning and no error', async () => {
+	const store = await withResult();
+	vi.spyOn(store.settings, 'get').mockRejectedValue(new DOMException('lost', 'UnknownError'));
+	expect((await loaded(store)).open).toBe(false);
+});
+
 it('the warning has no sign-up event', async () => {
 	expect(Object.keys((await loaded(await withResult())).events)).toEqual(['onOk']);
 });
