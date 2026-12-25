@@ -82,6 +82,9 @@ class CameraRun(
     /** True only while the checker is started and not stopped. */
     val cameraOn: Boolean get() = on.value
 
+    /** The checker of the run, for its live picture; null after a stop. */
+    val activeChecker: SignChecker? get() = running
+
     /** Every change a holder draws again for: the screen, and the camera going on or off under the same screen. */
     val changes: Flow<Any?> = merge(_screen, on)
     var signs: List<SignId> = emptyList()
@@ -423,7 +426,7 @@ fun cameraView(a: CameraViewArgs): CameraView? {
         is CameraScreen.Signing -> CameraView.Signing(
             SigningState(header, count, ref(s.at), Count(s.tryNo, base), s.reason, a.run.cameraOn, row(s.at))
         )
-        is CameraScreen.Passed -> CameraView.Passed(SignPassedState(header, count, ref(s.at)))
+        is CameraScreen.Passed -> CameraView.Passed(SignPassedState(header, count, ref(s.at), a.run.cameraOn))
         is CameraScreen.Missed -> {
             val miss = s.hint?.let { Miss(Count(s.tryNo ?: base, base), it, data(s.at).tip?.get(lang), s.onlySkip) } // no hint: the demo replay
             CameraView.Missed(SignMissedState(header, count, ref(s.at), miss, data(s.at).media?.photo))
