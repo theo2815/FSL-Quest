@@ -286,6 +286,19 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn('sign-a correct accept 100% (30/30)', out)
 
+    def test_a_version_3_checker(self):  # SC-SMARTER-2a: made U hands of the shared cases, asked U and asked R
+        file = json.loads((Path(__file__).resolve().parent.parent / 'shared/rules/signcheck/v3/net-synthetic.json').read_text('utf-8'))
+        hold = {x['name']: x['input']['frames'] for x in file['examples']}['v3-hold-right-hand-matches']
+        r = Rows()
+        r.add(hold, split='fit', signer='f1')
+        r.many(hold, 30, 5, requested='sign-u')
+        r.many(hold, 30, 5, requested='sign-r', performed='sign-u', intent='wrong')
+        code, out = self.run_main(r, file['checker'])
+        self.assertEqual(code, 0, out)
+        self.assertIn('sign-u correct accept 100% (30/30)', out)
+        self.assertIn('sign-r wrong reject 100% (30/30)', out)
+        self.assertIn('sign-r: not eligible: wrong tries lack partial, idle', out)  # U counts as R's look-alike
+
     def test_leaked_split_stops_the_run(self):
         r = Rows()
         r.add(A_POSE, split='fit', signer='s1')

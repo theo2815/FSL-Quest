@@ -1,4 +1,5 @@
-"""The Python judge passes the same examples as the website's (shared/rules/signcheck/), plus four builder checks.
+"""The Python judge passes the same examples as the website's (shared/rules/signcheck/), the version 3 cases of its folder v3/, and the
+builder checks.
 
 Usage: python -X utf8 ml/test_examples.py   (standard library only; run by tools/verify.py shared as "ml examples")
 """
@@ -15,7 +16,7 @@ import judge as judge_mod  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / 'shared/rules/signcheck'
 problems = []
-counts = {'judge': 0, 'features': 0, 'frames': 0, 'builder': 0}
+counts = {'judge': 0, 'features': 0, 'frames': 0, 'version 3': 0, 'builder': 0}
 
 
 def fail(file, name, gave, expected):
@@ -54,6 +55,36 @@ def run_examples(n):
             if a != want:
                 fail(path.name, x['name'], json.dumps(a, sort_keys=True), json.dumps(want, sort_keys=True))
     return named
+
+
+def run_net_examples(n):
+    """signcheck/v3/: the cases of a version 3 checker, one checker a file (SC-SMARTER-2a)."""
+    ops = set()
+    for path in sorted((FOLDER / 'v3').glob('*.json')):
+        file = json.loads(path.read_text('utf-8'))
+        entries = judge_mod.entries_of(file['checker'])
+        for x in file['examples']:
+            counts['version 3'] += 1
+            op, sign, frames, exp = x['input']['op'], x['input']['sign'], x['input']['frames'], x['expect']
+            ops.add(op)
+            if op in ('features', 'scores'):
+                got, limit = features.net_features(frames[0]), 1e-9
+                if op == 'scores':
+                    got, limit = judge_mod.net_scores(file['checker'], got), 1e-6
+                if len(got) != len(exp[op]) or any(not abs(a - b) <= limit for a, b in zip(got, exp[op])):
+                    fail('v3/' + path.name, x['name'], got, 'the %d %s listed' % (len(exp[op]), op))
+                continue
+            if op == 'frames':
+                marks = list(map(judge_mod.frame_test(entries[sign], n), frames))
+                got = {'usable': [m['usable'] for m in marks], 'good': [m['good'] for m in marks],
+                       'passedAt': judge_mod.hold_run(entries[sign], marks)['passedAt']}
+            else:
+                got = judge_mod.judge(entries[sign], frames, n, entries)
+                got['answer'] = got.pop('kind')
+            if got != exp:
+                fail('v3/' + path.name, x['name'], json.dumps(got), json.dumps(exp))
+    if ops != {'features', 'scores', 'frames', 'judge'}:
+        fail('v3', 'every op has a case', sorted(ops), 'features, frames, judge, scores')
 
 
 def takes_of(frames, count=3):
@@ -226,6 +257,14 @@ def loader_checks(named):
         check('(vi) refuses ' + why, bad != [], bad, 'a fault')
     bad = build_checker.validate({**ok, 'signs': {**ok['signs'], x['sign']: {**e, **v2}}})
     check('(vi) refuses a version 1 entry with spread', bad != [], bad, 'a fault')
+    # version 3 (SC-SMARTER-2a): tools/content.py checker_faults, whose faults tools/selftest/run.py plants one by one
+    net = json.loads((FOLDER / 'v3/net-synthetic.json').read_text('utf-8'))['checker']
+    check('(vi) a well-formed version 3 checker', build_checker.validate(net) == [], build_checker.validate(net), [])
+    for why, change in [('a pass line of inf', {'passLine': float('inf')}), ('80 means', {'mean': net['mean'][1:]}),
+                        ('a letter twice', {'letters': net['letters'][:-1] + net['letters'][:1]}),
+                        ('an unknown letter', {'letters': net['letters'][:-1] + ['sign-zz']}), ('saved examples', {'signs': {}})]:
+        bad = build_checker.validate({**net, **change})
+        check('(vi) refuses a version 3 checker with ' + why, bad != [], bad, 'a fault')
 
 
 def export_checks():
@@ -273,14 +312,15 @@ def export_checks():
 def main():
     n = judge_mod.load_numbers()
     named = run_examples(n)
+    run_net_examples(n)
     builder_checks(named, n)
     loader_checks(named)
     export_checks()
     for p in problems:
         print(p)
     total = sum(counts.values())
-    print('INFO %d checks: %d judge examples, %d features examples, %d frames examples, %d builder checks'
-          % (total, counts['judge'], counts['features'], counts['frames'], counts['builder']))
+    print('INFO %d checks: %d judge examples, %d features examples, %d frames examples, %d version 3 examples, %d builder checks'
+          % (total, counts['judge'], counts['features'], counts['frames'], counts['version 3'], counts['builder']))
     ok = not problems and counts['judge'] > 0 and counts['features'] > 0 and counts['frames'] > 0
     print('RESULT PASS' if ok else 'RESULT FAIL')
     return 0 if ok else 1

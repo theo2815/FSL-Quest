@@ -2,6 +2,9 @@
 
 Usage: python -X utf8 ml/build_checker.py [data folder]   (from the code folder; the folder defaults to ml/data)
        python -X utf8 ml/build_checker.py --freeze <frozen candidate>   (a version 2 checker, RG-5b; see export)
+       python -X utf8 ml/build_checker.py --net <manifest.json> <build folder> <file to write>
+         (a version 3 checker, SC-SMARTER-2a; see net_main; numpy, from ml/requirements.txt. Not over shared/models/checker.json
+         before both apps' judges read version 3: SC-SMARTER-2d)
 
 A recording is ml/data/[<batch>/]<sign>.<take>[.<claim>].hands.json from the study build's recorder (S3-16):
 {version: 1, hands, sign, take, fps, frames}. Only the owner's hands and the two OS-2c sources (os2c-drive, os2c-kaggle;
@@ -32,9 +35,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
-from features import (distance, frame_features, main_hand, median, nearest, path_distance, path_from_frames,  # noqa: E402
-                      path_length, scale, size)
-from judge import judge, load_numbers  # noqa: E402
+from features import (distance, frame_features, main_hand, median, nearest, net_features, path_distance,  # noqa: E402
+                      path_from_frames, path_length, scale, size)
+from judge import judge, load_numbers, net_scores  # noqa: E402
 
 CLAIMS = ('owner', 'os2c-drive', 'os2c-kaggle')  # OS-2c (owner, 2026-12-11); internet-temp builds no checker since RG-2
 # shortcut: the Alphabet only; widen LETTERS when another card's signs are recorded
@@ -214,10 +217,12 @@ def rates(sign, takes, entries, n):
 
 def validate(data):
     sys.path.insert(0, str(ROOT / 'tools'))
-    from content import check
+    from content import check, checker_faults
     shape = json.loads((ROOT / 'shared/content/schemas/checker.schema.json').read_text('utf-8'))
+    if data.get('version') == 3:
+        return checker_faults(data, shape, {p.stem for p in (ROOT / 'shared/content/signs').glob('*.json')})
     bad = []
-    check(data, shape, shape['$defs'], '', bad)
+    check(data, {'$ref': '#/$defs/versions1and2'}, shape['$defs'], '', bad)
     for s, e in data['signs'].items():
         check(e, {'$ref': '#/$defs/entry'}, shape['$defs'], 'signs.' + s, bad)
         # what the schema's words cannot say (content.check has no allOf): the judge reads 63 numbers a frame, and a move
@@ -338,9 +343,65 @@ def export_main(path):
     return 0
 
 
+def net_text(m, line, letters):
+    """A net of compare_smarter.py and its pass line as the text of a version 3 checker: 6 significant digits, one line and
+    no line end, as export_main."""
+    import compare_smarter as cs
+
+    def nums(v):
+        return [float('%.6g' % x) for x in v]
+    into, out, into_bias, out_bias = m['W']
+    data = {'version': 3, 'letters': letters, 'mean': nums(m['mean']), 'spread': nums(m['std']),
+            'hidden': {'weights': [nums(r) for r in into.T], 'bias': nums(into_bias)},
+            'output': {'weights': [nums(r) for r in out.T], 'bias': nums(out_bias)}, 'passLine': line,
+            'hold': {'holdMs': cs.HOLD_MS, 'forgiveMs': cs.FORGIVE_MS, 'minGood': cs.MIN_GOOD, 'goodShare': cs.GOOD_SHARE}}
+    return json.dumps(data, sort_keys=True, separators=(',', ':'))
+
+
+def net_drift(data, m, P):
+    """(largest score difference, hands with another answer) of the judge reading data and the net m, over the hands P."""
+    import compare_smarter as cs
+    line, off, other = data['passLine'], 0, 0
+    for p, want in zip(P.tolist(), cs.score(m, P).tolist()):
+        got = net_scores(data, net_features({'hands': [{'side': 'right', 'points': p}]}))
+        off = max(off, *(abs(a - b) for a, b in zip(got, want)))
+        other += [s >= line and s == max(got) for s in got] != [s >= line and s == max(want) for s in want]
+    return off, other
+
+
+def net_main(manifest, build, path):
+    """Write the version 3 checker of the pick of SC-SMARTER-1, net/both/variants, taught on every hand of both OS-2c sources
+    without E, G, T, J and Z. The seeds are compare_smarter's own, so the same hands give the same bytes. Nothing is written
+    unless the judge, reading the text back, gives the net's own scores."""
+    import compare_smarter as cs  # here, as it needs numpy and imports this file
+    try:
+        hands = cs.load(manifest, build, load_numbers())
+    except (OSError, ValueError, RecursionError) as e:
+        print('FAIL %s' % (e if isinstance(e, ValueError) else type(e).__name__))
+        return 1
+    P, y, calib = cs.both_but(None, hands)
+    m, line = cs.fitted('net', 'both', True, P, y, calib)
+    text = net_text(m, line, cs.ASKED)
+    data = json.loads(text)
+    bad = validate(data)
+    if not bad:
+        off, other = net_drift(data, m, P)
+        if off > 1e-4 or other:
+            bad = ['the file does not give the scores of its net: up to %.6f away, %d hands with another answer' % (off, other)]
+    if bad:
+        print('\n'.join('FAIL the checker: %s' % b for b in bad[:20]))
+        return 1
+    Path(path).write_text(text, 'utf-8')
+    print('version 3, %d letters, line %.2f, %d numbers, %d bytes, sha256 %s; %d hands read back, scores within %.1e of the net'
+          % (len(cs.ASKED), line, cs.numbers_in(m), len(text.encode('utf-8')), hashlib.sha256(text.encode('utf-8')).hexdigest(), len(P), off))
+    return 0
+
+
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == '--freeze':
         return export_main(Path(sys.argv[2]))
+    if len(sys.argv) == 5 and sys.argv[1] == '--net':
+        return net_main(*sys.argv[2:])
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / 'data'
     n = load_numbers()
     try:

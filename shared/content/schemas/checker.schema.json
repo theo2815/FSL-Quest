@@ -1,24 +1,43 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "The checker file",
-  "description": "shared/models/checker.json: for each sign its kind, pass line, gap, hold time, look-alikes, saved examples and moving path examples (2026-12-08-fsl-alphabet-design). Built by ml/ from recordings. A sign may sit here dormant: the camera list alone switches it on (OS-4). Version 2 (RG-5b): every entry also carries spread (63 numbers, each at least 0.000001, so a weight never overflows) and depthWeight (0 to 1), the weights of its distances (judge.ts); version 1 entries carry neither and measure plain distances.",
-  "type": "object",
-  "required": [
-    "version",
-    "signs"
-  ],
-  "properties": {
-    "version": {
-      "enum": [
-        1,
-        2
-      ]
+  "description": "shared/models/checker.json: for each sign its kind, pass line, gap, hold time, look-alikes, saved examples and moving path examples (2026-12-08-fsl-alphabet-design). Built by ml/ from recordings. A sign may sit here dormant: the camera list alone switches it on (OS-4). Version 2 (RG-5b): every entry also carries spread (63 numbers, each at least 0.000001, so a weight never overflows) and depthWeight (0 to 1), the weights of its distances (judge.ts); version 1 entries carry neither and measure plain distances. Version 3 has its own shape: $defs version3.",
+  "if": {
+    "properties": {
+      "version": {
+        "const": 3
+      }
     },
-    "signs": {
-      "type": "object"
-    }
+    "required": [
+      "version"
+    ]
+  },
+  "then": {
+    "$ref": "#/$defs/version3"
+  },
+  "else": {
+    "$ref": "#/$defs/versions1and2"
   },
   "$defs": {
+    "versions1and2": {
+      "type": "object",
+      "required": [
+        "version",
+        "signs"
+      ],
+      "properties": {
+        "version": {
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        "signs": {
+          "type": "object"
+        }
+      }
+    },
     "entry": {
       "type": "object",
       "required": [
@@ -131,6 +150,136 @@
           }
         }
       ]
+    },
+    "version3": {
+      "description": "Version 3 (SC-SMARTER-2a): one small net for all letters, in place of saved examples. A frame's 81 features (ml/features.py net_features says which, in order) are scaled as (feature - mean) / spread. hidden.weights holds one row of 81 numbers a hidden unit, and output.weights one row a letter with one number a hidden unit; each has one bias a row. letters names the outputs in order. A frame is good for a letter when its score is the highest and at least passLine. hold: good frames must last holdMs, with at most forgiveMs from one good frame to the next, at least minGood good frames, and goodShare of all frames good (ml/judge.py forgiving_step). tools/content.py checker_faults checks what these words cannot say: the sizes that must agree, a letter twice or with no sign file, and passLine and goodShare at most 1.",
+      "type": "object",
+      "required": [
+        "version",
+        "letters",
+        "mean",
+        "spread",
+        "hidden",
+        "output",
+        "passLine",
+        "hold"
+      ],
+      "properties": {
+        "version": {
+          "const": 3
+        },
+        "letters": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string",
+            "pattern": "^sign-[a-z0-9-]+$(?!\\n)"
+          }
+        },
+        "mean": {
+          "type": "array",
+          "minItems": 81,
+          "maxItems": 81,
+          "items": {
+            "type": "number"
+          }
+        },
+        "spread": {
+          "type": "array",
+          "minItems": 81,
+          "maxItems": 81,
+          "items": {
+            "type": "number",
+            "minimum": 0.000001
+          }
+        },
+        "hidden": {
+          "type": "object",
+          "required": [
+            "weights",
+            "bias"
+          ],
+          "properties": {
+            "weights": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "array",
+                "minItems": 81,
+                "maxItems": 81,
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "bias": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "output": {
+          "type": "object",
+          "required": [
+            "weights",
+            "bias"
+          ],
+          "properties": {
+            "weights": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "bias": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "passLine": {
+          "type": "number",
+          "minimum": 0.5
+        },
+        "hold": {
+          "type": "object",
+          "required": [
+            "holdMs",
+            "forgiveMs",
+            "minGood",
+            "goodShare"
+          ],
+          "properties": {
+            "holdMs": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "forgiveMs": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minGood": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "goodShare": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      }
     }
   }
 }

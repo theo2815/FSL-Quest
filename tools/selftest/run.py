@@ -316,6 +316,12 @@ def checker_file(root, signs, version=1):
     f.write_text(json.dumps({'version': version, 'signs': signs}, indent=2) + '\n', 'utf-8')
 
 
+def net_file(root, change=lambda d: None):
+    d = net_good()
+    change(d)
+    (root / 'shared/models/checker.json').write_text(json.dumps(d) + '\n', 'utf-8')
+
+
 def camera(root, signs):
     (root / C / 'camera-list.json').write_text(json.dumps({'version': 1, 'signs': signs}, indent=2) + '\n', 'utf-8')
     for app in ('web', 'android'):  # the cross-check cases test the shared list alone
@@ -333,6 +339,40 @@ def android_list(root, signs):
 OK = {'kind': 'hold', 'passLine': 0.2, 'gap': 0.05, 'holdMs': 500, 'lookAlikes': ['sign-b'], 'examples': [[0.0, 0.1]]}
 OK_MOVE = {**OK, 'kind': 'move', 'holdMs': 0, 'pathExamples': [[[0.0, 0.0] for _ in range(16)]], 'minMove': 0.12}
 V2 = {**OK, 'spread': [1] * 63, 'depthWeight': 0}
+
+
+def net_good():
+    """A well-formed version 3 checker of two letters and three hidden units (SC-SMARTER-2a)."""
+    return {'version': 3, 'letters': ['sign-a', 'sign-b'], 'mean': [0] * 81, 'spread': [1] * 81,
+            'hidden': {'weights': [[0] * 81 for _ in range(3)], 'bias': [0] * 3},
+            'output': {'weights': [[0] * 3 for _ in range(2)], 'bias': [0] * 2}, 'passLine': 0.6,
+            'hold': {'holdMs': 1000, 'forgiveMs': 250, 'minGood': 5, 'goodShare': 0.75}}
+
+
+# SC-SMARTER-2a: what breaks a version 3 checker: (what, change, the problem as a regex); the same in checker.json and in a case file
+NET_FAULTS = [
+    ('a letter twice', lambda d: d.update(letters=['sign-a', 'sign-a']), r'letters holds sign-a twice'),
+    ('an unknown letter', lambda d: d.update(letters=['sign-a', 'sign-zz']), r'letters names sign-zz, which has no sign file'),
+    ('a letter that is no sign id', lambda d: d.update(letters=['sign-a', 'B']), r'letters\[1\] is "B", which does not match .*'),
+    ('no spread', lambda d: d.pop('spread'), r'spread is missing'),
+    ('no hold numbers', lambda d: d.pop('hold'), r'hold is missing'),
+    ('no forgiveMs', lambda d: d['hold'].pop('forgiveMs'), r'hold\.forgiveMs is missing'),
+    ('a field with no name in the shape', lambda d: d.update(gap=1), r'gap is a field the shape does not name'),
+    ('80 means', lambda d: d.update(mean=[0] * 80), r'mean has 80 items, the shape needs 81'),
+    ('a spread of 0', lambda d: d.update(spread=[0] + [1] * 80), r'spread\[0\] is 0, under 1e-06'),
+    ('a hidden unit of 80 weights', lambda d: d['hidden']['weights'][1].pop(), r'hidden\.weights\[1\] has 80 items, the shape needs 81'),
+    ('a hidden bias too few', lambda d: d['hidden']['bias'].pop(), r'hidden\.bias has 2 numbers, not 3'),
+    ('an output row of the wrong size', lambda d: d['output']['weights'][1].pop(), r'output\.weights\[1\] has 2 numbers, not 3'),
+    ('an output row too few', lambda d: d['output']['weights'].pop(), r'output\.weights has 1 rows, not 2'),
+    ('an output bias too many', lambda d: d['output']['bias'].append(0), r'output\.bias has 3 numbers, not 2'),
+    ('a weight that is text', lambda d: d['output']['bias'].__setitem__(0, '0'), r'output\.bias\[0\] is not of type number'),
+    ('a number too big for a float', lambda d: d['mean'].__setitem__(0, 10 ** 400), r'mean\[0\] is not of type number'),
+    ('a pass line over 1', lambda d: d.update(passLine=1.01), r'passLine is over 1'),
+    ('a pass line under 0.5', lambda d: d.update(passLine=0.4), r'passLine is 0\.4, under 0\.5'),
+    ('a hold of 0 ms', lambda d: d['hold'].update(holdMs=0), r'hold\.holdMs is 0, not above 0'),
+    ('a good share over 1', lambda d: d['hold'].update(goodShare=75), r'hold\.goodShare is over 1'),
+    ('half a good frame', lambda d: d['hold'].update(minGood=4.5), r'hold\.minGood is not of type integer'),
+]
 
 
 # S2-16: tools/content.py --build on a copy of shared/content. (what, how, build, the FAIL line or None for a pass)
@@ -367,8 +407,19 @@ BUILDS = [
     ('a version 1 checker entry with a depthWeight',
      lambda r: (camera(r, []), checker_file(r, {'sign-a': {**OK, 'depthWeight': 0}})), 'dev',
      r'^FAIL checker\.json: signs\.sign-a\.depthWeight is only for version 2'),
-    ('a checker of version 3', lambda r: (camera(r, []), checker_file(r, {'sign-a': V2}, 3)), 'dev',
-     r'^FAIL checker\.json: version is 3, not one of 1, 2'),
+    ('a checker of version 4', lambda r: (camera(r, []), checker_file(r, {'sign-a': V2}, 4)), 'dev',
+     r'^FAIL checker\.json: version is 4, not one of 1, 2, 3'),
+    ('a version 3 checker, a letter of it on a camera list',
+     lambda r: (camera(r, [{'sign': 'sign-b', 'state': 'passed'}]), net_file(r)), 'dev', None),
+    ('a passed sign that is no letter of a version 3 checker',
+     lambda r: (camera(r, [{'sign': 'sign-c', 'state': 'passed'}]), net_file(r)), 'dev',
+     r'^FAIL sign-c: passed on the camera list and has no checker entry'),
+    ('a version 3 checker with entries', lambda r: (camera(r, []), checker_file(r, {'sign-a': V2}, 3)), 'dev',
+     r'^FAIL checker\.json: signs is a field the shape does not name'),
+    ('a version 3 checker with a weight of 1e999', lambda r: (camera(r, []), write_text(r, 'shared/models/checker.json',
+     json.dumps(net_good()).replace('0.6', '1e999'))), 'dev', r'^FAIL checker\.json: passLine is not of type number'),
+    *((f'a version 3 checker with {what}', lambda r, c=change: (camera(r, []), net_file(r, c)), 'dev', r'^FAIL checker\.json: %s$' % problem)
+      for what, change, problem in NET_FAULTS),
     ('a version 2 spread of 0', lambda r: (camera(r, []), checker_file(r, {'sign-a': {**V2, 'spread': [0] + [1] * 62}}, 2)),
      'dev', r'^FAIL checker\.json: signs\.sign-a\.spread\[0\] is 0, under 1e-06'),
     ('a version 2 depthWeight over 1', lambda r: (camera(r, []), checker_file(r, {'sign-a': {**V2, 'depthWeight': 2}}, 2)),
@@ -501,6 +552,18 @@ def signcheck_write(root, change=None, name='planted.json'):
     signcheck_file(root, name, d)
 
 
+def net_cases(root, change=lambda d: None):
+    """A planted file of version 3 cases (SC-SMARTER-2a): one checker for the whole file, and one example an op."""
+    frames = signcheck_good()['examples'][0]['input']['frames']
+    d = {'version': 1, 'rule': 'signcheck', 'about': 'A planted file', 'hands': 'synthetic', 'checker': net_good(), 'examples': [
+        {'name': op, 'input': {'op': op, 'sign': 'sign-a', 'frames': frames}, 'expect': expect} for op, expect in (
+            ('judge', {'answer': 'matched'}), ('frames', {'usable': [True], 'good': [True], 'passedAt': None}),
+            ('features', {'features': [0.5] * 81}), ('scores', {'scores': [0.5, 0.5]}))]}
+    change(d)
+    (root / R / 'signcheck/v3').mkdir(parents=True, exist_ok=True)
+    signcheck_file(root, 'v3/planted.json', d)
+
+
 def signcheck_recording(root, claim='synthetic'):
     frames = signcheck_good()['examples'][0]['input']['frames']
     signcheck_file(root, 'planted.hands.json', {
@@ -600,6 +663,33 @@ SIGNCHECK = [  # S3-06a (F-240, F-263, F-428): (what, how, FAIL regex or None fo
     ('an example name with a newline', lambda r: signcheck_write(r, lambda d: d['examples'][0].update(
         name='bad\nFAIL fake: spoof')),
      r'^FAIL signcheck/planted\.json: examples\[0\] has invalid name'),
+    # SC-SMARTER-2a: signcheck/v3/ holds the cases of a version 3 checker, one checker a file
+    ('version 3 cases', net_cases, None),
+    *((f'version 3 cases whose checker has {what}', lambda r, c=change: net_cases(r, lambda d: c(d['checker'])),
+       r'^FAIL signcheck/v3/planted\.json: checker\.%s$' % problem) for what, change, problem in NET_FAULTS),
+    ('version 3 cases with a version 2 checker', lambda r: net_cases(r, lambda d: d.update(checker={'version': 2, 'signs': {}})),
+     r'^FAIL signcheck/v3/planted\.json: checker is not a version 3 checker$'),
+    ('version 3 cases with no checker', lambda r: net_cases(r, lambda d: d.pop('checker')),
+     r'^FAIL signcheck/v3/planted\.json: checker is not a version 3 checker$'),
+    ('version 3 cases of real hands', lambda r: net_cases(r, lambda d: d.update(hands='owner')),
+     r'^FAIL signcheck/v3/planted\.json: hands is "owner", not synthetic$'),
+    ('a recording among the version 3 cases', lambda r: ((r / R / 'signcheck/v3').mkdir(exist_ok=True), signcheck_file(
+        r, 'v3/planted.hands.json', {})), r'^FAIL signcheck/v3/planted\.hands\.json: a recording is not allowed in v3/$'),
+    ('a version 3 case of a sign its checker lacks', lambda r: net_cases(r, lambda d: d['examples'][0]['input'].update(sign='sign-c')),
+     r'^FAIL signcheck/v3/planted\.json: judge: sign sign-c is not a letter of the checker$'),
+    ('a version 3 case with its own checker', lambda r: net_cases(r, lambda d: d['examples'][0]['input'].update(checker=OK)),
+     r'^FAIL signcheck/v3/planted\.json: judge: input\.checker is a field the shape does not name$'),
+    ('a version 3 features case of 63 numbers', lambda r: net_cases(r, lambda d: d['examples'][2]['expect']['features'].__delitem__(slice(63, 81))),
+     r'^FAIL signcheck/v3/planted\.json: features: expect\.features must be a list of 81 numbers$'),
+    ('a version 3 scores case with a score too few', lambda r: net_cases(r, lambda d: d['examples'][3]['expect']['scores'].pop()),
+     r'^FAIL signcheck/v3/planted\.json: scores: expect\.scores must be a list of 2 numbers from 0 to 1$'),
+    ('a version 3 scores case of two frames', lambda r: net_cases(r, lambda d: d['examples'][3]['input'].update(
+        frames=2 * d['examples'][3]['input']['frames'])),
+     r'^FAIL signcheck/v3/planted\.json: scores: a scores case has one frame$'),
+    ('a scores case of a version 2 checker', lambda r: signcheck_write(r, lambda d: d['examples'][0]['input'].update(op='scores')),
+     r'^FAIL signcheck/planted\.json: a held A matches: op is "scores", not judge, features or frames$'),
+    ('another folder in signcheck/', lambda r: (r / R / 'signcheck/v4').mkdir(),
+     r'^FAIL signcheck/v4: sub-folder is not allowed in signcheck/$'),
 ]
 
 

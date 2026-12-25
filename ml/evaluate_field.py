@@ -31,7 +31,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from build_checker import LETTERS, MAX_BYTES, good_frame, is_num, validate  # noqa: E402
-from judge import judge, load_numbers  # noqa: E402
+from judge import entries_of, judge, load_numbers  # noqa: E402
 
 SPLITS = ('fit', 'calibration', 'test')
 INTENTS = ('correct', 'wrong')
@@ -259,6 +259,7 @@ def main(argv):
     if not isinstance(rows, list) or not rows or bad:
         print('FAIL the manifest is not a list of rows, or the checker is not a checker.json')
         return 1
+    entries = entries_of(checker)
     frames = (read_frames(manifest.parent, r) if isinstance(r, dict) and isinstance(r.get('recordingRef'), str) else None
               for r in rows)
     faults = integrity(rows, digests_of(frames))
@@ -267,11 +268,11 @@ def main(argv):
         return 1
     test_frames = (read_frames(manifest.parent, r) if r['split'] == 'test' else None for r in rows)  # read again, one at a time
     try:
-        answers = answers_of(rows, test_frames, checker['signs'], load_numbers())
+        answers = answers_of(rows, test_frames, entries, load_numbers())
     except ValueError as e:  # a changed recording, or judge.py naming a look-alike the checker lacks (a public sign)
         print('FAIL %s' % e)
         return 1
-    print('\n'.join(report(*tally(rows, answers, checker['signs']))))
+    print('\n'.join(report(*tally(rows, answers, entries))))
     return 0
 
 

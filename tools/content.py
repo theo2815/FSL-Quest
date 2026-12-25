@@ -34,7 +34,7 @@ def check(value, shape, defs, at, bad):
     kind = shape.get('type')
     is_type = {'object': lambda v: isinstance(v, dict), 'array': lambda v: isinstance(v, list),
                'string': lambda v: isinstance(v, str), 'boolean': lambda v: isinstance(v, bool),
-               'number': lambda v: type(v) in (int, float) and math.isfinite(v),
+               'number': lambda v: type(v) in (int, float) and abs(v) <= sys.float_info.max,  # isfinite(10 ** 400) raises
                'integer': lambda v: type(v) is int, None: lambda v: True}
     if not is_type[kind](value):
         return bad.append('%s is not of type %s' % (where, kind))
@@ -63,6 +63,25 @@ def check(value, shape, defs, at, bad):
                 check(item, props[name], defs, path, bad)
             elif props and not shape.get('additionalProperties'):
                 bad.append('%s is a field the shape does not name' % path)
+
+
+def checker_faults(d, schema, known):
+    """Every fault of a version 3 checker (SC-SMARTER-2a): its shape, then what the shape's words cannot say. known: the
+    ids of the sign files. Also run by tools/rules.py and ml/build_checker.py."""
+    bad = []
+    check(d, {'$ref': '#/$defs/version3'}, schema['$defs'], '', bad)
+    if bad:
+        return bad
+    letters, hidden, output = d['letters'], d['hidden'], d['output']
+    units = len(hidden['weights'])
+    bad += ['letters holds %s twice' % s for s in dict.fromkeys(letters) if letters.count(s) > 1]
+    bad += ['letters names %s, which has no sign file' % s for s in letters if s not in known]
+    sizes = [('hidden.bias', 'numbers', hidden['bias'], units), ('output.weights', 'rows', output['weights'], len(letters)),
+             ('output.bias', 'numbers', output['bias'], len(letters))]
+    sizes += [('output.weights[%d]' % i, 'numbers', row, units) for i, row in enumerate(output['weights'])]
+    bad += ['%s has %d %s, not %d' % (at, len(got), what, want) for at, what, got, want in sizes if len(got) != want]
+    bad += ['%s is over 1' % at for at, v in (('passLine', d['passLine']), ('hold.goodShare', d['hold']['goodShare'])) if v > 1]
+    return bad
 
 
 def no_nonfinite(tok):
@@ -163,9 +182,15 @@ def main():
                 fails.append(('checker.json', 'cannot be read as JSON: %s' % e))
             else:
                 bad, defs = [], shapes['checker'].get('$defs', {})
-                check(cd, shapes['checker'], defs, '', bad)
+                net = isinstance(cd, dict) and cd.get('version') == 3
+                if net:
+                    bad = checker_faults(cd, shapes['checker'], have['sign'])
+                    if not bad:
+                        entries = dict.fromkeys(cd['letters'])
+                else:
+                    check(cd, {'$ref': '#/$defs/versions1and2'}, defs, '', bad)
                 fails += [('checker.json', b) for b in bad]
-                if isinstance(cd, dict) and isinstance(cd.get('signs'), dict):
+                if not net and isinstance(cd, dict) and isinstance(cd.get('signs'), dict):
                     entries = cd['signs']
                     for sign, entry in entries.items():
                         if not re.fullmatch(r'sign-[a-z0-9-]+', sign):
