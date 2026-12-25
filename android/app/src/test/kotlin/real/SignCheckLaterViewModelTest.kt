@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph
@@ -77,10 +78,14 @@ import ph.fslquest.ui.theme.FslTheme
 class SignCheckLaterViewModelTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val main = StandardTestDispatcher()
+    private val holders = mutableListOf<ViewModel>()
 
     @Before fun setUp() = Dispatchers.setMain(main)
 
-    @After fun tearDown() = Dispatchers.resetMain()
+    @After fun tearDown() {
+        main.end(holders)
+        Dispatchers.resetMain()
+    }
 
     private fun settle(done: () -> Boolean) {
         val end = System.currentTimeMillis() + 10_000
@@ -110,7 +115,10 @@ class SignCheckLaterViewModelTest {
     }
 
     private fun open(c: AppContainer, id: LessonId = L1) =
-        SignCheckLaterViewModel(c, id, c.text.inLang(Lang.EN)).also { vm -> settle { vm.view.value != SignCheckLaterView.Loading } }
+        SignCheckLaterViewModel(c, id, c.text.inLang(Lang.EN)).also { vm ->
+            holders += vm
+            settle { vm.view.value != SignCheckLaterView.Loading }
+        }
 
     private inline fun <reified V : SignCheckLaterView> SignCheckLaterViewModel.at(): V = view.value.let {
         assertTrue("the view is $it", it is V)

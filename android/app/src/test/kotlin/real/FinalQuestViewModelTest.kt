@@ -1,5 +1,6 @@
 package ph.fslquest.app.real
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.composable
@@ -77,10 +78,14 @@ import ph.fslquest.ui.MatchSide
 @Config(qualifiers = PHONE)
 class FinalQuestViewModelTest {
     private val main = StandardTestDispatcher()
+    private val holders = mutableListOf<ViewModel>()
 
     @Before fun setUp() = Dispatchers.setMain(main)
 
-    @After fun tearDown() = Dispatchers.resetMain()
+    @After fun tearDown() {
+        main.end(holders)
+        Dispatchers.resetMain()
+    }
 
     /** Runs the holder's work (Room answers on its own thread) until [done] holds. */
     private fun settle(done: () -> Boolean) {
@@ -100,7 +105,10 @@ class FinalQuestViewModelTest {
     }
 
     private fun started(c: AppContainer, id: String = FQ) =
-        FinalQuestViewModel(c, FinalQuestId(id), c.text.inLang(Lang.EN)).also { vm -> settle { vm.view.value !is FinalQuestView.Loading } }
+        FinalQuestViewModel(c, FinalQuestId(id), c.text.inLang(Lang.EN)).also { vm ->
+            holders += vm
+            settle { vm.view.value !is FinalQuestView.Loading }
+        }
 
     private inline fun <reified V : FinalQuestView> FinalQuestViewModel.at(): V = view.value.let {
         assertTrue("the view is $it", it is V)

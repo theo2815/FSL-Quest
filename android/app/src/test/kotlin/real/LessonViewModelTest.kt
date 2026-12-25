@@ -1,5 +1,6 @@
 package ph.fslquest.app.real
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -77,10 +78,14 @@ import ph.fslquest.ui.MatchSide
 @Config(qualifiers = PHONE)
 class LessonViewModelTest {
     private val main = StandardTestDispatcher()
+    private val holders = mutableListOf<ViewModel>()
 
     @Before fun setUp() = Dispatchers.setMain(main)
 
-    @After fun tearDown() = Dispatchers.resetMain()
+    @After fun tearDown() {
+        main.end(holders)
+        Dispatchers.resetMain()
+    }
 
     /** Runs the holder's work (Room answers on its own thread) until [done] holds. */
     private fun settle(done: () -> Boolean) {
@@ -101,7 +106,10 @@ class LessonViewModelTest {
     }
 
     private fun started(c: AppContainer, id: String = L1, lang: Lang = Lang.EN) =
-        LessonViewModel(c, LessonId(id), c.text.inLang(lang)).also { vm -> settle { vm.view.value !is LessonView.Loading } }
+        LessonViewModel(c, LessonId(id), c.text.inLang(lang)).also { vm ->
+            holders += vm
+            settle { vm.view.value !is LessonView.Loading }
+        }
 
     private inline fun <reified V : LessonView> LessonViewModel.at(): V = view.value.let {
         assertTrue("the view is $it", it is V)
@@ -168,7 +176,7 @@ class LessonViewModelTest {
 
     @Test
     fun `the view is loading until start finishes`() {
-        val vm = LessonViewModel(testContainer(), LessonId(L1))
+        val vm = LessonViewModel(testContainer(), LessonId(L1)).also { holders += it }
         assertEquals(LessonView.Loading, vm.view.value)
         settle { vm.view.value !is LessonView.Loading }
         vm.at<LessonView.Intro>()
@@ -635,7 +643,7 @@ class LessonViewModelTest {
         val c = testContainer()
         val one = Best(quiz = 3, stars = 1, points = 30, completed = true, quizPassed = true, signCheckPassed = false, passedAt = NOW)
         runBlocking { for (i in 1..5) c.best.save("lesson-alphabet-$i", one) }
-        val vm = LessonViewModel(c, LessonId(L6), c.text.inLang(Lang.EN)).also { vm -> settle { vm.view.value !is LessonView.Loading } }
+        val vm = started(c, L6)
         while (vm.view.value is LessonView.Intro || vm.view.value is LessonView.Learn) vm.tap { next() }
         for (right in THREE) {
             val q = runBlocking { c.run.get(L6) }!!.let { (it.plan.steps[it.state.index] as Step.Quiz).item }

@@ -1,5 +1,6 @@
 package ph.fslquest.app.real
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph
@@ -65,10 +66,14 @@ import ph.fslquest.signcheck.MissHint
 @Config(qualifiers = PHONE)
 class PracticeViewModelTest {
     private val main = StandardTestDispatcher()
+    private val holders = mutableListOf<ViewModel>()
 
     @Before fun setUp() = Dispatchers.setMain(main)
 
-    @After fun tearDown() = Dispatchers.resetMain()
+    @After fun tearDown() {
+        main.end(holders)
+        Dispatchers.resetMain()
+    }
 
     private fun settle(done: () -> Boolean) {
         val end = System.currentTimeMillis() + 10_000
@@ -91,7 +96,10 @@ class PracticeViewModelTest {
     private fun list(c: AppContainer) = PracticeViewModel(c).let { vm -> runBlocking { vm.load() }; vm.state.value!! }
 
     private fun run(c: AppContainer, kind: PracticeKind, lesson: LessonId? = null) =
-        PracticeRunViewModel(c, kind, lesson, c.text.inLang(Lang.EN)).also { vm -> settle { vm.view.value !is PracticeRunView.Loading } }
+        PracticeRunViewModel(c, kind, lesson, c.text.inLang(Lang.EN)).also { vm ->
+            holders += vm
+            settle { vm.view.value !is PracticeRunView.Loading }
+        }
 
     private fun PracticeRunViewModel.tap(f: PracticeRunViewModel.() -> Unit) {
         val before = view.value
