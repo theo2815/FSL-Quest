@@ -7,6 +7,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compare_smarter as cs  # noqa: E402
+from judge import entries_of, frame_test  # noqa: E402
 
 N = {'tooDarkBelow': 0.15, 'edgeMargin': 0.02, 'tooFarBelow': 0.1}
 
@@ -179,6 +180,18 @@ class Unseen(unittest.TestCase):
             for ti, gi in zip(t, g):
                 run = hold_step(run, {'t': ti, 'good': bool(gi)}, cs.HOLD_MS)
             self.assertEqual(cs.held(t, g), run['passedAt'] is not None)
+
+
+class Shipped(unittest.TestCase):
+    def test_the_shipped_file_row_judges_as_the_judge_does(self):
+        file = cs.read_json(cs.HERE.parent / 'shared/models/checker.json')
+        good, forgive = cs.shipped_file()
+        self.assertEqual(forgive, file['hold']['forgiveMs'])
+        entries, made = entries_of(file), [frames(hand(i) * (1, 1, 0.3), 1, 1)[0] for i in range(400)]
+        n = dict(N, edgeMargin=-9)  # these made hands may leave the picture
+        want = [[frame_test(entries[s], n)(f)['good'] for s in cs.ASKED] for f in made]
+        self.assertTrue(20 < np.sum(want) < 380, np.sum(want))  # both answers are well tried
+        np.testing.assert_array_equal(good(cs.cf.hand_array(made)), want)
 
 
 class Gate(unittest.TestCase):

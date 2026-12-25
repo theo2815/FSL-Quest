@@ -17,12 +17,13 @@ line fell to the lowest value). in_shape's 'further away' and the 5 s of a made 
 changed after a score was seen.
 A third way holds out each capture set: it learns from the other two and judges made tries of the third. The sets differ in
 place, light and camera; whether they are different people is not known, so this is extra evidence, not a third person.
-Shipped: raw numbers without depth, nearest example, a cutoff and a gap per letter (compare_field.thresholds' shares), a
-1000 ms strict hold. 'shipped file' has the cutoffs of shared/models/checker.json, which were set on the Drive person, so its
-K->D row is NOT an unseen score; 'shipped recipe' sets them on the training person and is the fair comparison. In the
-capture set way the recipe sets them on the Drive person, exactly as the shipped file was made: the nearest copy of how the
-shipped file does on hands it never saw. D->K has one take a letter, so there the recipe's cutoffs come from the same take and
-accept almost nothing: beating it on that way says nothing. A row gives the recipe with the forgiving hold too, so what the
+Shipped: the version 2 checker that was in the apps when this was compared: raw numbers without depth, nearest example, a
+cutoff and a gap per letter (compare_field.thresholds' shares), a 1000 ms strict hold. 'shipped file' is
+shared/models/checker.json itself. Since SC-SMARTER-2d that is the pick, a version 3 net taught on both sources; version 2 had
+its cutoffs set on the Drive person. So its K->D row is NOT an unseen score; 'shipped recipe' is the version 2 recipe with
+them set on the training person and is the fair comparison. In the capture set way the recipe sets them on the Drive person,
+exactly as the version 2 file was made: the nearest copy of how that file does on hands it never saw. D->K has one take a
+letter, so there the recipe's cutoffs come from the same take and accept almost nothing: beating it on that way says nothing. A row gives the recipe with the forgiving hold too, so what the
 hold alone brings is not counted for a candidate.
 Candidates: features raw (63, depth weight 0), palm (compare_field aligned+palm, depth 0, so which side the
 palm shows, not how far it leans), shape (15 joint angles, 5 tip
@@ -515,14 +516,21 @@ def both_but(q, d):
 
 
 def shipped_file():
-    """shared/models/checker.json as a good-frame test, as judge.ts reads it (depth weight 0: x and y only)."""
-    signs = read_json(HERE.parent / 'shared/models/checker.json')['signs']
+    """(good-frame test, hold) of shared/models/checker.json, as judge.ts reads it: the net of a version 3 file, or the
+    examples of a version 2 file (depth weight 0: x and y only)."""
+    file = read_json(HERE.parent / 'shared/models/checker.json')
+    if file['version'] == 3:
+        a, b = file['hidden'], file['output']
+        m = {'matcher': 'net', 'feat': 'both', 'mean': np.array(file['mean']), 'std': np.array(file['spread']), 'L': 2,
+             'W': [np.array(a['weights']).T, np.array(b['weights']).T, np.array(a['bias']), np.array(b['bias'])]}
+        return line_good(m, file['passLine']), file['hold']['forgiveMs']  # its letters are ASKED, in order (net_main)
+    signs = file['signs']
     xy = [i for i in range(3, 63) if i % 3 < 2]
     std = np.array(signs[ASKED[0]]['spread'])[xy]
     Z = [np.array(signs[s]['examples'])[:, xy] / std for s in ASKED]
     m = {'matcher': '1nn', 'feat': 'raw', 'mean': np.zeros(len(xy)), 'std': std, 'C': len(ASKED),
          'Z': np.concatenate(Z).astype(np.float32), 'y': np.repeat(np.arange(len(ASKED)), [len(z) for z in Z])}
-    return shipped_good(m, [(signs[s]['passLine'], signs[s]['gap']) for s in ASKED])
+    return shipped_good(m, [(signs[s]['passLine'], signs[s]['gap']) for s in ASKED]), 0
 
 
 def judge_all(runs, tries, n):
@@ -555,7 +563,7 @@ def letters(title, cell):
 def compare(way, d, n):
     """Every candidate of one way beside the shipped checker."""
     P, y, calib, tries = way_of(way, d)
-    runs = [('shipped file (Drive person seen)', shipped_file(), 0)] if way == 'K->D' else []
+    runs = [('shipped file (Drive person seen)', *shipped_file())] if way == 'K->D' else []
     good = shipped_good(*shipped(P, y, calib, (d['dP'], d['dy']) if way.startswith('set') else None))
     runs += [('shipped recipe', good, 0), ('shipped recipe, forgiving hold', good, FORGIVE_MS)]
     notes = {}
