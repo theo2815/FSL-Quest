@@ -34,7 +34,7 @@ def check(value, shape, defs, at, bad):
     kind = shape.get('type')
     is_type = {'object': lambda v: isinstance(v, dict), 'array': lambda v: isinstance(v, list),
                'string': lambda v: isinstance(v, str), 'boolean': lambda v: isinstance(v, bool),
-               'number': lambda v: type(v) in (int, float) and math.isfinite(v),
+               'number': lambda v: type(v) in (int, float) and abs(v) <= sys.float_info.max,  # isfinite(10 ** 400) raises
                'integer': lambda v: type(v) is int, None: lambda v: True}
     if not is_type[kind](value):
         return bad.append('%s is not of type %s' % (where, kind))

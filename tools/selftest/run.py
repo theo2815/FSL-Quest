@@ -366,6 +366,7 @@ NET_FAULTS = [
     ('an output row too few', lambda d: d['output']['weights'].pop(), r'output\.weights has 1 rows, not 2'),
     ('an output bias too many', lambda d: d['output']['bias'].append(0), r'output\.bias has 3 numbers, not 2'),
     ('a weight that is text', lambda d: d['output']['bias'].__setitem__(0, '0'), r'output\.bias\[0\] is not of type number'),
+    ('a number too big for a float', lambda d: d['mean'].__setitem__(0, 10 ** 400), r'mean\[0\] is not of type number'),
     ('a pass line over 1', lambda d: d.update(passLine=1.01), r'passLine is over 1'),
     ('a pass line under 0.5', lambda d: d.update(passLine=0.4), r'passLine is 0\.4, under 0\.5'),
     ('a hold of 0 ms', lambda d: d['hold'].update(holdMs=0), r'hold\.holdMs is 0, not above 0'),
