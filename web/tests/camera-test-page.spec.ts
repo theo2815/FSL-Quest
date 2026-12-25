@@ -1,6 +1,9 @@
 // The Sign Check test page (sign-check-test-page; FR-54, FR-42, NFR-20). Two builds: the camera test build, whose stand-in
 // checker answers as scripted (its camera list holds the letter A only), and the ordinary dev build at 4173, with the real
-// checker and all 21 letters on Chrome's fake camera, which shows no hand. A normal build has no such page: verify.py web.
+// checker and all 21 letters on a plain grey picture, which shows no hand. A normal build has no such page: verify.py web.
+import { writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import settings from '../../shared/text/settings.json' with { type: 'json' };
 import text from '../src/lib/features/signchecktest/text/signchecktest.json' with { type: 'json' };
@@ -10,11 +13,18 @@ import { blockOtherHosts, LANGS, lookProblems, watchOwnBodies } from './gallery-
 import { button, say } from './lesson-play.ts';
 import { offlineReady } from './offline-fixture.ts';
 
+// Chrome's own fake camera sometimes ends by itself within two seconds (6 of 12 bare launches on one laptop, with none of
+// our code); one that plays a file does not. Three grey frames, looped.
+const GREY = join(tmpdir(), 'fslq-grey.y4m');
+const frame = [Buffer.from('FRAME\n'), Buffer.alloc(640 * 480 * 1.5, 128)];
+writeFileSync(GREY, Buffer.concat([Buffer.from('YUV4MPEG2 W640 H480 F30:1 Ip A1:1 C420\n'), ...frame, ...frame, ...frame]));
+test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${GREY}`] } });
+
 const DEV = 'http://localhost:4173';
 const ADDRESS = '/sign-check-test';
 const w = (key: keyof typeof text, lang: (typeof LANGS)[number] = 'en') => text[key][lang];
 const tap = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
-const letter = (page: Page, l: string) => page.locator('.letters button').filter({ hasText: new RegExp(`^${l}(\\d|$)`) });
+const letter = (page: Page, l: string) => page.locator('.letters button').filter({ hasText: new RegExp(`^\\s*${l}(\\d|$)`) });
 const result = (page: Page) => page.locator('[data-result]');
 const cameraOn = (page: Page) => page.locator('[data-status="camera-on"]');
 

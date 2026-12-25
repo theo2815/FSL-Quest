@@ -64,6 +64,8 @@
 	}
 </script>
 
+<svelte:head><title>{w('sctest.title')}</title></svelte:head>
+
 {#snippet live()}<Preview stream={state.stream} /><LiveHandSkeleton feed={state.feed} />{/snippet}
 {#snippet ring()}<LiveHoldRing feed={state.feed} />{/snippet}
 
@@ -177,7 +179,8 @@
 	}
 	/* A phone: the camera, then the photo beside the result, then the way on: one thumb, no scrolling between tries. */
 	.stage {
-		grid-template-columns: 6rem minmax(0, 1fr);
+		/* 30%: with the text at 200% the photo gives way to the words. */
+		grid-template-columns: min(6rem, 30%) minmax(0, 1fr);
 		grid-template-areas: 'camera camera' 'photo band' 'go go';
 		gap: var(--space-3);
 	}
@@ -220,7 +223,7 @@
 	.go {
 		grid-area: go;
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
 		gap: var(--space-2);
 	}
 	.go > :global(:last-child) {

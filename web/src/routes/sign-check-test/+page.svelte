@@ -12,13 +12,15 @@
 	import { getDeps } from '../wiring.ts';
 
 	const d = getDeps();
+	const signs = [...cameraSigns(d.content, buildKind())];
+	// The gallery build has no camera letters, so there is nothing to test.
 	const holder =
-		buildKind() === 'normal'
+		buildKind() === 'normal' || signs.length === 0
 			? null
 			: testPage.createSignCheckTestHolder({
 					checker: d.checker,
 					numbers: d.numbers,
-					signs: [...cameraSigns(d.content, buildKind())],
+					signs,
 					letters: [...d.content.signs.values()].filter((s) => s.kind !== 'word').map((s) => s.id),
 					sign: (id) => {
 						const s = findSign(d.content, id)!;
