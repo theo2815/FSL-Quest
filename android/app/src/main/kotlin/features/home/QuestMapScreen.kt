@@ -3,9 +3,15 @@ package ph.fslquest.app.features.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.em
 import ph.fslquest.core.StopKind
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
@@ -15,12 +21,14 @@ import ph.fslquest.ui.ChipStatus
 import ph.fslquest.ui.Exit
 import ph.fslquest.ui.InlineStatus
 import ph.fslquest.ui.Island
+import ph.fslquest.ui.ListRow
 import ph.fslquest.ui.Mascot
 import ph.fslquest.ui.NavTabs
 import ph.fslquest.ui.PathStop
 import ph.fslquest.ui.R
 import ph.fslquest.ui.StopStatus
 import ph.fslquest.ui.TopBar
+import ph.fslquest.ui.theme.LocalType
 import ph.fslquest.ui.theme.Tokens
 
 /**
@@ -29,6 +37,7 @@ import ph.fslquest.ui.theme.Tokens
  * @param kind from the content, never from the name (F-021).
  * @param next your next stop. @param opens on a locked stop: what opens it.
  * @param needsInternet not on this phone yet: "Needs internet once".
+ * @param signCheck a lesson whose Sign Check can be done later: a row under the path opens it (FR-134).
  */
 data class Stop(
     val id: String,
@@ -38,6 +47,7 @@ data class Stop(
     val next: Boolean = false,
     val opens: String? = null,
     val needsInternet: Boolean = false,
+    val signCheck: Boolean = false,
 )
 
 /** @param firstVisit shows the character beside the next step. @param stops in order. */
@@ -63,6 +73,7 @@ fun QuestMapScreen(
     onBack: () -> Unit,
     onNext: () -> Unit,
     onOpenStop: (id: String) -> Unit,
+    onSignCheckLater: (id: String) -> Unit,
     onPractice: () -> Unit,
     onProgress: () -> Unit,
     onSettings: () -> Unit,
@@ -89,6 +100,16 @@ fun QuestMapScreen(
                     island = Island.entries[state.course.ordinal],
                 )
                 if (stop.next && state.firstVisit) Mascot(use = BaoUse.next_step, line = text.t(TextKeys.s10_bubble), small = true)
+            }
+        }
+        val later = state.stops.filter { it.signCheck }
+        if (later.isNotEmpty()) Column(Modifier.widthIn(max = Tokens.bpTablet), Arrangement.spacedBy(Tokens.space4)) {
+            BasicText(
+                text.t(TextKeys.s10_later), Modifier.semantics { heading() },
+                style = LocalType.current.body.copy(fontSize = Tokens.textLg, fontWeight = Tokens.weightStrong, lineHeight = Tokens.leadingTight.em),
+            )
+            for (stop in later) key(stop.id) {
+                ListRow(stop.name, icon = R.drawable.ic_camera, text = text.t(TextKeys.s10_later_text), onOpen = { onSignCheckLater(stop.id) })
             }
         }
     }

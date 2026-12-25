@@ -10,9 +10,11 @@ import ph.fslquest.app.AppContainer
 import ph.fslquest.app.Nav
 import ph.fslquest.core.LessonId
 import ph.fslquest.core.PracticeKind
+import ph.fslquest.core.cameraSigns
 import ph.fslquest.core.mistakeSet
 import ph.fslquest.core.practiceInput
 import ph.fslquest.core.practiceLessons
+import ph.fslquest.core.signCheckLater
 
 /**
  * The Practice list (S2-26; F-023, F-066, F-183; FR-66, FR-67, FR-68), the twin of the website's createPracticeHolder:
@@ -32,6 +34,7 @@ class PracticeViewModel(private val c: AppContainer) : ViewModel() {
     suspend fun load() {
         val best = c.best.all()
         val (lessons, unlocked) = practiceInput(c.content, best, c.numbers)
+        val cam = cameraSigns(c.content, c.kind)
         val known = lessons.values.flatten().toSet()
         val l = c.text.lang.code
         _state.value = PracticeState(
@@ -41,10 +44,13 @@ class PracticeViewModel(private val c: AppContainer) : ViewModel() {
             lessons = practiceLessons(lessons, unlocked, best).map { Replay(it.id, c.content.lessons[it.id]?.name?.get(l).orEmpty(), it.stars) },
             someLocked = unlocked.size < lessons.size,
             offline = offline,
+            signCheck = unlocked.filter { signCheckLater(best[it.v], lessons[it]?.count { s -> s in cam } ?: 0) }
+                .map { SignCheckItem(it, c.content.lessons[it]?.name?.get(l).orEmpty()) },
         )
     }
 
     fun onReview(nav: Nav) = nav.practiceRun(PracticeKind.MISTAKES)
     fun onShuffle(nav: Nav) = nav.practiceRun(PracticeKind.SHUFFLE)
     fun onReplay(nav: Nav, id: LessonId) = nav.practiceRun(PracticeKind.LESSON, id)
+    fun onSignCheckLater(nav: Nav, id: LessonId) = nav.signCheck(id)
 }

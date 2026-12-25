@@ -8,6 +8,7 @@ import androidx.navigation.testing.TestNavHostController
 import androidx.navigation.toRoute
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,6 +22,7 @@ import ph.fslquest.app.CourseRoute
 import ph.fslquest.app.FinalQuestRoute
 import ph.fslquest.app.LessonRoute
 import ph.fslquest.app.Nav
+import ph.fslquest.app.SignCheckRoute
 import ph.fslquest.app.features.home.QuestMapViewModel
 import ph.fslquest.app.gallery.PHONE
 import ph.fslquest.app.real.HomeViewModelTest.Companion.L1
@@ -120,6 +122,34 @@ class QuestMapViewModelTest {
         assertTrue(s.stops.none { it.next })
     }
 
+    // Sign Check later (S3-26b; FR-134, F-198, F-228): sign-a, a sign of Lesson 1, is on the camera list.
+
+    @Test
+    fun `FR-134 a lesson with a passed quiz and no Sign Check carries signCheck true`() {
+        val c = testContainer(content = contentWithCameraSign("sign-a"))
+        runBlocking { c.best.save(L1, STAR) }
+        val stops = map(c).state.value!!.stops
+        assertEquals(StopStatus.COMPLETED, stops[0].status)
+        assertEquals(listOf(L1), stops.filter { it.signCheck }.map { it.id })
+    }
+
+    @Test
+    fun `a lesson with Sign Check passed no quiz pass or no camera sign carries signCheck false`() {
+        fun offered(c: AppContainer, best: Best) = runBlocking { c.best.save(L1, best) }.let { map(c).state.value!!.stops.any { it.signCheck } }
+        assertFalse("Sign Check passed", offered(testContainer(content = contentWithCameraSign("sign-a")), STAR.copy(signCheckPassed = true)))
+        assertFalse("no quiz pass", offered(testContainer(content = contentWithCameraSign("sign-a")), STAR.copy(completed = false, quizPassed = false)))
+        assertFalse("no camera sign", offered(testContainer(), STAR))
+    }
+
+    @Test
+    fun `onSignCheckLater opens SignCheckRoute with that lesson id`() {
+        val c = testContainer(content = contentWithCameraSign("sign-a"))
+        runBlocking { c.best.save(L1, STAR) }
+        val controller = host()
+        map(c).onSignCheckLater(Nav(controller) {}, L1)
+        assertEquals(SignCheckRoute(L1), controller.currentBackStackEntry!!.toRoute<SignCheckRoute>())
+    }
+
     /** A controller at the alphabet map, with stand-in screens. */
     private fun host(): NavHostController = TestNavHostController(RuntimeEnvironment.getApplication()).apply {
         navigatorProvider.addNavigator(ComposeNavigator())
@@ -128,6 +158,7 @@ class QuestMapViewModelTest {
             composable<LessonRoute> {}
             composable<ChallengeRoute> {}
             composable<FinalQuestRoute> {}
+            composable<SignCheckRoute> {}
         }
     }
 }

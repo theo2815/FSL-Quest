@@ -9,12 +9,14 @@ import kotlinx.coroutines.launch
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.Nav
 import ph.fslquest.core.CardId
+import ph.fslquest.core.LessonId
 import ph.fslquest.core.NextStep
 import ph.fslquest.core.StopKind
 import ph.fslquest.core.cardStops
 import ph.fslquest.core.cardUnlocked
 import ph.fslquest.core.nextStep
 import ph.fslquest.core.rules.Status
+import ph.fslquest.core.signCheckLater
 import ph.fslquest.core.stopStatus
 import ph.fslquest.data.Slots
 import ph.fslquest.data.TextKeys
@@ -58,7 +60,8 @@ class QuestMapViewModel(private val c: AppContainer, private val card: CardId) :
                     i > 0 -> text.t(TextKeys.s10_opens_after, Slots.name to text.stopName(c.content, stops[i - 1]))
                     else -> null
                 }
-                Stop(s.id, text.stopName(c.content, s), s.kind, st.stop(), next = n?.id == s.id, opens = if (st == Status.LOCKED) opens else null)
+                Stop(s.id, text.stopName(c.content, s), s.kind, st.stop(), next = n?.id == s.id, opens = if (st == Status.LOCKED) opens else null,
+                    signCheck = s.kind == StopKind.LESSON && signCheckLater(f.best[s.id], c.content.lessons[LessonId(s.id)]?.signs?.count { it in f.camera } ?: 0))
             },
             offline = offline,
         )
@@ -74,5 +77,10 @@ class QuestMapViewModel(private val c: AppContainer, private val card: CardId) :
         val f = facts ?: return
         val s = stops.firstOrNull { it.id == id } ?: return
         if (status(id, f) != Status.LOCKED) nav.open(s.id, s.kind)
+    }
+
+    /** The camera-only run of a lesson (FR-134); SignCheckRoute refuses one that is not offered. */
+    fun onSignCheckLater(nav: Nav, id: String) {
+        if (stops.any { it.id == id && it.kind == StopKind.LESSON }) nav.signCheck(LessonId(id))
     }
 }

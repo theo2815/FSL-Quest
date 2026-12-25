@@ -25,6 +25,7 @@ fun NavGraphBuilder.practiceGraph(c: AppContainer, nav: Nav) {
                 onReview = { vm.onReview(nav) },
                 onShuffle = { vm.onShuffle(nav) },
                 onReplay = { id -> vm.onReplay(nav, id) },
+                onSignCheckLater = { id -> vm.onSignCheckLater(nav, id) },
                 onHome = { nav.tab(HomeRoute) },
                 onProgress = { nav.tab(ProgressRoute) },
                 onSettings = { nav.tab(SettingsRoute) },
