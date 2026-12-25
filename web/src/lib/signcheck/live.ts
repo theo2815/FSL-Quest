@@ -1,7 +1,7 @@
 // The live feed (LH-2, F-454 to F-457): the hand and whether it matches the asked sign now, read from the judge's own
 // mark of each frame of the try and its own run (frameTest, stepHold): no second test, so a full ring and a pass agree.
-// Points live only in the frame handed to the callbacks and the last half second of the try: nothing is stored, logged
-// or sent, and close() lets go of all of it (FR-42).
+// Points live only in the last frame and the last half second of the try: nothing is stored, logged or sent, and close()
+// lets go of all of it (FR-42).
 import type { Numbers } from '#lib/core/numbers.ts';
 import { cantSeeReason, HOLD_START, stepHold, type FrameMark, type HandFrame, type HandPoint, type HoldRule, type HoldRun } from './judge.ts';
 import type { LiveCue, LiveFeed, LiveFrame } from './signchecker.ts';
@@ -31,6 +31,9 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 	const frameCbs = new Set<(f: LiveFrame) => void>();
 	const cueCbs = new Set<(c: LiveCue) => void>();
 	let closed = false;
+	// The last frame's hand, for a screen that opens between two frames: its drawn hand must not blink (camera-blink). With
+	// no mark and an empty ring: those belong to a try.
+	let last: LiveFrame | null = null;
 	// The try the state below belongs to: a new try, a new sign or the end of a try starts it over (F-456).
 	let at: LiveTry | null = null;
 	let run: HoldRun = HOLD_START;
@@ -51,7 +54,9 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 
 	const feed: LiveFeed = {
 		onFrame(cb) {
-			if (!closed) frameCbs.add(cb);
+			if (closed) return () => {};
+			if (last) tell(new Set([cb]), last);
+			frameCbs.add(cb);
 			return () => void frameCbs.delete(cb);
 		},
 		onCue(cb) {
@@ -63,7 +68,7 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 			closed = true;
 			frameCbs.clear();
 			cueCbs.clear();
-			at = null;
+			at = last = null;
 			recent = [];
 			pending = null;
 			onClose();
@@ -89,6 +94,7 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 		// A forgiving run can last holdMs and still lack good frames: its ring stays just short of full until the pass.
 		const most = now && 'forgiveMs' in now ? 0.95 : 1;
 		const ring = run.passedAt !== null ? 1 : run.start === null || !now ? 0 : Math.min(most, Math.max(0, (f.t - run.start) / now.holdMs));
+		last = { hand, aspect: f.aspect ?? 1, matching: false, ring: 0 };
 		tell(frameCbs, { hand, aspect: f.aspect ?? 1, matching: m?.good ?? false, ring });
 		const blind = recent.length >= LIVE_REASON_MIN && !recent.some((r) => r.usable);
 		const say = run.start !== null ? 'hold' : blind ? cantSeeReason(recent.map((r) => r.f), n) : null;
