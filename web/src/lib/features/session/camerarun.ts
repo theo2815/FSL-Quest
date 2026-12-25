@@ -294,9 +294,10 @@ export function createCameraRun(opts: {
 				live = c.openLive();
 				unsubCue = live.onCue((next) => {
 					if (myGen !== gen) return;
+					const lightIsBack = cue.say === 'too-dark' && next.say !== 'too-dark';
 					cue = next;
-					// The hand is back in the try after a can't-see answer: ask for the sign again, still no try used (F-471).
-					if (next.seen && screen?.kind === 'signing' && screen.cantSee) screen = { kind: 'signing', at: screen.at, tryNo: screen.tryNo };
+					// The hand, or the light, is back in the try after a can't-see answer: ask for the sign again, still no try used (F-471).
+					if (screen?.kind === 'signing' && screen.cantSee && (next.seen || (lightIsBack && screen.cantSee === 'too-dark'))) screen = { kind: 'signing', at: screen.at, tryNo: screen.tryNo };
 					emit();
 				});
 				screen = { kind: 'ready', at, tryNo: batchTryNo(misses[at]), handsSeen: c.state === 'hands-seen' };

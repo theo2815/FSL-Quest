@@ -11,7 +11,7 @@
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import Preview from '#lib/signcheck/Preview.svelte';
-	import { LiveHandSkeleton, type LiveFeed } from '#lib/signcheck/index.ts';
+	import { LiveHandSkeleton, type LiveCue, type LiveFeed } from '#lib/signcheck/index.ts';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Note from '#lib/ui/Note.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
@@ -19,11 +19,13 @@
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import { countKey, skipWords } from './main.ts';
+	import { darkBubble } from './SigningScreen.state.ts';
 	import { hintKey, type SignMissedEvents, type SignMissedState } from './SignMissedScreen.state.ts';
 
-	let { state, feed = null, onClose, onTryAgain, onSkip }: { state: SignMissedState; feed?: LiveFeed | null } & SignMissedEvents = $props();
+	let { state, feed = null, cue = null, onClose, onTryAgain, onSkip }: { state: SignMissedState; feed?: LiveFeed | null; cue?: LiveCue | null } & SignMissedEvents = $props();
 
 	const sign = $derived({ sign: state.sign.word });
+	const dark = $derived(cue?.say === 'too-dark' ? darkBubble() : null);
 </script>
 
 {#snippet live()}<Preview stream={!state.replay && state.stream ? state.stream : null} /><LiveHandSkeleton {feed} />{/snippet}
@@ -49,6 +51,8 @@
 					mirror={t('cam.mirror')}
 					tries={state.only ? undefined : t('cam.try1', state.tries)}
 					picture={state.stream === undefined ? undefined : live}
+					bubble={dark}
+					say={feed ? (dark?.words ?? '') : undefined}
 				/>
 			{/if}
 		{/snippet}

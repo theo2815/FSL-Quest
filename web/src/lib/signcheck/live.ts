@@ -12,6 +12,12 @@ export const LIVE_STEADY_MS = 300;
 // A live can't-see reason reads the try's last half second, and only when it holds enough frames to be fair.
 export const LIVE_REASON_MS = 500;
 export const LIVE_REASON_MIN = 5;
+// The dark room (dark-room-message-1). Suggested: this long without a break under tooDarkBelow, then LIVE_STEADY_MS, so
+// the message comes after about a second. It goes about half a second after the light is clearly over the line: 1.2 times,
+// so a picture that moves around the line never makes it blink.
+export const LIVE_DARK_MS = 700;
+export const LIVE_LIGHT_MS = 200;
+export const LIVE_LIGHT_OVER = 1.2;
 
 /** The try a frame belongs to: the sign's hold rule and this frame's mark, set by tryOnce's collector (null: a move sign). */
 export type LiveTry = Readonly<HoldRule> & { mark: FrameMark | null };
@@ -39,6 +45,9 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 	let run: HoldRun = HOLD_START;
 	let seen = false;
 	let recent: { f: HandFrame; usable: boolean }[] = [];
+	// Outside the try state: the room is dark or not, whatever try runs. turning is when the light last crossed over.
+	let dark = false;
+	let turning: number | null = null;
 	let corner: LiveCue['corner'] = 'right';
 	let shown: LiveCue = { say: null, seen: false, corner };
 	let pending: { cue: LiveCue; since: number } | null = null;
@@ -50,6 +59,14 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 		shown = cue;
 		pending = null;
 		tell(cueCbs, cue);
+	}
+
+	function room({ light, t }: HandFrame) {
+		if (light < n.tooDarkBelow * (dark ? LIVE_LIGHT_OVER : 1) === dark) return void (turning = null);
+		turning ??= t;
+		if (t - turning < (dark ? LIVE_LIGHT_MS : LIVE_DARK_MS)) return;
+		dark = !dark;
+		turning = null;
 	}
 
 	const feed: LiveFeed = {
@@ -78,6 +95,7 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 	/** Every tracked frame from start() to stop(); `now` is the try in flight, its mark already set for this frame. */
 	function frame(f: HandFrame, now: LiveTry | null) {
 		if (closed) return;
+		room(f);
 		if (now !== at) [at, run, seen, recent] = [now, HOLD_START, false, []];
 		const m = now?.mark ?? null;
 		if (now && m) {
@@ -97,7 +115,9 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 		last = { hand, aspect: f.aspect ?? 1, matching: false, ring: 0 };
 		tell(frameCbs, { hand, aspect: f.aspect ?? 1, matching: m?.good ?? false, ring });
 		const blind = recent.length >= LIVE_REASON_MIN && !recent.some((r) => r.usable);
-		const say = run.start !== null ? 'hold' : blind ? cantSeeReason(recent.map((r) => r.f), n) : null;
+		const reason = blind ? cantSeeReason(recent.map((r) => r.f), n) : null;
+		// too-dark comes only from the room, which has its own steadiness and needs no try.
+		const say = run.start !== null ? 'hold' : dark ? 'too-dark' : reason === 'too-dark' ? null : reason;
 		steady({ say, seen, corner }, f.t);
 	}
 

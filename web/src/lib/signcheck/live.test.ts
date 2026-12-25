@@ -137,6 +137,67 @@ describe('live', () => {
 		expect(cues.at(-1)).toEqual({ say: null, seen: true, corner: 'right' });
 	});
 
+	// The dark room (dark-room-message-1; FR-51): frames of 50 ms, each with its light, in or out of a try.
+	const line = n.tooDarkBelow;
+	const lit = (r: ReturnType<typeof rig>, from: number, to: number, light: number | ((i: number) => number), on: LiveTry | null = null) => {
+		for (let t = from, i = 0; t < to; t += 50, i++) r.live.frame({ ...frame(t, null), light: typeof light === 'number' ? light : light(i) }, on);
+	};
+
+	it('live: a picture that stays too dark says so after about a second, also with no try running, and once', () => {
+		const r = rig();
+		lit(r, 0, 1000, line - 0.05);
+		expect(r.cues).toEqual([]);
+		lit(r, 1000, 1100, line - 0.05);
+		expect(r.cues).toEqual([{ say: 'too-dark', seen: false, corner: 'right' }]);
+		lit(r, 1100, 9000, line - 0.05);
+		expect(r.cues).toHaveLength(1);
+	});
+
+	it('live: the dark message goes within a second of enough light, and a flash of light does not end it', () => {
+		const r = rig();
+		lit(r, 0, 2000, line - 0.05);
+		lit(r, 2000, 2150, 0.6); // a flash
+		lit(r, 2150, 4000, line - 0.05);
+		expect(r.cues).toHaveLength(1);
+		lit(r, 4000, 5000, 0.6);
+		expect(r.cues.map((c) => c.say)).toEqual(['too-dark', null]);
+	});
+
+	it('live: light that moves around the line never makes the dark message blink', () => {
+		const wobble = (i: number) => line + (i % 2 ? 0.01 : -0.01);
+		const slow = (i: number) => line + (Math.floor(i / 30) % 2 ? 0.01 : -0.01); // 1.5 s under, 1.5 s over
+		const never = rig();
+		lit(never, 0, 10_000, wobble);
+		expect(never.cues).toEqual([]);
+		const stays = rig();
+		lit(stays, 0, 30_000, slow);
+		lit(stays, 30_000, 40_000, wobble);
+		expect(stays.cues.map((c) => c.say)).toEqual(['too-dark']);
+	});
+
+	it('live: a dark start of a camera that then finds its light says nothing', () => {
+		const r = rig();
+		lit(r, 0, 800, line - 0.1);
+		lit(r, 800, 3000, 0.5);
+		expect(r.cues).toEqual([]);
+	});
+
+	it('live: the dark message stays when a try starts and ends in the dark, and a holding hand wins over it', () => {
+		const r = rig();
+		const on = aTry(5000);
+		lit(r, 0, 2000, line - 0.05);
+		on.mark = mark(2000, false, false);
+		lit(r, 2000, 5000, line - 0.05, on);
+		lit(r, 5000, 6000, line - 0.05);
+		expect(r.cues.map((c) => c.say)).toEqual(['too-dark']);
+		// Light just over the line, and the hand matches: "Hold it!".
+		for (let t = 6000; t < 7000; t += 50) {
+			on.mark = mark(t, true);
+			r.live.frame({ ...frame(t), light: line + 0.01 }, on);
+		}
+		expect(r.cues.at(-1)?.say).toBe('hold');
+	});
+
 	it('live: the cue corner is the top corner farthest from the hand on the mirrored screen', () => {
 		const { live, cues } = rig();
 		// Image x 0.2 is on the right of the mirrored screen: the far corner is the left one.

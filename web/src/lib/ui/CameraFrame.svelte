@@ -23,15 +23,15 @@
 		tries?: string;
 		/** The live picture, put behind the words. It is mirrored here, by CSS (FR-50); ui draws no video itself, a feature hands in the snippet. */
 		picture?: Snippet;
-		/** A live bubble (LH-6, FR-50): short words in the top corner of the picture farthest from the hand, under the tags. Never names a sign (FR-41). */
-		bubble?: { words: string; tone: 'hold' | 'cant-see' | 'nice'; corner: 'left' | 'right' } | null;
+		/** A live bubble (LH-6, FR-50): short words in the top corner of the picture farthest from the hand, under the tags. Never names a sign (FR-41). dark: the room is too dark, also before a try; its longer words take the whole width, so they stay above the middle (dark-room-message-1). */
+		bubble?: { words: string; tone: 'hold' | 'cant-see' | 'dark' | 'nice'; corner: 'left' | 'right' } | null;
 		/** The hold ring, drawn by signcheck, put beside the signing words; hidden from screen readers, the words carry the meaning. */
 		ring?: Snippet;
 		/** What a screen reader hears when the live words change, in one polite status region. */
 		say?: string;
 	};
 	let { state, text, camera, cameraOff = false, mirror, tries, picture, bubble = null, ring, say }: Props = $props();
-	const BUBBLE_ICON = { hold: 'circle-dot', 'cant-see': 'eye-off', nice: 'sparkles' } as const;
+	const BUBBLE_ICON = { hold: 'circle-dot', 'cant-see': 'eye-off', dark: 'eye-off', nice: 'sparkles' } as const;
 	const off = $derived(state === 'off');
 	const showPicture = $derived(Boolean(picture) && !off && state !== 'getting-ready');
 </script>
@@ -40,7 +40,7 @@
 	{#if showPicture && picture}<div class="picture" data-camera-picture aria-hidden="true">{@render picture()}</div>{/if}
 	{#if bubble && !off}
 		<!-- Not mirrored, so the words read the right way round; the corner comes from the mirrored hand (F-470). -->
-		<div class="live-layer {bubble.corner}">
+		<div class="live-layer {bubble.corner}" class:room={bubble.tone === 'dark'}>
 			{#key bubble.words}<div class="live-bubble {bubble.tone}"><InlineStatus icon={BUBBLE_ICON[bubble.tone]} status="live-{bubble.tone}" text={bubble.words} /></div>{/key}
 		</div>
 	{/if}
@@ -194,6 +194,34 @@
 		background: var(--c-surface);
 		color: var(--c-text);
 		font: var(--weight-strong) var(--text-md) / var(--leading-tight) var(--font-body);
+	}
+	.live-bubble.dark {
+		inline-size: 100%;
+		max-inline-size: 100%;
+		font-size: var(--text-sm);
+	}
+	@container app (min-width: 37.5em) {
+		.live-bubble.dark {
+			font-size: var(--text-md);
+		}
+	}
+	/* A phone with its text at 200%: the tags go one under the other, not a letter a line. The dark message takes the
+	   strip's place under the middle: above it there is no room left, and "sign now" cannot work in the dark. */
+	@container app (max-width: 15em) {
+		.top {
+			flex-wrap: wrap;
+		}
+		.cam:has(.live-bubble.dark) .strip,
+		.live-bubble.dark :global(.icon) {
+			display: none;
+		}
+		.live-layer.room {
+			align-items: flex-end;
+			min-block-size: 12rem;
+		}
+		.live-bubble.dark {
+			padding-inline: var(--space-2);
+		}
 	}
 	.live-bubble.hold,
 	.live-bubble.nice {

@@ -44,6 +44,7 @@ export type SignChecker = {
 // The live feed (LH-2): what the signing screen draws while the learner signs. A closed set: no sign, no free string, no
 // number but the ring, a drawing value never shown as text (FR-41, FR-52). A live part exported from index.ts is named
 // Live*, so the Accuracy Test's wall (eslint.config.js) refuses it by name (FR-129).
+// too-dark is also sent with no try running: the room is dark whatever the learner does (dark-room-message-1).
 export type LiveSay = 'hold' | CantSeeReason;
 export type LiveCue = { readonly say: LiveSay | null; readonly seen: boolean; readonly corner: 'left' | 'right' };
 export type LiveFrame = { readonly hand: readonly HandPoint[] | null; readonly aspect: number; readonly matching: boolean; readonly ring: number };

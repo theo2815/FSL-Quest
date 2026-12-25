@@ -23,9 +23,9 @@
  * Reasons (FR-51, no try used). A frame is usable when it has a hand, its light is at least tooDarkBelow, every x and y
  * of its main hand lies from edgeMargin to 1 - edgeMargin, and its main hand is near: its size is at least tooFarBelow
  * and its s is above 0 (a hand of s 0 cannot be measured, RG-5). With no usable frame, or fewer than 2 for a move sign
- * (one frame shows no path, RG-5), the answer is cant-see: no-hand when no frame has a hand; else too-dark when the mean
- * light of all frames is under tooDarkBelow; else partly-out when at least as many hand frames have a point outside the
- * margin as have a main hand that is not near; else too-far.
+ * (one frame shows no path, RG-5), the answer is cant-see: too-dark when the mean light of all frames is under
+ * tooDarkBelow; else no-hand when no frame has a hand (also when there is no frame); else partly-out when at least as
+ * many hand frames have a point outside the margin as have a main hand that is not near; else too-far.
  *
  * Every look-alike must have an entry in others, or the judge throws 'no entry for look-alike <id>'.
  *
@@ -267,8 +267,9 @@ export function cantSeeReason(frames: readonly HandFrame[], n: Signs): CantSeeRe
 		const h = mainHand(f);
 		return h ? [{ f, h }] : [];
 	});
-	if (withHand.length === 0) return 'no-hand';
+	// The light first: in a dark room the tracker often finds no hand at all (dark-room-message-1). No frame at all is NaN: no-hand.
 	if (mean(frames.map((f) => f.light)) < n.tooDarkBelow) return 'too-dark';
+	if (withHand.length === 0) return 'no-hand';
 	const out = withHand.filter(({ h }) => !inside(h, n)).length;
 	const far = withHand.filter(({ f, h }) => !near(f, h, n)).length;
 	return out >= far ? 'partly-out' : 'too-far';

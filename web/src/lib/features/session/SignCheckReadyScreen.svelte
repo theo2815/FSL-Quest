@@ -13,7 +13,7 @@
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import Preview from '#lib/signcheck/Preview.svelte';
-	import { LiveHandSkeleton, type LiveFeed } from '#lib/signcheck/index.ts';
+	import { LiveHandSkeleton, type LiveCue, type LiveFeed } from '#lib/signcheck/index.ts';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -22,12 +22,14 @@
 	import SessionTop from './SessionTop.svelte';
 	import SignRow from './SignRow.svelte';
 	import { countKey, skipWords, withBao } from './main.ts';
+	import { darkBubble } from './SigningScreen.state.ts';
 	import type { SignCheckReadyEvents, SignCheckReadyState } from './SignCheckReadyScreen.state.ts';
 
-	let { state, feed = null, onClose, onStart, onSkip }: { state: SignCheckReadyState; feed?: LiveFeed | null } & SignCheckReadyEvents = $props();
+	let { state, feed = null, cue = null, onClose, onStart, onSkip }: { state: SignCheckReadyState; feed?: LiveFeed | null; cue?: LiveCue | null } & SignCheckReadyEvents = $props();
 
 	// Signs in a row show all their signs, in order, in the word line and the demo.
 	const sign = $derived({ sign: state.row ? state.row.map((r) => r.sign).join(', ') : state.sign.word });
+	const dark = $derived(cue?.say === 'too-dark' ? darkBubble() : null);
 </script>
 
 {#snippet live()}<Preview stream={state.stream ?? null} /><LiveHandSkeleton {feed} />{/snippet}
@@ -60,6 +62,8 @@
 					mirror={t('cam.mirror')}
 					tries={t('cam.try1', state.tries)}
 					picture={state.stream === undefined ? undefined : live}
+					bubble={dark}
+					say={feed ? (dark?.words ?? '') : undefined}
 				/>
 			{/if}
 			{#if state.row}
