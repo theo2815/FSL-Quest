@@ -531,9 +531,10 @@ def android():
     return [
         # UB-07: the six modules build (a module that uses one it may not see does not compile), and every unit test passes.
         # S2-17: the dev build of each type, and the study and normal manifests so the walls read all four (the normal
-        # APK itself refuses today's draft content: checkNormalContent).
+        # APK itself refuses today's draft content: checkNormalContent). ci-study-build: the study build's own Kotlin
+        # (app/src/study/) is compiled too; no other build holds it, so nothing else here would see a mistake in it.
         ('build', lambda: gradle(':app:assembleDevDebug', ':app:assembleDevRelease', ':app:processStudyDebugManifest',
-                                 ':app:processNormalReleaseManifest')),
+                                 ':app:compileStudyDebugKotlin', ':app:processNormalReleaseManifest')),
         # UB-09: the walls Gradle does not hold (after the build: it reads the merged manifests);
         # tools/selftest/android.py proves each one stops its planted mistake.
         ('deps', lambda: script('deps.py', ROOT / 'android/gradle/libs.versions.toml', TOOLS / 'deps-allowed.json')),
