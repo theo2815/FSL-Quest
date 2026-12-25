@@ -26,6 +26,13 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) c.stopCamera.tryEmit(Unit) })
     }
 
+    /** Home or recents: the camera goes off now. ON_STOP, which stays for every other way out, comes only after the closing
+     *  animation, too late for FR-54. The phone's permission question can call this too; no camera is on then. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        (application as FslApplication).container.stopCamera.tryEmit(Unit)
+    }
+
     private var cameraSteps = 0
 
     /** While a camera step shows, the phone keeps no picture of it: a black card in recents, no screenshot (F-285). Counted:

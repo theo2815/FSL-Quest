@@ -72,6 +72,10 @@ class AndroidChecker(
     private val modelAsset: String = "models/hand_landmarker.task",
     private val loadHook: (() -> Unit)? = null,
 ) : SignChecker, LivePreviewChecker {
+    private companion object {
+        var holder: Session? = null // whose camera CameraX has now; main thread only
+    }
+
     /**
      * What one [start] opened. The tracker is made, used and closed on [thread] alone, in that order: a close never meets
      * a detect, and a stop during the load closes the tracker as soon as it is made.
@@ -173,10 +177,17 @@ class AndroidChecker(
             s.turnOff = {
                 analysis.clearAnalyzer()
                 // Not only unbind: CameraX then holds the camera open for one more second, too late for FR-54. The next
-                // start sets CameraX up again.
-                provider.shutdownAsync()
+                // start sets CameraX up again. CameraX is one for the whole app, so a late stop ends only its own part.
+                if (holder === s) {
+                    holder = null
+                    provider.shutdownAsync()
+                } else {
+                    provider.unbind(preview, analysis)
+                    null
+                }
             }
             preview.surfaceProvider = attachedPreview?.surfaceProvider
+            holder = s
             val camera = provider.bindToLifecycle(s, front, preview, analysis)
             val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
             analysis.setAnalyzer(s.thread) { image ->

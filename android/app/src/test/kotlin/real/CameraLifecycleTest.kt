@@ -32,4 +32,16 @@ class CameraLifecycleTest {
         assertEquals(1, stops)
         watch.cancel()
     }
+
+    @Test
+    fun `FR-54 Home emits stopCamera at once, before ON_STOP`() {
+        val c = (RuntimeEnvironment.getApplication() as FslApplication).container
+        var stops = 0
+        val watch = CoroutineScope(Dispatchers.Unconfined)
+        watch.launch { c.stopCamera.collect { stops += 1 } }
+        val activity = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
+        activity.userLeaving() // Home or recents: Android calls it before the closing animation
+        assertEquals(1, stops)
+        watch.cancel()
+    }
 }
