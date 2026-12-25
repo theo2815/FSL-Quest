@@ -139,11 +139,12 @@ ALLOWED = {'android.permission.ACCESS_NETWORK_STATE': 'FR-125, D5e: reads whethe
 BASE_COMPONENTS = {'ph.fslquest.app.MainActivity', 'androidx.startup.InitializationProvider',
                    'androidx.room.MultiInstanceInvalidationService', 'androidx.profileinstaller.ProfileInstallReceiver',
                    'androidx.camera.core.impl.MetadataHolderService'}
+TEST_MODE = 'ph.fslquest.app.features.accuracytest.AccuracyTestActivity'  # S3-30, FR-129: only a study build may hold it
 ALLOWED_COMPONENTS = {'dev': BASE_COMPONENTS,
-                      'study': BASE_COMPONENTS,  # test mode (S3-30) adds ph.fslquest.app.features.accuracytest.AccuracyTestActivity here only, with |: the set is shared
+                      'study': BASE_COMPONENTS | {TEST_MODE},
                       'normal': BASE_COMPONENTS}
 DEBUG_ONLY_COMPONENTS = {'ph.fslquest.app.gallery.GalleryActivity', 'androidx.activity.ComponentActivity'}  # dev and study only
-ALLOWED_EXPORTED = {'ph.fslquest.app.MainActivity', 'androidx.profileinstaller.ProfileInstallReceiver'}
+ALLOWED_EXPORTED = {'ph.fslquest.app.MainActivity', 'androidx.profileinstaller.ProfileInstallReceiver', TEST_MODE}
 # androidx.startup runs each of these when the app starts, so one that a library brings along is seen too.
 ALLOWED_INITIALIZERS = {'androidx.emoji2.text.EmojiCompatInitializer', 'androidx.lifecycle.ProcessLifecycleInitializer',
                         'androidx.profileinstaller.ProfileInstallerInitializer'}
