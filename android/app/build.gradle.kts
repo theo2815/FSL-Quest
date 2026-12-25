@@ -78,8 +78,8 @@ abstract class CopySharedAssets : DefaultTask() {
 
     @TaskAction
     fun copy() {
-        for (dir in listOf(media, models).map { it.get().asFile }) dir.walkTopDown().forEach { f ->
-            val rel = "shared/${dir.name}/${f.relativeTo(dir).invariantSeparatorsPath}"
+        for (dir in listOf(media, models).map { it.get().asFile } + listOfNotNull(cameraList.orNull?.asFile)) dir.walkTopDown().forEach { f ->
+            val rel = if (dir.isFile) "android/${dir.name}" else "shared/${dir.name}/${f.relativeTo(dir).invariantSeparatorsPath}"
             // A link (a junction too) could carry any file from outside, recordings included.
             val a = Files.readAttributes(f.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
             if (a.isSymbolicLink || a.isOther) throw GradleException("copySharedAssets: a link may never enter a build: $rel")
@@ -132,7 +132,7 @@ androidComponents {
             rules.set(shared.dir("rules"))
             media.set(shared.dir("media"))
             models.set(shared.dir("models"))
-            if (variant.flavorName != "normal") cameraList.set(rootProject.layout.projectDirectory.file("camera-list.json"))
+            if (variant.flavorName in setOf("dev", "study")) cameraList.set(rootProject.layout.projectDirectory.file("camera-list.json"))
             if (variant.flavorName == "normal") dependsOn(checkNormalContent)
         }
         variant.sources.assets?.addGeneratedSourceDirectory(copy, CopySharedAssets::out)
