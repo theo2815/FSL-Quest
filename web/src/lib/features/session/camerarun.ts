@@ -1,7 +1,7 @@
 // The camera-run helper shared by the lesson, Challenge, Final Quest, Practice and camera-only holders (S3-12a; F-191,
 // F-192, F-211, F-280, F-418). Owns when the checker starts and stops, the signing countdown, page-hide teardown and
 // mapping the run's screen to the seven camera screens plus ItemNotPassedScreen. Never stores or logs camera frames,
-// streams, hand points or brightness values (FR-42). The only caller that opens the live feed (LH-4, FR-129): it hands
+// streams, hand points or brightness values (FR-42). In a lesson, the only caller that opens the live feed (LH-4, FR-129): it hands
 // the feed to the screens untouched and keeps only the last cue, outside the screen state (F-454, F-491).
 import type { Clock } from '#lib/core/clock.ts';
 import type { Content, Sign } from '#lib/core/content.ts';

@@ -7,14 +7,15 @@ FSLQ-STANDIN, so a dev, normal or Android build that took either one in fails. A
 whose code is compressed, so each file inside it is read unpacked. Fails on a file that holds one, or when the build is
 missing or empty (a check of nothing is no check).
 --normal (S2-16, a normal build): also fails on a JSON file holding an object with "draft": true (a draft sign shipped
-as a file) and on the test-only login's mark FSLQ-TESTLOGIN (F-085, F-014).
+as a file), on the test-only login's mark FSLQ-TESTLOGIN (F-085, F-014) and on the mark of the Sign Check test page,
+FSLQ-TEST-PAGE, which dev and study builds hold (sign-check-test-page).
 Prints FAIL lines, then RESULT PASS or RESULT FAIL.
 """
 import json, sys, zipfile
 from pathlib import Path
 
 MARKS = [b'FSLQ-SAMPLE', b'FSLQ-GALLERY', b'FSLQ-STUDY-ONLY', b'FSLQ-STANDIN']
-NORMAL_MARKS = [b'FSLQ-TESTLOGIN']
+NORMAL_MARKS = [b'FSLQ-TESTLOGIN', b'FSLQ-TEST-PAGE']
 
 
 def built_files(build):
