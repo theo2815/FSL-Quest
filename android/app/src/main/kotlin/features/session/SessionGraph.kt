@@ -193,7 +193,7 @@ private fun StoreFailedScreen(text: Text, nav: Nav, onTryAgain: () -> Unit) = Ap
     CardScreen {
         InlineStatus(
             R.drawable.ic_triangle_exclamation_point, text.t(TextKeys.err_generic),
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, tone = Tone.MISS, status = "store-failed",
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, tone = Tone.MISS,
         )
         ActionRow {
             Button(text.t(TextKeys.btn_tryagain), onTryAgain, icon = R.drawable.ic_refresh_cw)
