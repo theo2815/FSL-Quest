@@ -127,7 +127,7 @@ test('camera-live: FR-50 the drawn hand stays on the picture when the words chan
 	const seen = await shown.jsonValue();
 	const words = seen.map((s) => s.words);
 	expect(words[0], 'watched from before the words changed').toBe('');
-	expect(words).toContain(say('s20.live.hold'));
+	expect(words.at(-1), 'watched until the answer').toBe(say('s20.live.hold'));
 	expect(seen.flatMap((s, i) => (s.hand ? [] : [i])), `frames with no hand, of ${seen.length}`).toEqual([]);
 });
 

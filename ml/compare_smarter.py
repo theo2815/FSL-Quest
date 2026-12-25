@@ -23,8 +23,8 @@ shared/models/checker.json itself. Since SC-SMARTER-2d that is the pick, a versi
 its cutoffs set on the Drive person. So its K->D row is NOT an unseen score; 'shipped recipe' is the version 2 recipe with
 them set on the training person and is the fair comparison. In the capture set way the recipe sets them on the Drive person,
 exactly as the version 2 file was made: the nearest copy of how that file does on hands it never saw. D->K has one take a
-letter, so there the recipe's cutoffs come from the same take and accept almost nothing: beating it on that way says nothing. A row gives the recipe with the forgiving hold too, so what the
-hold alone brings is not counted for a candidate.
+letter, so there the recipe's cutoffs come from the same take and accept almost nothing: beating it on that way says nothing.
+A row gives the recipe with the forgiving hold too, so what the hold alone brings is not counted for a candidate.
 Candidates: features raw (63, depth weight 0), palm (compare_field aligned+palm, depth 0, so which side the
 palm shows, not how far it leans), shape (15 joint angles, 5 tip
 distances, 12 thumb tip to finger touch distances, 3 gaps between neighbour tips, palm direction), both (raw + shape); trained
