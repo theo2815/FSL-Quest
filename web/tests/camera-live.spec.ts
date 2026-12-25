@@ -131,11 +131,23 @@ test('camera-live: F-485 FR-50 the bubble, the spoken line and the ring follow t
 	expect(await level()).toBe(0);
 	// Seen, not matching: no bubble.
 	await expect(bubble).toHaveCount(0, { timeout: 5_000 });
+	// Every level the ring is given from here on.
+	const levels = await ring.evaluateHandle((el) => {
+		const seen: number[] = [];
+		new MutationObserver(() => seen.push(Number((el as SVGElement).style.getPropertyValue('--ring')))).observe(el, { attributes: true });
+		return seen;
+	});
 	// Matching: "Hold it!", the spoken line, and the real ring rises from the judge's run to full.
 	await expect(bubble).toHaveText(say('s20.live.hold'), { timeout: 5_000 });
 	await expect(cam.locator('[role="status"]')).toHaveText(say('s20.live.sayhold'));
 	await expect.poll(level).toBeGreaterThan(0);
 	await expect.poll(level, { timeout: 5_000 }).toBe(1);
+	// "Hold it!" arrives while the ring fills: it must not blank it, not even for one frame (SC-SMARTER-2b).
+	const seen = await levels.jsonValue();
+	expect(seen).toContain(1); // the ring watched is the one that filled
+	const filling = seen.slice(seen.findIndex((v) => v > 0), seen.indexOf(1));
+	expect(filling.length).toBeGreaterThan(1);
+	expect(filling).not.toContain(0);
 
 	// After the answer: no ring and no "Hold it!" on the next screen.
 	await expect(button(page, 'btn.next')).toBeVisible({ timeout: 10_000 });

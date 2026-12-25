@@ -1,10 +1,10 @@
 // The one file of signcheck that may fetch, and only the build's own hashed model files (S3-07b, F-437, F-243, F-255).
 // It may also open the tracker worker, so eyes.ts never names Worker. The load time limit is the checker's (numbers.json).
 import models from 'virtual:fslq-models';
-import type { SignEntry } from './judge.ts';
+import type { NetChecker, SignEntry } from './judge.ts';
 
 export type CheckerFile = { version: 1 | 2; signs: Record<string, SignEntry> };
-export type ModelBundle = { hand: Uint8Array; checker: CheckerFile; wasmDir: string };
+export type ModelBundle = { hand: Uint8Array; checker: CheckerFile | NetChecker; wasmDir: string };
 
 // A plain GET with no body and no header; the bytes must hash to the 12 hex inside the address (<stem>.<hex>.<ext>).
 async function loadFile(url: string): Promise<Uint8Array> {
@@ -27,10 +27,10 @@ export async function loadModels(): Promise<ModelBundle> {
 	const { checker, hand, wasmDir } = models;
 	if (checker === '') throw new Error('checker');
 	const [handBytes, checkerBytes] = await Promise.all([loadFile(hand), loadFile(checker)]);
-	let parsed: CheckerFile;
+	let parsed: ModelBundle['checker'];
 	try {
 		// A cast, not a check: the checker tests version and the sign's entry before the judge gets one (S3-18b).
-		parsed = JSON.parse(new TextDecoder().decode(checkerBytes)) as CheckerFile;
+		parsed = JSON.parse(new TextDecoder().decode(checkerBytes)) as ModelBundle['checker'];
 	} catch {
 		throw new Error(`${checker}: not JSON`);
 	}

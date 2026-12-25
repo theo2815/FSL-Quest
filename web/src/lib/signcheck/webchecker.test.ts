@@ -4,7 +4,7 @@ import type { SignId } from '#lib/core/ids.ts';
 import type { Camera } from './camera.ts';
 import type { Eyes } from './eyes.ts';
 import numbersJson from '#shared/rules/numbers.json';
-import { frameTest, type HandFrame, type SignEntry } from './judge.ts';
+import { frameTest, type HandFrame, type NetChecker, type SignEntry } from './judge.ts';
 import type { CheckerFile, ModelBundle } from './load.ts';
 import { CheckerError, type CheckerState, type LiveFrame } from './signchecker.ts';
 import { createWebChecker } from './webchecker.ts';
@@ -21,7 +21,17 @@ const { frames: matchedTake } = matched;
 const { frames: lookAlikeTake } = lookAlike;
 const fileOf = (x: Example['input']): CheckerFile => ({ version: 1, signs: { ...x.others, [x.sign]: x.checker } });
 
-function rig(opts: { file?: CheckerFile; cameraFails?: CheckerError; loadFails?: boolean; takes?: readonly HandFrame[]; eyesStart?: () => Promise<void>; duringWait?: () => void } = {}) {
+// Version 3 (SC-SMARTER-2b): the shared hold cases and their checker, made hands only.
+const net = JSON.parse(readFileSync(new URL('../../../../shared/rules/signcheck/v3/hold-synthetic.json', import.meta.url), 'utf8')) as {
+	checker: NetChecker;
+	examples: { name: string; input: { sign: SignId; frames: HandFrame[] } }[];
+};
+const netTake = (name: string) => {
+	const { frames: take } = net.examples.find((x) => x.name === name)!.input;
+	return take;
+};
+
+function rig(opts: { file?: CheckerFile | NetChecker; cameraFails?: CheckerError; loadFails?: boolean; takes?: readonly HandFrame[]; eyesStart?: () => Promise<void>; duringWait?: () => void } = {}) {
 	const stream = {} as MediaStream;
 	const log: string[] = [];
 	const callbacks = new Set<(f: HandFrame) => void>();
@@ -316,6 +326,76 @@ describe('webchecker', () => {
 			await expect(checker.start(), what).rejects.toEqual(new CheckerError('load'));
 			expect(log, what).toContain('camera.stop');
 		}
+	});
+
+	it('webchecker: a version 3 file starts, and a broken one fails the load and closes the camera (SC-SMARTER-2b)', async () => {
+		await expect(rig({ file: net.checker }).checker.start()).resolves.toBeUndefined();
+		const cases: [string, (f: NetChecker) => void][] = [
+			['another field', (f) => Object.assign(f, { signs: {} })],
+			['a missing field', (f) => delete (f as Partial<NetChecker>).mean],
+			['one letter only', (f) => ((f.letters.length = 1), (f.output.weights.length = 1), (f.output.bias.length = 1))],
+			['a letter twice', (f) => (f.letters[1] = f.letters[0])],
+			['a letter that is no sign id', (f) => (f.letters[0] = '__proto__')],
+			['a letter that is no text', (f) => (f.letters[0] = 1 as unknown as string)],
+			['a mean of 80 numbers', (f) => f.mean.pop()],
+			['a mean that is not finite', (f) => (f.mean[0] = Infinity)],
+			['a spread of 82 numbers', (f) => f.spread.push(1)],
+			['a spread under 1e-6', (f) => (f.spread[0] = 1e-7)],
+			['hidden is a list', (f) => (f.hidden = [] as unknown as NetChecker['hidden'])],
+			['another field in hidden', (f) => Object.assign(f.hidden, { more: 1 })],
+			['no hidden unit', (f) => (f.hidden = { weights: [], bias: [] })],
+			['a hidden row of 80 numbers', (f) => f.hidden.weights[0].pop()],
+			['a hidden weight that is text', (f) => (f.hidden.weights[0][0] = '0' as unknown as number)],
+			['a hidden bias missing', (f) => f.hidden.bias.pop()],
+			['an output row missing', (f) => f.output.weights.pop()],
+			['an output row too long', (f) => f.output.weights[0].push(0)],
+			['an output bias too many', (f) => f.output.bias.push(0)],
+			['an output bias NaN', (f) => (f.output.bias[0] = NaN)],
+			['a pass line under 0.5', (f) => (f.passLine = 0.49)],
+			['a pass line over 1', (f) => (f.passLine = 1.01)],
+			['a missing hold', (f) => (f.hold = null as unknown as NetChecker['hold'])],
+			['another field in hold', (f) => Object.assign(f.hold, { more: 1 })],
+			['a holdMs of 0', (f) => (f.hold.holdMs = 0)],
+			['a forgiveMs of 0', (f) => (f.hold.forgiveMs = 0)],
+			['an endless forgiveMs', (f) => (f.hold.forgiveMs = Infinity)],
+			['a minGood of 0', (f) => (f.hold.minGood = 0)],
+			['a minGood of 1.5', (f) => (f.hold.minGood = 1.5)],
+			['a goodShare of 0', (f) => (f.hold.goodShare = 0)],
+			['a goodShare over 1', (f) => (f.hold.goodShare = 1.1)],
+			['version 4', (f) => ((f as { version: number }).version = 4)]
+		];
+		for (const [what, change] of cases) {
+			const file = structuredClone(net.checker);
+			change(file);
+			const { checker, log } = rig({ file });
+			await expect(checker.start(), what).rejects.toEqual(new CheckerError('load'));
+			expect(log, what).toContain('camera.stop');
+		}
+	});
+
+	it('webchecker: a version 3 hold passes over a forgiven gap at the poll it completes, and the ring agrees (SC-SMARTER-2b)', async () => {
+		for (const [name, kind] of [
+			['v3-hold-short-gap-of-no-hand-forgiven', 'matched'],
+			['v3-hold-under-75-percent-good', 'not-matched']
+		] as const) {
+			const take = netTake(name);
+			let polls = 0;
+			const r = rig({ file: net.checker, duringWait: () => take.slice(8 * polls, 8 * ++polls).forEach(r.emit) });
+			await r.checker.start();
+			const got: LiveFrame[] = [];
+			r.checker.openLive().onFrame((f) => got.push(f));
+			expect((await r.checker.tryOnce('sign-y', 3000)).kind, name).toBe(kind);
+			// The first frame starts the run; no later one drops the ring, and only a pass fills it.
+			expect(got.slice(1).every((f) => f.ring > 0), name).toBe(true);
+			expect(got.some((f) => f.ring === 1), name).toBe(kind === 'matched');
+			expect(r.log.filter((l) => l.startsWith('wait ')).length, name).toBe(kind === 'matched' ? Math.ceil(take.length / 8) : 12);
+		}
+	});
+
+	it('webchecker: a letter the version 3 file does not hold rejects with load, never a pass (SC-SMARTER-2b)', async () => {
+		const { checker } = rig({ file: net.checker, takes: netTake('v3-hold-30-frames-a-second') });
+		await checker.start();
+		for (const sign of ['sign-e', 'constructor']) await expect(checker.tryOnce(sign, 1000)).rejects.toEqual(new CheckerError('load'));
 	});
 
 	it('webchecker: the answer never names another sign (FR-41)', async () => {
