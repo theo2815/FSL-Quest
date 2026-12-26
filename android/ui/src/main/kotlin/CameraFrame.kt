@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -90,9 +91,11 @@ fun CameraFrame(
 ) {
     val pin = LocalPinnedBar.current?.takeIf { opensInView && it.tight && it.bar != null }
     var frame by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var opened by rememberSaveable { mutableStateOf(false) } // kept when the phone is turned or the text size changes
     LaunchedEffect(pin) {
-        if (pin == null) return@LaunchedEffect
+        if (pin == null || opened) return@LaunchedEffect
         withFrameNanos {} // the page is laid out above the bar by then
+        opened = true
         frame?.let { pin.show(it) }
     }
     val off = state == CameraState.OFF

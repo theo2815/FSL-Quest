@@ -260,6 +260,12 @@ class PinnedButtonsTest {
                 rule.runOnIdle { look = header to true }
                 rule.waitForIdle()
                 if (range().value() != left) wrong += "$where: pulled back from $left to ${range().value()}"
+                rule.runOnIdle { size = DpSize(800.dp, 360.dp) } // the phone is turned, and back
+                rule.waitForIdle()
+                val turned = range().value()
+                rule.runOnIdle { size = DpSize(360.dp, 800.dp) }
+                rule.waitForIdle()
+                if (range().value() != minOf(turned, range().maxValue())) wrong += "$where: turned back, pulled from $turned to ${range().value()}"
             }
             rule.runOnIdle { run.reset() }
             rule.waitForIdle()
