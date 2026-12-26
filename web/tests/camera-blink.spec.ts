@@ -1,19 +1,11 @@
 // The camera picture never blinks (camera-blink; FR-50, FR-54). What is on screen is read at every animation frame. The
-// picture: the ordinary build at 4173, with the real checker on a plain grey camera file, which shows no hand. The drawn
-// hand: the stand-in's scripted frames in the camera test build, one frame every 40 ms.
-import { writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+// picture: the ordinary build at 4173, with the real checker on the grey camera file every camera test shares
+// (file-camera.ts), which shows no hand. Never write a camera file here: a file cut short while another test's camera
+// plays it ends that camera. The drawn hand: the stand-in's scripted frames in the camera test build, one every 40 ms.
 import type { Page } from '@playwright/test';
 import text from '../src/lib/features/signchecktest/text/signchecktest.json' with { type: 'json' };
 import { expect, seed, setStandIn, test } from './app-fixture.ts';
 import { button } from './lesson-play.ts';
-
-// Its own file, as in camera-test-page.spec.ts: Chrome's own fake camera sometimes ends by itself.
-const GREY = join(tmpdir(), 'fslq-blink-grey.y4m');
-const frame = [Buffer.from('FRAME\n'), Buffer.alloc(640 * 480 * 1.5, 128)];
-writeFileSync(GREY, Buffer.concat([Buffer.from('YUV4MPEG2 W640 H480 F30:1 Ip A1:1 C420\n'), ...frame, ...frame, ...frame]));
-test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${GREY}`] } });
 
 type Look = { screen: string; picture: boolean; hand: boolean; green: boolean; t: number };
 type Watched = { __looks: Look[]; __videos: Set<HTMLVideoElement> };
