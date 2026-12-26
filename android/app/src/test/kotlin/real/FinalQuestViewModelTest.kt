@@ -7,12 +7,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import androidx.navigation.testing.TestNavHostController
 import androidx.navigation.toRoute
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -37,6 +36,7 @@ import ph.fslquest.app.Nav
 import ph.fslquest.app.features.session.CameraOutcome
 import ph.fslquest.app.features.session.CameraView
 import ph.fslquest.app.features.session.Count
+import ph.fslquest.app.features.session.FinalQuestResultState
 import ph.fslquest.app.features.session.FinalQuestView
 import ph.fslquest.app.features.session.FinalQuestViewModel
 import ph.fslquest.app.features.session.Run
@@ -45,7 +45,6 @@ import ph.fslquest.app.gallery.PHONE
 import ph.fslquest.core.CameraEntry
 import ph.fslquest.core.CameraState
 import ph.fslquest.core.CardId
-import ph.fslquest.core.Clock
 import ph.fslquest.core.Content
 import ph.fslquest.core.FinalQuestId
 import ph.fslquest.core.QuizItem
@@ -118,8 +117,14 @@ class FinalQuestViewModelTest {
     private fun item(c: AppContainer, id: String): QuizItem = runBlocking { c.run.get(id) }!!.let { (it.plan.steps[it.state.index] as Step.Quiz).item }
     private fun label(c: AppContainer, s: SignId) = c.content.signs.getValue(s).meaning.en
 
-    /** Answers the item on screen, then Next. A wrong Match board pairs each sign with the next sign's meaning. */
+    /** Answers the item on screen, then Next. */
     private fun FinalQuestViewModel.answer(c: AppContainer, right: Boolean, id: String) {
+        choose(c, right, id)
+        tap { next() }
+    }
+
+    /** Answers the item on screen. A wrong Match board pairs each sign with the next sign's meaning. */
+    private fun FinalQuestViewModel.choose(c: AppContainer, right: Boolean, id: String) {
         val q = item(c, id)
         val v = view.value
         if (v is FinalQuestView.WatchPick) {
@@ -131,7 +136,6 @@ class FinalQuestViewModelTest {
                 tap { pick(MatchSide.MEANING, meanings.indexOf(if (right) q.options[s] else q.options[(s + 1) % q.options.size])) }
             }
         }
-        tap { next() }
     }
 
     /** Start, then [right] items answered right and the rest wrong (all right when null): the result shows. */
@@ -499,18 +503,7 @@ class FinalQuestViewModelTest {
 
     @Test
     fun `FR-44 FR-45 Skip for now tapped while a third miss is being saved leaves the next sign to be asked`() {
-        val test = Thread.currentThread()
-        val saving = CountDownLatch(1)
-        val release = CountDownLatch(1)
-        var hold = false
-        // The best row's change time is read on the database's own thread, so that save can be held there.
-        val clock = Clock {
-            if (hold && Thread.currentThread() !== test) {
-                saving.countDown()
-                release.await(10, TimeUnit.SECONDS)
-            }
-            NOW
-        }
+        val clock = HoldingClock()
         val opened = memoryDb()
         val c = testContainer(clock = clock, checker = { FakeChecker(listOf(miss, miss, miss)) }, content = contentWithTwoCameraSigns(), opened = opened)
         val vm = toCamera(c, 18)
@@ -521,13 +514,13 @@ class FinalQuestViewModelTest {
             settle { (vm.view.value as? CameraView.Missed)?.state?.miss?.tries == Count(n, 3) }
         }
         opened.sql("DELETE FROM best") // so the third miss has a best row to write
-        hold = true
+        clock.hold()
         vm.cameraRun.startTry()
-        settle { saving.count == 0L } // the run is saved at the next item; the best row waits
+        settle { clock.held } // the run is saved at the next item; the best row waits
         vm.at<CameraView.Signing>()
         vm.cameraRun.skip()
         main.scheduler.advanceUntilIdle()
-        release.countDown()
+        clock.release()
         settle { vm.view.value is CameraView.Ready || vm.view.value is FinalQuestView.Result }
         assertEquals(next to Count(2, 2), vm.at<CameraView.Ready>().state.let { it.sign.id to it.count })
         val between = saved(c) // that skip saved no run: this is the one from between the two saves
@@ -543,6 +536,79 @@ class FinalQuestViewModelTest {
         assertEquals(next, again.to<CameraView.Ready> { cameraRun.allow() }.state.sign.id)
     }
 
+    /** Next on the last camera item, its best row held back, and the screen drawn again: no result until its badges are saved. */
+    private fun resultWaitsForBadges(right: Int, vararg script: CheckAnswer, camera: FinalQuestViewModel.() -> Unit): FinalQuestResultState {
+        val clock = HoldingClock()
+        val online = MutableStateFlow(true)
+        val opened = memoryDb()
+        val c = testContainer(clock = clock, online = online, checker = { FakeChecker(script.toList()) }, content = contentWithCameraSign("sign-a"), opened = opened)
+        val vm = toCamera(c, right)
+        vm.camera()
+        opened.sql("DELETE FROM best") // so the item's end has a best row to write
+        clock.hold()
+        val early = vm.shown {
+            vm.cameraRun.next()
+            settle { clock.held } // the run is saved as done; its best row and its badges are not
+            online.value = false
+            main.scheduler.advanceUntilIdle()
+        }
+        clock.release()
+        assertTrue("$early", early.none { it is FinalQuestView.Result || it is FinalQuestView.Loading })
+        settle { vm.view.value is FinalQuestView.Result }
+        return vm.at<FinalQuestView.Result>().state
+    }
+
+    @Test
+    fun `FR-58 after a camera pass the result waits for its badges`() {
+        val result = resultWaitsForBadges(15, Matched) {
+            to<CameraView.Ready> { cameraRun.allow() }
+            to<CameraView.Passed> { cameraRun.startTry() }
+        }
+        assertEquals(listOf("First Sign", "Alphabet Master"), result.badges.map { it.name })
+    }
+
+    @Test
+    fun `FR-58 after an item not passed the result waits for its badges`() {
+        assertEquals(listOf("Alphabet Master"), resultWaitsForBadges(17, miss, miss, miss) { missItem() }.badges.map { it.name })
+    }
+
+    @Test
+    fun `FR-58 after the last quiz item the result waits for its badges`() {
+        val clock = HoldingClock()
+        val online = MutableStateFlow(true)
+        val c = testContainer(clock = clock, online = online)
+        val vm = started(c)
+        vm.tap { begin() }
+        repeat(19) { vm.answer(c, true, FQ) }
+        vm.choose(c, true, FQ)
+        clock.hold()
+        val early = vm.shown {
+            vm.next()
+            settle { clock.held }
+            online.value = false
+            main.scheduler.advanceUntilIdle()
+        }
+        clock.release()
+        assertTrue("$early", early.none { it is FinalQuestView.Result || it is FinalQuestView.Loading })
+        settle { vm.view.value is FinalQuestView.Result }
+        assertEquals(listOf("Alphabet Master"), vm.at<FinalQuestView.Result>().state.badges.map { it.name })
+    }
+
+    @Test
+    fun `a badge that cannot be saved never holds the result back`() {
+        val opened = memoryDb()
+        val (c) = cameraContainer(contentWithCameraSign("sign-a"), Matched, opened = opened)
+        val vm = toCamera(c, 15)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        opened.sql("CREATE TRIGGER full BEFORE INSERT ON badges BEGIN SELECT RAISE(ABORT, 'full'); END")
+        val result = vm.to<FinalQuestView.Result> { cameraRun.next() }.state
+        assertEquals(true to emptyList<String>(), result.passed to result.badges.map { it.name })
+        assertTrue(best(c).completed)
+        opened.sql("DROP TRIGGER full")
+        assertEquals("Alphabet Master", started(c).at<FinalQuestView.Result>().state.badges.last().name) // earned as it reopens
+    }
+
     /** A controller at the alphabet map with the Final Quest open above it, with stand-in screens. */
     private fun host() = TestNavHostController(RuntimeEnvironment.getApplication()).apply {
         navigatorProvider.addNavigator(ComposeNavigator())
@@ -552,12 +618,6 @@ class FinalQuestViewModelTest {
             composable<CertificateRoute> {}
         }
         navigate(FinalQuestRoute(FQ))
-    }
-
-    // Room is not on this module's class path, so the statement goes in by reflection.
-    private fun Opened.sql(s: String) {
-        fun Any.call(name: String): Any = javaClass.getMethod(name).invoke(this)!!
-        (db as Any).call("getOpenHelper").call("getWritableDatabase").let { it.javaClass.getMethod("execSQL", String::class.java).invoke(it, s) }
     }
 
     private companion object {

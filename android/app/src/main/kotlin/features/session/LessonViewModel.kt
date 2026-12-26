@@ -76,6 +76,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
     private val camera = cameraSigns(c.content, c.kind)
     private var badges: List<String> = emptyList() // what this run earned (FR-58, F-022)
     private var cardsOpened: List<CardId> = emptyList() // the course cards this run opened (FR-59, F-061)
+    private var owed = false // the run is saved, but not yet all that its end earns: no result shows until then (FR-58)
     private var skippedShown = false // "Skip for now" ended the lesson: SCR-23 comes before the summary
 
     /** The one owner of the camera in this lesson (F-222): its screens' events go straight to it. */
@@ -158,6 +159,18 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
     /** A camera answer: the run, the sign's note and the best row (a skip or a pass completes the lesson even if the app
      *  closes next) are saved before the next screen shows (NFR-40). An item that is over leads to the next one or ends the lesson. */
     private suspend fun onOutcome(o: CameraOutcome) {
+        try {
+            saveOutcome(o)
+        } finally {
+            if (o == CameraOutcome.ItemOver) owed = false // also when a save failed: it never holds the summary back
+        }
+        if (o == CameraOutcome.ItemOver) {
+            beginCamera()
+            render()
+        }
+    }
+
+    private suspend fun saveOutcome(o: CameraOutcome) {
         val (plan, state) = run ?: return
         val after = afterOutcome(plan, state, o, c.clock.now())
         if (after !== state) {
@@ -168,14 +181,10 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         val sign = (o as? CameraOutcome.Passed)?.sign ?: (o as? CameraOutcome.Missed)?.sign
         if (note != null && sign != null) noteCameraSign(c, sign, note, c.clock.now())
         best = c.best.save(id.v, bestOf(plan, after, n))
-        if (o == CameraOutcome.ItemOver) {
-            if (after.phase == Phase.DONE) { // completed only now: the quiz result's badges stay, the new ones are added
-                val earlier = badges
-                reward(after, reopened = false)
-                badges = earlier + badges
-            }
-            beginCamera()
-            render()
+        if (o == CameraOutcome.ItemOver && after.phase == Phase.DONE) { // completed only now: the quiz result's badges stay, the new ones are added
+            val earlier = badges
+            reward(after, reopened = false)
+            badges = earlier + badges
         }
     }
 
@@ -198,6 +207,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
                 }
             } finally {
                 busy = false
+                owed = false
                 render()
             }
         }
@@ -208,6 +218,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         c.run.save(id.v, SavedRun(plan, state))
         board = b
         run = SavedRun(plan, state)
+        owed = true
     }
 
     /** An answer: the signs' notes, then the run is saved before the screen changes. */
@@ -300,6 +311,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         cameraView(CameraViewArgs(cameraRun, c.content, plan, state, header(2).copy(cameraOff = !cameraRun.cameraOn), text, n))?.let { return it }
         if (skippedShown) return LessonView.Skipped(SkippedState(header(2), place + 1))
         if (state.phase == Phase.DONE && result != null) {
+            if (owed) return _view.value // the last screen stays
             val after = topic?.lessons?.getOrNull(place + 1)?.let { findLesson(c.content, it) }
             val b = best
             val mastered = b != null && lessonStatus(LessonFacts(false, true, b.quizPassed, b.signCheckPassed, b.completed, lesson.signs.count { it in camera })) == Status.MASTERED
