@@ -481,3 +481,27 @@ it('final: a camera item in the middle keeps its screen while its end is saved, 
 	expect(viewOf(h, 'sign-check-ready').state).toMatchObject({ sign: { id: 'sign-b' }, count: { n: 2, total: 2 } });
 	h.stop();
 });
+
+for (const what of ['best row', 'badge', 'move to the camera item'] as const)
+	it(`final: when the ${what} cannot be saved after the quiz, the failed card shows, and Try again goes on to the camera item`, async () => {
+		const d = camDeps();
+		const h = await started(d);
+		const real = d.store;
+		const full = () => Promise.reject(new Error('disk full'));
+		d.store = {
+			...real,
+			...(what === 'best row' && { best: { ...real.best, save: full } }),
+			...(what === 'badge' && { badges: { ...real.badges, add: full } }),
+			...(what === 'move to the camera item' && { run: { ...real.run, save: (id, r) => (r.state.phase === 'camera' ? full() : real.run.save(id, r)) } })
+		};
+		await playQuiz(h, d, 19);
+		expect(h.view.screen).toBe('store-failed'); // it has Try again and Home; before, "loading" for good
+		d.store = real;
+		await h.start();
+		expect(await real.best.get(FQ)).toMatchObject({ quiz: 19 });
+		viewOf(h, 'camera-permission');
+		const { state } = await camera(h, 'pass');
+		expect(state).toMatchObject({ passed: true, items: { n: 20, total: 20 } });
+		expect((await real.badges.all()).map((b) => b.id)).toContain('alpha');
+		h.stop();
+	});

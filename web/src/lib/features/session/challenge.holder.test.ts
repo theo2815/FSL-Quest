@@ -353,3 +353,27 @@ it('challenge: a failed save at the end of the camera item opens the item again'
 	expect(['camera-permission', 'sign-check-ready', 'checker-loading']).toContain(h.view.screen);
 	h.stop();
 });
+
+for (const what of ['best row', 'move to the camera item'] as const)
+	it(`challenge: when the ${what} cannot be saved after the quiz, the failed card shows, and Try again goes on to the camera item`, async () => {
+		const d = camDeps();
+		const h = await started(d);
+		const real = d.store;
+		const full = () => Promise.reject(new Error('disk full'));
+		d.store = {
+			...real,
+			...(what === 'best row'
+				? { best: { ...real.best, save: full } }
+				: { run: { ...real.run, save: (id, r) => (r.state.phase === 'camera' ? full() : real.run.save(id, r)) } })
+		};
+		await playQuiz(h, d, 10);
+		expect(h.view.screen).toBe('store-failed'); // it has Try again and Home; before, "loading" for good
+		await h.start(); // Try again while it still fails: the card again
+		expect(h.view.screen).toBe('store-failed');
+		d.store = real;
+		await h.start();
+		expect(await real.best.get(C1)).toMatchObject({ quiz: 10, quizPassed: true });
+		await passSigns(h, 2);
+		expect(viewOf(h, 'result').state).toMatchObject({ result: 'mastered', quiz: { n: 10, total: 10 }, camera: { passed: 1, total: 1 } });
+		h.stop();
+	});

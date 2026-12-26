@@ -53,6 +53,11 @@ export type LessonView =
 	| { screen: 'loading' };
 export type LessonHolder = { readonly view: LessonView; start(): Promise<void>; stop(): void };
 
+/** Lessons left while their end was being saved or on the skipped screen: their summary was never seen, so it still names
+ * what it earned. Kept while the page is open; a closed tab forgets it. */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- never drawn
+const unseen = new Set<LessonId>();
+
 export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 	const n = d.numbers;
 	const camera = cameraSigns(d.content, buildKind());
@@ -94,8 +99,8 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		if (stopped || !run) return;
 		const { plan, state } = run;
 		const after = afterOutcome(plan, state, o, d.clock());
+		// A lesson closed by now is still saved to its end, so its badges are never late (FR-58).
 		await save(plan, after);
-		if (stopped) return;
 		// The skipped screen shows while the rest is saved; a Continue tapped on it by then leads to the summary after that.
 		if (o.t === 'item-over' && after.phase === 'done' && after.answers.some((a) => a.skipped)) {
 			skippedShown = true;
@@ -105,7 +110,6 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		if (note && 'sign' in o) await noteCameraSign(d.store, o.sign, note, d.clock());
 		// The best row after every camera answer: a skip or a pass completes the lesson even if the tab closes next (F-194).
 		best = await d.store.best.save(id, bestOf(plan, after, n));
-		if (stopped) return;
 		if (o.t === 'item-over') {
 			if (after.phase === 'camera') {
 				beginCameraIfNeeded(plan, after);
@@ -143,6 +147,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		}
 		const row = await d.store.run.get(id);
 		if (stopped) return;
+		const owed = unseen.has(id);
 		const now = d.clock();
 		const plan = buildPlan({ activity: 'lesson', id, c: d.content, n, camera, rng: d.rng });
 		// A stored row is used only when it fits this lesson (sameRun) and a result or summary holds its result. Else the
@@ -159,8 +164,13 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		if (stopped) return;
 		if (phase === 'result') await reward(row.state, true); // the summary is not shown yet: its rewards are rebuilt
 		if (stopped) return;
-		if (row.state.phase === 'done') run = row; // shown again as its summary, never resumed as a lesson
-		else {
+		if (row.state.phase === 'done') {
+			// Its badges may not have been saved, as its best above. Only a summary never seen names its cards (FR-59).
+			await reward(row.state, owed);
+			if (!owed) rewards = { ...rewards, cards: [] };
+			if (stopped) return;
+			run = row; // shown again as its summary, never resumed as a lesson
+		} else {
 			let nextState = resumeRun(row.plan, row.state, now);
 			// If the learner closed on SignPassedScreen after passing the step, advance past already-finished camera steps.
 			while (nextState.phase === 'camera') {
@@ -179,6 +189,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 			resumed = nextState.phase !== 'done';
 			beginCameraIfNeeded(row.plan, nextState);
 		}
+		unseen.delete(id); // only now: an open that failed has shown nothing
 	}
 
 	function step(f: (r: SavedRun) => Promise<void>): void {
@@ -215,10 +226,8 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 				beginCameraIfNeeded(plan, after);
 				return;
 			}
-			await save(plan, settled);
-			if (stopped) return;
+			await save(plan, settled); // from here on also when the lesson is closed, as in outcome()
 			best = await d.store.best.save(id, bestOf(plan, settled, n));
-			if (stopped) return;
 			await reward(settled, false);
 		});
 
@@ -254,13 +263,17 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		});
 
 	const close = () => d.nav.home();
-	const closeCamera = () => {
+	const leaveCamera = () => {
+		if (held || skippedShown) unseen.add(id);
 		cameraRun.stop();
+	};
+	const closeCamera = () => {
+		leaveCamera();
 		close();
 	};
 	const stop = () => {
 		stopped = true;
-		cameraRun.stop();
+		leaveCamera();
 	};
 
 	function view(): LessonView {

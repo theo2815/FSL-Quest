@@ -1099,3 +1099,100 @@ it('lesson: an end that cannot be saved opens the camera item again, so Close an
 	expect(['skipped', 'summary']).toContain(h.view.screen);
 	h.stop();
 });
+
+// A lesson left while its end is being saved: its badges are given at once, and its summary names them when it opens again, once.
+for (const what of ['run', 'best', 'badges'] as const)
+	it(`lesson: closed while the ${what} save of its end waits, it still gives its badges, and its summary names them once (FR-58)`, async () => {
+		const d = camDeps([{ kind: 'matched' }]);
+		const h = await toCameraStep(d);
+		await signOnce(h);
+		const { events } = viewOf(h, 'sign-passed');
+		const real = d.store;
+		let release = () => {};
+		const hold = new Promise<void>((r) => (release = r));
+		d.store = {
+			...real,
+			...(what === 'run' && { run: { ...real.run, save: (id, r) => hold.then(() => real.run.save(id, r)) } }),
+			...(what === 'best' && { best: { ...real.best, save: (id, b) => hold.then(() => real.best.save(id, b)) } }),
+			...(what === 'badges' && { badges: { ...real.badges, add: (id, at) => hold.then(() => real.badges.add(id, at)) } })
+		};
+		await tap(events.onNext);
+		viewOf(h, 'sign-passed').events.onClose();
+		h.stop();
+		await tap(release);
+		const given = await real.badges.all();
+		expect(given.map((b) => b.id)).toEqual(['first', 'perfect']); // not only at the next result
+		const later = { ...d, store: real, clock: () => '2026-12-06T09:00:00.000Z' };
+		expect(viewOf(await started(later), 'summary').state.badges).toEqual([badgeWords('first'), badgeWords('perfect')]);
+		expect(viewOf(await started(later), 'summary').state.badges).toBeUndefined();
+		expect(await real.badges.all()).toEqual(given);
+	});
+
+it('lesson: a tab killed before the badges of its end are saved gives and names them when the lesson opens again, once (FR-58)', async () => {
+	const { d, L6 } = await closedOnPassed();
+	const real = d.store;
+	const dead = { ...d, store: { ...real, badges: { ...real.badges, add: () => new Promise<void>(() => {}) } } };
+	const row = (await real.run.get(L6))!;
+	await real.run.save(L6, { plan: row.plan, state: { ...row.state, phase: 'done', index: row.plan.steps.length } });
+	void createLessonHolder(dead, L6).start(); // never ends
+	await tick();
+	expect(await real.badges.all()).toEqual([]);
+	const { state } = viewOf(await started(d, L6), 'summary');
+	expect(state.badges).toEqual([badgeWords('first'), badgeWords('perfect')]);
+	expect(viewOf(await started(d, L6), 'summary').state.badges).toBeUndefined();
+	expect(await real.badges.all()).toHaveLength(2);
+});
+
+it('lesson: closed on the skipped screen, its summary names what it opened when it opens again, once (FR-59)', async () => {
+	const L6 = 'lesson-alphabet-6';
+	const d = camDeps([]);
+	d.content = { ...d.content, camera: oneSignCameraList(content.lessons.get(L6)!.signs[0]) };
+	await fiveDone(d.store);
+	const h = await started(d, L6);
+	while (h.view.screen === 'intro' || h.view.screen === 'learn') await tap(h.view.screen === 'intro' ? h.view.events.onStart : h.view.events.onNext);
+	await quiz(h, d, ALL, L6);
+	await tap(viewOf(h, 'quiz-result').events.onGo);
+	await tap(viewOf(h, 'camera-permission').events.onSkip);
+	viewOf(h, 'skipped').events.onClose();
+	h.stop();
+	const failing = { ...d, store: { ...d.store, best: { ...d.store.best, save: () => Promise.reject(new Error('full')) } } };
+	viewOf(await started(failing, L6), 'store-failed'); // an open that fails has not shown it yet
+	expect(viewOf(await started(d, L6), 'summary').state.cardsOpened).toHaveLength(3);
+	// Seen now: a badge earned elsewhere since then never brings its cards back.
+	await d.store.notes.save({ sign: 'sign-a', missed: false, missedAt: null, firstTryPass: true });
+	for (let i = 0; i < numbers.badges.cameraProSigns; i++) await d.store.notes.save({ sign: `sign-x${i}`, missed: false, missedAt: null, firstTryPass: true });
+	const again = viewOf(await started(d, L6), 'summary').state;
+	expect(again.badges).toContainEqual(badgeWords('camera'));
+	expect(again.cardsOpened).toBeUndefined();
+});
+
+it('lesson: a summary seen before it was closed names nothing when it opens again', async () => {
+	const d = camDeps([{ kind: 'matched' }]);
+	const h = await toCameraStep(d);
+	await signOnce(h);
+	await tap(viewOf(h, 'sign-passed').events.onNext);
+	const seen = viewOf(h, 'summary');
+	expect(seen.state.badges).toHaveLength(2);
+	seen.events.onClose();
+	h.stop();
+	expect(viewOf(await started(d), 'summary').state.badges).toBeUndefined();
+});
+
+it('lesson: closed while the best row of its quiz result waits, a lesson with no camera step still gets its best row and its badge', async () => {
+	const d = deps();
+	const h = await started(d);
+	await toQuiz(h);
+	await quiz(h, d, ALL.slice(1));
+	const real = d.store;
+	let release = () => {};
+	const hold = new Promise<void>((r) => (release = r));
+	d.store = { ...real, best: { ...real.best, save: (id, b) => hold.then(() => real.best.save(id, b)) } };
+	await quiz(h, d, [true]);
+	h.stop();
+	await tap(release);
+	expect(await real.best.get(L1)).toMatchObject({ completed: true });
+	expect((await real.badges.all()).map((b) => b.id)).toEqual(['perfect']);
+	const h2 = await started({ ...d, store: real });
+	await tap(viewOf(h2, 'quiz-result').events.onGo);
+	expect(viewOf(h2, 'summary').state.badges).toEqual([badgeWords('perfect')]);
+});
