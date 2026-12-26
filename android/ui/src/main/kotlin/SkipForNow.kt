@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -43,10 +44,7 @@ fun SkipForNow(
     name: String? = null,
 ) {
     Column(modifier, Arrangement.spacedBy(Tokens.space2)) {
-        if (note != null) Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space1)) {
-            Icon(R.drawable.ic_info, Modifier.padding(top = 2.dp).size(em(Tokens.textMd)), Tokens.cText2)
-            BasicText(note, style = LocalType.current.body.copy(color = Tokens.cText2, fontWeight = Tokens.weightStrong))
-        }
+        if (note != null) SkipNote(note)
         // One width for Skip on every camera step: the step's own button width, capped as in ActionRow, so the stack
         // never jumps between a full-width button and a shrink-wrapped one.
         Button(
@@ -54,6 +52,12 @@ fun SkipForNow(
             icon = R.drawable.ic_skip_forward, sub = sub, interactionSource = interactionSource, skip = true, name = name,
         )
     }
+}
+
+@Composable
+private fun SkipNote(note: String) = Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space1)) {
+    Icon(R.drawable.ic_info, Modifier.padding(top = 2.dp).size(em(Tokens.textMd)), Tokens.cText2)
+    BasicText(note, style = LocalType.current.body.copy(color = Tokens.cText2, fontWeight = Tokens.weightStrong))
 }
 
 /**
@@ -64,6 +68,8 @@ fun SkipForNow(
  * @param actions the step's own buttons: they and "Skip for now" share one bar (`ActionRow(sticky = true)`). In an
  *   AppFrame the frame pins it under its scrolling part ([LocalPinnedBar]), so both stay in view on a phone. The pinned
  *   bar then carries the step's mark, since the frame, not the step, holds it.
+ * @param row the step's own buttons when they keep their own row above "Skip for now". With big text on a small upright
+ *   phone they too, or "Skip for now" alone, are one tight bar the frame pins, and [note] is said above it (NFR-25).
  */
 @Composable
 fun CameraStep(
@@ -76,18 +82,31 @@ fun CameraStep(
     interactionSource: MutableInteractionSource? = null,
     name: String? = null,
     actions: (@Composable () -> Unit)? = null,
+    row: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val skip = @Composable { SkipForNow(label, onSkip, sub = sub, note = note, main = main, interactionSource = interactionSource, name = name) }
-    val pin = if (actions != null) LocalPinnedBar.current else null
+    val pin = LocalPinnedBar.current?.takeIf { actions != null || it.tight }
+    val tight = pin?.tight == true
+    val skip = @Composable { SkipForNow(label, onSkip, sub = sub, note = note.takeIf { !tight }, main = main, interactionSource = interactionSource, name = name) }
     Column(modifier.fillMaxWidth().then(if (pin == null) Modifier.testTag("camera-step") else Modifier), Arrangement.spacedBy(Tokens.space4)) {
         content()
-        if (actions != null && pin == null) ActionRow(sticky = true) { actions(); skip() } else if (actions == null) skip()
+        if (tight && note != null) SkipNote(note) // the bar has no room for it
+        if (pin == null) {
+            if (actions != null) ActionRow(sticky = true) { actions(); skip() }
+            else {
+                if (row != null) ActionRow(content = row)
+                skip()
+            }
+        }
     }
-    if (pin != null && actions != null) {
-        val row by rememberUpdatedState(@Composable { ActionRow(Modifier.testTag("camera-step"), sticky = true) { actions(); skip() } })
+    if (pin != null) {
+        val bar by rememberUpdatedState(@Composable {
+            CompositionLocalProvider(LocalTightBar provides tight) {
+                ActionRow(Modifier.testTag("camera-step"), sticky = true) { (actions ?: row)?.invoke(); skip() }
+            }
+        })
         DisposableEffect(pin) {
-            pin.bar = { row() }
+            pin.bar = { bar() }
             onDispose { pin.bar = null }
         }
     }

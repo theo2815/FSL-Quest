@@ -6,7 +6,6 @@ import ph.fslquest.data.Text
 import ph.fslquest.data.TextKey
 import ph.fslquest.data.TextKeys
 import ph.fslquest.signcheck.CheckerFailure
-import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
@@ -50,13 +49,13 @@ fun CheckerLoadingScreen(state: CheckerLoadingState, text: Text, onClose: () -> 
         val failure = state.failure
         if (failure != null) {
             CardScreen(mascot = if (withBao(header)) ({ Mascot(use = BaoUse.camera_unavailable, line = text.t(TextKeys.s18b_bubble)) }) else null) {
-                SessionStep(header, text, onSkip, main = true) {
+                SessionStep(
+                    header, text, onSkip, main = true,
+                    row = if (failure == CheckerFailure.TOO_OLD) null else ({ Button(text.t(TextKeys.btn_tryagain), onTryAgain, kind = ButtonKind.SECOND, icon = R.drawable.ic_refresh_cw) }),
+                ) {
                     ErrorState(text.t(TextKeys.s18b_title), text.t(failedKey(failure)))
                     BasicText(text.t(if (header.run == Run.EXAM) TextKeys.s56f_msg else TextKeys.s18b_msg), style = LocalType.current.body)
                     Instruction(R.drawable.ic_skip_forward, text.t(if (failure == CheckerFailure.TOO_OLD) TextKeys.cam_skiponly else TextKeys.s18b_ins))
-                    if (failure != CheckerFailure.TOO_OLD) {
-                        ActionRow { Button(text.t(TextKeys.btn_tryagain), onTryAgain, kind = ButtonKind.SECOND, icon = R.drawable.ic_refresh_cw) }
-                    }
                 }
             }
         } else {

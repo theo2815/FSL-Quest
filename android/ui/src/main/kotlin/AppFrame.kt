@@ -58,11 +58,20 @@ internal val LocalTightFrame = staticCompositionLocalOf { false }
 
 /** A bar a piece inside the content hands to its frame, which pins it under the scrolling part (CameraStep's buttons
  *  and "Skip for now", FR-45), as the website's sticky bar. */
-internal class PinnedBar { var bar by mutableStateOf<(@Composable () -> Unit)?>(null) }
+internal class PinnedBar(val tight: Boolean) { var bar by mutableStateOf<(@Composable () -> Unit)?>(null) }
 
 /** Null when the frame has its own bar, its content does not scroll, or it is under 30 em high: there a pinned bar would
- *  cover most of the screen, so the piece keeps its bar in its own place, as on the website. */
+ *  cover most of the screen, so the piece keeps its bar in its own place, as on the website. A [bigText] frame pins a
+ *  tight one from 18 em. */
 internal val LocalPinnedBar = staticCompositionLocalOf<PinnedBar?> { null }
+
+/** Inside the tight bar: Button and ActionRow keep the size of the words and shrink the room around them (NFR-25). */
+internal val LocalTightBar = staticCompositionLocalOf { false }
+
+/** Big text on a small upright phone, the website's media query of CameraStep: under 20 em wide, which a 360 dp phone is
+ *  from about 113% text, and at least 18 em high (lower, even the tight bar would cover half the screen). */
+private fun bigText(width: Dp, height: Dp, fontScale: Float) =
+    width < height && width.value / fontScale < 20 * Tokens.textMd.value && height.value / fontScale >= 18 * Tokens.textMd.value
 
 /**
  * The shell of every screen (design-system.md § Components), the twin of web/src/lib/ui/AppFrame.svelte: the top bar,
@@ -90,7 +99,8 @@ fun AppFrame(
     BoxWithConstraints(modifier.fillMaxSize().background(Tokens.cBg).imePadding()) {
         val scale = LocalDensity.current.fontScale
         val layout = frameWidth(maxWidth, scale)
-        val pinned = remember { PinnedBar() }.takeIf { bar == null && scrolls && maxHeight.value / scale >= 30 * Tokens.textMd.value }
+        val tight = bigText(maxWidth, maxHeight, scale)
+        val pinned = remember(tight) { PinnedBar(tight) }.takeIf { bar == null && scrolls && (tight || maxHeight.value / scale >= 30 * Tokens.textMd.value) }
         val under = bar ?: pinned?.bar
         CompositionLocalProvider(LocalFrameWidth provides layout, LocalTightFrame provides (maxWidth.value / scale <= 240), LocalPinnedBar provides pinned) {
             val bottomTabs = nav != null && layout == FrameWidth.PHONE

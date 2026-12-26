@@ -3,7 +3,6 @@ package ph.fslquest.app.features.session
 import androidx.compose.runtime.Composable
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
-import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.Button
 import ph.fslquest.ui.ButtonKind
@@ -26,7 +25,7 @@ data class CameraPermissionState(val header: Header)
 fun CameraPermissionScreen(state: CameraPermissionState, text: Text, onClose: () -> Unit, onTurnOn: () -> Unit, onSkip: () -> Unit) {
     AppFrame(top = { SessionTop(state.header, text, onClose) }) {
         CardScreen {
-            SessionStep(state.header, text, onSkip) {
+            SessionStep(state.header, text, onSkip, row = { Button(text.t(TextKeys.s16_on), onTurnOn, kind = ButtonKind.GO, icon = R.drawable.ic_camera) }) {
                 Heading(text.t(TextKeys.s16_title), Tokens.text2xl)
                 Facts(
                     listOf(
@@ -36,7 +35,6 @@ fun CameraPermissionScreen(state: CameraPermissionState, text: Text, onClose: ()
                     ),
                 )
                 Instruction(R.drawable.ic_camera, text.t(TextKeys.s16_ins))
-                ActionRow { Button(text.t(TextKeys.s16_on), onTurnOn, kind = ButtonKind.GO, icon = R.drawable.ic_camera) }
             }
         }
     }

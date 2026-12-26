@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import ph.fslquest.data.Slots
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
-import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
@@ -46,9 +45,8 @@ fun SignPassedScreen(state: SignPassedState, text: Text, onClose: () -> Unit, on
                 Mascot(use = BaoUse.check_passed, line = text.t(TextKeys.s21_bubble))
             },
         ) {
-            SessionStep(header, text, onSkip) {
+            SessionStep(header, text, onSkip, row = { Button(text.t(TextKeys.btn_next), onNext, kind = ButtonKind.GO, icon = R.drawable.ic_arrow_right) }) {
                 Instruction(R.drawable.ic_arrow_right, text.t(TextKeys.s21_ins))
-                ActionRow { Button(text.t(TextKeys.btn_next), onNext, kind = ButtonKind.GO, icon = R.drawable.ic_arrow_right) }
             }
         }
     }
