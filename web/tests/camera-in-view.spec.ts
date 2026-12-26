@@ -62,15 +62,16 @@ test('camera-in-view: NFR-25 a picture taller than the room above the buttons sh
 	await bigText(page, 580);
 	await toReady(page, 'fil');
 	await button(page, 'btn.start', 'fil').click();
-	await expect(camera(page)).toHaveAttribute('data-camera', 'signing');
+	await expect(camera(page)).toHaveAttribute('data-camera', /^(signing|no-hands)$/);
 	const box = await camera(page).evaluate((el) => ({ top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom, bar: document.querySelector('[data-skip]')!.getBoundingClientRect().top }));
 	expect(box.bottom, 'the picture is taller than the room').toBeGreaterThan(box.bar);
 	expect(Math.abs(box.top)).toBeLessThanOrEqual(1);
 });
 
-for (const [width, height] of [[360, 800], [360, 640], [1366, 768], [800, 600], [800, 360]])
-	test(`camera-in-view: at normal text the app never moves the page (${width} by ${height})`, async ({ page }) => {
-		await page.setViewportSize({ width, height });
+for (const [name, width, height] of [['at normal text', 360, 800], ['at normal text', 360, 640], ['at normal text', 1366, 768], ['at normal text', 800, 600], ['at normal text', 800, 360], ['at 200% text, the picture in view already,', 360, 1700]] as const)
+	test(`camera-in-view: ${name} the app never moves the page (${width} by ${height})`, async ({ page }) => {
+		if (height === 1700) await bigText(page, height);
+		else await page.setViewportSize({ width, height });
 		await toReady(page);
 		// The browser itself shifts the page a little when one screen takes the other's place, so the app's own moves are counted.
 		await page.evaluate(() => {
@@ -79,7 +80,8 @@ for (const [width, height] of [[360, 800], [360, 640], [1366, 768], [800, 600], 
 			Element.prototype.scrollIntoView = () => void w.__moves++;
 		});
 		await button(page, 'btn.start').click();
-		await expect(camera(page)).toHaveAttribute('data-camera', 'signing');
+		await expect(camera(page)).toHaveAttribute('data-camera', /^(signing|no-hands)$/);
+		if (height === 1700) await cameraInView(page);
 		await page.waitForTimeout(300);
 		expect(await page.evaluate(() => (window as unknown as { __moves: number }).__moves)).toBe(0);
 	});

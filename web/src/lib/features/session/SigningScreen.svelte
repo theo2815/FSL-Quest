@@ -36,7 +36,7 @@
 	// already running. The picture's top goes to the top, so a picture that grows with its words stays in view.
 	onMount(() => {
 		const at = cam?.getBoundingClientRect();
-		if (bar && at && (at.top < 0 || at.bottom > innerHeight - bar)) cam?.scrollIntoView();
+		if (bar && at && (at.top < 0 || at.bottom > innerHeight - bar)) cam?.scrollIntoView({ behavior: 'instant' });
 	});
 
 	const sign = $derived({ sign: screen.sign.word });
