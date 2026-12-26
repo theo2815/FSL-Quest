@@ -2,6 +2,8 @@ package ph.fslquest.app.features.accuracytest
 
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import ph.fslquest.app.STUDY_ONLY
 import ph.fslquest.app.savedFileName
 import ph.fslquest.core.Intent
@@ -64,7 +66,8 @@ class AccuracyTestStore(private val counts: File, private val outDir: File?) {
                 it.write(exportText(rows, STUDY_ONLY).toByteArray())
                 it.fd.sync()
             }
-            if (!next.renameTo(counts)) throw IOException()
+            // The phone's own rename, as renameTo; that one refuses an existing file on Windows, where the tests also run.
+            Files.move(next.toPath(), counts.toPath(), StandardCopyOption.ATOMIC_MOVE)
         } finally {
             next.delete() // still there only when a step above failed
         }

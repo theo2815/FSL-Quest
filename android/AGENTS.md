@@ -17,7 +17,7 @@ Run in `android/` unless said otherwise. JDK 17 or newer (the laptop has Temurin
 |---|---|
 | `./gradlew :app:assembleDevDebug` | Builds the dev debug app into `app/build/outputs/apk/dev/debug/`. The first run downloads Gradle through the wrapper. Three kinds of build (S2-17, FR-21): `dev` (`devDebug`, `devRelease`, with the preview line), `study` (`studyDebug`; the accuracy-test screens live only in `app/src/study/`) and `normal` (`normalRelease`); `BuildConfig.KIND` names the kind. |
 | `./gradlew :app:checkNormalContent` | Runs `tools/content.py shared/content --build normal`; the `normal` build's asset copy depends on it, so `assembleNormalRelease` fails while any sign is `draft` or has no SR-17 record. |
-| `./gradlew test` | Unit tests of every module (JUnit 4). The app's run once, as `:app:testDevDebugUnitTest`; no other variant has unit tests. |
+| `./gradlew test` | Unit tests of every module (JUnit 4). The app's run once, as `:app:testDevDebugUnitTest`. Test mode's own (`app/src/testStudy/`, FR-129) run as `:app:testStudyDebugUnitTest`, which runs nothing else; the other variants have no unit tests. |
 | `./gradlew installDevDebug` | Installs the debug app on the running emulator or phone. |
 | `adb shell am start -n ph.fslquest.app/.MainActivity` | Opens the app. |
 | `python -X utf8 tools/gen_android.py` (in the code folder) | Rewrites `ui/.../theme/Tokens.kt`, `ui/src/main/res/drawable/ic_*.xml` and `data/.../TextKeys.kt` from `shared/`. Run it after any change in `shared/` and commit what it rewrites; never edit those files by hand. `--check` fails when one is stale. |

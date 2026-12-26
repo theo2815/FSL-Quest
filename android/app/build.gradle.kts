@@ -117,8 +117,9 @@ val keptVariants = setOf("devDebug", "devRelease", "studyDebug", "normalRelease"
 androidComponents {
     beforeVariants { variant ->
         if (variant.name !in keptVariants) variant.enable = false
-        // The unit tests (the gallery checks) run once, in devDebug: no other variant even compiles them.
-        else if (variant.name != "devDebug") variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
+        // The unit tests (the gallery checks) run once, in devDebug. studyDebug runs only its own, src/testStudy/ (the filter
+        // below); no other variant even compiles them.
+        else if (variant.name !in setOf("devDebug", "studyDebug")) variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
     }
     onVariants { variant ->
         // One copy per variant. The dev and study copies take the Android camera list, android/camera-list.json (S3-31a):
@@ -143,6 +144,8 @@ androidComponents {
 tasks.withType<Test>().configureEach {
     inputs.files(rootDir.resolve("../shared/rules"), rootDir.resolve("../shared/text"))
         .withPropertyName("sharedFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    // Test mode's own tests (FR-129). It fails when it finds none, so they cannot go missing unseen.
+    if (name == "testStudyDebugUnitTest") filter.includeTestsMatching("ph.fslquest.app.study.*")
 }
 
 dependencies {
