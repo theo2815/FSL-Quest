@@ -135,8 +135,9 @@ class PinnedButtonsTest {
                 }
                 val bar = box(node("camera-step"))
                 if (bar.height / d >= size.height.value / 2) wrong += "$where: the buttons take ${bar.height / d} dp"
+                // The frame is 4 to 3, 246 dp high here; it may grow with the words, never shrink, and all of it fits above the buttons.
                 val camera = page().all().firstOrNull { it.tag() == "camera-picture" }
-                if (camera != null && box(camera).height > page.height) wrong += "$where: the camera picture, ${box(camera).height / d} dp, does not fit above the buttons, ${page.height / d} dp"
+                if (camera != null && (box(camera).height > page.height || box(camera).height / d < 245)) wrong += "$where: the camera picture, ${box(camera).height / d} dp, is too small or does not fit above the buttons, ${page.height / d} dp"
                 if (at == "end") for (n in page().all().filter { it.children.isEmpty() }) if (box(n).bottom > page.bottom + 1) wrong += "$where: cut at the end, ${n.name()}"
             }
             // A control that gets the focus while the page is scrolled away from it comes into view above the bar.
