@@ -8,7 +8,6 @@
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
-	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import { skipWords } from './main.ts';
@@ -30,7 +29,7 @@
 				]}
 			/>
 			<Instruction icon="camera" text={t('s16.ins')} />
-			<ActionRow><Button kind="go" icon="camera" label={t('s16.on')} onclick={onTurnOn} /></ActionRow>
+			{#snippet row()}<Button kind="go" icon="camera" label={t('s16.on')} onclick={onTurnOn} />{/snippet}
 		</CameraStep>
 	</CardScreen>
 </AppFrame>

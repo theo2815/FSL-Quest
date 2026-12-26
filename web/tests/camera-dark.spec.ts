@@ -96,3 +96,32 @@ test('camera-dark: FR-51 the test page says it too, gives too dark as the reason
 	await expect(result).toHaveAttribute('data-result', 'no-hand', { timeout: 20_000 });
 	await expect(message(page)).toHaveCount(0);
 });
+
+for (const lang of ['en', 'fil', 'ceb'] as const)
+	test(`camera-dark: FR-45 at 200% text on a 360 by 800 phone Start and Skip for now stay in view, with the message on and off (${lang})`, async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 800 });
+		// The browser's own text size, which a media query's em follows too.
+		const cdp = await page.context().newCDPSession(page);
+		await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+		await seed(page, { settings: { lang }, best: { id: 'lesson-alphabet-1', quiz: 5, stars: 3, points: 50, completed: true, quizPassed: true, signCheckPassed: false, passedAt: '2026-12-06T09:00:00.000Z' } });
+		await page.goto('/lesson/lesson-alphabet-1/sign-check');
+		// No scroll by the test: the page is where the learner finds it.
+		const inView = async (...keys: string[]) => {
+			for (const key of keys) await expect(button(page, key, lang)).toBeInViewport({ ratio: 1 });
+		};
+		await inView('s16.on', 'btn.skip');
+		await button(page, 's16.on', lang).click();
+		await expect(message(page)).toHaveCount(1, { timeout: 40_000 });
+		await inView('btn.start', 'btn.skip');
+		await light(page, 150);
+		await expect(message(page)).toHaveCount(0);
+		await inView('btn.start', 'btn.skip');
+		await light(page, 20);
+		await expect(message(page)).toHaveCount(1);
+		await button(page, 'btn.start', lang).click();
+		await expect(page.locator('[data-camera]')).toHaveAttribute('data-camera', 'signing');
+		await inView('btn.skip');
+		await button(page, 'btn.skip', lang).click();
+		await expect(page.getByText(say('s19.word', lang, { sign: { en: 'Letter B', fil: 'Letrang B', ceb: 'Letra B' }[lang] }), { exact: true })).toBeVisible();
+		await inView('btn.start', 'btn.skip');
+	});

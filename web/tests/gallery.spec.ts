@@ -408,6 +408,69 @@ test('camera frame dark: the message never covers the middle of the picture, Ski
 			}
 });
 
+// Pinned Start and Skip (pinned-start-skip-web; FR-45, NFR-25): the browser's own text size at 200% on a 360 by 800 phone,
+// which also changes what a media query's em is (a font size put on html does not). On every camera screen the step's
+// button and "Skip for now" are in view at any scroll, nothing ends under them, and the page has room left above them.
+const PINNED = ['16', '17a', '17b', '17c', '17d', '18a', '18b', '18c', '18d', '18e', '19', '19b', '20a', '20b', '20l', '21', '22a', '22b', '22c', '22e', '27b', '27c', '30a', '56b', '56d', '56f', '62'];
+for (const lang of LANGS)
+	test(`camera screens at 200% text: Start and Skip for now stay in view at the bottom (${lang})`, async ({ page }) => {
+		test.slow();
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.setViewportSize({ width: 360, height: 800 });
+		const cdp = await page.context().newCDPSession(page);
+		await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+		for (const id of PINNED) {
+			await page.goto(`/gallery/screen/scr-${id}?lang=${lang}`);
+			await page.locator('[data-entry] [data-skip]').waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const found = await page.locator('[data-entry]').evaluate((entry) => {
+				const out: string[] = [];
+				const root = document.documentElement;
+				if (getComputedStyle(root).fontSize !== '32px') out.push('the text is not at 200%');
+				if (root.scrollWidth > innerWidth) out.push('the page scrolls sideways');
+				const box = (el: Element) => el.getBoundingClientRect();
+				const buttons = [...entry.querySelectorAll('main button')];
+				const end = root.scrollHeight - innerHeight;
+				for (const top of [0, end / 2, end]) {
+					root.scrollTo({ top, behavior: 'instant' });
+					for (const el of buttons) {
+						const b = box(el);
+						const name = `"${el.textContent.trim()}" at scroll ${Math.round(top)}`;
+						if (b.top < 0 || b.bottom > innerHeight) out.push(`${name} is out of view (${Math.round(b.top)} to ${Math.round(b.bottom)})`);
+						else if (!el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2))) out.push(`${name} is covered`);
+						if (b.height < 48) out.push(`${name} is only ${b.height} px high`);
+					}
+				}
+				// At the end of the page every word and picture has come out above the buttons.
+				const first = Math.min(...buttons.map((el) => box(el).top));
+				for (const el of entry.querySelectorAll('main :is(h2, p, img, [data-instruction], [data-camera], [data-status])')) {
+					if (el.closest('button') || el.contains(buttons[0]) || !box(el).height) continue;
+					if (box(el).bottom > first) out.push(`under the buttons at the end: ${el.outerHTML.slice(0, 80)}`);
+				}
+				if (first < innerHeight * 0.5) out.push(`the buttons take ${Math.round(innerHeight - first)} of ${innerHeight} px`);
+				// Focus from the top of the page, as Tab does: the browser scrolls the control clear of the buttons.
+				for (const el of entry.querySelectorAll<HTMLElement>('button, a[href], summary')) {
+					root.scrollTo({ top: buttons.includes(el) ? 0 : end, behavior: 'instant' });
+					el.focus();
+					const b = box(el);
+					if (b.top < 0 || b.bottom > innerHeight || !el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2))) out.push(`focused and hidden: "${el.textContent.trim()}"`);
+				}
+				return out;
+			});
+			expect.soft(found, `scr-${id} in ${lang}`).toEqual([]);
+		}
+	});
+
+// The first download can take a minute or two, so Bao does not say "Almost ready..." beside it; a short load still does.
+test('checker loading: Bao says "Almost ready..." only when no file is downloaded for the first time', async ({ page }) => {
+	const line = page.locator('[data-entry]').getByText(session['s18a.bubble'].en);
+	await page.goto('/gallery/screen/scr-18a');
+	await expect(line).toHaveCount(1);
+	await page.goto('/gallery/screen/scr-18e');
+	await expect(page.locator('[data-entry] [data-mascot]')).toBeVisible();
+	await expect(line).toHaveCount(0);
+});
+
 // SignCheckReadyScreen (S3-11a, F-190, F-202): hands-seen shows its frame state and line before a try is used (FR-51).
 test('camera ready: hands seen draws the hands-seen frame and its line, a plain ready screen does not', async ({ page }) => {
 	await page.goto('/gallery/screen/scr-19');

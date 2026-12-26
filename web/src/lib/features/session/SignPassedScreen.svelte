@@ -10,7 +10,6 @@
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
-	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import { countKey, skipWords } from './main.ts';
@@ -33,7 +32,7 @@
 		{/snippet}
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 			<Instruction icon="arrow-right" text={t('s21.ins')} />
-			<ActionRow><Button kind="go" icon="arrow-right" label={t('btn.next')} onclick={onNext} /></ActionRow>
+			{#snippet row()}<Button kind="go" icon="arrow-right" label={t('btn.next')} onclick={onNext} />{/snippet}
 		</CameraStep>
 	</FocusScreen>
 </AppFrame>
