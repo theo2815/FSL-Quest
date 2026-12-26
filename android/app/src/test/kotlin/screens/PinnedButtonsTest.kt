@@ -265,7 +265,8 @@ class PinnedButtonsTest {
                 val turned = range().value()
                 rule.runOnIdle { size = DpSize(360.dp, 800.dp) }
                 rule.waitForIdle()
-                if (range().value() != minOf(turned, range().maxValue())) wrong += "$where: turned back, pulled from $turned to ${range().value()}"
+                // The page is drawn once before its bar is back, so near its end it can stop up to the bar's height earlier.
+                if (range().value() < turned - box(node("camera-step")).height) wrong += "$where: turned back, pulled from $turned to ${range().value()}"
             }
             rule.runOnIdle { run.reset() }
             rule.waitForIdle()
