@@ -44,7 +44,7 @@ fun memoryDb(): Opened {
     return FslDatabase.open(RuntimeEnvironment.getApplication(), File(notAFolder, "x.db").path)
 }
 
-// The website's stand-in checker; ScriptedChecker is in :signcheck src/debug, which the one unit-test variant devDebug sees.
+// The website's stand-in checker; ScriptedChecker is in :signcheck src/debug, which both unit-test variants (devDebug, studyDebug) see.
 typealias FakeChecker = ScriptedChecker
 
 /**
