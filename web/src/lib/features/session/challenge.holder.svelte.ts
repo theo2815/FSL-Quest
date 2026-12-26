@@ -155,7 +155,13 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 	function step(f: (r: SavedRun) => Promise<void>): void {
 		if (busy || !run) return;
 		busy = true;
-		void f(run).finally(() => (busy = false));
+		void f(run)
+			.catch((e) => {
+				// Saved at its quiz result but not on to its camera item: the failed card, whose Try again opens it from there.
+				if (!run || !cameraAfterQuiz(run.plan, run.state)) throw e;
+				failed = true;
+			})
+			.finally(() => (busy = false));
 	}
 
 	/** The run is saved before the screen changes (NFR-40). */
