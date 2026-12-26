@@ -1004,3 +1004,98 @@ it('lesson: the header and the Signing state say camera off once the camera stop
 	expect(off.header).toMatchObject({ part: 2, cameraOff: true });
 	h.stop();
 });
+
+// The run is saved before the best row, and the badges after it: the summary waits for all of them (FR-58, FR-59).
+for (const what of ['best', 'badges'] as const)
+	it(`lesson: after the last camera pass its screen stays, camera off, until the ${what} save ends`, async () => {
+		const d = camDeps([{ kind: 'matched' }]);
+		const h = await toCameraStep(d);
+		await signOnce(h);
+		const { events } = viewOf(h, 'sign-passed');
+		const real = d.store;
+		let release = () => {};
+		const hold = new Promise<void>((r) => (release = r));
+		d.store =
+			what === 'best'
+				? { ...real, best: { ...real.best, save: (id, b) => hold.then(() => real.best.save(id, b)) } }
+				: { ...real, badges: { ...real.badges, add: (id, at) => hold.then(() => real.badges.add(id, at)) } };
+		await tap(events.onNext);
+		expect((await real.run.get(L1))!.state.phase).toBe('done');
+		const held = viewOf(h, 'sign-passed');
+		expect(held.state).toMatchObject({ camera: 'off', header: { cameraOff: true } }); // FR-54
+		await tap(held.events.onNext); // a second tap counts nothing
+		await tap(held.events.onSkip);
+		await tap(release);
+		const { state } = viewOf(h, 'summary');
+		expect(state.mastered).toBe(true);
+		expect(state.badges).toEqual([badgeWords('first'), badgeWords('perfect')]);
+		h.stop();
+	});
+
+it('lesson: Continue tapped on the skipped screen while the end is saved shows the summary only with what it opened (FR-59)', async () => {
+	const L6 = 'lesson-alphabet-6';
+	const d = camDeps([]);
+	d.content = { ...d.content, camera: oneSignCameraList(content.lessons.get(L6)!.signs[0]) };
+	await fiveDone(d.store);
+	const h = await started(d, L6);
+	while (h.view.screen === 'intro' || h.view.screen === 'learn') await tap(h.view.screen === 'intro' ? h.view.events.onStart : h.view.events.onNext);
+	await quiz(h, d, ALL, L6);
+	await tap(viewOf(h, 'quiz-result').events.onGo);
+	const real = d.store;
+	let release = () => {};
+	const hold = new Promise<void>((r) => (release = r));
+	const seen: string[] = [];
+	let saves = 0;
+	d.store = {
+		...real,
+		run: { ...real.run, save: (id, r) => (seen.push(h.view.screen), real.run.save(id, r)) },
+		// The skip saves the best row once itself; the item's end saves it again, and that one waits.
+		best: { ...real.best, save: (id, b) => (++saves > 1 ? hold : Promise.resolve()).then(() => real.best.save(id, b)) }
+	};
+	await tap(viewOf(h, 'camera-permission').events.onSkip);
+	expect(seen).toEqual(['camera-permission', 'camera-permission']); // never the summary ahead of the skipped screen
+	await tap(viewOf(h, 'skipped').events.onContinue);
+	viewOf(h, 'skipped');
+	await tap(release);
+	expect(viewOf(h, 'summary').state.cardsOpened).toHaveLength(3); // the one tap was enough
+	h.stop();
+});
+
+it('lesson: a badge that cannot be saved never holds the summary back', async () => {
+	const d = camDeps([{ kind: 'matched' }]);
+	const h = await toCameraStep(d);
+	await signOnce(h);
+	const { events } = viewOf(h, 'sign-passed');
+	d.store = { ...d.store, badges: { ...d.store.badges, add: () => Promise.reject(new Error('full')) } };
+	await tap(events.onNext);
+	expect(viewOf(h, 'summary').state).toMatchObject({ mastered: true });
+	expect(await d.store.best.get(L1)).toMatchObject({ completed: true });
+	h.stop();
+});
+
+it('lesson: a best row that cannot be saved never holds the summary back', async () => {
+	const d = camDeps([{ kind: 'matched' }]);
+	const h = await toCameraStep(d);
+	await signOnce(h);
+	const { events } = viewOf(h, 'sign-passed');
+	d.store = { ...d.store, best: { ...d.store.best, save: () => Promise.reject(new Error('full')) } };
+	await tap(events.onNext);
+	expect(viewOf(h, 'summary').state).toMatchObject({ mastered: true });
+	expect(await d.store.best.get(L1)).toMatchObject({ completed: true });
+	h.stop();
+});
+
+it('lesson: an end that cannot be saved opens the camera item again, so Close and Skip for now stay on screen (FR-45)', async () => {
+	const d = camDeps([{ kind: 'matched' }]);
+	const h = await toCameraStep(d);
+	await signOnce(h);
+	const { events } = viewOf(h, 'sign-passed');
+	const real = d.store;
+	d.store = { ...real, run: { ...real.run, save: () => Promise.reject(new Error('full')) } };
+	await tap(events.onNext);
+	expect(h.view.screen).toBe('sign-check-ready');
+	d.store = real;
+	await tap(viewOf(h, 'sign-check-ready').events.onSkip);
+	expect(['skipped', 'summary']).toContain(h.view.screen);
+	h.stop();
+});
