@@ -81,7 +81,8 @@
 		.bar :global(.skip .note) {
 			display: none;
 		}
-		/* The words keep their size; the room around them shrinks, never under 48 px (NFR-27). */
+		/* The room around the words shrinks, never under 48 px (NFR-27), and a Skip with a second line takes the other
+		   buttons' text size, so the bar stays under half the screen. */
 		.bar.bar :global(button) {
 			min-block-size: 48px;
 			gap: var(--space-1);
@@ -89,8 +90,8 @@
 			font-size: var(--text-lg);
 		}
 		/* A control that gets the keyboard focus is scrolled into view above the bar, never under it. */
-		:global(html):has(.bar) {
-			scroll-padding-block-end: 13rem;
+		:global(html):has(.bar.bar) {
+			scroll-padding-block-end: 15rem;
 		}
 	}
 </style>

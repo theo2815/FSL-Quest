@@ -450,7 +450,7 @@ for (const lang of LANGS)
 				if (first < innerHeight * 0.5) out.push(`the buttons take ${Math.round(innerHeight - first)} of ${innerHeight} px`);
 				// Focus from the top of the page, as Tab does: the browser scrolls the control clear of the buttons.
 				for (const el of entry.querySelectorAll<HTMLElement>('button, a[href], summary')) {
-					root.scrollTo({ top: buttons.includes(el as HTMLButtonElement) ? 0 : end, behavior: 'instant' });
+					root.scrollTo({ top: buttons.includes(el) ? 0 : end, behavior: 'instant' });
 					el.focus();
 					const b = box(el);
 					if (b.top < 0 || b.bottom > innerHeight || !el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2))) out.push(`focused and hidden: "${el.textContent.trim()}"`);
