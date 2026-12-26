@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import ph.fslquest.core.BuildKind
 import ph.fslquest.core.Clock
 import ph.fslquest.core.Content
+import ph.fslquest.core.LessonId
 import ph.fslquest.core.Numbers
 import ph.fslquest.core.Rng
 import ph.fslquest.data.BadgeStore
@@ -68,6 +69,10 @@ class AppContainer(
 
     /** The activity is being left (onUserLeaveHint) or left the screen (ON_STOP): every camera owner parks its run (FR-54). */
     val stopCamera = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Lessons finished but not yet seen at their summary, which still names what they earned (FR-58, FR-59), and the badges
+     *  each had by then. Forgotten when the app ends. */
+    val unseenSummaries = mutableMapOf<LessonId, List<String>>()
 
     // Held as Compose state, so every screen redraws at once when Settings changes them (S2-20, FR-17).
     var text: Text by mutableStateOf(Text.fromAssets(context.assets))

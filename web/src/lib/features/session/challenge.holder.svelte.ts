@@ -86,8 +86,8 @@ export function createChallengeHolder(d: ChallengeDeps, id: ChallengeId): Challe
 		if (stopped || !run) return;
 		const { plan, state } = run;
 		const after = afterOutcome(plan, state, o, d.clock());
+		// A Challenge closed by now is still saved to its end, so its best row is never late.
 		await save(plan, after);
-		if (stopped) return;
 		const note = outcomeNote(o);
 		if (note && 'sign' in o) await noteCameraSign(d.store, o.sign, note, d.clock());
 		await d.store.best.save(id, bestOf(plan, after, n));

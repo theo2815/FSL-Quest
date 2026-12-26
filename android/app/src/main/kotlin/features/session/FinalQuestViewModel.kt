@@ -3,9 +3,11 @@ package ph.fslquest.app.features.session
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.Nav
 import ph.fslquest.app.tried
@@ -157,7 +159,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
      *  shows (NFR-40). An item whose end could not be saved opens again, so Close and "Skip for now" stay on screen. */
     private suspend fun onOutcome(o: CameraOutcome) {
         try {
-            saveOutcome(o)
+            withContext(NonCancellable) { saveOutcome(o) } // left by now, it is still saved to its end (FR-58)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -230,15 +232,17 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
 
     /** Next on the last item settles the quiz; the run is saved, holding what it added, then the best, then the badges. */
     fun next() = step { (plan, state) ->
-        val now = c.clock.now()
-        val settled = settleQuiz(plan, state, c.best.get(id.v), n, now)
-        if (settled === state) {
-            save(plan, advance(plan, state, RunEvent.Next, now))
-        } else {
-            save(plan, settled)
-            c.best.save(id.v, bestOf(plan, settled, n))
-            reward(settled, reopened = false)
-            if (cameraAfterQuiz(plan, settled)) toCamera(plan, settled)
+        withContext(NonCancellable) { // left by now, what it has begun is still saved to its end
+            val now = c.clock.now()
+            val settled = settleQuiz(plan, state, c.best.get(id.v), n, now)
+            if (settled === state) {
+                save(plan, advance(plan, state, RunEvent.Next, now))
+            } else {
+                save(plan, settled)
+                c.best.save(id.v, bestOf(plan, settled, n))
+                reward(settled, reopened = false)
+                if (cameraAfterQuiz(plan, settled)) toCamera(plan, settled)
+            }
         }
     }
 

@@ -1092,6 +1092,136 @@ class LessonViewModelTest {
         assertEquals(emptyList<String>() to emptyList<String>(), again.badges.map { it.name } to again.cardsOpened)
     }
 
+    // A lesson left while its end is being saved: its badges are given at once, and its summary names them when it opens again, once.
+
+    private fun badgeIds(c: AppContainer) = runBlocking { c.badges.all() }.map { it.id }
+
+    /** Closed, then cleared: what leaving the lesson does to the holder. */
+    private fun LessonViewModel.gone() {
+        close()
+        ViewModelStore().apply { put("lesson", this@gone) }.clear()
+    }
+
+    @Test
+    fun `FR-58 closed while the end of its camera step is saved it still gives its badges, and its summary names them once`() {
+        val clock = HoldingClock()
+        val opened = memoryDb()
+        val fake = FakeChecker(listOf(Matched))
+        val c = testContainer(clock = clock, checker = { fake }, content = contentWithCameraSign("sign-a"), opened = opened)
+        val vm = toReady(c)
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        opened.sql("DELETE FROM best") // so the lesson's end has a best row to write
+        clock.hold()
+        vm.cameraRun.next()
+        settle { clock.held } // the run is saved as done; its best row and its badges are not
+        vm.gone()
+        assertEquals(1, fake.stops) // the camera went off at once
+        clock.release()
+        settle { badgeIds(c).size == 2 } // not only at the next result
+        assertTrue(best(c)!!.completed)
+        assertEquals(listOf("First Sign", "Perfect Lesson"), started(c).at<LessonView.Summary>().state.badges.map { it.name })
+        assertEquals(emptyList<String>(), started(c).at<LessonView.Summary>().state.badges.map { it.name })
+        assertEquals(2 to 1, badgeIds(c).size to fake.starts)
+    }
+
+    @Test
+    fun `FR-54 closed while a camera item in the middle is saved starts no camera`() {
+        val clock = HoldingClock()
+        val opened = memoryDb()
+        val fake = FakeChecker(listOf(Matched))
+        val c = testContainer(clock = clock, checker = { fake }, content = contentWithTwoCameraSigns(), opened = opened)
+        val vm = toReady(c)
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        opened.sql("DELETE FROM best")
+        clock.hold()
+        vm.cameraRun.next()
+        settle { clock.held }
+        ViewModelStore().apply { put("lesson", vm) }.clear() // cleared with no Close before it
+        clock.release()
+        settle { best(c) != null }
+        main.end(listOf(vm))
+        assertEquals(1 to 1, fake.starts to fake.stops)
+        assertFalse(vm.cameraRun.cameraOn)
+    }
+
+    @Test
+    fun `FR-58 closed while its quiz result is saved, a lesson with no camera step still gets its best row and its badge`() {
+        val clock = HoldingClock()
+        val c = testContainer(clock = clock)
+        val vm = started(c).apply { toQuiz() }
+        vm.quiz(c, ALL.take(4))
+        vm.answer(c, true)
+        clock.hold()
+        vm.next()
+        settle { clock.held }
+        vm.gone()
+        clock.release()
+        settle { badgeIds(c) == listOf("perfect") }
+        assertTrue(best(c)!!.completed)
+        val again = started(c)
+        again.tap { next() }
+        assertEquals(listOf("Perfect Lesson"), again.at<LessonView.Summary>().state.badges.map { it.name })
+    }
+
+    @Test
+    fun `FR-58 closed as its last Go tap is saved, its summary still names the badge of the quiz result, once`() {
+        val clock = FakeClock()
+        val c = testContainer(clock = clock)
+        val vm = started(c).apply { toQuiz() }
+        vm.quiz(c, ALL)
+        clock.at = "2026-12-05T09:01:00.000Z" // later than its badge
+        vm.next()
+        main.scheduler.runCurrent()
+        vm.gone()
+        settle { saved(c)!!.state.phase == Phase.DONE }
+        assertEquals(listOf("Perfect Lesson"), started(c).at<LessonView.Summary>().state.badges.map { it.name })
+        assertEquals(emptyList<String>(), started(c).at<LessonView.Summary>().state.badges.map { it.name })
+    }
+
+    @Test
+    fun `FR-58 a finished lesson whose badges were never saved gives and names them when it opens again, once`() {
+        val (c) = cameraContainer(Matched)
+        toReady(c).apply { to<CameraView.Passed> { cameraRun.startTry() } }
+        val (plan, state) = saved(c)!!
+        runBlocking { c.run.save(L1, SavedRun(plan, advance(plan, state, RunEvent.Next, NOW))) } // the app died right after this save
+        assertEquals(emptyList<String>(), badgeIds(c))
+        assertEquals(listOf("First Sign", "Perfect Lesson"), started(c).at<LessonView.Summary>().state.badges.map { it.name })
+        assertEquals(emptyList<String>(), started(c).at<LessonView.Summary>().state.badges.map { it.name })
+        assertEquals(2, badgeIds(c).size)
+    }
+
+    @Test
+    fun `FR-59 closed on the skipped screen its summary names the cards it opened when it opens again, once`() {
+        val content = contentWithCameraSign(cameralessContent().lessons.getValue(LessonId(L6)).signs.first().v)
+        val c = testContainer(content = content)
+        val one = Best(quiz = 3, stars = 1, points = 30, completed = true, quizPassed = true, signCheckPassed = false, passedAt = NOW)
+        runBlocking { for (i in 1..5) c.best.save("lesson-alphabet-$i", one) }
+        val plan = buildPlan(Activity.LESSON, L6, content, c.numbers, cameraSigns(content, c.kind), c.rng)
+        val quiz = plan.steps.indices.filter { plan.steps[it] is Step.Quiz }.map { AnswerMark(it, right = true) }
+        val state = settleQuiz(plan, startRun(plan, NOW).copy(index = plan.gateAfter!!, phase = Phase.QUIZ, answers = quiz), null, c.numbers, NOW)
+        runBlocking { c.run.save(L6, SavedRun(plan, advance(plan, state, RunEvent.Next, NOW))) }
+        val vm = started(c, L6)
+        vm.to<LessonView.Skipped> { cameraRun.skip() }
+        main.scheduler.advanceUntilIdle()
+        vm.gone()
+        assertEquals(3, started(c, L6).at<LessonView.Summary>().state.cardsOpened.size)
+        // Seen now: a badge earned elsewhere since then never brings its cards back.
+        runBlocking { for (i in 1..c.numbers.badges.cameraProSigns) c.notes.save(SignNote(SignId("sign-x$i"), missed = false, missedAt = null, firstTryPass = true)) }
+        val again = started(c, L6).at<LessonView.Summary>().state
+        assertTrue("Camera Pro" in again.badges.map { it.name })
+        assertEquals(emptyList<String>(), again.cardsOpened)
+    }
+
+    @Test
+    fun `a summary seen before it was closed names nothing when it opens again`() {
+        val (c) = cameraContainer(Matched)
+        val vm = toReady(c)
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        assertEquals(2, vm.to<LessonView.Summary> { cameraRun.next() }.state.badges.size)
+        vm.gone()
+        assertEquals(emptyList<String>(), started(c).at<LessonView.Summary>().state.badges.map { it.name })
+    }
+
     private companion object {
         val A = SignId("sign-a")
         const val L6 = "lesson-alphabet-6"

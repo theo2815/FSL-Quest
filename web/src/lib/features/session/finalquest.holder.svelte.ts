@@ -110,12 +110,12 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 		// A third miss saves the run at the next item first: a Skip tapped before its best row is saved is still for the
 		// item on screen, so it never skips a sign the learner has not seen (FR-45).
 		const after = state.index === asked ? afterOutcome(plan, state, o, d.clock()) : state;
+		// A quest closed by now is still saved to its end, so its best row and badges are never late (FR-58).
 		await save(plan, after);
-		if (stopped) return;
 		const note = outcomeNote(o);
 		if (note && 'sign' in o) await noteCameraSign(d.store, o.sign, note, d.clock());
 		await d.store.best.save(id, bestOf(plan, after, n));
-		if (stopped || o.t !== 'item-over') return;
+		if (o.t !== 'item-over') return;
 		if (after.phase === 'camera') beginCamera(plan, after);
 		else if (after.phase === 'done') {
 			// The camera items can pass the quest only now: keep the badges of the quiz result, add the new ones.

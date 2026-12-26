@@ -110,8 +110,14 @@ class ChallengeViewModelTest {
     private fun item(c: AppContainer, id: String): QuizItem = runBlocking { c.run.get(id) }!!.let { (it.plan.steps[it.state.index] as Step.Quiz).item }
     private fun label(c: AppContainer, s: SignId) = c.content.signs.getValue(s).meaning.en
 
-    /** Answers the item on screen, then Next. A wrong Match board pairs each sign with the next sign's meaning. */
+    /** Answers the item on screen, then Next. */
     private fun ChallengeViewModel.answer(c: AppContainer, right: Boolean, id: String = CH) {
+        choose(c, right, id)
+        tap { next() }
+    }
+
+    /** Answers the item on screen. A wrong Match board pairs each sign with the next sign's meaning. */
+    private fun ChallengeViewModel.choose(c: AppContainer, right: Boolean, id: String = CH) {
         val q = item(c, id)
         val v = view.value
         if (v is ChallengeView.WatchPick) {
@@ -123,7 +129,6 @@ class ChallengeViewModelTest {
                 tap { pick(MatchSide.MEANING, meanings.indexOf(if (right) q.options[s] else q.options[(s + 1) % q.options.size])) }
             }
         }
-        tap { next() }
     }
 
     /** Start, then [right] items answered right and the rest wrong: the result shows. */
@@ -476,6 +481,30 @@ class ChallengeViewModelTest {
         sql("DROP TRIGGER full")
         vm.pass(2)
         assertEquals(CameraItems(1, 0, 1), vm.to<ChallengeView.Result> { cameraRun.next() }.state.camera)
+    }
+
+    @Test
+    fun `closed while its end is saved it still gets its best row, after the quiz and after the camera item`() {
+        for (camera in listOf(false, true)) {
+            val clock = HoldingClock()
+            val opened = memoryDb()
+            val fake = FakeChecker(listOf(Matched, Matched))
+            val content = if (camera) contentWithTwoCameraSigns() else cameralessContent()
+            val c = testContainer(clock = clock, checker = { fake }, content = content, opened = opened)
+            val vm = if (camera) toCamera(c).apply { pass(2) } else started(c).apply {
+                tap { begin() }
+                repeat(9) { answer(c, true) }
+                choose(c, true)
+            }
+            if (camera) opened.sql("DELETE FROM best") // so the item's end has a best row to write
+            clock.hold()
+            if (camera) vm.cameraRun.next() else vm.next()
+            settle { clock.held } // the run is saved; its best row is not
+            ViewModelStore().apply { put("challenge", vm) }.clear()
+            clock.release()
+            settle { runBlocking { c.best.get(CH) }?.completed == true } // not only when it opens again
+            assertEquals(camera, best(c).signCheckPassed)
+        }
     }
 
     /** A controller at the alphabet map with the Challenge open above it, with stand-in screens. */
