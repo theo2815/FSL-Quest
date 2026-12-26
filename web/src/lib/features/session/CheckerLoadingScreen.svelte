@@ -14,7 +14,6 @@
 	import Mascot from '#lib/ui/Mascot.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
-	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import { skipWords, withBao } from './main.ts';
@@ -23,19 +22,17 @@
 	let { state, onClose, onTryAgain, onSkip }: { state: CheckerLoadingState } & CheckerLoadingEvents = $props();
 </script>
 
+{#snippet tryAgain()}<Button kind="second" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} />{/snippet}
 {#snippet bao()}<Mascot use="camera-unavailable" line={t('s18b.bubble')} />{/snippet}
 
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	{#if state.failed}
 		<CardScreen mascot={withBao(state.header) ? bao : undefined}>
-			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} main onskip={onSkip}>
+			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} main onskip={onSkip} row={state.failed === 'too-old' ? undefined : tryAgain}>
 				<ErrorState title={t('s18b.title')} text={t(failedKey[state.failed])} />
 				<p>{t(state.header.run === 'exam' ? 's56f.msg' : 's18b.msg')}</p>
 				<Instruction icon="skip-forward" text={t(state.failed === 'too-old' ? 'cam.skiponly' : 's18b.ins')} />
-				{#if state.failed !== 'too-old'}
-					<ActionRow><Button kind="second" icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
-				{/if}
 			</CameraStep>
 		</CardScreen>
 	{:else}
@@ -46,7 +43,8 @@
 			{/snippet}
 			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 				<h2>{t('s18a.title')}</h2>
-				{#if withBao(state.header)}<Mascot use="checker-loading" line={t('s18a.bubble')} />{/if}
+				<!-- On a first download, which can take a minute or two, Bao waits without his "Almost ready...". -->
+				{#if withBao(state.header)}<Mascot use="checker-loading" line={state.downloading ? undefined : t('s18a.bubble')} />{/if}
 				<Instruction icon="timer" text={t(state.downloading ? 's18a.first' : 's18a.ins')} />
 			</CameraStep>
 		</FocusScreen>

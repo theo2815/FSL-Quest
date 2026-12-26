@@ -12,7 +12,6 @@
 	import Facts from '#lib/ui/Facts.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
-	import ActionRow from '#lib/ui/ActionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
 	import { skipWords, withBao } from './main.ts';
@@ -22,12 +21,13 @@
 	const exam = $derived(state.header.run === 'exam');
 </script>
 
+{#snippet tryAgain()}<Button kind={exam ? 'second' : 'go'} icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} />{/snippet}
 {#snippet bao()}<Mascot use="camera-unavailable" line={t('s17.bubble')} />{/snippet}
 
 <AppFrame>
 	{#snippet top()}<SessionTop header={state.header} {onClose} />{/snippet}
 	<CardScreen mascot={withBao(state.header) ? bao : undefined}>
-		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} main={exam} onskip={onSkip}>
+		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} main={exam} onskip={onSkip} row={state.problem === 'blocked' ? undefined : tryAgain}>
 			{#if state.problem === 'refused'}
 				<h2>{t('s17a.title')}</h2>
 				<Facts items={[{ icon: 'globe', text: t('s17.web') }]} />
@@ -48,9 +48,6 @@
 				<p>{t('s17b.msg.blocked')}</p>
 				{@render timer()}
 				<Instruction icon="skip-forward" text={t('cam.skiponly')} />
-			{/if}
-			{#if state.problem !== 'blocked'}
-				<ActionRow><Button kind={exam ? 'second' : 'go'} icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} /></ActionRow>
 			{/if}
 		</CameraStep>
 	</CardScreen>
