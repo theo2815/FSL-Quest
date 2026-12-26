@@ -1,7 +1,7 @@
 <script lang="ts">
 	// SCR-18 Getting the sign check ready (F-12, F-13; FR-45, FR-54, NFR-05, NFR-33): the camera mark says on from the
 	// moment the camera may open, as the top bar does, and "Skip for now" works while it loads. If the sign check is not
-	// ready in 10 seconds, or stops, it says so in plain words with no error code, the camera turns off, and skipping
+	// ready in time (loadLimit in signcheck), or stops, it says so in plain words with no error code, the camera turns off, and skipping
 	// becomes the main way on. In an exam (SCR-56) it says the teacher can allow a redo (FR-100), and shows no character.
 	// While it loads, a line under the camera frame says the frames stay on this device (FR-42; OS-8: "device").
 	import { t } from '#lib/data/text.svelte.ts';
@@ -47,7 +47,7 @@
 			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} onskip={onSkip}>
 				<h2>{t('s18a.title')}</h2>
 				{#if withBao(state.header)}<Mascot use="checker-loading" line={t('s18a.bubble')} />{/if}
-				<Instruction icon="timer" text={t('s18a.ins')} />
+				<Instruction icon="timer" text={t(state.downloading ? 's18a.first' : 's18a.ins')} />
 			</CameraStep>
 		</FocusScreen>
 	{/if}

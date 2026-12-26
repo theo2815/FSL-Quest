@@ -51,6 +51,7 @@ function rig(opts: { file?: CheckerFile | NetChecker; cameraFails?: CheckerError
 			live = null;
 		},
 		isOn: () => live !== null,
+		isAsking: () => false,
 		onChange: () => () => {}
 	};
 	const emit = (f: HandFrame) => callbacks.forEach((cb) => cb(f));
@@ -124,6 +125,19 @@ describe('webchecker', () => {
 		await new Promise((r) => setTimeout(r));
 		checker.stop();
 		expect(checker.downloading?.()).toBe(false);
+	});
+
+	it('FR-45 webchecker: onCamera also tells that a first download began, and says nothing of it when the files are saved', async () => {
+		for (const saved of [false, true]) {
+			const { checker } = rig({ saved, eyesStart: () => new Promise(() => {}) });
+			const told: (boolean | undefined)[] = [];
+			const off = checker.onCamera?.(() => told.push(checker.downloading?.()));
+			void checker.start().catch(() => {});
+			await new Promise((r) => setTimeout(r));
+			expect(told.includes(true)).toBe(!saved);
+			off?.();
+			checker.stop();
+		}
 	});
 
 	it('camera-steady: a hand makes the state hands-seen, a frame that loses it changes nothing, and a hand that is gone makes it ready', async () => {

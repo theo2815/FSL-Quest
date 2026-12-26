@@ -115,6 +115,11 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 	const wait = parts.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 	const n = parts.numbers ?? numbers.signCheck;
 	const listeners = new Set<(s: CheckerState) => void>();
+	const cameraListeners = new Set<() => void>();
+	const tellCamera = () => {
+		for (const cb of [...cameraListeners]) cb();
+	};
+	camera.onChange(tellCamera);
 	let state: CheckerState = 'loading';
 	let entries: Others | null = null;
 	let eyes: ReturnType<typeof createEyes> | null = null;
@@ -175,7 +180,10 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			const stream = await camera.open();
 			stopped();
 			// Beside the load, so it holds nothing up; only once the camera is open, so a camera that hangs is told soon.
-			void areSaved().then((yes) => (downloading = !yes && stops === asked && state === 'loading'));
+			void areSaved().then((yes) => {
+				downloading = !yes && stops === asked && state === 'loading';
+				if (downloading) tellCamera();
+			});
 			let bundle;
 			try {
 				bundle = await load();
@@ -227,8 +235,12 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			return () => void listeners.delete(cb);
 		},
 		downloading: () => downloading,
+		asking: camera.isAsking,
 		cameraOn: camera.isOn,
-		onCamera: camera.onChange,
+		onCamera(cb) {
+			cameraListeners.add(cb);
+			return () => void cameraListeners.delete(cb);
+		},
 		start,
 		async tryOnce(sign, windowMs) {
 			const signs = entries;

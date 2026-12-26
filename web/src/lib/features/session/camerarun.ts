@@ -55,6 +55,8 @@ export type CameraRun = {
 	readonly screen: CameraScreen | null;
 	readonly signs: readonly SignId[];
 	readonly cameraOn: boolean;
+	/** The checker is downloading its files for the first time: the loading screen says it can take long. */
+	readonly downloading: boolean;
 	/** The running checker's live picture, in memory only (FR-42); null unless the camera is on, and with the stand-in. */
 	readonly stream: MediaStream | null;
 	/** The open live feed, from start to stop; screens hand it to signcheck parts (LH-4). */
@@ -568,6 +570,9 @@ export function createCameraRun(opts: {
 		get cameraOn() {
 			return isCameraOn();
 		},
+		get downloading() {
+			return checker?.downloading?.() ?? false;
+		},
 		get stream() {
 			return isCameraOn() && checker ? checker.stream : null;
 		},
@@ -648,7 +653,7 @@ function screenView(a: ViewArgs): ScreenView | undefined {
 	if (s.kind === 'loading') {
 		return {
 			screen: 'checker-loading',
-			state: { header, ...(s.failed ? { failed: s.failed } : {}) },
+			state: { header, ...(s.failed ? { failed: s.failed } : run.downloading ? { downloading: true } : {}) },
 			events: { onClose, onTryAgain: run.tryAgain, onSkip: run.skip }
 		};
 	}
