@@ -489,6 +489,8 @@ export function createCameraRun(opts: {
 	function finishItem() {
 		cancelGen += 1;
 		stopChecker();
+		// A holder may keep this screen while the item's end is saved: its camera marks go now (FR-54).
+		emit();
 		removeExitListeners();
 		screen = null;
 		emit();

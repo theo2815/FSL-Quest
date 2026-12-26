@@ -335,3 +335,102 @@ it('final: Skip for now tapped while a third miss is being saved leaves the next
 	expect(viewOf(h2, 'sign-check-ready').state.sign.id).toBe('sign-b');
 	h2.stop();
 });
+
+/** Holds a save of the store back from now on, until `release`. The run is saved before the best row, the badges after it. */
+function holdBack(d: FinalQuestDeps, what: 'best' | 'badges') {
+	const real = d.store;
+	let release = () => {};
+	const hold = new Promise<void>((r) => (release = r));
+	if (what === 'best') d.store = { ...real, best: { ...real.best, save: (id, b) => hold.then(() => real.best.save(id, b)) } };
+	else d.store = { ...real, badges: { ...real.badges, add: (id, at) => hold.then(() => real.badges.add(id, at)) } };
+	return release;
+}
+const phaseOf = async (d: FinalQuestDeps) => (await d.store.run.get(FQ))?.state.phase;
+
+for (const what of ['best', 'badges'] as const) {
+	it(`final: FR-58 after the last quiz item the last item stays until its ${what} save ends`, async () => {
+		const d = deps();
+		const h = await started(d);
+		await tap(viewOf(h, 'start').events.onStart);
+		for (let i = 0; i < 19; i++) await answer(h, d, true, FQ);
+		const last = h.view.screen;
+		const release = holdBack(d, what);
+		await answer(h, d, true, FQ);
+		expect(await phaseOf(d)).toBe('result');
+		expect(h.view.screen).toBe(last);
+		if (h.view.screen === 'watch-pick' || h.view.screen === 'match') await tap(h.view.events.onNext); // a second tap counts nothing
+		await tap(release);
+		const { state } = viewOf(h, 'result');
+		expect(state).toMatchObject({ items: { n: 20, total: 20 }, points: 200 });
+		expect(state.badges?.map((b) => b.name)).toEqual(['Alphabet Master']);
+	});
+
+	it(`final: FR-58 after the last camera item its screen stays, camera off, until its ${what} save ends`, async () => {
+		const d = camDeps();
+		const h = await started(d);
+		await playQuiz(h, d, 15);
+		await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+		await tap(viewOf(h, 'sign-check-ready').events.onStart);
+		const { events } = viewOf(h, 'sign-passed');
+		const release = holdBack(d, what);
+		await tap(events.onNext);
+		expect(await phaseOf(d)).toBe('done');
+		const held = viewOf(h, 'sign-passed');
+		expect(held.state).toMatchObject({ camera: 'off', header: { cameraOff: true }, count: { n: 1, total: 1 } }); // FR-54
+		await tap(held.events.onNext); // a second tap counts nothing
+		await tap(held.events.onSkip);
+		await tap(release);
+		const { state } = viewOf(h, 'result');
+		expect(state).toMatchObject({ passed: true, items: { n: 16, total: 20 } });
+		expect(state.skipped).toBeUndefined();
+		expect(state.badges?.map((b) => b.name)).toContain('Alphabet Master');
+		h.stop();
+	});
+}
+
+it('final: FR-58 Skip for now and an item not passed keep their screen until the best row is saved', async () => {
+	for (const how of ['skip', 'miss'] as const) {
+		const d = camDeps(undefined, how === 'miss' ? { checker: missed } : {});
+		const h = await started(d);
+		await playQuiz(h, d, 17);
+		await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+		let release = () => {};
+		if (how === 'skip') {
+			// The skip saves the best row once itself; the item's end saves it again, and that one waits.
+			const real = d.store;
+			const hold = new Promise<void>((r) => (release = r));
+			let saves = 0;
+			d.store = { ...real, best: { ...real.best, save: (id, b) => (++saves > 1 ? hold : Promise.resolve()).then(() => real.best.save(id, b)) } };
+			await tap(viewOf(h, 'sign-check-ready').events.onSkip);
+			viewOf(h, 'sign-check-ready');
+		} else {
+			await tap(viewOf(h, 'sign-check-ready').events.onStart);
+			for (let k = 0; k < 2; k++) await tap(viewOf(h, 'sign-missed').events.onTryAgain);
+			release = holdBack(d, 'best');
+			await tap(viewOf(h, 'item-not-passed').events.onNext);
+			viewOf(h, 'item-not-passed');
+		}
+		await tap(release);
+		const { state } = viewOf(h, 'result');
+		expect(state).toMatchObject({ passed: true, items: { n: 17, total: 20 } });
+		expect(state.badges?.map((b) => b.name)).toEqual(['Alphabet Master']);
+		h.stop();
+	}
+});
+
+it('final: a badge that cannot be saved never holds the result back, and it is given when the result opens again', async () => {
+	const d = camDeps();
+	const real = d.store;
+	const h = await started(d);
+	await playQuiz(h, d, 15);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h, 'sign-check-ready').events.onStart);
+	const { events } = viewOf(h, 'sign-passed');
+	d.store = { ...real, badges: { ...real.badges, add: () => Promise.reject(new Error('full')) } };
+	await tap(events.onNext);
+	expect(viewOf(h, 'result').state).toMatchObject({ passed: true, items: { n: 16, total: 20 } });
+	h.stop();
+	d.store = real;
+	expect((await real.best.get(FQ))?.completed).toBe(true);
+	expect(viewOf(await started(d), 'result').state.badges?.map((b) => b.name)).toContain('Alphabet Master');
+});

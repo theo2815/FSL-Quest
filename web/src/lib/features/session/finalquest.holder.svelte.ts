@@ -69,6 +69,8 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 	let board = $state.raw<Board>({ step: -1, pairs: [] });
 	let badges = $state.raw<readonly BadgeId[]>([]); // what this result earned
 	let camTick = $state(0);
+	let held = $state.raw<FinalQuestView>(); // the last screen, kept while the run's end is saved: no result before its badges (FR-58)
+	let atCamera: FinalQuestView | undefined; // the camera screen as last drawn
 	let busy = false; // one event at a time: a second tap while a step saves is dropped
 	let stopped = false;
 	let asked = -1; // the plan step of the camera item on screen
@@ -91,12 +93,15 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 	// As the lesson holder's (S3-12a, S3-12b): each camera answer is saved, then the sign's note, then the best row. A third
 	// miss ends the item not passed and the quest moves on (FR-44).
 	async function onOutcome(o: CameraOutcome) {
+		if (o.t === 'item-over') held = atCamera;
 		try {
 			await outcome(o);
 		} catch (e) {
 			// camerarun drops an item-over error: the item opens again, so Close and Skip for now stay on screen.
 			if (o.t !== 'item-over' || stopped || !run) throw e;
 			beginCamera(run.plan, run.state);
+		} finally {
+			if (o.t === 'item-over') held = undefined; // also when a save failed: it never holds the result back
 		}
 	}
 	async function outcome(o: CameraOutcome) {
@@ -125,6 +130,7 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 		const r = createCameraRun({ checker: d.checker, numbers: n, clock: d.clock, activity: 'final', onOutcome });
 		r.onChange(() => {
 			camTick += 1;
+			if (r.screen) atCamera = view();
 		});
 		return r;
 	}
@@ -218,9 +224,14 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 			const now = d.clock();
 			const settled = settleQuiz(plan, state, await d.store.best.get(id), n, now);
 			if (settled === state) return save(plan, advance(plan, state, { t: 'next' }, now));
-			await save(plan, settled);
-			await d.store.best.save(id, bestOf(plan, settled, n));
-			await reward(settled, false);
+			if (!cameraAfterQuiz(plan, settled)) held = view();
+			try {
+				await save(plan, settled);
+				await d.store.best.save(id, bestOf(plan, settled, n));
+				await reward(settled, false);
+			} finally {
+				held = undefined;
+			}
 			if (cameraAfterQuiz(plan, settled)) await toCamera(plan, settled);
 		});
 	const pick = (index: number) =>
@@ -331,7 +342,7 @@ export function createFinalQuestHolder(d: FinalQuestDeps, id: FinalQuestId): Fin
 
 	return {
 		get view() {
-			return view();
+			return held ?? view();
 		},
 		start,
 		stop

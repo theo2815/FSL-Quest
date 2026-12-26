@@ -67,6 +67,8 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 	let sheet = $state(false);
 	let skippedShown = $state(false);
 	let camTick = $state(0);
+	let held = $state.raw<LessonView>(); // the last screen, kept while the run's end is saved: no summary before its badges (FR-58)
+	let atCamera: LessonView | undefined; // the camera screen as last drawn
 	let busy = false; // one event at a time: a second tap while a step saves is dropped
 	let stopped = false;
 
@@ -77,13 +79,28 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 	}
 
 	async function onOutcome(o: CameraOutcome) {
+		if (o.t === 'item-over') held = atCamera;
+		try {
+			await outcome(o);
+		} catch (e) {
+			// camerarun drops an item-over error: the item opens again, so Close and Skip for now stay on screen.
+			if (o.t !== 'item-over' || stopped || !run) throw e;
+			beginCameraIfNeeded(run.plan, run.state);
+		} finally {
+			if (o.t === 'item-over') held = undefined; // also when a save failed: it never holds the summary back
+		}
+	}
+	async function outcome(o: CameraOutcome) {
 		if (stopped || !run) return;
 		const { plan, state } = run;
 		const after = afterOutcome(plan, state, o, d.clock());
 		await save(plan, after);
 		if (stopped) return;
-		// Set before the awaits below, so the summary never shows ahead of the skipped screen.
-		if (o.t === 'item-over' && after.phase === 'done' && after.answers.some((a) => a.skipped)) skippedShown = true;
+		// The skipped screen shows while the rest is saved; a Continue tapped on it by then leads to the summary after that.
+		if (o.t === 'item-over' && after.phase === 'done' && after.answers.some((a) => a.skipped)) {
+			skippedShown = true;
+			held = view();
+		}
 		const note = outcomeNote(o);
 		if (note && 'sign' in o) await noteCameraSign(d.store, o.sign, note, d.clock());
 		// The best row after every camera answer: a skip or a pass completes the lesson even if the tab closes next (F-194).
@@ -104,6 +121,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 	const cameraRun = createCameraRun({ checker: d.checker, numbers: n, clock: d.clock, activity: 'lesson', onOutcome });
 	cameraRun.onChange(() => {
 		camTick += 1;
+		if (cameraRun.screen) atCamera = view();
 	});
 
 	/** Opens from what is saved; rows that cannot be read show the failed card, whose Try again starts here again. */
@@ -368,7 +386,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 
 	return {
 		get view() {
-			return view();
+			return held ?? view();
 		},
 		start,
 		stop
