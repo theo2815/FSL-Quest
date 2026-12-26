@@ -434,3 +434,50 @@ it('final: a badge that cannot be saved never holds the result back, and it is g
 	expect((await real.best.get(FQ))?.completed).toBe(true);
 	expect(viewOf(await started(d), 'result').state.badges?.map((b) => b.name)).toContain('Alphabet Master');
 });
+
+it('final: FR-58 a best row that cannot be saved never holds the result back, after the quiz or after a camera item', async () => {
+	const refuse = (d: FinalQuestDeps) => (d.store = { ...d.store, best: { ...d.store.best, save: () => Promise.reject(new Error('full')) } });
+	const d = camDeps();
+	const h = await started(d);
+	await playQuiz(h, d, 15);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h, 'sign-check-ready').events.onStart);
+	const { events } = viewOf(h, 'sign-passed');
+	const real = d.store;
+	refuse(d);
+	await tap(events.onNext);
+	expect(viewOf(h, 'result').state).toMatchObject({ passed: true, items: { n: 16, total: 20 } });
+	h.stop();
+	d.store = real;
+	expect(viewOf(await started(d), 'result').state.badges?.map((b) => b.name)).toContain('Alphabet Master'); // nothing is lost
+
+	// After the quiz the button's own promise rejects, as before; the result still shows.
+	const d2 = deps();
+	const h2 = await started(d2);
+	await tap(viewOf(h2, 'start').events.onStart);
+	for (let i = 0; i < 19; i++) await answer(h2, d2, true, FQ);
+	const quiet = () => {};
+	process.on('unhandledRejection', quiet);
+	const others = process.listeners('unhandledRejection').filter((l) => l !== quiet);
+	others.forEach((l) => process.off('unhandledRejection', l));
+	refuse(d2);
+	await answer(h2, d2, true, FQ);
+	others.forEach((l) => process.on('unhandledRejection', l));
+	process.off('unhandledRejection', quiet);
+	expect(viewOf(h2, 'result').state.items).toEqual({ n: 20, total: 20 });
+});
+
+it('final: a camera item in the middle keeps its screen while its end is saved, then the next sign is asked', async () => {
+	const d = camDeps(['sign-a', 'sign-b'].flatMap(oneSignCameraList));
+	const h = await started(d);
+	await playQuiz(h, d, 18);
+	await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+	await tap(viewOf(h, 'sign-check-ready').events.onStart);
+	const { events } = viewOf(h, 'sign-passed');
+	const release = holdBack(d, 'best');
+	await tap(events.onNext);
+	expect(viewOf(h, 'sign-passed').state).toMatchObject({ sign: { id: 'sign-a' }, count: { n: 1, total: 2 } });
+	await tap(release);
+	expect(viewOf(h, 'sign-check-ready').state).toMatchObject({ sign: { id: 'sign-b' }, count: { n: 2, total: 2 } });
+	h.stop();
+});

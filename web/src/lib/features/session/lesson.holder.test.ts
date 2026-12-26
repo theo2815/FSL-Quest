@@ -1073,6 +1073,18 @@ it('lesson: a badge that cannot be saved never holds the summary back', async ()
 	h.stop();
 });
 
+it('lesson: a best row that cannot be saved never holds the summary back', async () => {
+	const d = camDeps([{ kind: 'matched' }]);
+	const h = await toCameraStep(d);
+	await signOnce(h);
+	const { events } = viewOf(h, 'sign-passed');
+	d.store = { ...d.store, best: { ...d.store.best, save: () => Promise.reject(new Error('full')) } };
+	await tap(events.onNext);
+	expect(viewOf(h, 'summary').state).toMatchObject({ mastered: true });
+	expect(await d.store.best.get(L1)).toMatchObject({ completed: true });
+	h.stop();
+});
+
 it('lesson: an end that cannot be saved opens the camera item again, so Close and Skip for now stay on screen (FR-45)', async () => {
 	const d = camDeps([{ kind: 'matched' }]);
 	const h = await toCameraStep(d);
