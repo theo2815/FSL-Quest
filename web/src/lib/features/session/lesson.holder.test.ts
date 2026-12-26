@@ -1128,7 +1128,7 @@ for (const what of ['run', 'best', 'badges'] as const)
 		expect(await real.badges.all()).toEqual(given);
 	});
 
-it('lesson: a tab killed before the badges of its end are saved gives and names them when the lesson opens again, once (FR-58, FR-59)', async () => {
+it('lesson: a tab killed before the badges of its end are saved gives and names them when the lesson opens again, once (FR-58)', async () => {
 	const { d, L6 } = await closedOnPassed();
 	const real = d.store;
 	const dead = { ...d, store: { ...real, badges: { ...real.badges, add: () => new Promise<void>(() => {}) } } };
@@ -1139,10 +1139,7 @@ it('lesson: a tab killed before the badges of its end are saved gives and names 
 	expect(await real.badges.all()).toEqual([]);
 	const { state } = viewOf(await started(d, L6), 'summary');
 	expect(state.badges).toEqual([badgeWords('first'), badgeWords('perfect')]);
-	expect(state.cardsOpened).toHaveLength(3);
-	const again = viewOf(await started(d, L6), 'summary').state;
-	expect(again.badges).toBeUndefined();
-	expect(again.cardsOpened).toBeUndefined();
+	expect(viewOf(await started(d, L6), 'summary').state.badges).toBeUndefined();
 	expect(await real.badges.all()).toHaveLength(2);
 });
 
@@ -1158,8 +1155,15 @@ it('lesson: closed on the skipped screen, its summary names what it opened when 
 	await tap(viewOf(h, 'camera-permission').events.onSkip);
 	viewOf(h, 'skipped').events.onClose();
 	h.stop();
+	const failing = { ...d, store: { ...d.store, best: { ...d.store.best, save: () => Promise.reject(new Error('full')) } } };
+	viewOf(await started(failing, L6), 'store-failed'); // an open that fails has not shown it yet
 	expect(viewOf(await started(d, L6), 'summary').state.cardsOpened).toHaveLength(3);
-	expect(viewOf(await started(d, L6), 'summary').state.cardsOpened).toBeUndefined();
+	// Seen now: a badge earned elsewhere since then never brings its cards back.
+	await d.store.notes.save({ sign: 'sign-a', missed: false, missedAt: null, firstTryPass: true });
+	for (let i = 0; i < numbers.badges.cameraProSigns; i++) await d.store.notes.save({ sign: `sign-x${i}`, missed: false, missedAt: null, firstTryPass: true });
+	const again = viewOf(await started(d, L6), 'summary').state;
+	expect(again.badges).toContainEqual(badgeWords('camera'));
+	expect(again.cardsOpened).toBeUndefined();
 });
 
 it('lesson: a summary seen before it was closed names nothing when it opens again', async () => {

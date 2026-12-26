@@ -147,7 +147,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		}
 		const row = await d.store.run.get(id);
 		if (stopped) return;
-		const owed = unseen.delete(id);
+		const owed = unseen.has(id);
 		const now = d.clock();
 		const plan = buildPlan({ activity: 'lesson', id, c: d.content, n, camera, rng: d.rng });
 		// A stored row is used only when it fits this lesson (sameRun) and a result or summary holds its result. Else the
@@ -165,9 +165,9 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 		if (phase === 'result') await reward(row.state, true); // the summary is not shown yet: its rewards are rebuilt
 		if (stopped) return;
 		if (row.state.phase === 'done') {
-			// Its badges may not have been saved, as its best above. A summary seen before earns nothing now and names nothing again.
+			// Its badges may not have been saved, as its best above. Only a summary never seen names its cards (FR-59).
 			await reward(row.state, owed);
-			if (!owed && !rewards.badges.length) rewards = { badges: [], cards: [] };
+			if (!owed) rewards = { ...rewards, cards: [] };
 			if (stopped) return;
 			run = row; // shown again as its summary, never resumed as a lesson
 		} else {
@@ -189,6 +189,7 @@ export function createLessonHolder(d: LessonDeps, id: LessonId): LessonHolder {
 			resumed = nextState.phase !== 'done';
 			beginCameraIfNeeded(row.plan, nextState);
 		}
+		unseen.delete(id); // only now: an open that failed has shown nothing
 	}
 
 	function step(f: (r: SavedRun) => Promise<void>): void {
