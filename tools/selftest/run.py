@@ -5,7 +5,7 @@ on a copy that holds one planted mistake. Each plant is made in a temporary copy
 Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL. --filter runs only the cases whose line holds the
 words (any case), for a quick check while working; verify.py always runs them all.
 """
-import hashlib, json, os, re, shutil, subprocess, sys, tempfile
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile, textwrap
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -296,6 +296,32 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('the all-jobs pattern without ml/ and supabase/',
      lambda r: workflow(r, 'checks.yml', r'shared/|tools/|\.github/|supabase/|ml/', r'shared/|tools/|\.github/'),
      r'^FAIL checks\.yml:\d+: the all-jobs pattern lacks ml/ and supabase/'),
+    # deploy-order-fix: workflows.py R11, an older deploy never cancels or replaces a newer one.
+    ('a deploy queue that keeps only one waiting run', lambda r: workflow(r, 'deploy.yml', '  queue: max\n', ''),
+     r"^FAIL deploy\.yml:\d+: the workflow's concurrency: is not exactly group: deploy, queue: max$"),
+    ('a deploy job with a queue of its own', lambda r: workflow(r, 'deploy.yml', '    needs: deploy\n',
+     '    needs: deploy\n    concurrency:\n      group: deploy\n'),
+     r'^FAIL deploy\.yml:\d+: a job has a concurrency: of its own$'),
+    ('a deploy step that runs whatever the order step says', lambda r: workflow(r, 'deploy.yml',
+     "        if: steps.order.outputs.deploy == 'yes'\n", ''),
+     r"^FAIL deploy\.yml:\d+: the deploy step lacks the line if: steps\.order\.outputs\.deploy == 'yes'$"),
+    ('an order step that asks the wrong way round', lambda r: workflow(r, 'deploy.yml',
+     '--is-ancestor "$mine" "$live"', '--is-ancestor "$live" "$mine"'),
+     r'^FAIL deploy\.yml:\d+: the step before the deploy step is not the order step, word for word$'),
+    ('an order step that reads another site', lambda r: workflow(r, 'deploy.yml',
+     '          SITE: ${{ vars.DEPLOY_URL }}\n', '          SITE: https://example.invalid\n'),
+     r'^FAIL deploy\.yml:\d+: the step before the deploy step is not the order step, word for word$'),
+    ('a check of the site after a skipped deploy', lambda r: workflow(r, 'deploy.yml',
+     "    if: needs.deploy.outputs.deployed == 'yes'\n", ''),
+     r"^FAIL deploy\.yml:\d+: a job after the deploy lacks the line if: needs\.deploy\.outputs\.deployed == 'yes'$"),
+    ('a deployed output that always says yes', lambda r: workflow(r, 'deploy.yml',
+     'deployed: ${{ steps.order.outputs.deploy }}', "deployed: 'yes'"),
+     r'^FAIL deploy\.yml:\d+: the deploy job lacks the output deployed: '),
+    ('a second way to deploy', lambda r: workflow(r, 'deploy.yml', '      - run: npm run build\n',
+     '      - run: npx wrangler pages deploy build\n      - run: npm run build\n'),
+     r'^FAIL deploy\.yml:\d+: wrangler outside the deploy step$'),
+    ('a deploy that checks out one commit only', lambda r: workflow(r, 'deploy.yml', '          fetch-depth: 0\n', ''),
+     r'^FAIL deploy\.yml:\d+: the deploy job does not check out the whole history \(fetch-depth: 0\)$'),
 ]
 
 
@@ -761,6 +787,57 @@ def deps_run(root, args):
     return p.returncode, p.stdout + p.stderr
 
 
+# Without git's own variables: a git hook sets them, and they would point these commands at the real repo.
+NO_GIT = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+
+
+def order_make(root, live):
+    """Two commits of a small repo, the older one checked out, and a site whose commit.txt is live(older, newer)."""
+    git = lambda *a: subprocess.run(['git', '-C', str(root), '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', *a],
+                                    check=True, capture_output=True, text=True, env=NO_GIT).stdout.strip()
+    (root / 'web/build').mkdir(parents=True)
+    git('init', '-q')
+    shas = []
+    for name in ('older', 'newer'):
+        git('commit', '-q', '--allow-empty', '--no-gpg-sign', '-m', name)
+        shas.append(git('rev-parse', 'HEAD'))
+    checkout, text = live(*shas)
+    git('checkout', '-q', checkout)
+    if text is not None:
+        (root / 'commit.txt').write_text(text + '\n', 'utf-8')
+
+
+def order_run(root):
+    """Run the script of deploy.yml's step `order` as GitHub does (bash -e); curl reads the site from a file address."""
+    text = (ROOT / '.github/workflows/deploy.yml').read_text('utf-8')
+    script = re.search(r'        id: order\n(?:        .*\n)*?        run: \|\n((?:          .*\n)+)', text)[1]
+    (root / 'order.sh').write_bytes(textwrap.dedent(script).encode('utf-8'))
+    bash = 'bash'
+    if os.name == 'nt':  # a plain bash can be the one of WSL
+        out = subprocess.run(['git', '--exec-path'], check=True, capture_output=True, text=True).stdout.strip()
+        bash = str(Path(out).parents[2] / 'bin/bash.exe')
+    p = subprocess.run([bash, '-e', 'order.sh'], cwd=root, capture_output=True, text=True, encoding='utf-8', env={
+        **NO_GIT, 'SITE': root.as_uri(), 'RUNNER_TEMP': root.as_posix(), 'GITHUB_OUTPUT': (root / 'output').as_posix()})
+    deploys = (root / 'output').is_file() and (root / 'output').read_text('utf-8') == 'deploy=yes\n'
+    marker = root / 'web/build/commit.txt'
+    return p.returncode, '%s%s\nDEPLOYS %s %s\nRESULT %s' % (
+        p.stdout, p.stderr, deploys, marker.read_text('utf-8').strip() if marker.is_file() else 'no marker',
+        'FAIL' if p.returncode else 'PASS')
+
+
+GOES, STAYS = r'^DEPLOYS True [0-9a-f]{40}$', r'^DEPLOYS False no marker$'
+ORDER_CASES = [  # deploy-order-fix: (what, live(older, newer) -> (this run's commit, the site's commit.txt), pass, must line)
+    ('an older run after a newer one is skipped, says so and stays green', lambda o, n: (o, n), True,
+     (STAYS, r'^::notice::Skipped, the site was not changed: it is already on the newer commit [0-9a-f]{40}, and')),
+    ('a newer run after an older one deploys', lambda o, n: (n, o), True, (GOES,)),
+    ('the same commit again deploys', lambda o, n: (n, n), True, (GOES,)),
+    ('a site with no commit.txt answers with a page: deploys', lambda o, n: (o, '<!doctype html>'), True, (GOES,)),
+    ('a commit that is not in the history is refused', lambda o, n: (o, 'a' * 40), False,
+     r'^::error::The site is on commit a{40}, which is not in the history: nothing was changed\.\n(?:.*\n)*DEPLOYS False no marker$'),
+    ('a site that cannot be read is refused', lambda o, n: (o, None), False, STAYS),
+]
+
+
 def tokens(root, old, new):
     css = root / 'shared/tokens/tokens.css'
     text = css.read_text('utf-8')
@@ -812,6 +889,9 @@ def cases():
     for what, files, args, expect, *must in DEPS_CASES:
         yield ('deps.py, %s: %s' % (what, said(expect)), lambda r, files=files: [write_text(r, *f) for f in files.items()],
                lambda r, args=args: deps_run(r, args), expect, must)
+    for what, live, passes, must in ORDER_CASES:
+        yield ("deploy.yml's order step, " + what, lambda r, live=live: order_make(r, live), order_run,
+               None if passes else must, must if passes else ())
 
 
 def run_case(root, case):
