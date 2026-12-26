@@ -6,6 +6,7 @@ import common from '../../shared/text/common.json' with { type: 'json' };
 import session from '../../shared/text/session.json' with { type: 'json' };
 import { expect, seed, setStandIn, test } from './app-fixture.ts';
 import { blockOtherHosts } from './gallery-checks.ts';
+import { bigText, cameraInView } from './lesson-play.ts';
 
 // The Final Quest's camera item in the camera stand-in build (S3-13a; F-193, F-423; FR-38, FR-45): it comes after the
 // quiz items and before the result. The build's camera list holds one sign, so the quest is 19 quiz items + 1 camera item.
@@ -108,4 +109,38 @@ test('camera-modes: FR-69 a practice replay of Lesson 1 asks the camera item aft
 	await button(page, 'btn.start').click();
 	await button(page, 'btn.next').click();
 	await expect(button(page, 's37.back')).toBeVisible();
+});
+
+// The camera picture is in view when signing starts at 200% text (camera-into-view-web, NFR-25), in the other modes.
+const LONG_TRY = [{ kind: 'matched' as const, live: [{ show: 'away' as const, ms: 60_000 }] }];
+
+test('camera-modes: NFR-25 at 200% text the Final Quest starts signing with the camera in view', async ({ page }) => {
+	await setStandIn(page, LONG_TRY);
+	await play(page, '/final-quest/final-alphabet', 19);
+	await bigText(page);
+	await button(page, 's16.on').click();
+	await button(page, 'btn.start').click();
+	await cameraInView(page);
+});
+
+test('camera-modes: NFR-25 at 200% text Practice starts signing with the camera in view', async ({ page }) => {
+	await seed(page, { best: { id: 'lesson-alphabet-1', quiz: 5, stars: 3, points: 50, completed: true, quizPassed: true, signCheckPassed: false, passedAt: '2026-12-06T09:00:00.000Z' } });
+	await setStandIn(page, LONG_TRY);
+	await play(page, '/practice/lesson/lesson-alphabet-1', 5, false);
+	await bigText(page);
+	await button(page, 's16.on').click();
+	await button(page, 'btn.start').click();
+	await cameraInView(page);
+});
+
+test.describe('the ordinary build, whose camera list has the signs of a Challenge', () => {
+	test.use({ baseURL: 'http://localhost:4173' });
+	test('camera-modes: NFR-25 at 200% text a Challenge starts signing with the camera in view', async ({ page }) => {
+		test.slow(); // the real checker loads
+		await play(page, '/challenge/challenge-alphabet-1', 10);
+		await bigText(page);
+		await button(page, 's16.on').click();
+		await button(page, 'btn.start').click({ timeout: 40_000 });
+		await cameraInView(page);
+	});
 });

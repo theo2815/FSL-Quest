@@ -96,3 +96,24 @@ export async function playToCamera(page: Page, lang: Lang = 'en'): Promise<void>
 	await tapThrough(page.getByText(say('s15b.ins', lang)), button(page, 's15b.go', lang));
 	await expect(button(page, 's16.on', lang)).toBeVisible();
 }
+
+/** The browser's own text size at 200%, which a media query's em follows too, on a 360 px wide phone. */
+export async function bigText(page: Page, height = 800) {
+	await page.setViewportSize({ width: 360, height });
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+}
+
+/** The signing screen shows and its whole camera picture is on the screen, above Skip for now, with no scroll by the test. */
+export async function cameraInView(page: Page) {
+	const cam = page.locator('[data-camera]');
+	await expect(cam).toHaveAttribute('data-camera', /^(signing|no-hands)$/, { timeout: 40_000 });
+	const at = await cam.evaluate((el) => {
+		// The bar has a box of its own only while it is pinned to the bottom.
+		const bar = document.querySelector('[data-skip]')!.closest('.bar')!.getBoundingClientRect();
+		const { top, bottom } = el.getBoundingClientRect();
+		return { top, bottom, free: bar.height ? bar.top : innerHeight };
+	});
+	expect(at.top, 'the top of the picture is on the screen').toBeGreaterThanOrEqual(-1);
+	expect(at.bottom, 'the picture ends above the buttons').toBeLessThanOrEqual(at.free);
+}
