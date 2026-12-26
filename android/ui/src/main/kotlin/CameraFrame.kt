@@ -89,21 +89,12 @@ fun CameraFrame(
     sayDark: Boolean = true,
     opensInView: Boolean = false,
 ) {
-    val pin = LocalPinnedBar.current?.takeIf { opensInView && it.tight && it.bar != null }
-    var frame by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    var opened by rememberSaveable { mutableStateOf(false) } // kept when the phone is turned or the text size changes
-    LaunchedEffect(pin) {
-        if (pin == null || opened) return@LaunchedEffect
-        withFrameNanos {} // the page is laid out above the bar by then
-        opened = true
-        frame?.let { pin.show(it) }
-    }
     val off = state == CameraState.OFF
     val bubble = dark?.takeIf { !off }
     val tight = LocalTightFrame.current
     val inStrip = bubble != null && tight
     Box(
-        modifier.onPlaced { frame = it }.fillMaxWidth().minAspect(0.75f) // grows taller when the text is large: nothing is cut
+        (if (opensInView) modifier.then(opensAtItself()) else modifier).fillMaxWidth().minAspect(0.75f) // grows taller when the text is large: nothing is cut
             // Getting ready: a lighter view than the slate camera box, so the wait does not read as a dull dead screen.
             .clip(RoundedCornerShape(Tokens.radiusLg)).background(if (state == CameraState.GETTING_READY) Tokens.cIsland1 else Tokens.cText2),
         propagateMinConstraints = true,
@@ -155,6 +146,21 @@ fun CameraFrame(
             }
         }
     }
+}
+
+/** See `opensInView` of [CameraFrame]. */
+@Composable
+private fun opensAtItself(): Modifier {
+    val pin = LocalPinnedBar.current?.takeIf { it.tight && it.bar != null }
+    val frame = remember { arrayOfNulls<LayoutCoordinates>(1) } // not a state: it is written while the page is laid out
+    var opened by rememberSaveable { mutableStateOf(false) } // kept when the phone is turned or the text size changes
+    LaunchedEffect(pin) {
+        if (pin == null || opened) return@LaunchedEffect
+        withFrameNanos {} // the page is laid out above the bar by then
+        opened = true
+        frame[0]?.let { pin.show(it) }
+    }
+    return Modifier.onPlaced { frame[0] = it }
 }
 
 @Composable
