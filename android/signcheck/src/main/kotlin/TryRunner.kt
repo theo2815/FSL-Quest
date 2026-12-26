@@ -20,7 +20,7 @@ class TryRunner(private val signs: Map<String, SignEntry>, private val n: Number
         take?.invoke(frame)
     }
 
-    /** Throws a CheckerError: LOAD for a checker file that cannot judge [sign], STOPPED when the camera or the checker ended. */
+    /** Throws a CheckerError: LOAD for a checker file that cannot judge [sign], STOPPED when the camera or the checker ended, or no picture came. */
     suspend fun run(sign: String, windowMs: Long, cameraOn: () -> Boolean, stopped: () -> Boolean): CheckAnswer {
         val entry = signs[sign] ?: throw CheckerError(CheckerFailure.LOAD)
         // Only ever added to, so an index below the size stays good while the camera's thread adds more.
@@ -58,7 +58,8 @@ class TryRunner(private val signs: Map<String, SignEntry>, private val n: Number
         } finally {
             take = null
         }
-        if (stopped() || !cameraOn()) throw CheckerError(CheckerFailure.STOPPED)
+        // A try that no picture reached (a frozen camera, a dead hand finder) stopped too: one picture is enough to be only slow.
+        if (stopped() || !cameraOn() || frames.isEmpty()) throw CheckerError(CheckerFailure.STOPPED)
         if (broken.get()) throw CheckerError(CheckerFailure.LOAD)
         return try {
             // Copies: a frame still being marked when the try ended may yet add to the lists.
