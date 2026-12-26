@@ -980,6 +980,37 @@ class LessonViewModelTest {
     }
 
     @Test
+    fun `FR-58 FR-59 after a camera pass the summary waits for what the lesson earned`() {
+        val clock = HoldingClock()
+        val online = MutableStateFlow(true)
+        val opened = memoryDb()
+        val c = testContainer(clock = clock, online = online, checker = { FakeChecker(listOf(Matched)) }, content = contentWithCameraSign("sign-a"), opened = opened)
+        val vm = toReady(c)
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        opened.sql("DELETE FROM best") // so the lesson's end has a best row to write
+        clock.hold()
+        val early = vm.shown {
+            vm.cameraRun.next()
+            settle { clock.held } // the run is saved as done; its best row and its badges are not
+            online.value = false
+            main.scheduler.advanceUntilIdle()
+        }
+        clock.release()
+        assertTrue("$early", early.none { it is LessonView.Summary || it is LessonView.Loading })
+        settle { vm.view.value is LessonView.Summary }
+        assertEquals(listOf("First Sign", "Perfect Lesson"), vm.at<LessonView.Summary>().state.badges.map { it.name })
+    }
+
+    @Test
+    fun `a badge that cannot be saved never holds the summary back after a skip`() {
+        val opened = memoryDb()
+        val vm = toCamera(testContainer(checker = { FakeChecker(emptyList()) }, content = contentWithCameraSign("sign-a"), opened = opened))
+        opened.sql("CREATE TRIGGER full BEFORE INSERT ON badges BEGIN SELECT RAISE(ABORT, 'full'); END")
+        vm.to<LessonView.Skipped> { cameraRun.skip() }
+        settle { vm.continueAfterSkipped(); vm.view.value is LessonView.Summary }
+    }
+
+    @Test
     fun `the best row is saved after each camera answer, before the next screen`() {
         val (c) = cameraContainer(Matched, content = contentWithTwoCameraSigns())
         val vm = toReady(c)

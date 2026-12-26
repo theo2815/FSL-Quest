@@ -3,6 +3,8 @@ package ph.fslquest.app.real
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
@@ -32,6 +34,30 @@ class FakeClock(var at: String = NOW) : Clock {
     override fun now() = at
 }
 
+/**
+ * Holds the save of a changed best row from [hold] to [release]: its change time is read on the database's own thread, so
+ * the save can be stopped there. The run is saved before it and the badges after it. Make it on the test's thread.
+ */
+class HoldingClock : Clock {
+    private val test = Thread.currentThread()
+    private val saving = CountDownLatch(1)
+    private val free = CountDownLatch(1)
+    @Volatile private var holds = false
+    val held: Boolean get() = saving.count == 0L
+
+    fun hold() { holds = true }
+
+    fun release() = free.countDown()
+
+    override fun now(): String {
+        if (holds && Thread.currentThread() !== test) {
+            saving.countDown()
+            free.await(10, TimeUnit.SECONDS)
+        }
+        return NOW
+    }
+}
+
 /** Replays [ints] in a loop, each taken modulo the bound: the website's replayRng. */
 class ReplayRng(private vararg val ints: Int) : Rng {
     private var next = 0
@@ -42,6 +68,12 @@ class ReplayRng(private vararg val ints: Int) : Rng {
 fun memoryDb(): Opened {
     val notAFolder = File.createTempFile("not-a-folder", ".txt").apply { deleteOnExit() }
     return FslDatabase.open(RuntimeEnvironment.getApplication(), File(notAFolder, "x.db").path)
+}
+
+// Room is not on this module's class path, so the statement goes in by reflection.
+fun Opened.sql(s: String) {
+    fun Any.call(name: String): Any = javaClass.getMethod(name).invoke(this)!!
+    (db as Any).call("getOpenHelper").call("getWritableDatabase").let { it.javaClass.getMethod("execSQL", String::class.java).invoke(it, s) }
 }
 
 // The website's stand-in checker; ScriptedChecker is in :signcheck src/debug, which both unit-test variants (devDebug, studyDebug) see.

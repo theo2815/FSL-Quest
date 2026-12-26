@@ -60,6 +60,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
     private var begun = false // past the start screen
     private var board = Board(step = -1)
     private var badges: List<String> = emptyList() // what this result earned
+    private var owed = false // the run is saved, but not yet all that its end earns: no result shows until then (FR-58)
     private var online = true
     private var busy = false // one event at a time: a second tap while a step saves is dropped
     private var failed = false // the store could not be read or written: [StoreFailed] shows
@@ -164,6 +165,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
             cameraRun.reset() // the camera never comes back on by itself: it is asked for again (FR-54)
         }
         if (o == CameraOutcome.ItemOver) {
+            owed = false
             beginCamera()
             render()
         }
@@ -202,6 +204,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
                 }
             } finally {
                 busy = false
+                owed = false
                 render()
             }
         }
@@ -212,6 +215,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
         c.run.save(id.v, SavedRun(plan, state))
         board = b
         run = SavedRun(plan, state)
+        owed = true
     }
 
     private suspend fun answered(plan: Plan, a: Answered) {
@@ -310,6 +314,7 @@ class FinalQuestViewModel(private val c: AppContainer, private val id: FinalQues
         cameraView(CameraViewArgs(cameraRun, c.content, plan, shown, header.copy(cameraOff = !cameraRun.cameraOn), text, n))?.let { return it }
         val result = state.result
         if (result != null && (state.phase == Phase.DONE || (state.phase == Phase.RESULT && !cameraAfterQuiz(plan, state)))) {
+            if (owed) return _view.value // the last screen stays
             val r = runResult(plan, state, n)
             // A camera item counts as an item; a skipped one is not right (FR-38).
             val cams = cameraItems(plan, state)
