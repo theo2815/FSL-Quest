@@ -173,7 +173,15 @@ class TryRunnerTest {
     fun `no hand in any frame answers cannot-see NO_HAND`() = runTest {
         val answer = tryOf(matched, 1000) { r, _ -> r.offer(noHand) }
         assertEquals(CheckAnswer.CannotSee(CannotSeeReason.NO_HAND), answer)
-        assertEquals(CheckAnswer.CannotSee(CannotSeeReason.NO_HAND), tryOf(matched, 1000) { _, _ -> })
+    }
+
+    @Test
+    fun `a try that no picture reached ends in STOPPED after its window, and one picture is enough to keep the answer`() = runTest {
+        for (x in listOf(matched, move)) {
+            assertEquals(CheckerFailure.STOPPED, failureOf { tryOf(x, 1000) { _, _ -> } })
+            assertEquals(List(4) { 250L }, waits)
+            assertEquals(CheckAnswer.CannotSee(CannotSeeReason.NO_HAND), tryOf(x, 1000) { r, poll -> if (poll == 3) r.offer(noHand) })
+        }
     }
 
     /** FR-42: once the try is over (or before it began) nobody reads or keeps a frame, though the runner still exists. */
@@ -187,7 +195,7 @@ class TryRunnerTest {
         val frame = HandFrame(0.0, 0.5, hands = hands)
         val runner = TryRunner(matched.signs, n) {}
         runner.offer(frame)
-        runner.run(matched.sign, 1000, { true }, { false })
+        assertEquals(CheckerFailure.STOPPED, failureOf { runner.run(matched.sign, 1000, { true }, { false }) }) // it saw none
         runner.offer(frame)
         // A stop cancels the try in the middle of a wait.
         val cancelled = TryRunner(matched.signs, n) { throw CancellationException() }

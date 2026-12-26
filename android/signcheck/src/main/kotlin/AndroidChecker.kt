@@ -51,7 +51,7 @@ internal fun cameraOn(was: Boolean, now: CameraState): Boolean = when {
     else -> was
 }
 
-/** A checker with a live picture to show (FR-50); [CheckerPreview] draws it. */
+/** A checker with a live picture to show (FR-50); [rememberCheckerPreview] draws it. */
 interface LivePreviewChecker {
     fun attachPreview(previewView: PreviewView)
 
@@ -94,6 +94,7 @@ class AndroidChecker(
         var preview: Preview? = null
         val trying = CopyOnWriteArrayList<TryRunner>()
         val room = RoomLight(tooDarkBelow)
+        val hands = SteadyHands()
         val opened = CompletableDeferred<Boolean>() // true: the camera is open; false: it cannot, or was stopped first
 
         @Volatile var cameraOn = false
@@ -259,9 +260,10 @@ class AndroidChecker(
             for (r in s.trying) r.offer(frame)
             s.speed.frame(SystemClock.elapsedRealtime())
             val dark = s.room.frame(light, frame.t)
+            val seen = s.hands.frame(hands.isNotEmpty(), frame.t)
             context.mainExecutor.execute {
                 if (session === s) tooDark = dark
-                if (session === s && state != CheckState.LOADING) set(if (hands.isEmpty()) CheckState.READY else CheckState.HANDS_SEEN)
+                if (session === s && state != CheckState.LOADING) set(if (seen) CheckState.HANDS_SEEN else CheckState.READY)
             }
         } catch (_: Throwable) { // out of memory too, on a cheap phone: it must not end the app
             s.broken = true // the try ends in STOPPED, never a pass
