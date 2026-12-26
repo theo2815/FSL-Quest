@@ -1214,15 +1214,6 @@
     "ceb": "Senyasi ang {sign} karon",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
-  "s20.time": {
-    "screen": "SCR-20",
-    "kind": "label",
-    "icon": null,
-    "en": "{s} s left",
-    "fil": "{s} s pa",
-    "ceb": "{s} s pa",
-    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
-  },
   "s20b.alert.nohand": {
     "screen": "SCR-20",
     "kind": "label",
