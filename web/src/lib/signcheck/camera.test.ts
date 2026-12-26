@@ -232,6 +232,20 @@ describe('camera', () => {
 		expect(stopped.isAsking()).toBe(false);
 	});
 
+	it('FR-45 camera: a refused open that was stopped before never ends the asking of a newer one', async () => {
+		let refuse!: (e: Error) => void;
+		getUserMedia.mockReturnValueOnce(new Promise<MediaStream>((_, no) => (refuse = no))).mockReturnValueOnce(new Promise(() => {}));
+		const camera = createCamera();
+		const first = camera.open();
+		await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1));
+		camera.stop();
+		void camera.open();
+		await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(2));
+		refuse(Object.assign(new Error('NotAllowedError'), { name: 'NotAllowedError' }));
+		await expect(first).rejects.toSatisfy(failure('refused'));
+		expect(camera.isAsking()).toBe(true);
+	});
+
 	it('FR-54 camera: isOn is true at once when the camera is allowed already or the browser cannot tell, and false when it does not open', async () => {
 		for (const known of [true, false]) {
 			if (known) query.mockResolvedValueOnce(Object.assign(new EventTarget(), { state: 'granted' }));

@@ -100,7 +100,8 @@ export function createCamera(): Camera {
 			for (const track of opened.getVideoTracks()) track.addEventListener('ended', stop);
 			return opened;
 		} catch (e) {
-			if (!stream) {
+			// After a stop() all of this is done already, and a newer open may own it.
+			if (!stream && stops === asked) {
 				window.removeEventListener('pagehide', stop);
 				set(false, false);
 			}
