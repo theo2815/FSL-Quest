@@ -29,14 +29,16 @@
 		ring?: Snippet;
 		/** What a screen reader hears when the live words change, in one polite status region. */
 		say?: string;
+		/** The frame's element, for a screen that brings it into view. */
+		el?: HTMLElement;
 	};
-	let { state, text, camera, cameraOff = false, mirror, tries, picture, bubble = null, ring, say }: Props = $props();
+	let { state, text, camera, cameraOff = false, mirror, tries, picture, bubble = null, ring, say, el = $bindable() }: Props = $props();
 	const BUBBLE_ICON = { hold: 'circle-dot', 'cant-see': 'eye-off', dark: 'eye-off', nice: 'sparkles' } as const;
 	const off = $derived(state === 'off');
 	const showPicture = $derived(Boolean(picture) && !off && state !== 'getting-ready');
 </script>
 
-<div class="cam" class:off data-camera={state} data-live={(bubble || ring) && !off ? '' : undefined}>
+<div bind:this={el} class="cam" class:off data-camera={state} data-live={(bubble || ring) && !off ? '' : undefined}>
 	{#if showPicture && picture}<div class="picture" data-camera-picture aria-hidden="true">{@render picture()}</div>{/if}
 	{#if bubble && !off}
 		<!-- Not mirrored, so the words read the right way round; the corner comes from the mirrored hand (F-470). -->

@@ -9,10 +9,9 @@
 	import InlineStatus from './InlineStatus.svelte';
 	import SkipForNow from './SkipForNow.svelte';
 
-	type Props = ComponentProps<typeof SkipForNow> & { children: Snippet; actions?: Snippet; row?: Snippet };
-	let { children, actions, row, ...skip }: Props = $props();
-	/** The pinned bar's height, kept free at the end of the page; 0 while the bar is in its own place. */
-	let height = $state(0);
+	type Props = ComponentProps<typeof SkipForNow> & { children: Snippet; actions?: Snippet; row?: Snippet; height?: number };
+	/** height: the pinned bar's height, kept free at the end of the page; 0 while the bar is in its own place. */
+	let { children, actions, row, height = $bindable(0), ...skip }: Props = $props();
 </script>
 
 <section class="step" class:with-bar={!!actions} data-camera-step>
