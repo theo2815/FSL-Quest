@@ -32,15 +32,16 @@ import ph.fslquest.ui.theme.Tokens
 @Composable
 fun ActionRow(modifier: Modifier = Modifier, sticky: Boolean = false, fit: Boolean = false, content: @Composable () -> Unit) {
     val scale = LocalDensity.current.fontScale
+    val space = if (LocalTightBar.current) Tokens.space2 else Tokens.space3
     val bar = if (!sticky) Modifier else Modifier
         .background(Tokens.cBg)
         // A 1 dp line inside the bar, over its background. It was drawn under the background and centred on the top
         // edge, so only its upper half showed, painted over the last line of words above the bar (UB-33).
         .drawBehind { val y = 0.5.dp.toPx(); drawLine(Tokens.cLockedEdge, Offset(0f, y), Offset(size.width, y), 1.dp.toPx()) }
         .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-        .padding(vertical = Tokens.space3)
+        .padding(vertical = space)
     Layout(content, modifier.fillMaxWidth().then(bar)) { measurables, constraints ->
-        val gap = Tokens.space3.roundToPx()
+        val gap = space.roundToPx()
         val width = constraints.maxWidth
         val cap = (24 * Tokens.textMd.value * scale).dp.roundToPx()
         val basis = measurables.map {

@@ -97,6 +97,7 @@ fun Button(
     val motion = LocalMotion.current
     val quiet = kind == ButtonKind.QUIET || kind == ButtonKind.QUIET_WARN
     val showIconOnly = iconOnly && loading == null
+    val tight = LocalTightBar.current // big text on a small phone: the words keep their size, the room around them shrinks
 
     var bg: Color
     var fg: Color
@@ -137,7 +138,7 @@ fun Button(
     // The face moves down as the edge shrinks; a quiet button dips 2 dp when pressed.
     val shift = if (quiet) (if (pressed && !off) 2.dp else 0.dp) else if (off) 0.dp else Tokens.pressDepth - edge
     val shape = RoundedCornerShape(Tokens.radiusMd)
-    val textSize = if (sub != null) Tokens.textXl else Tokens.textLg
+    val textSize = if (sub != null && !tight) Tokens.textXl else Tokens.textLg
     val iconSize = if (showIconOnly) 24.dp else em(textSize)
 
     val focus = remember { FocusRequester() }
@@ -169,10 +170,10 @@ fun Button(
                 .background(fill, shape)
                 .then(if (off) Modifier.dashedBorder(2.dp, Tokens.cLockedEdge, Tokens.radiusMd) else Modifier.border(2.dp, border, shape))
                 .then(action)
-                .heightIn(min = if (sub != null) 72.dp else Tokens.tapMin)
+                .heightIn(min = if (sub != null && !tight) 72.dp else Tokens.tapMin)
                 .then(if (showIconOnly) Modifier.size(Tokens.tapMin) else Modifier.widthIn(min = Tokens.tapMin))
-                .padding(horizontal = if (showIconOnly) 0.dp else Tokens.space5, vertical = Tokens.space2),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.space2, Alignment.CenterHorizontally),
+                .padding(horizontal = if (showIconOnly) 0.dp else if (tight) Tokens.space1 else Tokens.space5, vertical = if (tight) Tokens.space1 else Tokens.space2),
+            horizontalArrangement = Arrangement.spacedBy(if (tight) Tokens.space1 else Tokens.space2, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val words = LocalType.current.display.copy(

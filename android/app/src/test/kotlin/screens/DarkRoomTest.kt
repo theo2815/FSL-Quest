@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -92,7 +93,7 @@ class DarkRoomTest {
         override fun toString() = "${lang.code}-$width${if (scale > 1f) "-text200" else ""}"
     }
 
-    private val looks = Lang.entries.flatMap { listOf(Look(it, 360, 1f), Look(it, 360, 2f), Look(it, 1024, 1f)) }
+    private val looks = Lang.entries.flatMap { listOf(Look(it, 360, 1f), Look(it, 360, 2f), Look(it, 1024, 1f), Look(it, 1040, 1f)) } // 1024 is rounded to a little less here: one column
 
     @Test
     fun `FR-50 the message never covers the middle of the picture, the tags or the strip, and Start and Skip still work, also at 200 percent text`() {
@@ -107,8 +108,10 @@ class DarkRoomTest {
                 FslTheme(paused = true) {
                     CompositionLocalProvider(LocalNumbers provides numbers) {
                         val skip = { taps += "skip" }
-                        if (name == "ready") SignCheckReadyScreen(ready.copy(tooDark = dark), text, {}, { taps += "start" }, skip, preview = picture)
-                        else SigningScreen(signing.copy(tooDark = dark), text, {}, skip, preview = picture)
+                        key(look, name) { // each look starts at the top of its page
+                            if (name == "ready") SignCheckReadyScreen(ready.copy(tooDark = dark), text, {}, { taps += "start" }, skip, preview = picture)
+                            else SigningScreen(signing.copy(tooDark = dark), text, {}, skip, preview = picture)
+                        }
                     }
                 }
             }
@@ -135,11 +138,12 @@ class DarkRoomTest {
                 val at = rule.onAllNodes(hasText(other), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
                 if (at.any { it.overlaps(bubble) }) wrong += "$where: covers \"$other\""
             }
-            // At 200% text these buttons sit further down the page, with or without the message; there the tap below scrolls to them.
-            if (now.scale == 1f && inView != keys) wrong += "$where: not in view without a scroll: ${keys - inView.toSet()}"
+            // In one wide column the signing picture fills the first screen, with or without the message: there Skip needs a scroll.
+            if (inView != keys && !(screen == "signing" && now.width == 1024)) wrong += "$where: not in view without a scroll: ${keys - inView.toSet()}"
             if (now.scale == 1f && frame.height != without) wrong += "$where: the frame grew from $without to ${frame.height}"
             taps.clear()
-            for (key in keys) rule.onNodeWithText(text.t(key)).also { if (now.scale > 1f || screen == "signing") it.performScrollTo() }.assertIsDisplayed().performClick()
+            for (key in keys) rule.onNodeWithText(text.t(key)).also { if (now.scale == 1f && screen == "signing") it.performScrollTo() } // at 200% text the frame pins them (PinnedButtonsTest)
+                .assertIsDisplayed().performClick()
             if (taps != (if (screen == "ready") listOf("start", "skip") else listOf("skip"))) wrong += "$where: tapped $taps"
         }
         assertEquals("", wrong.joinToString("\n"))

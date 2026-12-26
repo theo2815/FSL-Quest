@@ -105,10 +105,11 @@ internal fun SessionStep(
     onSkip: () -> Unit,
     main: Boolean = false,
     actions: (@Composable () -> Unit)? = null,
+    row: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val (sub, note) = skipKeys(header.run)
-    CameraStep(text.t(TextKeys.btn_skip), onSkip, sub = sub?.let { text.t(it) }, note = note?.let { text.t(it) }, main = main, actions = actions, content = content)
+    CameraStep(text.t(TextKeys.btn_skip), onSkip, sub = sub?.let { text.t(it) }, note = note?.let { text.t(it) }, main = main, actions = actions, row = row, content = content)
 }
 
 /** From the last minute of numbers.json the countdown is the last minute, said in words as well as by its own chip look (OS-22). */

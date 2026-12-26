@@ -4,7 +4,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import ph.fslquest.data.Text
 import ph.fslquest.data.TextKeys
-import ph.fslquest.ui.ActionRow
 import ph.fslquest.ui.AppFrame
 import ph.fslquest.ui.BaoUse
 import ph.fslquest.ui.Button
@@ -50,7 +49,10 @@ fun CameraProblemScreen(state: CameraProblemState, text: Text, onClose: () -> Un
     val timer = @Composable { if (state.header.timer != null) InlineStatus(R.drawable.ic_timer, text.t(TextKeys.s56d_timer)) }
     AppFrame(top = { SessionTop(state.header, text, onClose) }) {
         CardScreen(mascot = if (withBao(state.header)) ({ Mascot(use = BaoUse.camera_unavailable, line = text.t(TextKeys.s17_bubble)) }) else null) {
-            SessionStep(state.header, text, onSkip, main = exam) {
+            SessionStep(
+                state.header, text, onSkip, main = exam,
+                row = { Button(text.t(TextKeys.btn_tryagain), onTryAgain, kind = if (exam) ButtonKind.SECOND else ButtonKind.GO, icon = R.drawable.ic_refresh_cw) },
+            ) {
                 when (state.problem) {
                     CameraProblem.REFUSED -> {
                         Heading(text.t(TextKeys.s17a_title), Tokens.text2xl)
@@ -77,7 +79,6 @@ fun CameraProblemScreen(state: CameraProblemState, text: Text, onClose: () -> Un
                         Instruction(R.drawable.ic_settings, text.t(TextKeys.s17d_ins)) // the website has no such button here, so no such line
                     }
                 }
-                ActionRow { Button(text.t(TextKeys.btn_tryagain), onTryAgain, kind = if (exam) ButtonKind.SECOND else ButtonKind.GO, icon = R.drawable.ic_refresh_cw) }
             }
         }
     }
