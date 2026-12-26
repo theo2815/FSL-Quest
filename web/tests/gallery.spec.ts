@@ -254,9 +254,15 @@ test('burst: plays once with full motion, then stops', async ({ page }) => {
 // pinned to the bottom of each screen hides no strip of the page.
 test('pictures: the phone screens cover the whole page, and the tab bar hides no strip', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 800 });
-	await page.goto('/gallery/screen/scr-52');
+	// The art and the fonts come after the load event, as on a slow machine: phoneScreens must wait for them.
+	await page.route(/\.(svg|ttf)$/, async (route) => {
+		await new Promise((done) => setTimeout(done, 500));
+		await route.fallback();
+	});
+	await page.goto('/gallery/screen/scr-52', { waitUntil: 'commit' });
 	await page.locator('[data-entry]').waitFor();
 	const tops = await phoneScreens(page);
+	await page.waitForFunction(() => [...document.images].every((img) => img.complete));
 	const bar = (await page.locator('[data-entry]').getByRole('navigation').boundingBox())!;
 	const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
 	expect(tops.length, 'SCR-52 is longer than one phone screen').toBeGreaterThan(1);

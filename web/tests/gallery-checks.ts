@@ -202,7 +202,10 @@ async function motion(page: Page) {
  *  shows it, and each screen starts where the bar covered the one before. An open sheet holds the page still and
  *  scrolls inside itself, so then the screens step through the sheet. */
 export async function phoneScreens(page: Page): Promise<number[]> {
-	return page.evaluate(() => {
+	return page.evaluate(async () => {
+		// A picture has no height until it has loaded, so a page measured before that comes out too short.
+		await document.fonts.ready;
+		await Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)));
 		const sheet = document.querySelector('dialog:modal');
 		const box = sheet ?? document.documentElement;
 		box.scrollTo({ top: 0, behavior: 'instant' });
