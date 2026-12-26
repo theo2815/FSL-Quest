@@ -8,6 +8,8 @@ export type CheckerLoadingState = {
 	 * so only Skip works; stopped: the checker stopped. In every case the camera is off and "Skip for now" is the main
 	 * button (FR-45). */
 	failed?: Extract<CheckerFailure, 'load' | 'too-old' | 'stopped'>;
+	/** The files are downloaded for the first time, which can take a minute or two; not used once failed. */
+	downloading?: true;
 };
 
 export const failedKey: Record<NonNullable<CheckerLoadingState['failed']>, TextKey> = {

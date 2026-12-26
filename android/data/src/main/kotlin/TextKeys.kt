@@ -356,6 +356,7 @@ object TextKeys {
     val s17d_ins = TextKey("s17d.ins")
     val s18a_bubble = TextKey("s18a.bubble")
     val s18a_device = TextKey("s18a.device")
+    val s18a_first = TextKey("s18a.first")
     val s18a_ins = TextKey("s18a.ins")
     val s18a_title = TextKey("s18a.title")
     val s18b_bubble = TextKey("s18b.bubble")

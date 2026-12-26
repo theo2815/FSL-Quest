@@ -180,7 +180,56 @@ describe('camera', () => {
 		await opening;
 		current.tracks[0].dispatchEvent(new Event('ended'));
 		expect(camera.isOn()).toBe(false);
-		expect(told).toEqual([true, false]);
+		expect(told).toEqual([false, true, false]); // the question opens, the camera may open, the camera ended
+	});
+
+	it('FR-45 camera: asking is true only while the browser asks its question, and each change is told', async () => {
+		for (const [state, cannotTell] of [['prompt', false], ['prompt', true]] as const) {
+			status.state = state;
+			if (cannotTell) query.mockRejectedValueOnce(new TypeError('camera'));
+			let answer!: (s: MediaStream) => void;
+			getUserMedia.mockClear().mockReturnValueOnce(new Promise<MediaStream>((done) => (answer = done)));
+			const camera = createCamera();
+			const told: boolean[] = [];
+			camera.onChange(() => told.push(camera.isAsking()));
+			expect(camera.isAsking()).toBe(false);
+			const opening = camera.open();
+			await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+			expect(camera.isAsking()).toBe(true);
+			expect(told.at(-1)).toBe(true);
+			if (!cannotTell) {
+				status.state = 'granted';
+				status.dispatchEvent(new Event('change'));
+				expect(camera.isAsking()).toBe(false); // answered, before the stream is here
+			}
+			answer(current.stream);
+			await opening;
+			expect(camera.isAsking()).toBe(false);
+			expect(told.at(-1)).toBe(false);
+		}
+	});
+
+	it('FR-45 camera: nothing is asked when the camera is allowed already, and a refusal or a stop ends the asking', async () => {
+		status.state = 'granted';
+		getUserMedia.mockReturnValueOnce(new Promise(() => {}));
+		const allowed = createCamera();
+		void allowed.open();
+		await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+		expect(allowed.isAsking()).toBe(false);
+
+		status.state = 'prompt';
+		failWith('NotAllowedError');
+		const refused = createCamera();
+		await expect(refused.open()).rejects.toSatisfy(failure('refused'));
+		expect(refused.isAsking()).toBe(false);
+
+		getUserMedia.mockClear().mockReturnValueOnce(new Promise(() => {}));
+		const stopped = createCamera();
+		void stopped.open();
+		await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+		expect(stopped.isAsking()).toBe(true);
+		stopped.stop();
+		expect(stopped.isAsking()).toBe(false);
 	});
 
 	it('FR-54 camera: isOn is true at once when the camera is allowed already or the browser cannot tell, and false when it does not open', async () => {

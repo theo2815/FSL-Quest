@@ -266,6 +266,67 @@ it('FR-45 camerarun: a first download slower than firstLoadLimitSeconds shows lo
 	expect(c.stops).toBe(1);
 });
 
+/** A checker that waits for the answer to the browser's camera question, then never gets ready. */
+const askingChecker = () => {
+	let asking = false;
+	let tell = () => {};
+	const c = Object.assign(createStandInChecker([], { loadMs: 1e9 }), {
+		asking: () => asking,
+		onCamera: (cb: () => void) => {
+			tell = cb;
+			return () => (tell = () => {});
+		}
+	});
+	const ask = (open: boolean) => {
+		asking = open;
+		tell();
+	};
+	return { c, ask, ...makeRun([], { factory: () => c }) };
+};
+
+it('FR-45 camerarun: the load limit starts only when the camera question is answered', async () => {
+	const { run, c, ask } = askingChecker();
+	const limit = numbers.signCheck.loadLimitSeconds * 1000;
+	run.begin(['sign-a']);
+	run.allow();
+	ask(true);
+	await vi.advanceTimersByTimeAsync(limit * 30);
+	expect(run.screen).toEqual({ kind: 'loading' });
+	ask(false);
+	await vi.advanceTimersByTimeAsync(limit - 1);
+	expect(run.screen).toEqual({ kind: 'loading' });
+	await vi.advanceTimersByTimeAsync(1);
+	expect(run.screen).toEqual({ kind: 'loading', failed: 'load' });
+	expect(c.stops).toBe(1);
+});
+
+it('FR-45 camerarun: Skip for now works while the camera question is open, and nothing fails after it', async () => {
+	const { run, c, ask, outcomes } = askingChecker();
+	run.begin(['sign-a']);
+	run.allow();
+	ask(true);
+	await vi.advanceTimersByTimeAsync(numbers.signCheck.loadLimitSeconds * 2000);
+	run.skip();
+	ask(false);
+	await vi.advanceTimersByTimeAsync(numbers.signCheck.loadLimitSeconds * 2000);
+	expect(outcomes).toEqual([{ t: 'skipped' }, { t: 'item-over' }]);
+	expect(run.screen).toBeNull();
+	expect(c.stops).toBe(1);
+});
+
+it('FR-45 camerarun: downloading is told to the screens while the checker downloads, and ends with it', () => {
+	const { run } = firstDownload(1000);
+	expect(run.downloading).toBe(false);
+	run.begin(['sign-a']);
+	run.allow();
+	expect(run.downloading).toBe(true);
+	const { plan, state } = makePlan('lesson', ['sign-a']);
+	const view = () => cameraView({ run, c: content, plan, state, header, l: 'en', n: numbers, onClose: () => {} });
+	expect(view()).toMatchObject({ screen: 'checker-loading', state: { downloading: true } });
+	run.skip();
+	expect(run.downloading).toBe(false);
+});
+
 it('FR-45 camerarun: Skip for now works in the longer wait of a first download, and nothing fails after it', async () => {
 	const { run, c, outcomes } = firstDownload(1e9);
 	run.begin(['sign-a']);

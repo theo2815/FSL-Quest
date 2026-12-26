@@ -32,8 +32,10 @@ export type SignChecker = {
 	tryOnce(sign: SignId, windowMs: number): Promise<TryAnswer>;
 	// Turns the camera off within a second (FR-54), and closes every live feed.
 	stop(): void;
-	// Whether the camera is, or may be, open now (FR-54), and a call at each change. A checker with no camera of its own
-	// leaves both out: its marks say on while it is started.
+	// Whether the browser's camera question may still be open: the load limit waits for the answer (FR-45).
+	asking?(): boolean;
+	// Whether the camera is, or may be, open now (FR-54). onCamera calls at each change of it or of asking, and when
+	// downloading begins. A checker with no camera of its own leaves them out: its marks say on while it is started.
 	cameraOn?(): boolean;
 	onCamera?(cb: () => void): () => void;
 	// Opt-in: only the learner camera run and the Sign Check test page (dev and study builds) open it, never the Accuracy
@@ -56,13 +58,29 @@ export const NO_LIVE: LiveFeed = { onFrame: () => () => {}, onCue: () => () => {
 export type SignCheckerFactory = () => SignChecker;
 
 /** Calls late once when start() takes longer than its limit: firstLoadLimitSeconds in all while files are downloaded for
- * the first time, else loadLimitSeconds, so a broken camera or checker is told soon (FR-45). Gives back the cancel. */
+ * the first time, else loadLimitSeconds, so a broken camera or checker is told soon (FR-45). The browser's camera question
+ * stops the clock, and its answer starts it again from zero. Gives back the cancel. */
 export function loadLimit(checker: SignChecker, n: Numbers['signCheck'], late: () => void): () => void {
-	let timer = setTimeout(() => {
-		if (!checker.downloading?.()) return late();
-		timer = setTimeout(late, (n.firstLoadLimitSeconds - n.loadLimitSeconds) * 1000);
-	}, n.loadLimitSeconds * 1000);
-	return () => clearTimeout(timer);
+	let timer: ReturnType<typeof setTimeout>;
+	let asking = false;
+	const begin = () => {
+		timer = setTimeout(() => {
+			if (!checker.downloading?.()) return late();
+			timer = setTimeout(late, (n.firstLoadLimitSeconds - n.loadLimitSeconds) * 1000);
+		}, n.loadLimitSeconds * 1000);
+	};
+	begin();
+	const off = checker.onCamera?.(() => {
+		const now = checker.asking?.() ?? false;
+		if (asking === now) return;
+		asking = now;
+		clearTimeout(timer);
+		if (!asking) begin();
+	});
+	return () => {
+		off?.();
+		clearTimeout(timer);
+	};
 }
 
 export function createUnavailableChecker(): SignChecker {

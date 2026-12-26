@@ -1061,6 +1061,15 @@
     "ceb": "Anaa ra niining device",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s18a.first": {
+    "screen": "SCR-18",
+    "kind": "message",
+    "icon": "timer",
+    "en": "Getting the sign check ready. The first time can take a minute or two.",
+    "fil": "Inihahanda ang Sign Check. Maaaring abutin ng isa o dalawang minuto sa unang beses.",
+    "ceb": "Giandam ang Sign Check. Mahimong moabot og usa o duha ka minuto sa unang higayon.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s18a.ins": {
     "screen": "SCR-18",
     "kind": "instruction",
