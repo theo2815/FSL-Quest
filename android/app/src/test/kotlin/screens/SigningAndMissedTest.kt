@@ -139,11 +139,10 @@ class SigningAndMissedTest {
     }
 
     @Test
-    fun `signing screen shows the sign asked for in the strip and no clock`() {
+    fun `signing screen shows the sign asked for in the strip`() {
         showSigning { signing }
         shown(text.t(TextKeys.s20_now, slot))
         shown(text.t(TextKeys.s20_ins, slot))
-        gone(text.t(TextKeys.s20_time, Slots.s to 2))
     }
 
     @Test

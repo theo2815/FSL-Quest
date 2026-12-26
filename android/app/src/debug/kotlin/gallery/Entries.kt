@@ -99,7 +99,6 @@ import ph.fslquest.ui.gallery.QuizOptionGallery
 import ph.fslquest.ui.gallery.OptionGridGallery
 import ph.fslquest.ui.gallery.MatchBoardGallery
 import ph.fslquest.ui.gallery.CameraFrameGallery
-import ph.fslquest.ui.gallery.HoldRingGallery
 import ph.fslquest.ui.gallery.SkipForNowGallery
 import ph.fslquest.ui.gallery.RewardBurstGallery
 import ph.fslquest.ui.gallery.PathStopGallery
@@ -212,7 +211,6 @@ val pieces: List<Entry> = listOf(
     piece("OptionGrid") { text -> OptionGridGallery(lines(text)) },
     piece("MatchBoard") { text -> MatchBoardGallery(lines(text)) },
     piece("CameraFrame") { text -> CameraFrameGallery(lines(text)) },
-    piece("HoldRing") { text -> HoldRingGallery(lines(text)) },
     piece("SkipForNow") { text -> SkipForNowGallery(lines(text)) },
     piece("RewardBurst") { text -> RewardBurstGallery(lines(text)) },
     piece("PathStop") { text -> PathStopGallery(lines(text)) },

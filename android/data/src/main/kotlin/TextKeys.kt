@@ -377,7 +377,6 @@ object TextKeys {
     val s20_live_sayhold = TextKey("s20.live.sayhold")
     val s20_live_saypassed = TextKey("s20.live.saypassed")
     val s20_now = TextKey("s20.now")
-    val s20_time = TextKey("s20.time")
     val s20b_alert_nohand = TextKey("s20b.alert.nohand")
     val s20b_alert_partlyout = TextKey("s20b.alert.partlyout")
     val s20b_alert_toodark = TextKey("s20b.alert.toodark")
@@ -1180,7 +1179,6 @@ object Slots {
     const val rank = "rank"
     const val result = "result"
     const val right = "right"
-    const val s = "s"
     const val sign = "sign"
     const val signs = "signs"
     const val skipped = "skipped"
