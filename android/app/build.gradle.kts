@@ -144,7 +144,7 @@ androidComponents {
 tasks.withType<Test>().configureEach {
     inputs.files(rootDir.resolve("../shared/rules"), rootDir.resolve("../shared/text"))
         .withPropertyName("sharedFiles").withPathSensitivity(PathSensitivity.RELATIVE)
-    // Test mode's own tests (FR-129). It fails when it finds none, so they cannot go missing unseen.
+    // Test mode's own tests (FR-129): every file of src/testStudy/ is in this package, or it does not run. None found is a fail.
     if (name == "testStudyDebugUnitTest") filter.includeTestsMatching("ph.fslquest.app.study.*")
 }
 

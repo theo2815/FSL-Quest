@@ -56,7 +56,7 @@ class AccuracyTestScreenTest {
         var state by mutableStateOf(
             AccuracyTestState(
                 View.IDLE, listOf(SignChoice(SignId("sign-a"), "Sign A", chosen = true), SignChoice(SignId("sign-b"), "Sign B", chosen = false)), Intent.CORRECT,
-                lines = listOf(TallyLine("sign-b", correct = Counts(4, 1, 0), wrong = Counts(5, 3, 2))),
+                lines = listOf(TallyLine("sign-a", correct = Counts(4, 1, 0), wrong = Counts(5, 3, 2))),
             ),
         )
         val events = AccuracyTestEvents(
@@ -69,11 +69,11 @@ class AccuracyTestScreenTest {
         line("A correct try: 4 accepted, 1 rejected, 0 not seen")
         line("Wrong on purpose: 5 accepted, 3 rejected, 2 not seen")
 
-        val choices = listOf(text.t(TextKeys.s43_intent_wrong), text.t(TextKeys.s43_try))
+        val choices = listOf("Sign B", text.t(TextKeys.s43_intent_wrong), text.t(TextKeys.s43_intent_correct), text.t(TextKeys.s43_try))
         val always = listOf(text.t(TextKeys.s43_save), text.t(TextKeys.s43_clear))
         for (words in choices + always) rule.onNodeWithText(words).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         rule.onNodeWithContentDescription(text.t(TextKeys.btn_back)).assertIsDisplayed().performClick()
-        assertEquals(listOf("WRONG", "try", "save", "clear", "back"), done)
+        assertEquals(listOf("sign-b", "WRONG", "CORRECT", "try", "save", "clear", "back"), done)
 
         state = state.copy(view = View.TRYING)
         for (words in choices) rule.onNodeWithText(words).assertIsNotEnabled()
@@ -101,10 +101,11 @@ class AccuracyTestStatesTest(private val sample: Sample, private val lang: Lang,
     @Test
     fun states() {
         val found = runChecks(rule, Entry(sample.mockup, Kind.SCREEN, sample.mockup, "SCR-43", sample.leads, sample.draw), lang)
-        // shortcut: the problem state has two controls named Back that do the same, which this check warns of; check it too
-        // once the screen has one.
-        val counted = if (sample.mockup == "scr-43-problem") found - "accessibility" else found
-        assertEquals("", report(counted))
+        // shortcut: the problem state has two controls named Back that do the same, and the check warns of that alone; drop
+        // this once the screen has one.
+        val twoBacks = sample.mockup == "scr-43-problem" &&
+            found["accessibility"]?.singleOrNull()?.let { "There was 1 accessibility result" in it && "DuplicateSpeakableText" in it } == true
+        assertEquals("", report(if (twoBacks) found - "accessibility" else found))
     }
 
     companion object {

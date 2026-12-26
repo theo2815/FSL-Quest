@@ -93,6 +93,7 @@ class AccuracyTestViewModelTest {
     private val counts by lazy { File(tmp.root, COUNTS_FILE) }
     private val out by lazy { tmp.newFolder("out") }
     private val owner = ViewModelStore()
+    private var holders = 0
 
     @Before
     fun mainIsTheTests() = Dispatchers.setMain(main)
@@ -105,7 +106,7 @@ class AccuracyTestViewModelTest {
 
     private fun holder(outDir: File? = out, make: () -> HeldChecker = ::HeldChecker) = AccuracyTestViewModel(
         testContainer(content = contentWithTwoCameraSigns(), checker = { make().also { checkers += it } }), AccuracyTestStore(counts, outDir),
-    ).also { owner.put("vm", it) }
+    ).also { owner.put("vm${holders++}", it) }
 
     private val AccuracyTestViewModel.now get() = state.value
 
