@@ -6,7 +6,8 @@ private const val GONE_MS = 250
 /**
  * Whether a hand is in view, for the Ready words only (camera-steady-android), as the website's steady.ts: seen from its
  * first frame, and gone once no frame had a hand for a quarter of a second, so one lost frame never flips the words. The
- * judge reads its own frames, never this. It keeps no hand and no frame (FR-42).
+ * judge reads its own frames, never this. It is told by frames alone, with no timer: when they stop, the last words stay.
+ * It keeps no hand and no frame (FR-42).
  */
 class SteadyHands {
     private var seen = false
