@@ -17,11 +17,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
@@ -61,6 +69,8 @@ enum class CameraState { READY, HANDS_SEEN, SIGNING, NO_HANDS, OFF, GETTING_READ
  *   tags, above the middle of the picture. On a phone with its text at 200% there is no room there: it takes the strip's
  *   place, and the tries mark goes up to the other tags.
  * @param sayDark TalkBack says [dark] when it comes; false when it was said on the screen before.
+ * @param opensInView with big text on a small upright phone the page jumps to the frame, once, when the screen opens and
+ *   not all of it is above the pinned bar (NFR-25). Elsewhere the move could take "Skip for now" out of view.
  */
 @Composable
 fun CameraFrame(
@@ -76,13 +86,21 @@ fun CameraFrame(
     cameraOff: Boolean = false,
     dark: String? = null,
     sayDark: Boolean = true,
+    opensInView: Boolean = false,
 ) {
+    val pin = LocalPinnedBar.current?.takeIf { opensInView && it.tight && it.bar != null }
+    var frame by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    LaunchedEffect(pin) {
+        if (pin == null) return@LaunchedEffect
+        withFrameNanos {} // the page is laid out above the bar by then
+        frame?.let { pin.show(it) }
+    }
     val off = state == CameraState.OFF
     val bubble = dark?.takeIf { !off }
     val tight = LocalTightFrame.current
     val inStrip = bubble != null && tight
     Box(
-        modifier.fillMaxWidth().minAspect(0.75f) // grows taller when the text is large: nothing is cut
+        modifier.onPlaced { frame = it }.fillMaxWidth().minAspect(0.75f) // grows taller when the text is large: nothing is cut
             // Getting ready: a lighter view than the slate camera box, so the wait does not read as a dull dead screen.
             .clip(RoundedCornerShape(Tokens.radiusLg)).background(if (state == CameraState.GETTING_READY) Tokens.cIsland1 else Tokens.cText2),
         propagateMinConstraints = true,

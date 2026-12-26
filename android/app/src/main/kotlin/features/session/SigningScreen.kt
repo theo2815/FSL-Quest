@@ -71,7 +71,7 @@ fun SigningScreen(
                         text.t(TextKeys.cam_on), mirror = text.t(TextKeys.cam_mirror),
                         tries = if (reason != null) text.t(TextKeys.cam_notry) else text.t(TextKeys.cam_try1, Slots.n to state.tries.n, Slots.total to state.tries.total),
                         mirrorPreview = mirrorPreview, preview = preview,
-                        dark = if (state.tooDark) text.t(TextKeys.cam_dark) else null, sayDark = sayDark,
+                        dark = if (state.tooDark) text.t(TextKeys.cam_dark) else null, sayDark = sayDark, opensInView = true,
                     )
                 }
                 // The frames stay on this device (FR-42), as on SCR-18a.
