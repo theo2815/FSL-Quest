@@ -11,7 +11,11 @@ R7 any `secrets` reference (`secrets.NAME`, `secrets['NAME']`, `${{ toJSON(secre
 R8 any workflow whose `on:` block has a `push:` trigger must filter it with `branches:` and must have no `tags:` or `tags-ignore:` filter.
 R9 any `run:` command invoking `npm ci` / `npm install` / `npm i` must include `--ignore-scripts` in that command segment and never re-enable scripts.
 R10 checks.yml's all-jobs pattern names ml/ and supabase/, so a change there runs every job (F-259, F-435).
-R2, R5 and R8 leave comments out before they match; R7 and R9 also inspect shell strings inside `run:`. tools/selftest/run.py plants a mistake for each rule.
+R11 deploy.yml: an older deploy never cancels or replaces a newer one. The whole workflow is one queue in which every
+   run waits (`queue: max`) and no job has a queue of its own; the step right before the deploy step compares the
+   commit on the site with this one, on the whole history, and the deploy step and the job after it run only when that
+   step says so. wrangler is used nowhere else.
+R2, R5, R8 and R11 leave comments out before they match; R7 and R9 also inspect shell strings inside `run:`. tools/selftest/run.py plants a mistake for each rule.
 Prints FAIL lines, then RESULT PASS or RESULT FAIL.
 """
 import re, sys
@@ -23,6 +27,30 @@ PINNED = re.compile(r'[\w.-]+/[\w./-]+@[0-9a-f]{40}')
 TRIGGER = ['workflow_run:', 'workflows: [checks]', 'types: [completed]', 'branches: [main]']
 DEPLOY_IF = ["github.event.workflow_run.conclusion == 'success'", "github.event.workflow_run.head_branch == 'main'",
              "github.event.workflow_run.event == 'push'", "vars.PAGES_DEPLOY == 'on'"]
+QUEUE = ['group: deploy', 'queue: max']
+DEPLOYER = 'uses: cloudflare/wrangler-action@'
+DEPLOY_STEP_IF = "if: steps.order.outputs.deploy == 'yes'"
+DEPLOYED = 'deployed: ${{ steps.order.outputs.deploy }}'
+VERIFY_IF = "if: needs.deploy.outputs.deployed == 'yes'"
+ORDER = [  # the whole step `order`, word for word; tools/selftest/run.py runs its script
+    'name: Is the site already on a newer commit?',
+    'id: order',
+    'env:',
+    'SITE: ${{ vars.DEPLOY_URL }}',
+    'run: |',
+    'mine=$(git rev-parse HEAD)',
+    'live=$(curl -fsS --retry 3 --max-time 30 "$SITE/commit.txt" -o "$RUNNER_TEMP/live" && head -n 1 "$RUNNER_TEMP/live")',
+    'if [[ "$live" =~ ^[0-9a-f]{40}$ ]] && [ "$live" != "$mine" ]; then',
+    'git cat-file -e "$live^{commit}" || { echo "::error::The site is on commit $live, which is not in the history: nothing was changed."; exit 1; }',
+    'if git merge-base --is-ancestor "$mine" "$live"; then',
+    'echo "::notice::Skipped, the site was not changed: it is already on the newer commit $live, and this run is for $mine."',
+    'exit 0',
+    'fi',
+    'fi',
+    'echo "$mine" > web/build/commit.txt',
+    'echo "deploy=yes" >> "$GITHUB_OUTPUT"',
+    'echo "::notice::This run puts commit $mine on the site."',
+]
 NOT_IN_RUN = ['github.event.workflow_run.head_branch', 'head_commit', 'display_title', 'github.head_ref']
 WIDE = re.compile(r'''write-all|[\w-]+:\s*['"]?write(?![\w-])['"]?''')
 SECRET_REF = re.compile(r'''\bsecrets\s*(?:\.\s*([A-Za-z_]\w*)|\[\s*['"]([^'"]+)['"]\s*\])''', re.I)
@@ -70,6 +98,50 @@ def jobs(lines):
         if m:
             found[m[2]] = value(lines, i)
     return found
+
+
+def steps(lines, rows):
+    """The steps of a job (its line numbers), each as its lines without comments, indents and dashes."""
+    out = []
+    for i in rows:
+        if re.match(r'      - ', lines[i]):
+            out.append([])
+        if out and code(lines[i]).strip():
+            out[-1].append(code(lines[i]).strip().removeprefix('- '))
+    return out
+
+
+def deploy_order(lines, job_lines, fail):
+    """R11: the queue of deploy.yml and the step that keeps an older commit off the site."""
+    queues = [i for i, l in enumerate(lines) if yaml_key(l) == 'concurrency']
+    top = next((i for i in queues if column(lines[i]) == 0), None)
+    if top is None or [code(lines[i]).strip() for i in value(lines, top)[1:] if code(lines[i]).strip()] != QUEUE:
+        fail(top or 0, 'the workflow\'s concurrency: is not exactly ' + ', '.join(QUEUE))
+    for i in queues:
+        if i != top:
+            fail(i, 'a job has a concurrency: of its own')
+    found = False
+    for name, rows in job_lines.items():
+        job = steps(lines, rows)
+        for n, step in enumerate(job):
+            if not any(l.startswith(DEPLOYER) for l in step):
+                if any('wrangler' in l for l in step):
+                    fail(rows[0], 'wrangler outside the deploy step')
+                continue
+            found = True
+            if DEPLOY_STEP_IF not in step:
+                fail(rows[0], 'the deploy step lacks the line ' + DEPLOY_STEP_IF)
+            if not n or job[n - 1] != ORDER:
+                fail(rows[0], 'the step before the deploy step is not the order step, word for word')
+            if not any(l.startswith('uses: actions/checkout@') for l in job[0]) or 'fetch-depth: 0' not in job[0]:
+                fail(rows[0], 'the deploy job does not check out the whole history (fetch-depth: 0)')
+            if DEPLOYED not in [code(lines[i]).strip() for i in rows]:
+                fail(rows[0], 'the deploy job lacks the output ' + DEPLOYED)
+        text = [code(lines[i]).strip() for i in rows]
+        if 'needs: deploy' in text and VERIFY_IF not in text:
+            fail(rows[0], 'a job after the deploy lacks the line ' + VERIFY_IF)
+    if not found:
+        fail(0, 'no step ' + DEPLOYER)
 
 
 def check(f, lines):
@@ -153,6 +225,7 @@ def check(f, lines):
             for want in TRIGGER:
                 if want not in text:
                     fail(on, 'the trigger lacks the line ' + want)
+        deploy_order(lines, job_lines, fail)
         deploy = job_lines.get('deploy')
         cond = next((i for i in deploy or [] if re.match(r'    if:', lines[i])), None)
         if cond is None:

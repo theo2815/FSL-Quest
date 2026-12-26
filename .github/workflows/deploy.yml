@@ -13,6 +13,14 @@ on:
 permissions:
   contents: read
 
+# One run at a time, its check of the site included, and every other run waits: by default GitHub keeps one waiting
+# run or job a group and cancels it when another comes, so an older run's own check cancelled a newer deploy
+# (2026-12-26). They wait in the order they came, which need not be the order on main: the step `order` handles that.
+# Up to 100 runs wait; GitHub cancels one that comes after that.
+concurrency:
+  group: deploy
+  queue: max
+
 jobs:
   deploy:
     if: >-
@@ -21,20 +29,18 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       vars.PAGES_DEPLOY == 'on'
     environment: page-main
-    # Two quick merges deploy one after the other, in order (suggested by a worker, S2-34). On the jobs, not the
-    # workflow: a run whose deploy is skipped then never takes the place of a deploy that waits.
-    concurrency:
-      group: deploy
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
       url: ${{ vars.DEPLOY_URL }}
+      deployed: ${{ steps.order.outputs.deploy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
+          # The whole history: the step `order` looks up the commit that is on the site.
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
@@ -57,7 +63,29 @@ jobs:
           awk '{ print } /^\/\*[ \t\r]*$/ { print "  X-Robots-Tag: noindex"; n++ } END { exit (n != 1) }' web/build/_headers > "$tmp"
           cp "$tmp" web/build/_headers
           rm -f "$tmp"
+      # Each deploy puts its commit in /commit.txt. A run whose commit is older than the one there leaves the site as it
+      # is and stays green. If the site cannot be read, or names a commit that is not in the history, the run goes red
+      # and changes nothing; if that lasts, the owner puts an earlier deployment back in Cloudflare Pages, then the run is
+      # started again. A site with no commit.txt answers with a page, which is no commit: the run deploys.
+      - name: Is the site already on a newer commit?
+        id: order
+        env:
+          SITE: ${{ vars.DEPLOY_URL }}
+        run: |
+          mine=$(git rev-parse HEAD)
+          live=$(curl -fsS --retry 3 --max-time 30 "$SITE/commit.txt" -o "$RUNNER_TEMP/live" && head -n 1 "$RUNNER_TEMP/live")
+          if [[ "$live" =~ ^[0-9a-f]{40}$ ]] && [ "$live" != "$mine" ]; then
+            git cat-file -e "$live^{commit}" || { echo "::error::The site is on commit $live, which is not in the history: nothing was changed."; exit 1; }
+            if git merge-base --is-ancestor "$mine" "$live"; then
+              echo "::notice::Skipped, the site was not changed: it is already on the newer commit $live, and this run is for $mine."
+              exit 0
+            fi
+          fi
+          echo "$mine" > web/build/commit.txt
+          echo "deploy=yes" >> "$GITHUB_OUTPUT"
+          echo "::notice::This run puts commit $mine on the site."
       - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        if: steps.order.outputs.deploy == 'yes'
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -68,10 +96,7 @@ jobs:
   # No environment and no secret: it only reads the public address.
   verify-deployed:
     needs: deploy
-    # The next deploy waits until this check of the site before it is over.
-    concurrency:
-      group: deploy
-      cancel-in-progress: false
+    if: needs.deploy.outputs.deployed == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -81,6 +106,18 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
+      # The next run reads /commit.txt, so this one ends only when the site shows the new one.
+      - name: The site is on this commit
+        env:
+          SITE: ${{ needs.deploy.outputs.url }}
+        run: |
+          for try in 1 2 3 4 5 6; do
+            live=$(curl -fsS --max-time 30 "$SITE/commit.txt" | head -n 1) || true
+            if [ "$live" = "$(git rev-parse HEAD)" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::The site does not show this commit in /commit.txt after a minute."
+          exit 1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
