@@ -18,18 +18,6 @@
     "fil": "Mga letra",
     "ceb": "Mga letra"
   },
-  "sctest.matched": {
-    "kind": "message",
-    "en": "Matched",
-    "fil": "Tumugma",
-    "ceb": "Mitugma"
-  },
-  "sctest.notMatched": {
-    "kind": "message",
-    "en": "Not matched",
-    "fil": "Hindi tumugma",
-    "ceb": "Wala mitugma"
-  },
   "sctest.next": {
     "kind": "label",
     "en": "Next letter",
@@ -44,9 +32,9 @@
   },
   "sctest.signed": {
     "kind": "label",
-    "en": "Letter really signed",
-    "fil": "Letrang talagang isinenyas",
-    "ceb": "Letra nga tinuod nga gisenyas"
+    "en": "Pick the different letter you will sign.",
+    "fil": "Piliin ang ibang letrang isesenyas mo.",
+    "ceb": "Pilia ang laing letra nga imong isenyas."
   },
   "sctest.signedNone": {
     "kind": "label",
@@ -89,5 +77,95 @@
     "en": "Tap again to clear",
     "fil": "I-tap ulit para burahin",
     "ceb": "I-tap pag-usab aron tangtangon"
+  },
+  "sctest.missed": {
+    "kind": "message",
+    "en": "Not matched yet.",
+    "fil": "Hindi pa tumugma.",
+    "ceb": "Wala pa mitugma."
+  },
+  "sctest.refused": {
+    "kind": "message",
+    "en": "Sign Check got it right.",
+    "fil": "Tama ang Sign Check.",
+    "ceb": "Sakto ang Sign Check."
+  },
+  "sctest.refusedLine": {
+    "kind": "message",
+    "en": "It did not accept a different letter as {sign}.",
+    "fil": "Hindi nito tinanggap ang ibang letra bilang {sign}.",
+    "ceb": "Wala kini midawat sa laing letra isip {sign}."
+  },
+  "sctest.accepted": {
+    "kind": "message",
+    "en": "Sign Check made a mistake.",
+    "fil": "Nagkamali ang Sign Check.",
+    "ceb": "Nasayop ang Sign Check."
+  },
+  "sctest.acceptedLine": {
+    "kind": "message",
+    "en": "It accepted a different letter as {sign}.",
+    "fil": "Tinanggap nito ang ibang letra bilang {sign}.",
+    "ceb": "Gidawat niini ang laing letra isip {sign}."
+  },
+  "sctest.unseen": {
+    "kind": "message",
+    "en": "The camera could not see your sign.",
+    "fil": "Hindi nakita ng camera ang senyas mo.",
+    "ceb": "Wala makita sa camera ang imong senyas."
+  },
+  "sctest.unseenLine": {
+    "kind": "message",
+    "en": "This try tested nothing. Try again.",
+    "fil": "Walang nasubok sa pagsubok na ito. Subukan ulit.",
+    "ceb": "Walay nasulayan niini nga pagsulay. Sulayi pag-usab."
+  },
+  "sctest.choice": {
+    "kind": "label",
+    "en": "What will you sign?",
+    "fil": "Ano ang isesenyas mo?",
+    "ceb": "Unsa ang imong isenyas?"
+  },
+  "sctest.choiceAsked": {
+    "kind": "label",
+    "en": "The letter asked for",
+    "fil": "Ang hinihinging letra",
+    "ceb": "Ang gipangayong letra"
+  },
+  "sctest.choiceOther": {
+    "kind": "label",
+    "en": "A wrong letter, on purpose",
+    "fil": "Maling letra, sinadya",
+    "ceb": "Sayop nga letra, tinuyo"
+  },
+  "sctest.step.asked": {
+    "kind": "message",
+    "en": "The page asks for {sign}.",
+    "fil": "Hinihingi ng pahina ang {sign}.",
+    "ceb": "Gipangayo sa panid ang {sign}."
+  },
+  "sctest.step.go": {
+    "kind": "message",
+    "en": "Tap {button}, then sign that letter, not {sign}.",
+    "fil": "I-tap ang {button}, saka isenyas ang letrang iyon, hindi ang {sign}.",
+    "ceb": "I-tap ang {button}, dayon isenyas kadtong letraha, dili ang {sign}."
+  },
+  "sctest.wrongNow": {
+    "kind": "message",
+    "en": "Sign a different letter now, not {sign}",
+    "fil": "Ibang letra ang isenyas ngayon, hindi ang {sign}",
+    "ceb": "Laing letra ang isenyas karon, dili ang {sign}"
+  },
+  "sctest.noCamera": {
+    "kind": "message",
+    "en": "No camera check yet: {letters}",
+    "fil": "Wala pang camera check: {letters}",
+    "ceb": "Wala pay camera check: {letters}"
+  },
+  "sctest.missedLine": {
+    "kind": "message",
+    "en": "Look at the photo of {sign}, then try again.",
+    "fil": "Tingnan ang larawan ng {sign}, saka subukan ulit.",
+    "ceb": "Tan-awa ang litrato sa {sign}, dayon sulayi pag-usab."
   }
 }

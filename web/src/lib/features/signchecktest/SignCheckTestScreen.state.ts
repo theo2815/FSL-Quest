@@ -1,6 +1,7 @@
 import type { SignId } from '#lib/core/ids.ts';
 import type { CheckerFailure, LiveCue, LiveFeed } from '#lib/signcheck/index.ts';
 import type { Counts, Why } from './counts.ts';
+import type { Outcome } from './outcome.ts';
 
 // The Sign Check test page (sign-check-test-page): what the screen shows. In dev and study builds only.
 export type SignCheckTestState = {
@@ -12,6 +13,8 @@ export type SignCheckTestState = {
 	sign: { name: string; photoSrc?: string };
 	/** Of a result: null when it matched, else the checker's reason. */
 	why: Why | null;
+	/** Of a result: what it means, by the choice its own try was made with. */
+	outcome: Outcome | null;
 	failure: CheckerFailure | null;
 	/** The next try is wrong on purpose, and the letter really signed (null: not picked). */
 	wrong: boolean;

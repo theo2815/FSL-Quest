@@ -5,6 +5,7 @@ import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
 import { CheckerError, loadLimit, type CheckerFailure, type LiveCue, type LiveFeed, type SignChecker, type SignCheckerFactory } from '#lib/signcheck/index.ts';
 import { addTry, EMPTY, loadCounts, reportText, saveCounts, type Counts, type Why } from './counts.ts';
+import { outcomeOf, type Outcome } from './outcome.ts';
 import type { SignCheckTestEvents, SignCheckTestState } from './SignCheckTestScreen.state.ts';
 
 export type SignCheckTestDeps = {
@@ -32,6 +33,7 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 	let phase = $state<SignCheckTestState['phase']>('idle');
 	let asked = $state(d.signs[0]);
 	let why = $state<Why | null>(null);
+	let outcome = $state<Outcome | null>(null);
 	let failure = $state<CheckerFailure | null>(null);
 	let wrong = $state(false);
 	let signed = $state<SignId | null>(null);
@@ -126,6 +128,7 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 		changed();
 		asked = id;
 		why = null;
+		outcome = null;
 		failure = null;
 		// A wrong try is of another letter than the asked one.
 		if (wrong && signed === id) signed = null;
@@ -141,6 +144,7 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 			const answer = await checker!.tryOnce(id, d.numbers.signCheck.tryWindowSeconds * 1000);
 			if (mine !== run) return;
 			why = answer.kind === 'matched' ? null : answer.kind === 'cant-see' ? answer.reason : answer.hint;
+			outcome = outcomeOf(wrong, answer);
 			counts = addTry(counts, { asked: id, signed: really, why, file: d.file, frames: frames.count, ms: frames.last - frames.first, size: pictureSize() });
 			saveCounts(counts, d.storage);
 			phase = 'result';
@@ -151,7 +155,7 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 
 	return {
 		get view(): SignCheckTestState {
-			return { phase, signs: d.signs, letters: d.letters, asked, sign: d.sign(asked), why, failure, wrong, signed, counts, copied, clearing, cameraOn, stream, feed, cue };
+			return { phase, signs: d.signs, letters: d.letters, asked, sign: d.sign(asked), why, outcome, failure, wrong, signed, counts, copied, clearing, cameraOn, stream, feed, cue };
 		},
 		events: {
 			onBack() {
@@ -175,7 +179,7 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 			},
 			onCopy() {
 				changed();
-				d.copy(reportText(counts, d.signs)).then(
+				d.copy(reportText(counts, d.signs, d.letters)).then(
 					() => (copied = 'yes'),
 					() => (copied = 'no')
 				);

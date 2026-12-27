@@ -82,7 +82,7 @@ describe('sign-check-test holder', () => {
 		expect(made[0].asked).toEqual(['sign-b']);
 		made[0].answers[0]({ kind: 'matched' });
 		await until(() => expect(h.view.phase).toBe('result'));
-		expect(h.view.why).toBeNull();
+		expect(h.view).toMatchObject({ why: null, outcome: 'matched' });
 		expect(rowOf(h.view.counts, 'sign-b', 'sign-b')).toMatchObject({ matched: 1, tries: 1 });
 		expect(kept[TEST_PAGE]).toContain('sign-b');
 	});
@@ -157,6 +157,12 @@ describe('sign-check-test holder', () => {
 		made[0].answers[0]({ kind: 'matched' });
 		await until(() => expect(h.view.phase).toBe('result'));
 		expect(h.view.counts.rows).toEqual([{ asked: 'sign-u', signed: 'sign-r', matched: 1, tries: 1, misses: {} }]);
+		// The message is of the try that ran, also when the choice changes for the next one.
+		expect(h.view.outcome).toBe('accepted');
+		h.events.onWrong(false);
+		expect(h.view.outcome).toBe('accepted');
+		h.events.onAgain();
+		expect(h.view.outcome).toBeNull();
 	});
 
 	it('sign-check-test: a wrong try cannot name the asked letter as the letter signed: the pick is let go', async () => {
@@ -256,6 +262,7 @@ describe('sign-check-test holder', () => {
 		// A frame every 40 ms.
 		expect(copied[0]).toContain('Camera: 25.0 frames a second');
 		expect(copied[0]).toContain('A: 1 of 1');
+		expect(copied[0]).toContain('No camera check yet: R');
 
 		const shut = setup({ noCopy: true });
 		shut.h.events.onCopy();
