@@ -20,6 +20,9 @@ export const EMPTY: Counts = { rows: [], files: [], frames: 0, ms: 0, size: null
 export const rowOf = (c: Counts, asked: SignId, signed: SignId | null) => c.rows.find((r) => r.asked === asked && r.signed === signed);
 export const letterOf = (id: SignId) => id.replace(/^sign-/, '').toUpperCase();
 
+/** The letters with no camera check, as "E, G"; empty once the camera checks them all. */
+export const noCameraYet = (letters: readonly SignId[], signs: readonly SignId[]) => letters.filter((id) => !signs.includes(id)).map(letterOf).join(', ');
+
 export function addTry(c: Counts, t: TryDone): Counts {
 	const old = rowOf(c, t.asked, t.signed) ?? { asked: t.asked, signed: t.signed, matched: 0, tries: 0, misses: {} };
 	const misses = t.why === null ? old.misses : { ...old.misses, [t.why]: (old.misses[t.why] ?? 0) + 1 };
@@ -87,13 +90,14 @@ const WHY: Record<Why, string> = {
 
 /** The counts as plain text: no rate or grade, no date, and nothing about the person. Of the device, only
  *  the camera's picture size and the checked frames a second, which the test needs. */
-export function reportText(c: Counts, letters: readonly SignId[]): string {
+export function reportText(c: Counts, signs: readonly SignId[], letters: readonly SignId[]): string {
 	const missed = (r: Row) => {
 		const why = (Object.keys(WHY) as Why[]).filter((w) => r.misses[w]).map((w) => `${WHY[w]} ${r.misses[w]}`);
 		return why.length ? `. Not matched: ${why.join(', ')}` : '';
 	};
-	const correct = letters.map((id) => rowOf(c, id, id)).filter((r) => r !== undefined);
-	const untried = letters.filter((id) => !rowOf(c, id, id)).map(letterOf);
+	const correct = signs.map((id) => rowOf(c, id, id)).filter((r) => r !== undefined);
+	const untried = signs.filter((id) => !rowOf(c, id, id)).map(letterOf);
+	const noCamera = noCameraYet(letters, signs);
 	const wrong = c.rows.filter((r) => r.signed !== r.asked).sort((a, b) => `${a.asked}|${a.signed ?? '~'}`.localeCompare(`${b.asked}|${b.signed ?? '~'}`));
 	const speed = c.ms > 0 ? `${((c.frames * 1000) / c.ms).toFixed(1)} frames a second` : 'not measured';
 	return [
@@ -104,6 +108,7 @@ export function reportText(c: Counts, letters: readonly SignId[]): string {
 		'Correct tries (matched of tries)',
 		...correct.map((r) => `${letterOf(r.asked)}: ${r.matched} of ${r.tries}${missed(r)}`),
 		...(untried.length ? [`Not tried: ${untried.join(', ')}`] : []),
+		...(noCamera ? [`No camera check yet: ${noCamera}`] : []),
 		'',
 		'Wrong on purpose (accepted of tries)',
 		...wrong.map((r) => `${letterOf(r.asked)} asked, ${r.signed ? `${letterOf(r.signed)} signed` : 'letter not picked'}: ${r.matched} of ${r.tries} accepted${missed(r)}`),
