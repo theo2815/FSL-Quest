@@ -46,8 +46,8 @@
  * of the usable frames is under HINT_MARGIN * tooDarkBelow; else distance. Move: light when that mean light is under
  * HINT_MARGIN * tooDarkBelow; else slower when len < minMove; else distance.
  *
- * Version 3 (SC-SMARTER-2b; shared/rules/signcheck/v3/): one small net for all letters in place of saved examples, hold
- * signs only (entriesOf). Usable frames, the reasons and the hints are as above; what a good frame is and the hold differ.
+ * Version 3 (SC-SMARTER-2b; shared/rules/signcheck/v3/): one small net for all held letters in place of saved
+ * examples (entriesOf). Usable frames, the reasons and the hints are as above; what a good frame is and the hold differ.
  * Features (netFeatures), 81 numbers. p[0] to p[20] are the points of the 63 numbers above, lengths are 3D and size is the
  * length of p[9]; in this order: x, y of p[1] to p[20]; the angle at b for each a, b, c next to each other in a chain, as
  * atan2(length(u x v), u . v) with u = p[a] - p[b] and v = p[c] - p[b], pi when u or v has no length; length(p[tip] -
