@@ -391,14 +391,15 @@ def net_main(manifest, build, path):
     """Write the version 3 checker of the pick of SC-SMARTER-1, net/both/variants, taught on every hand of both OS-2c sources
     and, with ml/moves.py, J and Z from their one Drive take each. E, G, T, J and Z still wait for their FSL check: the owner
     let them into the dev and study builds (2026-12-27), and draft signs never reach a normal build. The seeds are
-    compare_smarter's own, so the same hands give the same bytes. Nothing is written unless the judge, reading the text back, gives the net's own scores."""
+    compare_smarter's own, so the same hands give the same bytes. Nothing is written unless the judge, reading the text back,
+    gives the net's own scores."""
     import compare_letters as cl  # here, as they need numpy and import this file
     import compare_smarter as cs
     import moves as mv
     try:
         n = load_numbers()
         hands, takes = (cs.load(manifest, build, n), cl.load_new(manifest, n)), mv.load_moves(manifest)
-    except (OSError, ValueError, RecursionError, KeyError) as e:
+    except (OSError, ValueError, RecursionError, KeyError, TypeError) as e:
         print('FAIL %s' % (e if isinstance(e, ValueError) else type(e).__name__))
         return 1
     P, y, calib = cl.everything(*hands)

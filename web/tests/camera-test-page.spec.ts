@@ -1,6 +1,6 @@
 // The Sign Check test page (sign-check-test-page; FR-54, FR-42, NFR-20). Two builds: the camera test build, whose stand-in
 // checker answers as scripted (its camera list holds the letter A only), and the ordinary dev build at 4173, with the real
-// checker and its 24 letters on a plain grey picture, which shows no hand. A normal build has no such page: verify.py web.
+// checker and its 26 letters on a plain grey picture, which shows no hand. A normal build has no such page: verify.py web.
 import type { Page } from '@playwright/test';
 import numbers from '../../shared/rules/numbers.json' with { type: 'json' };
 import settings from '../../shared/text/settings.json' with { type: 'json' };
@@ -17,6 +17,8 @@ const w = (key: keyof typeof text, lang: (typeof LANGS)[number] = 'en') => text[
 const tap = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
 const letter = (page: Page, l: string) => page.locator('.letters button').filter({ hasText: new RegExp(`^\\s*${l}(\\d|$)`) });
 const result = (page: Page) => page.locator('[data-result]');
+const LETTER_A = { en: 'Letter A', fil: 'Letrang A', ceb: 'Letra A' };
+const wrongOnPurpose = (page: Page, lang: (typeof LANGS)[number] = 'en') => page.getByRole('radio', { name: w('sctest.choiceOther', lang) });
 const cameraOn = (page: Page) => page.locator('[data-status="camera-on"]');
 
 let otherHosts: string[] = [];
@@ -58,10 +60,10 @@ async function openWith(page: Page, script: StandInStep[], opts?: Parameters<typ
 test('test-page: matched, a miss with its reason and a try that saw no hand are said and counted, and stay after a reload', async ({ page }) => {
 	await openWith(page, [{ kind: 'matched' }, { kind: 'not-matched', hint: 'slower' }, { kind: 'cant-see', reason: 'no-hand' }]);
 	await letter(page, 'A').click();
-	await expect(result(page)).toContainText(w('sctest.matched'));
+	await expect(result(page)).toContainText(say('s21.line', 'en', { sign: LETTER_A.en }));
 	await expect(cameraOn(page)).toBeVisible();
 	await button(page, 'btn.tryagain').click();
-	await expect(result(page)).toContainText(w('sctest.notMatched'));
+	await expect(result(page)).toContainText(w('sctest.missed'));
 	await expect(result(page)).toContainText(say('s22.hint.slower'));
 	await tap(page, w('sctest.next'));
 	await expect(result(page)).toContainText(say('s20b.alert.nohand'));
@@ -75,17 +77,42 @@ for (const reason of ['too-far', 'too-dark', 'partly-out'] as const) {
 	test(`test-page: ${reason} is said in the lesson's own words`, async ({ page }) => {
 		await openWith(page, [{ kind: 'cant-see', reason }]);
 		await letter(page, 'A').click();
-		await expect(result(page)).toContainText(w('sctest.notMatched'));
+		await expect(result(page)).toContainText(w('sctest.missed'));
 		await expect(result(page)).toContainText(say(`s20b.alert.${reason.replace('-', '')}`));
 	});
 }
+
+test('FR-41 test-page: each outcome has its own message, which names only the asked letter; closer or farther is never said', async ({ page }) => {
+	await openWith(page, [{ kind: 'matched' }, { kind: 'not-matched', hint: 'distance' }, { kind: 'not-matched', hint: 'distance' }, { kind: 'matched' }, { kind: 'cant-see', reason: 'no-hand' }]);
+	const a = LETTER_A.en;
+	const said = async (outcome: string, title: string, ...lines: string[]) => {
+		await expect(result(page)).toHaveAttribute('data-outcome', outcome);
+		await expect(result(page).locator('p')).toHaveText([title, ...lines]);
+	};
+	await button(page, 'btn.start').click();
+	await said('matched', say('s21.bubble'), say('s21.line', 'en', { sign: a }));
+	await button(page, 'btn.tryagain').click();
+	await said('missed', w('sctest.missed'), `Look at the photo of ${a}, then try again.`);
+	await wrongOnPurpose(page).check();
+	// The last try's message stays as it was; the steps say what the next one asks for.
+	await said('missed', w('sctest.missed'), `Look at the photo of ${a}, then try again.`);
+	await expect(page.locator('ol li').first()).toHaveText(`The page asks for ${a}.`);
+	await expect(page.locator('ol li').last()).toHaveText(`Tap Try again, then sign that letter, not ${a}.`);
+	await page.getByRole('combobox', { name: w('sctest.signed') }).selectOption('S');
+	await button(page, 'btn.tryagain').click();
+	await said('refused', w('sctest.refused'), `It did not accept a different letter as ${a}.`);
+	await button(page, 'btn.tryagain').click();
+	await said('accepted', w('sctest.accepted'), `It accepted a different letter as ${a}.`);
+	await button(page, 'btn.tryagain').click();
+	await said('unseen', w('sctest.unseen'), say('s20b.alert.nohand'), w('sctest.unseenLine'));
+});
 
 test('test-page: a wrong try names the letter really signed, Copy results gives plain text, and Clear counts starts over', async ({ page, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write', 'camera']);
 	await openWith(page, [{ kind: 'matched' }, { kind: 'matched' }]);
 	await letter(page, 'A').click();
 	await expect(letter(page, 'A')).toHaveText('A1/1');
-	await page.getByRole('radio', { name: settings['s43.intent.wrong'].en }).check();
+	await wrongOnPurpose(page).check();
 	await page.getByRole('combobox', { name: w('sctest.signed') }).selectOption('S');
 	await letter(page, 'A').click();
 	await expect(page.getByText('A asked, S signed: 1 of 1 matched')).toBeVisible();
@@ -119,7 +146,7 @@ test('test-page: tries change nothing the learner has: lessons, stars, badges, n
 	expect(before.rows).toMatchObject({ best: [{ id: 'lesson-alphabet-1' }] });
 	await openWith(page, [{ kind: 'matched' }, { kind: 'not-matched', hint: 'light' }]);
 	await letter(page, 'A').click();
-	await expect(result(page)).toContainText(w('sctest.matched'));
+	await expect(result(page)).toHaveAttribute('data-outcome', 'matched');
 	await button(page, 'btn.tryagain').click();
 	await expect(letter(page, 'A')).toHaveText('A1/2');
 	expect(await learnerData(page)).toEqual(before);
@@ -158,10 +185,11 @@ async function openDev(page: Page) {
 }
 const tracks = (page: Page) => page.evaluate(() => (window as unknown as { __tracks: MediaStreamTrack[] }).__tracks.map((t) => t.readyState));
 
-test('test-page: the dev build has the 24 still letters; a try with no hand says so, and the next letter uses the same camera', async ({ page }) => {
+test('test-page: the dev build has all 26 letters; a try with no hand says so, and the next letter uses the same camera', async ({ page }) => {
 	test.slow();
 	await openDev(page);
-	await expect(page.locator('.letters button')).toHaveText([...'ABCDEFGHIKLMNOPQRSTUVWXY']);
+	await expect(page.locator('.letters button')).toHaveText([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']);
+	await expect(page.locator('[data-status="no-camera-check"]')).toHaveCount(0);
 	await letter(page, 'U').click();
 	await expect(result(page)).toContainText(say('s20b.alert.nohand'), { timeout: 40_000 });
 	await expect(letter(page, 'U')).toHaveText('U0/1');
@@ -220,6 +248,9 @@ test('test-page: on a laptop everything is in view with no scrolling; on a phone
 	await page.goto(DEV + ADDRESS);
 	for (const part of [page.locator('[data-camera]'), page.locator('.photo'), result(page), letter(page, 'Y'), page.getByRole('button', { name: w('sctest.copy') })])
 		await expect(part).toBeInViewport({ ratio: 1 });
+	// Also with the steps of a wrong letter open.
+	await wrongOnPurpose(page).check();
+	await expect(page.getByRole('button', { name: w('sctest.copy') })).toBeInViewport({ ratio: 1 });
 	await page.setViewportSize({ width: 360, height: 640 });
 	// From a letter at the bottom, the tap brings the camera back.
 	await letter(page, 'Y').scrollIntoViewIfNeeded();
@@ -233,12 +264,14 @@ for (const lang of LANGS) {
 		test.slow();
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await seed(page, { settings: { lang } });
-		await openWith(page, [{ kind: 'matched' }, { kind: 'cant-see', reason: 'partly-out' }]);
-		await page.getByRole('radio').nth(1).check();
-		await letter(page, 'A').click();
-		await expect(result(page)).toContainText(w('sctest.matched', lang));
-		await button(page, 'btn.tryagain', lang).click();
-		await expect(result(page)).toContainText(w('sctest.notMatched', lang));
-		expect(await lookProblems(page, '.app')).toEqual([]);
+		const outcomes = ['matched', 'missed', 'refused', 'accepted', 'unseen'];
+		await openWith(page, [{ kind: 'matched' }, { kind: 'not-matched', hint: 'slower' }, { kind: 'not-matched', hint: 'distance' }, { kind: 'matched' }, { kind: 'cant-see', reason: 'partly-out' }]);
+		for (const outcome of outcomes) {
+			if (outcome === 'refused') await wrongOnPurpose(page, lang).check();
+			await letter(page, 'A').click();
+			await expect(result(page)).toHaveAttribute('data-outcome', outcome);
+			if (outcome !== 'unseen') await expect(result(page)).toContainText(LETTER_A[lang]);
+			expect(await lookProblems(page, '.app'), outcome).toEqual([]);
+		}
 	});
 }

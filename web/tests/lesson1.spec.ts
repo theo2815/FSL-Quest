@@ -97,8 +97,8 @@ async function tapThrough(screen: Locator, tap: Locator) {
 	}).toPass();
 }
 
-/** From the quiz result: Go to Sign Check, then Skip for now at each of Lesson 1's 4 camera steps (sign-a to sign-d;
- *  sign-e has no checker entry), then the skipped screen's Continue, to the summary. */
+/** From the quiz result: Go to Sign Check, then Skip for now at each of Lesson 1's 5 camera steps (sign-a to sign-e),
+ *  then the skipped screen's Continue, to the summary. */
 async function skipCamera(page: Page, lang: Lang = 'en') {
 	await tapThrough(page.getByText(say('s15b.ins', lang)), button(page, 's15b.go', lang));
 	const skip = page.getByRole('button', { name: say('btn.skip', lang) }); // its name goes on: "Counts as not passed"

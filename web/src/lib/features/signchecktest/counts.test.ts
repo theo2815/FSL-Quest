@@ -78,7 +78,7 @@ describe('sign-check-test report', () => {
 			try_('sign-u', 'sign-r', 'distance'),
 			try_('sign-y', null, 'slower')
 		);
-		expect(reportText(c, ['sign-a', 'sign-b', 'sign-u', 'sign-y'])).toBe(
+		expect(reportText(c, ['sign-a', 'sign-b', 'sign-u', 'sign-y'], ['sign-a', 'sign-b', 'sign-e', 'sign-u', 'sign-y', 'sign-z'])).toBe(
 			[
 				'FSL QUEST, Sign Check test page',
 				'Checker file: version 3 (0123456789ab)',
@@ -88,6 +88,7 @@ describe('sign-check-test report', () => {
 				'A: 1 of 3. Not matched: no hand 1, sign slower 1',
 				'B: 1 of 1',
 				'Not tried: U, Y',
+				'No camera check yet: E, Z',
 				'',
 				'Wrong on purpose (accepted of tries)',
 				'U asked, R signed: 1 of 2 accepted. Not matched: closer or farther 1',
@@ -97,18 +98,18 @@ describe('sign-check-test report', () => {
 	});
 
 	it('sign-check-test: with no try the text says so and makes up no number', () => {
-		expect(reportText(EMPTY, ['sign-a'])).toBe(
+		expect(reportText(EMPTY, ['sign-a'], ['sign-a'])).toBe(
 			['FSL QUEST, Sign Check test page', 'Checker file: no try yet', 'Camera: not measured', '', 'Correct tries (matched of tries)', 'Not tried: A', '', 'Wrong on purpose (accepted of tries)', 'No tries'].join('\n')
 		);
 	});
 
 	it('sign-check-test: counts that span two checker files name both', () => {
 		const c = all(try_('sign-a', 'sign-a'), try_('sign-a', 'sign-a', null, { file: 'version 4 (ba9876543210)' }), try_('sign-a', 'sign-a'));
-		expect(reportText(c, ['sign-a'])).toContain('Checker file: version 3 (0123456789ab), then version 4 (ba9876543210)');
+		expect(reportText(c, ['sign-a'], ['sign-a'])).toContain('Checker file: version 3 (0123456789ab), then version 4 (ba9876543210)');
 	});
 
 	it('sign-check-test: the text holds no rate, no grade, no date and nothing about the person or the device', () => {
-		const text = reportText(all(try_('sign-a', 'sign-a'), try_('sign-a', 'sign-a', 'light')), ['sign-a']);
+		const text = reportText(all(try_('sign-a', 'sign-a'), try_('sign-a', 'sign-a', 'light')), ['sign-a'], ['sign-a']);
 		expect(text).not.toMatch(/%|percent|score|grade|accuracy|\d{4}-\d{2}|Mozilla|Chrome|Android|Windows/i);
 	});
 });
