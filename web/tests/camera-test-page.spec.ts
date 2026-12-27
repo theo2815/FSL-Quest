@@ -1,6 +1,6 @@
 // The Sign Check test page (sign-check-test-page; FR-54, FR-42, NFR-20). Two builds: the camera test build, whose stand-in
 // checker answers as scripted (its camera list holds the letter A only), and the ordinary dev build at 4173, with the real
-// checker and all 21 letters on a plain grey picture, which shows no hand. A normal build has no such page: verify.py web.
+// checker and its 24 letters on a plain grey picture, which shows no hand. A normal build has no such page: verify.py web.
 import type { Page } from '@playwright/test';
 import numbers from '../../shared/rules/numbers.json' with { type: 'json' };
 import settings from '../../shared/text/settings.json' with { type: 'json' };
@@ -185,11 +185,11 @@ async function openDev(page: Page) {
 }
 const tracks = (page: Page) => page.evaluate(() => (window as unknown as { __tracks: MediaStreamTrack[] }).__tracks.map((t) => t.readyState));
 
-test('test-page: the dev build has the 21 letters; a try with no hand says so, and the next letter uses the same camera', async ({ page }) => {
+test('test-page: the dev build has the 24 still letters; a try with no hand says so, and the next letter uses the same camera', async ({ page }) => {
 	test.slow();
 	await openDev(page);
-	await expect(page.locator('.letters button')).toHaveText([...'ABCDFHIKLMNOPQRSUVWXY']);
-	await expect(page.locator('[data-status="no-camera-check"]')).toHaveText('No camera check yet: E, G, J, T, Z');
+	await expect(page.locator('.letters button')).toHaveText([...'ABCDEFGHIKLMNOPQRSTUVWXY']);
+	await expect(page.locator('[data-status="no-camera-check"]')).toHaveText('No camera check yet: J, Z');
 	await letter(page, 'U').click();
 	await expect(result(page)).toContainText(say('s20b.alert.nohand'), { timeout: 40_000 });
 	await expect(letter(page, 'U')).toHaveText('U0/1');

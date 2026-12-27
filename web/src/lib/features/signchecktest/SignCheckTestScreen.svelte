@@ -310,8 +310,12 @@
 	/* A laptop: the camera with the photo, the result and the buttons beside it, and the letters on the right. */
 	@container app (min-width: 64em) {
 		.page {
-			grid-template-columns: minmax(0, 1fr) 26rem;
+			grid-template-columns: minmax(0, 1fr) 29rem;
 			max-inline-size: none;
+		}
+		/* Nine letters a row: all 26 fit in three rows, and the page needs no scrolling. */
+		.letters {
+			gap: var(--space-1);
 		}
 		.stage {
 			grid-template-columns: minmax(0, 1fr) 15rem;

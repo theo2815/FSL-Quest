@@ -18,7 +18,15 @@
       "state": "draft"
     },
     {
+      "sign": "sign-e",
+      "state": "draft"
+    },
+    {
       "sign": "sign-f",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-g",
       "state": "draft"
     },
     {
@@ -63,6 +71,10 @@
     },
     {
       "sign": "sign-s",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-t",
       "state": "draft"
     },
     {

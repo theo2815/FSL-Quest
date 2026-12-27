@@ -523,7 +523,8 @@ def shipped_file():
         a, b = file['hidden'], file['output']
         m = {'matcher': 'net', 'feat': 'both', 'mean': np.array(file['mean']), 'std': np.array(file['spread']), 'L': 2,
              'W': [np.array(a['weights']).T, np.array(b['weights']).T, np.array(a['bias']), np.array(b['bias'])]}
-        return line_good(m, file['passLine']), file['hold']['forgiveMs']  # its letters are ASKED, in order (net_main)
+        good, at = line_good(m, file['passLine']), [file['letters'].index(s) for s in ASKED]  # it may also hold E, G and T, as rivals
+        return lambda P: good(P)[:, at], file['hold']['forgiveMs']
     signs = file['signs']
     xy = [i for i in range(3, 63) if i % 3 < 2]
     std = np.array(signs[ASKED[0]]['spread'])[xy]

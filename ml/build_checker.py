@@ -56,7 +56,7 @@ NEAREST = 3  # L, W, X, Y and every other sign also get their 3 nearest signs as
 PASS_SHARE, PASS_ROOM, GAP_SHARE, HOLD_SHARE, HOLD_CAP_MS, MOVE_SHARE = 0.9, 1.25, 0.5, 0.5, 1000, 0.5
 MIN_TAKES, MIN_SIGNS = 3, 20
 MAX_BYTES = 10_000_000  # a 3 s take is about 0.1 MB
-FLAGGED = ('sign-e', 'sign-g', 'sign-t')  # the Kaggle E, G and T wait for their FSL form check (RG-3a)
+FLAGGED = ('sign-e', 'sign-g', 'sign-t')  # the Kaggle E, G and T wait for their FSL form check (RG-3a); --net teaches them for draft builds
 
 
 def is_num(v):
@@ -387,17 +387,20 @@ def net_drift(data, m, P):
 
 def net_main(manifest, build, path):
     """Write the version 3 checker of the pick of SC-SMARTER-1, net/both/variants, taught on every hand of both OS-2c sources
-    without E, G, T, J and Z. The seeds are compare_smarter's own, so the same hands give the same bytes. Nothing is written
-    unless the judge, reading the text back, gives the net's own scores."""
-    import compare_smarter as cs  # here, as it needs numpy and imports this file
+    without J and Z. E, G and T still wait for their FSL form check: the owner let them into the dev and study builds
+    (2026-12-27), and draft signs never reach a normal build. The seeds are compare_smarter's own, so the same hands give the
+    same bytes. Nothing is written unless the judge, reading the text back, gives the net's own scores."""
+    import compare_letters as cl  # here, as they need numpy and import this file
+    import compare_smarter as cs
     try:
-        hands = cs.load(manifest, build, load_numbers())
-    except (OSError, ValueError, RecursionError) as e:
+        n = load_numbers()
+        hands = cs.load(manifest, build, n), cl.load_new(manifest, n)
+    except (OSError, ValueError, RecursionError, KeyError, TypeError) as e:
         print('FAIL %s' % (e if isinstance(e, ValueError) else type(e).__name__))
         return 1
-    P, y, calib = cs.both_but(None, hands)
-    m, line = cs.fitted('net', 'both', True, P, y, calib)
-    text = net_text(m, line, cs.ASKED)
+    P, y, calib = cl.everything(*hands)
+    m, line = cl.net(P, y, calib, cl.PAIRS24)
+    text = net_text(m, line, cl.A24)
     data = json.loads(text)
     bad = validate(data)
     if not bad:
@@ -410,7 +413,7 @@ def net_main(manifest, build, path):
     if not write_checker(path, text):
         return 1
     print('version 3, %d letters, line %.2f, %d numbers, %d bytes, sha256 %s; %d hands read back, scores within %.1e of the net'
-          % (len(cs.ASKED), line, cs.numbers_in(m), len(text.encode('utf-8')), hashlib.sha256(text.encode('utf-8')).hexdigest(), len(P), off))
+          % (len(cl.A24), line, cs.numbers_in(m), len(text.encode('utf-8')), hashlib.sha256(text.encode('utf-8')).hexdigest(), len(P), off))
     return 0
 
 
