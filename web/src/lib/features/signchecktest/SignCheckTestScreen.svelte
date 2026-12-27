@@ -14,7 +14,8 @@
 	import Select from '#lib/ui/Select.svelte';
 	import SignerBox from '#lib/ui/SignerBox.svelte';
 	import TopBar from '#lib/ui/TopBar.svelte';
-	import { letterOf, rowOf, type Why } from './counts.ts';
+	import { letterOf, noCameraYet, rowOf, type Why } from './counts.ts';
+	import { reasonShown, type Outcome } from './outcome.ts';
 	import type { SignCheckTestEvents, SignCheckTestState } from './SignCheckTestScreen.state.ts';
 	import { w } from './words.ts';
 
@@ -39,6 +40,20 @@
 		'too-old': ['s18b.title', 's18b.failed.tooold'],
 		stopped: ['s18b.title', 's18b.failed.stopped']
 	};
+
+	// The four answers and a wrong try the camera never saw. Each names only the letter asked for (FR-41). good: the check did
+	// what it should, so a refused wrong sign looks like a pass; bad: it did not; open: nothing was tested.
+	const RESULT: Record<Outcome, { look: 'good' | 'bad' | 'open'; icon: string; title: () => string; line: () => string }> = {
+		matched: { look: 'good', icon: 'circle-check', title: () => t('s21.bubble'), line: () => t('s21.line', sign) },
+		missed: { look: 'bad', icon: 'x', title: () => w('sctest.missed'), line: () => w('sctest.missedLine', sign) },
+		refused: { look: 'good', icon: 'circle-check', title: () => w('sctest.refused'), line: () => w('sctest.refusedLine', sign) },
+		accepted: { look: 'bad', icon: 'triangle-exclamation-point', title: () => w('sctest.accepted'), line: () => w('sctest.acceptedLine', sign) },
+		unseen: { look: 'open', icon: 'eye-off', title: () => w('sctest.unseen'), line: () => w('sctest.unseenLine') }
+	};
+	const result = $derived(state.phase === 'result' && state.outcome ? RESULT[state.outcome] : null);
+	const reason = $derived(state.outcome && reasonShown(state.outcome, state.why));
+	const noCamera = $derived(noCameraYet(state.letters, state.signs));
+	const goLabel = $derived(t(state.phase === 'idle' ? 'btn.start' : 'btn.tryagain'));
 
 	const busy = $derived(state.phase === 'opening' || state.phase === 'trying');
 	const sign = $derived({ sign: state.sign.name });
@@ -83,7 +98,7 @@
 				{:else}
 					<CameraFrame
 						state={state.phase === 'trying' ? 'signing' : 'ready'}
-						text={state.phase === 'trying' ? t('s20.now', sign) : t('cam.guide')}
+						text={state.phase !== 'trying' ? t('cam.guide') : state.wrong ? w('sctest.wrongNow', sign) : t('s20.now', sign)}
 						camera={t('cam.on')}
 						mirror={t('cam.mirror')}
 						picture={live}
@@ -94,11 +109,12 @@
 				{/if}
 			</div>
 			<div class="photo"><SignerBox kind="demo" text={t('s19.demo', sign)} photoSrc={state.sign.photoSrc} /></div>
-			<div class="band {state.phase === 'result' ? (state.why ? 'miss' : 'match') : ''}" role="status" data-result={state.phase === 'result' ? (state.why ?? 'matched') : state.phase}>
-				<p class="name">{state.sign.name}</p>
-				{#if state.phase === 'result'}
-					<InlineStatus icon={state.why ? 'x' : 'circle-check'} status={state.why ? 'not-matched' : 'matched'} text={w(state.why ? 'sctest.notMatched' : 'sctest.matched')} />
-					{#if state.why}<p>{t(WHY[state.why])}</p>{/if}
+			<div class="band {result?.look}" role="status" data-result={state.phase === 'result' ? (state.why ?? 'matched') : state.phase} data-outcome={result && state.outcome}>
+				{#if !result}<p class="name">{state.sign.name}</p>{/if}
+				{#if result}
+					<InlineStatus icon={result.icon} status={state.outcome ?? undefined} text={result.title()} />
+					{#if reason}<p>{t(WHY[reason])}</p>{/if}
+					<p>{result.line()}</p>
 				{:else if state.phase === 'problem' && state.failure}
 					<InlineStatus icon="triangle-exclamation-point" tone="miss" status="camera-problem" text={t(PROBLEM[state.failure][0])} />
 					<p>{t(PROBLEM[state.failure][1])}</p>
@@ -107,7 +123,7 @@
 				{/if}
 			</div>
 			<div class="go">
-				<Button kind="go" icon={state.phase === 'idle' ? 'camera' : 'refresh-cw'} label={t(state.phase === 'idle' ? 'btn.start' : 'btn.tryagain')} off={state.phase === 'opening'} onclick={onAgain} />
+				<Button kind="go" icon={state.phase === 'idle' ? 'camera' : 'refresh-cw'} label={goLabel} off={state.phase === 'opening'} onclick={onAgain} />
 				<Button kind="main" icon="arrow-right" label={w('sctest.next')} onclick={onNext} />
 				<Button kind="second" icon="camera-off" label={w('sctest.off')} off={!state.cameraOn && state.phase !== 'opening'} onclick={onTurnOff} />
 			</div>
@@ -121,15 +137,22 @@
 						<Button kind="second" label={letterOf(id)} sub={tally(id)} chosen={id === state.asked} onclick={() => pick(id)} />
 					{/each}
 				</div>
+				{#if noCamera}<InlineStatus quiet icon="camera-off" status="no-camera-check" text={w('sctest.noCamera', { letters: noCamera })} />{/if}
 			</section>
 
 			<fieldset>
-				<legend>{t('s43.intent')}</legend>
+				<legend>{w('sctest.choice')}</legend>
 				<div class="mark">
-					<ChoiceRow label={t('s43.intent.correct')} name="intent" chosen={!state.wrong} off={busy} onchange={() => onWrong(false)} />
-					<ChoiceRow label={t('s43.intent.wrong')} name="intent" chosen={state.wrong} off={busy} onchange={() => onWrong(true)} />
+					<ChoiceRow label={w('sctest.choiceAsked')} name="intent" chosen={!state.wrong} off={busy} onchange={() => onWrong(false)} />
+					<ChoiceRow label={w('sctest.choiceOther')} name="intent" chosen={state.wrong} off={busy} onchange={() => onWrong(true)} />
 				</div>
-				{#if state.wrong}<Select label={w('sctest.signed')} options={signedOptions} value={state.signed ?? ''} off={busy} onchange={(v: string) => onSigned(v || null)} />{/if}
+				{#if state.wrong}
+					<ol>
+						<li>{w('sctest.step.asked', sign)}</li>
+						<li><Select label={w('sctest.signed')} options={signedOptions} value={state.signed ?? ''} off={busy} onchange={(v: string) => onSigned(v || null)} /></li>
+						<li>{w('sctest.step.go', { ...sign, button: goLabel })}</li>
+					</ol>
+				{/if}
 			</fieldset>
 
 			<section class="results">
@@ -208,17 +231,16 @@
 		border-radius: var(--radius-md);
 		background: var(--c-surface);
 	}
-	.band.match,
-	.band.miss {
+	.band:is(.good, .bad, .open) {
 		border-color: var(--c-text);
 	}
-	.band.match {
+	.band.good {
 		background: var(--c-right-fill);
 	}
-	.band.miss {
+	.band.bad {
 		background: var(--c-miss-fill);
 	}
-	.band:is(.match, .miss) :global(.status) {
+	.band:is(.good, .bad, .open) :global(.status) {
 		color: var(--c-text);
 		font-size: var(--text-lg);
 	}
@@ -263,6 +285,12 @@
 	}
 	legend {
 		margin-block-end: var(--space-2);
+	}
+	ol {
+		display: grid;
+		gap: var(--space-1);
+		margin: var(--space-2) 0 0;
+		padding-inline-start: 1.5em;
 	}
 	/* Two buttons side by side on a phone: a little less side padding keeps "Try again" on one line. */
 	:is(.go, .ends) :global(.btn) {
