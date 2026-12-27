@@ -377,3 +377,21 @@ for (const what of ['best row', 'move to the camera item'] as const)
 		expect(viewOf(h, 'result').state).toMatchObject({ result: 'mastered', quiz: { n: 10, total: 10 }, camera: { passed: 1, total: 1 } });
 		h.stop();
 	});
+
+// It earns no badge, but its best row opens the next stop: it is saved at once, not only when the Challenge opens again.
+it('challenge: closed while the run save of its skipped camera item waits, it still gets its best row', async () => {
+	const d = camDeps();
+	const h = await started(d);
+	await playQuiz(h, d, 10);
+	const real = d.store;
+	let release = () => {};
+	const hold = new Promise<void>((r) => (release = r));
+	d.store = { ...real, run: { ...real.run, save: (id, r) => hold.then(() => real.run.save(id, r)) } };
+	const { events } = viewOf(h, 'camera-permission');
+	await tap(events.onSkip);
+	events.onClose();
+	h.stop();
+	expect(await real.best.get(C1)).toMatchObject({ completed: false });
+	await tap(release);
+	expect(await real.best.get(C1)).toMatchObject({ completed: true });
+});

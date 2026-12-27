@@ -609,6 +609,46 @@ class FinalQuestViewModelTest {
         assertEquals("Alphabet Master", started(c).at<FinalQuestView.Result>().state.badges.last().name) // earned as it reopens
     }
 
+    /** Left while [clock] holds a best row: the holder is cleared, and what it had begun to save is saved to its end. */
+    private fun FinalQuestViewModel.clearedWhileHeld(c: AppContainer, clock: HoldingClock, badge: String) {
+        settle { clock.held }
+        ViewModelStore().apply { put("final", this@clearedWhileHeld) }.clear()
+        clock.release()
+        settle { runBlocking { c.badges.all() }.any { it.id == badge } } // not only when it opens again
+        assertTrue(best(c).completed)
+    }
+
+    @Test
+    fun `FR-58 closed while its last camera item is saved it still gets its best row and its badges, and the result names them`() {
+        val clock = HoldingClock()
+        val opened = memoryDb()
+        val fake = FakeChecker(listOf(Matched))
+        val c = testContainer(clock = clock, checker = { fake }, content = contentWithCameraSign("sign-a"), opened = opened)
+        val vm = toCamera(c, 15)
+        vm.to<CameraView.Ready> { cameraRun.allow() }
+        vm.to<CameraView.Passed> { cameraRun.startTry() }
+        opened.sql("DELETE FROM best") // so the item's end has a best row to write
+        clock.hold()
+        vm.cameraRun.next()
+        vm.clearedWhileHeld(c, clock, "alpha")
+        assertEquals(1 to 1, fake.starts to fake.stops)
+        assertEquals("Alphabet Master", started(c).at<FinalQuestView.Result>().state.badges.last().name)
+    }
+
+    @Test
+    fun `FR-58 closed while its quiz result is saved it still gets its best row and its badge, and the result names it`() {
+        val clock = HoldingClock()
+        val c = testContainer(clock = clock)
+        val vm = started(c)
+        vm.tap { begin() }
+        repeat(19) { vm.answer(c, true, FQ) }
+        vm.choose(c, true, FQ)
+        clock.hold()
+        vm.next()
+        vm.clearedWhileHeld(c, clock, "alpha")
+        assertEquals(listOf("Alphabet Master"), started(c).at<FinalQuestView.Result>().state.badges.map { it.name })
+    }
+
     /** A controller at the alphabet map with the Final Quest open above it, with stand-in screens. */
     private fun host() = TestNavHostController(RuntimeEnvironment.getApplication()).apply {
         navigatorProvider.addNavigator(ComposeNavigator())

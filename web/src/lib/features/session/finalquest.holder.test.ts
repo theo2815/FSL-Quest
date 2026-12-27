@@ -505,3 +505,30 @@ for (const what of ['best row', 'badge', 'move to the camera item'] as const)
 		expect((await real.badges.all()).map((b) => b.id)).toContain('alpha');
 		h.stop();
 	});
+
+// A Final Quest left while its end is being saved: its best row and badges are saved at once, not only when it opens again.
+for (const what of ['run', 'best', 'badges'] as const)
+	it(`final: closed while the ${what} save of its end waits, it still gets its best row and badges, and the result names them (FR-58)`, async () => {
+		const d = camDeps();
+		const h = await started(d);
+		await playQuiz(h, d, 15);
+		await tap(viewOf(h, 'camera-permission').events.onTurnOn);
+		await tap(viewOf(h, 'sign-check-ready').events.onStart);
+		const { events } = viewOf(h, 'sign-passed');
+		const real = d.store;
+		let release = () => {};
+		if (what === 'run') {
+			const hold = new Promise<void>((r) => (release = r));
+			d.store = { ...real, run: { ...real.run, save: (id, r) => hold.then(() => real.run.save(id, r)) } };
+		} else release = holdBack(d, what);
+		await tap(events.onNext);
+		viewOf(h, 'sign-passed').events.onClose();
+		h.stop();
+		await tap(release);
+		expect(await real.best.get(FQ)).toMatchObject({ completed: true });
+		const given = await real.badges.all();
+		expect(given.map((b) => b.id)).toContain('alpha');
+		const later = { ...d, store: real, clock: () => '2027-01-01T09:00:00.000Z' };
+		expect(viewOf(await started(later), 'result').state.badges?.map((b) => b.name)).toContain('Alphabet Master');
+		expect(await real.badges.all()).toEqual(given);
+	});

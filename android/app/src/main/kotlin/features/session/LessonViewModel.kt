@@ -2,9 +2,11 @@ package ph.fslquest.app.features.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ph.fslquest.app.AppContainer
 import ph.fslquest.app.tried
 import ph.fslquest.core.CARDS
@@ -56,7 +58,8 @@ sealed interface LessonView {
 /**
  * The lesson state holder (S2-15b; F-010, F-012, F-187, F-188; NFR-40), the website's createLessonHolder: it plays a
  * lesson's saved run with core's engine, saves the run after every step and gives the screen to draw, with ready words.
- * The rules stay in core. [left] turns true when the lesson is left; the navigation graph then goes back.
+ * The rules stay in core. A lesson left during a save is still saved to its end, so its badges are never late (FR-58).
+ * [left] turns true when the lesson is left; the navigation graph then goes back.
  */
 class LessonViewModel(private val c: AppContainer, private val id: LessonId, private val text: Text = c.text) : ViewModel() {
     private val n = c.numbers
@@ -95,7 +98,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
     }
 
     private suspend fun load() {
-        failed = !tried { open() }
+        failed = !tried { withContext(NonCancellable) { open() } }
         if (failed) run = null
     }
 
@@ -125,6 +128,11 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         // From its result on the run was saved; its best may not have been (F-188). The merge is repeat-safe.
         if (row.state.phase == Phase.RESULT || row.state.phase == Phase.CAMERA || row.state.phase == Phase.DONE) best = c.best.save(id.v, bestOf(row.plan, row.state, n))
         if (row.state.phase == Phase.RESULT) reward(row.state, reopened = true) // the summary is not shown yet: its rewards are rebuilt
+        if (row.state.phase == Phase.DONE) { // its badges may not have been saved, as its best; only a summary never seen names its cards
+            val unseen = c.unseenSummaries[id]
+            reward(row.state, reopened = unseen != null)
+            if (unseen == null) cardsOpened = emptyList() else badges = (unseen + badges).distinct()
+        }
         // A run at its summary is shown again as its summary, never resumed as a lesson; the saved plan is never built again.
         val again = if (row.state.phase == Phase.DONE) row else SavedRun(row.plan, pastPassed(row.plan, resumeRun(row.plan, row.state, now), now))
         // Completed only as it reopens: its rewards are given now, then the run is saved as done, so they are named once (FR-59).
@@ -132,6 +140,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
             val earlier = badges // written by a try whose run could not be saved
             reward(again.state, reopened = false)
             badges = earlier + badges
+            c.unseenSummaries[id] = badges
             c.run.save(id.v, again)
         }
         run = again // only now: nothing can be tapped on a run that is still being saved
@@ -160,7 +169,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
      *  closes next) are saved before the next screen shows (NFR-40). An item that is over leads to the next one or ends the lesson. */
     private suspend fun onOutcome(o: CameraOutcome) {
         try {
-            saveOutcome(o)
+            withContext(NonCancellable) { saveOutcome(o) }
         } finally {
             if (o == CameraOutcome.ItemOver) owed = false // also when a save failed: it never holds the summary back
         }
@@ -201,7 +210,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         viewModelScope.launch {
             try {
                 // Not saved: the screen stays, so the tap can be made again. Saved in part (a settled result): the store opens it again.
-                if (!tried { f(r) } && run !== r) {
+                if (!tried { withContext(NonCancellable) { f(r) } } && run !== r) {
                     failed = true
                     run = null
                 }
@@ -215,6 +224,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
 
     /** The run is saved before the screen changes (NFR-40): the view is drawn again only when the step's work is done. */
     private suspend fun save(plan: Plan, state: RunState, b: Board = board) {
+        if (state.phase == Phase.DONE) c.unseenSummaries[id] = badges
         c.run.save(id.v, SavedRun(plan, state))
         board = b
         run = SavedRun(plan, state)
@@ -269,9 +279,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
         _left.value = true
     }
 
-    override fun onCleared() {
-        cameraRun.stop()
-    }
+    override fun onCleared() = close()
 
     fun half() {
         half = !half
@@ -293,6 +301,7 @@ class LessonViewModel(private val c: AppContainer, private val id: LessonId, pri
 
     private fun render() {
         _view.value = build()
+        if (_view.value is LessonView.Summary && !_left.value) c.unseenSummaries -= id
     }
 
     private fun build(): LessonView {
