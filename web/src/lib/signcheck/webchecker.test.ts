@@ -471,6 +471,7 @@ describe('webchecker', () => {
 			['another field', (m) => Object.assign(m, { more: 1 })],
 			['a missing field', (m) => delete (m as Partial<Moves>).gapMs],
 			['no span', (m) => (m.spansMs = [])],
+			['nine spans', (m) => (m.spansMs = Array.from({ length: 9 }, () => 600))],
 			['a span of 0', (m) => (m.spansMs[0] = 0)],
 			['an endless gap', (m) => (m.gapMs = Infinity)],
 			['a move of no size', (m) => (m.minMove = 0)],

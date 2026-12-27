@@ -4,6 +4,7 @@ import kotlin.math.exp
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import ph.fslquest.core.Numbers
 
 // side is left or right; points are 21 of x, y, z, in image coordinates 0 to 1.
@@ -95,6 +96,7 @@ object Judge {
     fun checkerFrom(text: String): CheckerFile {
         if (anyFields.decodeFromString<VersionOnly>(text).version == 3) {
             val net = Json.decodeFromString<NetChecker>(text)
+            require(net.moves != null || "moves" !in Json.parseToJsonElement(text).jsonObject) { "moves is null" }
             // No examples: judged as a version 2 entry by mistake, it would match nothing.
             val signs = net.letters.withIndex().associate { (i, s) ->
                 s to SignEntry("hold", net.passLine, gap = 0.0, net.hold.holdMs, lookAlikes = emptyList(), examples = emptyList(), net = net, at = i)

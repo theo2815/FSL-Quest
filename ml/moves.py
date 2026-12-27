@@ -5,8 +5,9 @@ Usage: python -X utf8 ml/moves.py <manifest.json> <build folder>   (numpy, from 
 There is one cleared Drive take of each, by one person, and it shows its move twice. moves_part makes the checker's moves from
 them: the path is the mean of the two, and the hand test is a logistic score on the 35 shape numbers that do not change with
 the view, taught on the frames of the moves and their variants, with the still letter of the same hand (I for J, D for Z) on
-their side, against all other still letters. Run as a script it writes nothing: it learns one repeat and tries the other, and
-every still take, under several cameras. That is one person's own hand twice, so it never says that a new person passes.
+their side, against all other still letters. Run as a script it writes nothing: it learns one repeat and tries the other, under
+several cameras. That is one person's own hand twice, and the pass lines were set on it, so it never says that a new person
+passes. The still takes it tries as wrong signs are among the hands it learnt from.
 build_checker.py --net writes the checker. Only counts are printed.
 """
 import json

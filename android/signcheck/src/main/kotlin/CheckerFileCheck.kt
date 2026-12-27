@@ -50,7 +50,7 @@ private fun wellFormed(net: NetChecker): Boolean {
 
 /** The signs that move (SC-ALPHABET-1): the same care, and no sign that is also a letter. */
 private fun wellFormed(m: NetMoves, letters: List<String>): Boolean =
-    m.spansMs.isNotEmpty() && m.spansMs.all { positive(it) } && positive(m.gapMs) && positive(m.minMove) &&
+    m.spansMs.size in 1..8 && m.spansMs.all { positive(it) } && positive(m.gapMs) && positive(m.minMove) &&
         positive(m.handLine) && m.handLine <= 1 && m.signs.isNotEmpty() &&
         m.signs.all { s ->
             s.point in 0..20 && s.path.size == 16 && s.path.all { finite(it, 2) } && positive(s.passLine) &&

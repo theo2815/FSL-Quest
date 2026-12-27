@@ -86,6 +86,7 @@ function wellFormedMoves(m: NetChecker['moves'], letters: readonly string[]): bo
 		!!m &&
 		Array.isArray(m.spansMs) &&
 		m.spansMs.length > 0 &&
+		m.spansMs.length <= 8 && // each span is read at every frame
 		m.spansMs.every(above0) &&
 		above0(m.gapMs) &&
 		above0(m.minMove) &&

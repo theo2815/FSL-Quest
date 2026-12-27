@@ -162,6 +162,18 @@ describe('judge', () => {
 		expect(Math.hypot(...leaned.slice(75, 78))).toBeCloseTo(1, 9);
 	});
 
+	it('a frame whose depth is no number cannot be used, for a held letter or a move, and the rest of the try still counts (version 3)', () => {
+		const { checker, examples } = netFiles.find((f) => f.file === 'v3/move-synthetic.json')!;
+		const { frames: take } = structuredClone(examples.find((x) => x.name === 'v3-move-matches-at-15-a-second')!.input);
+		take[8].hands[0].points[5][2] = NaN;
+		take[9].hands[0].points[5][2] = Infinity;
+		for (const sign of ['sign-j', 'sign-y']) {
+			const marks = take.map(frameTest(entriesOf(checker)[sign], n));
+			expect(marks.flatMap((m, i) => (m.usable ? [] : [i]))).toEqual([8, 9]);
+		}
+		expect(judge(entriesOf(checker)['sign-j'], take, n)).toEqual({ kind: 'matched' });
+	});
+
 	it('netScores: sums past 30 count as 30, so two letters the net is that sure of tie (version 3)', () => {
 		const zeros = (k: number) => Array.from({ length: k }, () => 0);
 		const { checker } = netFiles[0];

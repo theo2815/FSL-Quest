@@ -86,6 +86,14 @@ def run_net_examples(n):
                 got['answer'] = got.pop('kind')
             if got != exp:
                 fail('v3/' + path.name, x['name'], json.dumps(got), json.dumps(exp))
+    # a depth that is no number (a file cannot hold one): the frame cannot be used, and the rest of the try still counts
+    file = json.loads((FOLDER / 'v3/move-synthetic.json').read_text('utf-8'))
+    entry = judge_mod.entries_of(file['checker'])['sign-j']
+    frames = next(x for x in file['examples'] if x['name'] == 'v3-move-matches-at-15-a-second')['input']['frames']
+    frames[8]['hands'][0]['points'][5][2], frames[9]['hands'][0]['points'][5][2] = float('nan'), float('inf')
+    got = [i for i, m in enumerate(map(judge_mod.frame_test(entry, n), frames)) if not m['usable']], judge_mod.judge(entry, frames, n)
+    if got != ([8, 9], {'kind': 'matched'}):
+        fail('v3', 'a depth that is no number', got, 'frames 8 and 9 not usable, and matched')
     if ops != {'features', 'scores', 'frames', 'judge'}:
         fail('v3', 'every op has a case', sorted(ops), 'features, frames, judge, scores')
 

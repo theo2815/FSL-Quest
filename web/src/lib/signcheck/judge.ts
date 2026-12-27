@@ -318,7 +318,7 @@ function aboutMiddle(path: readonly number[][]): { path: number[][]; size: numbe
 }
 
 // Whether the sign's move ends at this usable frame. Called once per try, with every usable frame in turn.
-function moveTest(net: NetChecker, move: NetMove): (f: HandFrame) => boolean {
+function moveTest(net: NetChecker, move: NetMove): (f: HandFrame, features: readonly number[]) => boolean {
 	const rule = net.moves;
 	if (!rule) return () => false;
 	const longest = Math.max(...rule.spansMs);
@@ -333,8 +333,8 @@ function moveTest(net: NetChecker, move: NetMove): (f: HandFrame) => boolean {
 		const own = pathDistance(path, move.path);
 		return own <= move.passLine && rule.signs.every((o) => own <= pathDistance(path, o.path));
 	};
-	return (f) => {
-		const x = scaled(net, netFeatures(f) ?? []).slice(40, 75);
+	return (f, features) => {
+		const x = scaled(net, features).slice(40, 75);
 		kept = [...kept.filter((k) => f.t - k.f.t <= longest), { f, hand: sure(x.reduce((sum, v, i) => sum + v * move.hand.weights[i], 0) + move.hand.bias) }];
 		return rule.spansMs.some((ms) => ends(f.t, ms));
 	};
@@ -348,10 +348,12 @@ export function frameTest(entry: Entry, n: Signs, others: Others = {}): (f: Hand
 	return (f) => {
 		const usable = isUsable(f, n);
 		if (!usable) return { t: f.t, light: f.light, usable, good: false };
-		if ('move' in entry) return { t: f.t, light: f.light, usable, good: !!moved?.(f) };
 		if ('net' in entry) {
 			const feats = netFeatures(f);
-			const scores = feats ? netScores(entry.net, feats) : [];
+			// A depth that is no number: this frame cannot be read.
+			if (!feats?.every(Number.isFinite)) return { t: f.t, light: f.light, usable: false, good: false };
+			if ('move' in entry) return { t: f.t, light: f.light, usable, good: !!moved?.(f, feats) };
+			const scores = netScores(entry.net, feats);
 			const own = scores[entry.at];
 			return { t: f.t, light: f.light, usable, good: own >= entry.net.passLine && scores.every((s) => own >= s) };
 		}

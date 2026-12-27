@@ -96,9 +96,8 @@ def move_test(net, move):
     frames of the longest window. The rule of a window is in checker.schema.json, moves."""
     rule, kept = net['moves'], []
 
-    def test(f):
-        feats = net_features(f)[40:75]
-        z = move['hand']['bias'] + sum(w * (v - m) / s for w, v, m, s in zip(move['hand']['weights'], feats, net['mean'][40:75], net['spread'][40:75]))
+    def test(f, feats):
+        z = move['hand']['bias'] + sum(w * (v - m) / s for w, v, m, s in zip(move['hand']['weights'], feats[40:75], net['mean'][40:75], net['spread'][40:75]))
         kept.append((f, 1 / (1 + math.exp(-min(30.0, max(-30.0, z))))))
         kept[:] = [k for k in kept if f['t'] - k[0]['t'] <= max(rule['spansMs'])]
         return any(ends(f['t'], ms) for ms in rule['spansMs'])
@@ -131,10 +130,13 @@ def frame_test(entry, n, others=None):
         usable = is_usable(f, n)
         if not usable:
             return {'t': f['t'], 'light': f['light'], 'usable': False, 'good': False}
+        feats = net_features(f) if 'net' in entry else None
+        if feats and not all(map(math.isfinite, feats)):  # a depth that is no number: this frame cannot be read
+            return {'t': f['t'], 'light': f['light'], 'usable': False, 'good': False}
         if moved:  # good: the move ends here
-            return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': moved(f)}
+            return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': moved(f, feats)}
         if 'net' in entry:  # good: the letter's score is the highest (a tie counts) and at least the pass line
-            scores = net_scores(entry['net'], net_features(f))  # never None: a usable hand has a scale
+            scores = net_scores(entry['net'], feats)  # never None: a usable hand has a scale
             own = scores[entry['at']]
             return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': own >= entry['net']['passLine'] and all(own >= s for s in scores)}
         if not built:
