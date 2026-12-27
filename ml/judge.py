@@ -2,8 +2,8 @@
 examples of shared/rules/signcheck/ unchanged (ml/test_examples.py).
 
 Version 3 (SC-SMARTER-2a), its cases in shared/rules/signcheck/v3/: entries_of gives each letter an entry that carries the
-net, and judge, frame_test and answer_from_marks read it. Usable frames, reasons and hints are as before; net_scores and
-forgiving_step are what is new."""
+net, and judge, frame_test and answer_from_marks read it. Usable frames, reasons and hints are as before; net_scores,
+forgiving_step and, for the signs that move (SC-ALPHABET-1), move_test are what is new."""
 import json
 import math
 from pathlib import Path
@@ -65,7 +65,9 @@ def entries_of(checker):
     if checker['version'] != 3:
         return checker['signs']
     letters = checker['letters']
-    return {s: {'kind': 'hold', 'net': checker, 'at': i, 'lookAlikes': [o for o in letters if o != s]} for i, s in enumerate(letters)}
+    moving = checker.get('moves', {}).get('signs', [])
+    return {**{s: {'kind': 'hold', 'net': checker, 'at': i, 'lookAlikes': [o for o in letters if o != s]} for i, s in enumerate(letters)},
+            **{m['sign']: {'kind': 'hold', 'holdMs': 0, 'net': checker, 'move': m, 'lookAlikes': []} for m in moving}}
 
 
 def net_scores(net, feats):
@@ -78,6 +80,43 @@ def net_scores(net, feats):
     return [1 / (1 + math.exp(-min(30.0, max(-30.0, z)))) for z in layer(units, net['output'])]
 
 
+# A window of a move: its fewest frames, and the least share of its time they must span
+MOVE_FRAMES, MOVE_SPAN = 5, 0.8
+
+
+def about_middle(path):
+    """(the path about its mean point with the longer side of its box as 1, that side); None for the path when it has no size."""
+    size = max(max(p[k] for p in path) - min(p[k] for p in path) for k in (0, 1))
+    mid = [mean([p[k] for p in path]) for k in (0, 1)]
+    return [[(p[0] - mid[0]) / size, (p[1] - mid[1]) / size] for p in path] if size > 0 else None, size
+
+
+def move_test(net, move):
+    """Whether the sign's move ends at this usable frame. Called once per try, with every usable frame in turn: it keeps the
+    frames of the longest window. The rule of a window is in checker.schema.json, moves."""
+    rule, kept = net['moves'], []
+
+    def test(f, feats):
+        z = move['hand']['bias'] + sum(w * (v - m) / s for w, v, m, s in zip(move['hand']['weights'], feats[40:75], net['mean'][40:75], net['spread'][40:75]))
+        kept.append((f, 1 / (1 + math.exp(-min(30.0, max(-30.0, z))))))
+        kept[:] = [k for k in kept if f['t'] - k[0]['t'] <= max(rule['spansMs'])]
+        return any(ends(f['t'], ms) for ms in rule['spansMs'])
+
+    def ends(t, ms):
+        part = [k for k in kept if t - k[0]['t'] <= ms]
+        times = [k[0]['t'] for k in part]
+        if len(part) < MOVE_FRAMES or t - times[0] < MOVE_SPAN * ms or any(b - a > rule['gapMs'] for a, b in zip(times, times[1:])):
+            return False
+        if not mean([k[1] for k in part]) >= rule['handLine']:  # a hand score that is no number never passes
+            return False
+        path, size = about_middle(path_from_frames([k[0] for k in part], move['point']))
+        if path is None or not size >= rule['minMove']:
+            return False
+        own = path_distance(path, move['path'])
+        return own <= move['passLine'] and all(own <= path_distance(path, o['path']) for o in rule['signs'])
+    return test
+
+
 HOLD_START = {'start': None, 'anyGood': False, 'passedAt': None}
 
 
@@ -85,13 +124,19 @@ def frame_test(entry, n, others=None):
     """Called once per try; the look-alikes and weights are built on the try's first usable frame (as judge.ts)."""
     others = others or {}
     built = []
+    moved = move_test(entry['net'], entry['move']) if 'move' in entry else None
 
     def test(f):
         usable = is_usable(f, n)
         if not usable:
             return {'t': f['t'], 'light': f['light'], 'usable': False, 'good': False}
+        feats = net_features(f) if 'net' in entry else None
+        if feats and not all(map(math.isfinite, feats)):  # a depth that is no number: this frame cannot be read
+            return {'t': f['t'], 'light': f['light'], 'usable': False, 'good': False}
+        if moved:  # good: the move ends here
+            return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': moved(f, feats)}
         if 'net' in entry:  # good: the letter's score is the highest (a tie counts) and at least the pass line
-            scores = net_scores(entry['net'], net_features(f))  # never None: a usable hand has a scale
+            scores = net_scores(entry['net'], feats)  # never None: a usable hand has a scale
             own = scores[entry['at']]
             return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': own >= entry['net']['passLine'] and all(own >= s for s in scores)}
         if not built:
@@ -136,7 +181,7 @@ def forgiving_step(run, m, hold):
 
 def hold_run(entry, marks):
     """The run after all marks, by the entry's own rule."""
-    net = entry.get('net')
+    net = None if 'move' in entry else entry.get('net')  # a move passes at its first good frame
     run = FORGIVING_START if net else HOLD_START
     for m in marks:
         run = forgiving_step(run, m, net['hold']) if net else hold_step(run, m, entry['holdMs'])
@@ -151,6 +196,8 @@ def answer_from_marks(entry, frames, marks, n):
     if run['passedAt'] is not None:
         return {'kind': 'matched'}
     dim = mean([m['light'] for m in usable]) < HINT_MARGIN * n['tooDarkBelow']
+    if 'move' in entry:
+        return {'kind': 'not-matched', 'hint': 'light' if dim else 'slower'}
     return {'kind': 'not-matched', 'hint': 'slower' if run['anyGood'] else 'light' if dim else 'distance'}
 
 

@@ -44,5 +44,16 @@ private fun wellFormed(net: NetChecker): Boolean {
         finite(net.mean, 81) && finite(net.spread, 81) && net.spread.all { it >= 1e-6 } &&
         units >= 1 && sized(net.hidden, units, 81) && sized(net.output, letters, units) &&
         net.passLine in 0.5..1.0 &&
-        positive(net.hold.holdMs) && positive(net.hold.forgiveMs) && net.hold.minGood >= 1 && positive(net.hold.goodShare) && net.hold.goodShare <= 1
+        positive(net.hold.holdMs) && positive(net.hold.forgiveMs) && net.hold.minGood >= 1 && positive(net.hold.goodShare) && net.hold.goodShare <= 1 &&
+        (net.moves == null || wellFormed(net.moves, net.letters))
 }
+
+/** The signs that move (SC-ALPHABET-1): the same care, and no sign that is also a letter. */
+private fun wellFormed(m: NetMoves, letters: List<String>): Boolean =
+    m.spansMs.size in 1..8 && m.spansMs.all { positive(it) } && positive(m.gapMs) && positive(m.minMove) &&
+        positive(m.handLine) && m.handLine <= 1 && m.signs.isNotEmpty() &&
+        m.signs.all { s ->
+            s.point in 0..20 && s.path.size == 16 && s.path.all { finite(it, 2) } && positive(s.passLine) &&
+                finite(s.hand.weights, 35) && s.hand.bias.isFinite()
+        } &&
+        (letters + m.signs.map { it.sign }).let { it.toSet().size == it.size }

@@ -452,6 +452,52 @@ describe('webchecker', () => {
 		}
 	});
 
+	it('webchecker: a file with moving signs starts and judges them, and a broken moves part fails the load (SC-ALPHABET-1)', async () => {
+		const moving = JSON.parse(readFileSync(new URL('../../../../shared/rules/signcheck/v3/move-synthetic.json', import.meta.url), 'utf8')) as typeof net;
+		for (const [name, kind] of [
+			['v3-move-matches-at-15-a-second', 'matched'],
+			['v3-move-holding-still-does-not-match', 'not-matched']
+		] as const) {
+			const { frames: take } = moving.examples.find((x) => x.name === name)!.input;
+			let polls = 0;
+			const r = rig({ file: moving.checker, duringWait: () => take.slice(8 * polls, 8 * ++polls).forEach(r.emit) });
+			await r.checker.start();
+			expect((await r.checker.tryOnce('sign-j', 3000)).kind, name).toBe(kind);
+			await expect(r.checker.tryOnce('sign-b', 250), 'no entry').rejects.toEqual(new CheckerError('load'));
+		}
+		type Moves = NonNullable<NetChecker['moves']>;
+		const cases: [string, (m: Moves, f: NetChecker) => void][] = [
+			['moves is null', (_, f) => (f.moves = null as unknown as Moves)],
+			['another field', (m) => Object.assign(m, { more: 1 })],
+			['a missing field', (m) => delete (m as Partial<Moves>).gapMs],
+			['no span', (m) => (m.spansMs = [])],
+			['nine spans', (m) => (m.spansMs = Array.from({ length: 9 }, () => 600))],
+			['a span of 0', (m) => (m.spansMs[0] = 0)],
+			['an endless gap', (m) => (m.gapMs = Infinity)],
+			['a move of no size', (m) => (m.minMove = 0)],
+			['a hand line of 0', (m) => (m.handLine = 0)],
+			['a hand line over 1', (m) => (m.handLine = 1.1)],
+			['no sign', (m) => (m.signs = [])],
+			['a sign twice', (m) => (m.signs[1].sign = m.signs[0].sign)],
+			['a sign that is also a letter', (m, f) => (m.signs[0].sign = f.letters[0])],
+			['a sign that is no sign id', (m) => (m.signs[0].sign = '__proto__')],
+			['another field in a sign', (m) => Object.assign(m.signs[0], { more: 1 })],
+			['point 21 of the hand', (m) => (m.signs[0].point = 21)],
+			['half a point', (m) => (m.signs[0].point = 0.5)],
+			['a path of 15 points', (m) => m.signs[0].path.pop()],
+			['a path point of 3 numbers', (m) => m.signs[0].path[0].push(0)],
+			['a path that is not finite', (m) => (m.signs[0].path[0][0] = NaN)],
+			['an endless pass line', (m) => (m.signs[0].passLine = Infinity)],
+			['a hand of 34 weights', (m) => m.signs[0].hand.weights.pop()],
+			['a hand bias missing', (m) => delete (m.signs[0].hand as Partial<Moves['signs'][number]['hand']>).bias]
+		];
+		for (const [what, change] of cases) {
+			const file = structuredClone(moving.checker);
+			change(file.moves!, file);
+			await expect(rig({ file }).checker.start(), what).rejects.toEqual(new CheckerError('load'));
+		}
+	});
+
 	it('webchecker: a version 3 hold passes over a forgiven gap at the poll it completes, and the ring agrees (SC-SMARTER-2b)', async () => {
 		for (const [name, kind] of [
 			['v3-hold-short-gap-of-no-hand-forgiven', 'matched'],

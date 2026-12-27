@@ -377,6 +377,14 @@ def net_good():
             'hold': {'holdMs': 1000, 'forgiveMs': 250, 'minGood': 5, 'goodShare': 0.75}}
 
 
+def with_moves(d, **changes):
+    """The checker with a good moves part (SC-ALPHABET-1), then changes to that part."""
+    d['moves'] = {'spansMs': [600, 1200], 'gapMs': 400, 'minMove': 1, 'handLine': 0.5, 'signs': [
+        {'sign': 'sign-j', 'point': 20, 'path': [[0, 0] for _ in range(16)], 'passLine': 0.2, 'hand': {'weights': [0] * 35, 'bias': 1}}]}
+    d['moves'].update(changes)
+    return d['moves']
+
+
 # SC-SMARTER-2a: what breaks a version 3 checker: (what, change, the problem as a regex); the same in checker.json and in a case file
 NET_FAULTS = [
     ('a letter twice', lambda d: d.update(letters=['sign-a', 'sign-a']), r'letters holds sign-a twice'),
@@ -398,6 +406,20 @@ NET_FAULTS = [
     ('a pass line over 1', lambda d: d.update(passLine=1.01), r'passLine is over 1'),
     ('a pass line under 0.5', lambda d: d.update(passLine=0.4), r'passLine is 0\.4, under 0\.5'),
     ('a hold of 0 ms', lambda d: d['hold'].update(holdMs=0), r'hold\.holdMs is 0, not above 0'),
+    ('a move sign that is also a letter', lambda d: with_moves(d)['signs'][0].update(sign='sign-a'), r'moves\.signs names sign-a twice, or as a letter too'),
+    ('a move sign twice', lambda d: (lambda s: s.append(s[0]))(with_moves(d)['signs']), r'moves\.signs names sign-j twice, or as a letter too'),
+    ('a move sign with no sign file', lambda d: with_moves(d)['signs'][0].update(sign='sign-zz'), r'moves\.signs names sign-zz, which has no sign file'),
+    ('no move sign', lambda d: with_moves(d, signs=[]), r'moves\.signs has 0 items, the shape needs at least 1'),
+    ('no move window', lambda d: with_moves(d, spansMs=[]), r'moves\.spansMs has 0 items, the shape needs 1 to 8'),
+    ('nine move windows', lambda d: with_moves(d, spansMs=[600] * 9), r'moves\.spansMs has 9 items, the shape needs 1 to 8'),
+    ('a move window of 0 ms', lambda d: with_moves(d, spansMs=[0]), r'moves\.spansMs\[0\] is 0, not above 0'),
+    ('a move of no size', lambda d: with_moves(d, minMove=0), r'moves\.minMove is 0, not above 0'),
+    ('a hand line over 1', lambda d: with_moves(d, handLine=1.5), r'moves\.handLine is over 1'),
+    ('a path of 15 points', lambda d: with_moves(d)['signs'][0]['path'].pop(), r'moves\.signs\[0\]\.path has 15 items, the shape needs 16'),
+    ('a path point of 3 numbers', lambda d: with_moves(d)['signs'][0]['path'][2].append(0), r'moves\.signs\[0\]\.path\[2\] has 3 items, the shape needs 2'),
+    ('a point of the hand over 20', lambda d: with_moves(d)['signs'][0].update(point=21), r'moves\.signs\[0\]\.point is not a point of the hand, 0 to 20'),
+    ('a move pass line of 0', lambda d: with_moves(d)['signs'][0].update(passLine=0), r'moves\.signs\[0\]\.passLine is 0, not above 0'),
+    ('34 hand weights', lambda d: with_moves(d)['signs'][0]['hand']['weights'].pop(), r'moves\.signs\[0\]\.hand\.weights has 34 items, the shape needs 35'),
     ('a good share over 1', lambda d: d['hold'].update(goodShare=75), r'hold\.goodShare is over 1'),
     ('half a good frame', lambda d: d['hold'].update(minGood=4.5), r'hold\.minGood is not of type integer'),
 ]

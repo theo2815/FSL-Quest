@@ -152,7 +152,7 @@
       ]
     },
     "version3": {
-      "description": "Version 3 (SC-SMARTER-2a): one small net for all letters, in place of saved examples. A frame's 81 features (ml/features.py net_features says which, in order) are scaled as (feature - mean) / spread. hidden.weights holds one row of 81 numbers a hidden unit, and output.weights one row a letter with one number a hidden unit; each has one bias a row. letters names the outputs in order. A frame is good for a letter when its score is the highest and at least passLine. hold: good frames must last holdMs, with at most forgiveMs from one good frame to the next, at least minGood good frames, and goodShare of all frames good (ml/judge.py forgiving_step). tools/content.py checker_faults checks what these words cannot say: the sizes that must agree, a letter twice or with no sign file, and passLine and goodShare at most 1.",
+      "description": "Version 3 (SC-SMARTER-2a): one small net for all letters, in place of saved examples. A frame's 81 features (ml/features.py net_features says which, in order) are scaled as (feature - mean) / spread. hidden.weights holds one row of 81 numbers a hidden unit, and output.weights one row a letter with one number a hidden unit; each has one bias a row. letters names the outputs in order. A frame is good for a letter when its score is the highest and at least passLine. hold: good frames must last holdMs, with at most forgiveMs from one good frame to the next, at least minGood good frames, and goodShare of all frames good (ml/judge.py forgiving_step). tools/content.py checker_faults checks what these words cannot say: the sizes that must agree, a letter twice or with no sign file, and passLine and goodShare at most 1. moves, which may be absent, holds the signs that move.",
       "type": "object",
       "required": [
         "version",
@@ -276,6 +276,101 @@
             "goodShare": {
               "type": "number",
               "exclusiveMinimum": 0
+            }
+          }
+        },
+        "moves": {
+          "description": "The moving signs (SC-ALPHABET-1), when the file has any. Each usable frame of a try closes one window for each of spansMs: the usable frames of the last so many ms, at least 5 of them that span at least 0.8 of it. A window matches a sign when the mean of its frames' hand scores is at least handLine (a hand score is the sigmoid of hand.weights on features 41 to 75, scaled as for the net, plus hand.bias), when the path of the hand's point is at least minMove palm lengths across, and when that path, as 16 points about its middle with its longer side as 1, is at most passLine from the sign's path and no nearer to another sign's. No two frames of a window next to each other may be over gapMs apart. The first window that matches passes the try. The maths: ml/judge.py move_test.",
+          "type": "object",
+          "required": [
+            "spansMs",
+            "gapMs",
+            "minMove",
+            "handLine",
+            "signs"
+          ],
+          "properties": {
+            "spansMs": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "gapMs": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minMove": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "handLine": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "signs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "sign",
+                  "point",
+                  "path",
+                  "passLine",
+                  "hand"
+                ],
+                "properties": {
+                  "sign": {
+                    "type": "string",
+                    "pattern": "^sign-[a-z0-9-]+$(?!\\n)"
+                  },
+                  "point": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "path": {
+                    "type": "array",
+                    "minItems": 16,
+                    "maxItems": 16,
+                    "items": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "passLine": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "hand": {
+                    "type": "object",
+                    "required": [
+                      "weights",
+                      "bias"
+                    ],
+                    "properties": {
+                      "weights": {
+                        "type": "array",
+                        "minItems": 35,
+                        "maxItems": 35,
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "bias": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }

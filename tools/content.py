@@ -81,7 +81,18 @@ def checker_faults(d, schema, known):
     sizes += [('output.weights[%d]' % i, 'numbers', row, units) for i, row in enumerate(output['weights'])]
     bad += ['%s has %d %s, not %d' % (at, len(got), what, want) for at, what, got, want in sizes if len(got) != want]
     bad += ['%s is over 1' % at for at, v in (('passLine', d['passLine']), ('hold.goodShare', d['hold']['goodShare'])) if v > 1]
+    if 'moves' in d:
+        moving = [m['sign'] for m in d['moves']['signs']]
+        bad += ['moves.signs names %s twice, or as a letter too' % s for s in dict.fromkeys(moving) if (letters + moving).count(s) > 1]
+        bad += ['moves.signs names %s, which has no sign file' % s for s in moving if s not in known]
+        bad += ['moves.signs[%d].point is not a point of the hand, 0 to 20' % i for i, m in enumerate(d['moves']['signs']) if m['point'] > 20]
+        bad += ['moves.handLine is over 1'] if d['moves']['handLine'] > 1 else []
     return bad
+
+
+def checker_signs(d):
+    """The signs a version 3 checker can judge: its letters, and the signs that move."""
+    return d['letters'] + [m['sign'] for m in d.get('moves', {}).get('signs', [])]
 
 
 def no_nonfinite(tok):
@@ -186,7 +197,7 @@ def main():
                 if net:
                     bad = checker_faults(cd, shapes['checker'], have['sign'])
                     if not bad:
-                        entries = dict.fromkeys(cd['letters'])
+                        entries = dict.fromkeys(checker_signs(cd))
                 else:
                     check(cd, {'$ref': '#/$defs/versions1and2'}, defs, '', bad)
                 fails += [('checker.json', b) for b in bad]

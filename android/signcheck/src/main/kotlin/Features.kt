@@ -97,14 +97,15 @@ private fun median(values: List<Double>): Double {
     return if (v.size % 2 == 1) v[mid] else (v[mid - 1] + v[mid]) / 2
 }
 
-fun pathFromFrames(frames: List<HandFrame>): List<List<Double>> {
+// The path of one point of the hand: the wrist, if not said.
+fun pathFromFrames(frames: List<HandFrame>, point: Int = 0): List<List<Double>> {
     val kept = frames.mapNotNull { f -> mainHand(f)?.takeIf { scale(it, f.aspect) > 0 }?.let { it to f.aspect } }
     if (kept.size < 2) return emptyList()
     val m = median(kept.map { (h, a) -> scale(h, a) })
-    val x0 = kept[0].second * kept[0].first.points[0][0]
-    val y0 = kept[0].first.points[0][1]
+    val x0 = kept[0].second * kept[0].first.points[point][0]
+    val y0 = kept[0].first.points[point][1]
     val pts = kept.map { (h, a) ->
-        listOf((if (h.side == "left") -1 else 1) * (a * h.points[0][0] - x0) / m, (h.points[0][1] - y0) / m)
+        listOf((if (h.side == "left") -1 else 1) * (a * h.points[point][0] - x0) / m, (h.points[point][1] - y0) / m)
     }
     val along = mutableListOf(0.0)
     for (i in 1 until pts.size) along += along[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])

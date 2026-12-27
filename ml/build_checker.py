@@ -359,9 +359,9 @@ def export_main(path, out=None):
     return 0
 
 
-def net_text(m, line, letters):
+def net_text(m, line, letters, moves=None):
     """A net of compare_smarter.py and its pass line as the text of a version 3 checker: 6 significant digits, one line and
-    no line end, as export_main."""
+    no line end, as export_main. moves makes the part of the signs that move from the file's mean and spread (moves.py)."""
     import compare_smarter as cs
 
     def nums(v):
@@ -371,6 +371,8 @@ def net_text(m, line, letters):
             'hidden': {'weights': [nums(r) for r in into.T], 'bias': nums(into_bias)},
             'output': {'weights': [nums(r) for r in out.T], 'bias': nums(out_bias)}, 'passLine': line,
             'hold': {'holdMs': cs.HOLD_MS, 'forgiveMs': cs.FORGIVE_MS, 'minGood': cs.MIN_GOOD, 'goodShare': cs.GOOD_SHARE}}
+    if moves:
+        data['moves'] = moves(data['mean'], data['spread'])
     return json.dumps(data, sort_keys=True, separators=(',', ':'))
 
 
@@ -387,20 +389,22 @@ def net_drift(data, m, P):
 
 def net_main(manifest, build, path):
     """Write the version 3 checker of the pick of SC-SMARTER-1, net/both/variants, taught on every hand of both OS-2c sources
-    without J and Z. E, G and T still wait for their FSL form check: the owner let them into the dev and study builds
-    (2026-12-27), and draft signs never reach a normal build. The seeds are compare_smarter's own, so the same hands give the
-    same bytes. Nothing is written unless the judge, reading the text back, gives the net's own scores."""
+    and, with ml/moves.py, J and Z from their one Drive take each. E, G, T, J and Z still wait for their FSL check: the owner
+    let them into the dev and study builds (2026-12-27), and draft signs never reach a normal build. The seeds are
+    compare_smarter's own, so the same hands give the same bytes. Nothing is written unless the judge, reading the text back,
+    gives the net's own scores."""
     import compare_letters as cl  # here, as they need numpy and import this file
     import compare_smarter as cs
+    import moves as mv
     try:
         n = load_numbers()
-        hands = cs.load(manifest, build, n), cl.load_new(manifest, n)
+        hands, takes = (cs.load(manifest, build, n), cl.load_new(manifest, n)), mv.load_moves(manifest)
     except (OSError, ValueError, RecursionError, KeyError, TypeError) as e:
         print('FAIL %s' % (e if isinstance(e, ValueError) else type(e).__name__))
         return 1
     P, y, calib = cl.everything(*hands)
     m, line = cl.net(P, y, calib, cl.PAIRS24)
-    text = net_text(m, line, cl.A24)
+    text = net_text(m, line, cl.A24, lambda mean, spread: mv.moves_part(takes, P, y, mean, spread, n))
     data = json.loads(text)
     bad = validate(data)
     if not bad:
@@ -412,8 +416,8 @@ def net_main(manifest, build, path):
         return 1
     if not write_checker(path, text):
         return 1
-    print('version 3, %d letters, line %.2f, %d numbers, %d bytes, sha256 %s; %d hands read back, scores within %.1e of the net'
-          % (len(cl.A24), line, cs.numbers_in(m), len(text.encode('utf-8')), hashlib.sha256(text.encode('utf-8')).hexdigest(), len(P), off))
+    print('version 3, %d letters and %d that move, line %.2f, %d numbers, %d bytes, sha256 %s; %d hands read back, scores within %.1e of the net'
+          % (len(cl.A24), len(data['moves']['signs']), line, cs.numbers_in(m), len(text.encode('utf-8')), hashlib.sha256(text.encode('utf-8')).hexdigest(), len(P), off))
     return 0
 
 

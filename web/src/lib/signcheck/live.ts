@@ -19,7 +19,7 @@ export const LIVE_DARK_MS = 700;
 export const LIVE_LIGHT_MS = 200;
 export const LIVE_LIGHT_OVER = 1.2;
 
-/** The try a frame belongs to: the sign's hold rule and this frame's mark, set by tryOnce's collector (null: a move sign). */
+/** The try a frame belongs to: the sign's hold rule and this frame's mark, set by tryOnce's collector (null: a move sign of version 1 or 2). */
 export type LiveTry = Readonly<HoldRule> & { mark: FrameMark | null };
 
 function tell<T>(cbs: Set<(x: T) => void>, x: T) {

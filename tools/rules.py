@@ -10,7 +10,7 @@ Prints one FAIL <file>: <problem> line per problem, one INFO line of counts, the
 import json, math, re, sys
 from pathlib import Path
 
-from content import checker_faults
+from content import checker_faults, checker_signs
 
 NUMBERS = {  # every key numbers.json must hold, with its type; a later task may add keys
     'version': int, 'stars': {'one': int, 'two': int, 'three': int}, 'quizGate': int, 'finalQuestPass': int,
@@ -290,7 +290,7 @@ def _signcheck_examples(d, shown, fails, v3=None):
         if bad:
             fails += [(shown, 'checker.' + b) for b in bad]
             return 0
-        letters = net['letters']
+        letters = checker_signs(net)
     for field in sorted(set(d) - {'version', 'rule', 'about', 'hands', 'examples'} - ({'checker'} if v3 else set())):
         fails.append((shown, '%s is a field the shape does not name' % field))
     if type(d.get('version')) is not int or d['version'] != 1:

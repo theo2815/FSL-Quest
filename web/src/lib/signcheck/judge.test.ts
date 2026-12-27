@@ -6,6 +6,7 @@ import {
 	entriesOf,
 	frameTest,
 	HOLD_START,
+	holdOf,
 	holdStep,
 	judge,
 	netFeatures,
@@ -97,7 +98,7 @@ describe('signcheck version 3 examples', () => {
 				else if (op === 'scores') close(netScores(checker, netFeatures(take[0])!), x.expect.scores!, 1e-6);
 				else if (op === 'frames') {
 					const marks = take.map(frameTest(entries[sign], n, entries));
-					const { passedAt } = marks.reduce((run, m) => stepHold(run, m, checker.hold), HOLD_START);
+					const { passedAt } = marks.reduce((run, m) => stepHold(run, m, holdOf(entries[sign])), HOLD_START);
 					expect({ usable: marks.map((m) => m.usable), good: marks.map((m) => m.good), passedAt }).toEqual(x.expect);
 				} else {
 					const { kind, ...why } = judge(entries[sign], take, n, entries);
@@ -159,6 +160,18 @@ describe('judge', () => {
 		const before = netFeatures(flat)!;
 		for (let i = 40; i < 75; i++) expect(Math.abs(leaned[i] - before[i]), `number ${i}`).toBeLessThanOrEqual(1e-9);
 		expect(Math.hypot(...leaned.slice(75, 78))).toBeCloseTo(1, 9);
+	});
+
+	it('a frame whose depth is no number cannot be used, for a held letter or a move, and the rest of the try still counts (version 3)', () => {
+		const { checker, examples } = netFiles.find((f) => f.file === 'v3/move-synthetic.json')!;
+		const { frames: take } = structuredClone(examples.find((x) => x.name === 'v3-move-matches-at-15-a-second')!.input);
+		take[8].hands[0].points[5][2] = NaN;
+		take[9].hands[0].points[5][2] = Infinity;
+		for (const sign of ['sign-j', 'sign-y']) {
+			const marks = take.map(frameTest(entriesOf(checker)[sign], n));
+			expect(marks.flatMap((m, i) => (m.usable ? [] : [i]))).toEqual([8, 9]);
+		}
+		expect(judge(entriesOf(checker)['sign-j'], take, n)).toEqual({ kind: 'matched' });
 	});
 
 	it('netScores: sums past 30 count as 30, so two letters the net is that sure of tie (version 3)', () => {
