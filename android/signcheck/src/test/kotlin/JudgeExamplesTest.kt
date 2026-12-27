@@ -189,7 +189,7 @@ class JudgeExamplesTest {
     fun theCommittedCheckerLoads() {
         val file = Judge.checkerFrom(File("../../shared/models/checker.json").readText())
         assertEquals(3, file.version)
-        assertEquals(21, file.signs.size) // A to Z without E, G, T, J and Z
+        assertEquals(24, file.signs.size) // A to Z without J and Z
         for ((sign, e) in file.signs) assertTrue(sign, e.net != null)
     }
 

@@ -187,6 +187,7 @@ class Shipped(unittest.TestCase):
         file = cs.read_json(cs.HERE.parent / 'shared/models/checker.json')
         good, forgive = cs.shipped_file()
         self.assertEqual(forgive, file['hold']['forgiveMs'])
+        self.assertEqual(len(good(np.stack([hand(1)]))[0]), len(cs.ASKED))  # the file may hold more letters: E, G and T (SC-ALPHABET-1)
         entries, made = entries_of(file), [frames(hand(i) * (1, 1, 0.3), 1, 1)[0] for i in range(400)]
         n = dict(N, edgeMargin=-9)  # these made hands may leave the picture
         want = [[frame_test(entries[s], n)(f)['good'] for s in cs.ASKED] for f in made]
