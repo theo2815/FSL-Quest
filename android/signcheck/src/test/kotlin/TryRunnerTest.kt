@@ -94,11 +94,11 @@ class TryRunnerTest {
         assertEquals(List(32) { 250L }, waits)
     }
 
-    /** The runner steps the hold itself, a few frames a poll: it must end as the judge does on every version 3 hold. */
+    /** The runner steps the hold itself, a few frames a poll: it must end as the judge does on every version 3 hold and move. */
     @Test
     fun `a version 3 try gives the answer of the shared cases, whether its frames come at once or a few a poll`() = runTest {
-        val cases = v3Cases("hold-synthetic.json") + v3Cases("min-good-synthetic.json")
-        assertEquals(19, cases.size)
+        val cases = v3Cases("hold-synthetic.json") + v3Cases("min-good-synthetic.json") + v3Cases("move-synthetic.json")
+        assertEquals(41, cases.size)
         for (x in cases) {
             val matches = x.expect.answer == "matched" || x.expect.passedAt != null
             assertEquals(x.name, matches, tryOf(x.input, 8000) == CheckAnswer.Matched)

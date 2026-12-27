@@ -6,6 +6,7 @@ import {
 	entriesOf,
 	frameTest,
 	HOLD_START,
+	holdOf,
 	holdStep,
 	judge,
 	netFeatures,
@@ -97,7 +98,7 @@ describe('signcheck version 3 examples', () => {
 				else if (op === 'scores') close(netScores(checker, netFeatures(take[0])!), x.expect.scores!, 1e-6);
 				else if (op === 'frames') {
 					const marks = take.map(frameTest(entries[sign], n, entries));
-					const { passedAt } = marks.reduce((run, m) => stepHold(run, m, checker.hold), HOLD_START);
+					const { passedAt } = marks.reduce((run, m) => stepHold(run, m, holdOf(entries[sign])), HOLD_START);
 					expect({ usable: marks.map((m) => m.usable), good: marks.map((m) => m.good), passedAt }).toEqual(x.expect);
 				} else {
 					const { kind, ...why } = judge(entries[sign], take, n, entries);

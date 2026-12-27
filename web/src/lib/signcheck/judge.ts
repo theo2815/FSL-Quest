@@ -59,6 +59,13 @@
  * Hold (forgivingStep). A run starts at a good frame and lives while two good frames next to each other are at most
  * forgiveMs apart; a bad frame inside it counts in all. It passes at a good frame at least holdMs after its start, with at
  * least minGood good frames that are at least goodShare of all its frames.
+ * Move of version 3 (moveTest, SC-ALPHABET-1). The file's moves part holds the signs that move; checker.schema.json has the
+ * rule. A usable frame is good when the move ends at it: for one of spansMs, the usable frames of the last so many ms are
+ * at least MOVE_FRAMES, span at least MOVE_SPAN of it, have no two next to each other over gapMs apart, and match: the mean
+ * hand score is at least handLine (1 / (1 + exp(-z)), z = numbers 41 to 75 scaled as above . hand.weights + hand.bias held
+ * to -30 to 30), and pathFromFrames of the sign's point, about its mean point with the longer side of its box as 1
+ * (aboutMiddle), is at most passLine from the sign's path and no nearer to another's, that side being at least minMove.
+ * One good frame passes the try. The hint is light when dim, as above, else slower.
  */
 import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
@@ -98,10 +105,15 @@ export type NetChecker = {
 	output: Layer;
 	passLine: number;
 	hold: ForgivingHold;
+	moves?: { spansMs: number[]; gapMs: number; minMove: number; handLine: number; signs: NetMove[] };
 };
+// A sign that moves: the point of the hand whose path is read, and the path it must follow.
+export type NetMove = { sign: SignId; point: number; path: number[][]; passLine: number; hand: { weights: number[]; bias: number } };
 // One letter of a version 3 checker: the net it shares with the others, and its place in the scores.
 export type NetEntry = { kind: 'hold'; net: NetChecker; at: number };
-export type Entry = SignEntry | NetEntry;
+// One moving sign of it. Its kind is hold because its frames are marked one by one, as a hold's are.
+export type MoveEntry = { kind: 'hold'; net: NetChecker; move: NetMove };
+export type Entry = SignEntry | NetEntry | MoveEntry;
 export type Others = Readonly<Record<SignId, Entry>>;
 
 type Hand = HandFrame['hands'][number];
@@ -176,16 +188,22 @@ export function netFeatures(f: HandFrame): number[] | null {
 
 const layer = (v: readonly number[], to: Layer) => to.weights.map((row, j) => row.reduce((sum, w, i) => sum + w * v[i], 0) + to.bias[j]);
 
+const sure = (z: number) => 1 / (1 + Math.exp(-Math.min(30, Math.max(-30, z))));
+const scaled = (net: NetChecker, features: readonly number[]) => features.map((v, i) => (v - net.mean[i]) / net.spread[i]);
+
 export function netScores(net: NetChecker, features: readonly number[]): number[] {
-	const x = features.map((v, i) => (v - net.mean[i]) / net.spread[i]);
+	const x = scaled(net, features);
 	const units = layer(x, net.hidden).map((u) => Math.max(0, u));
-	return layer(units, net.output).map((z) => 1 / (1 + Math.exp(-Math.min(30, Math.max(-30, z)))));
+	return layer(units, net.output).map(sure);
 }
 
 // The entries of a checker file, one a sign.
 export function entriesOf(file: { version: 1 | 2; signs: Record<SignId, SignEntry> } | NetChecker): Others {
 	if (file.version !== 3) return file.signs;
-	return Object.fromEntries(file.letters.map((id, at) => [id, { kind: 'hold', net: file, at }]));
+	return Object.fromEntries<Entry>([
+		...file.letters.map((id, at): [SignId, Entry] => [id, { kind: 'hold', net: file, at }]),
+		...(file.moves?.signs ?? []).map((move): [SignId, Entry] => [move.sign, { kind: 'hold', net: file, move }])
+	]);
 }
 
 function weights(entry: SignEntry): number[] | null {
@@ -212,7 +230,8 @@ function median(values: readonly number[]): number {
 	return v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
 }
 
-export function pathFromFrames(frames: readonly HandFrame[]): number[][] {
+// The path of one point of the hand: the wrist, if not said.
+export function pathFromFrames(frames: readonly HandFrame[], point = 0): number[][] {
 	const kept = frames.flatMap((f) => {
 		const h = mainHand(f);
 		const a = f.aspect ?? 1;
@@ -220,9 +239,9 @@ export function pathFromFrames(frames: readonly HandFrame[]): number[][] {
 	});
 	if (kept.length < 2) return [];
 	const m = median(kept.map(({ h, a }) => scale(h, a)));
-	const x0 = kept[0].a * kept[0].h.points[0][0];
-	const y0 = kept[0].h.points[0][1];
-	const pts = kept.map(({ h, a }) => [((h.side === 'left' ? -1 : 1) * (a * h.points[0][0] - x0)) / m, (h.points[0][1] - y0) / m]);
+	const x0 = kept[0].a * kept[0].h.points[point][0];
+	const y0 = kept[0].h.points[point][1];
+	const pts = kept.map(({ h, a }) => [((h.side === 'left' ? -1 : 1) * (a * h.points[point][0] - x0)) / m, (h.points[point][1] - y0) / m]);
 	const along = [0];
 	for (let i = 1; i < pts.length; i++) along.push(along[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
 	const total = along[along.length - 1];
@@ -288,13 +307,48 @@ export type FrameMark = { readonly t: number; readonly light: number; readonly u
 export type HoldRun = { readonly start: number | null; readonly anyGood: boolean; readonly passedAt: number | null; readonly last?: number; readonly good?: number; readonly all?: number };
 export const HOLD_START: HoldRun = { start: null, anyGood: false, passedAt: null };
 
+const MOVE_FRAMES = 5;
+const MOVE_SPAN = 0.8;
+
+function aboutMiddle(path: readonly number[][]): { path: number[][]; size: number } {
+	const [xs, ys] = [path.map((p) => p[0]), path.map((p) => p[1])];
+	const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+	const [x, y] = [mean(xs), mean(ys)];
+	return { path: path.map((p) => [(p[0] - x) / size, (p[1] - y) / size]), size };
+}
+
+// Whether the sign's move ends at this usable frame. Called once per try, with every usable frame in turn.
+function moveTest(net: NetChecker, move: NetMove): (f: HandFrame) => boolean {
+	const rule = net.moves;
+	if (!rule) return () => false;
+	const longest = Math.max(...rule.spansMs);
+	let kept: { f: HandFrame; hand: number }[] = [];
+	const ends = (t: number, ms: number) => {
+		const part = kept.filter((k) => t - k.f.t <= ms);
+		if (part.length < MOVE_FRAMES || t - part[0].f.t < MOVE_SPAN * ms) return false;
+		if (part.some((k, i) => i > 0 && k.f.t - part[i - 1].f.t > rule.gapMs)) return false;
+		if (!(mean(part.map((k) => k.hand)) >= rule.handLine)) return false; // a hand score that is no number never passes
+		const { path, size } = aboutMiddle(pathFromFrames(part.map((k) => k.f), move.point));
+		if (!(size >= rule.minMove)) return false;
+		const own = pathDistance(path, move.path);
+		return own <= move.passLine && rule.signs.every((o) => own <= pathDistance(path, o.path));
+	};
+	return (f) => {
+		const x = scaled(net, netFeatures(f) ?? []).slice(40, 75);
+		kept = [...kept.filter((k) => f.t - k.f.t <= longest), { f, hand: sure(x.reduce((sum, v, i) => sum + v * move.hand.weights[i], 0) + move.hand.bias) }];
+		return rule.spansMs.some((ms) => ends(f.t, ms));
+	};
+}
+
 // Called once per try. The look-alikes and weights are built on the try's first usable frame, so a missing look-alike
 // throws only then, as judge does (a try with no usable frame still answers can't-see).
 export function frameTest(entry: Entry, n: Signs, others: Others = {}): (f: HandFrame) => FrameMark {
 	let built: { alike: readonly SignEntry[]; w: readonly number[] | null } | undefined;
+	const moved = 'move' in entry ? moveTest(entry.net, entry.move) : null;
 	return (f) => {
 		const usable = isUsable(f, n);
 		if (!usable) return { t: f.t, light: f.light, usable, good: false };
+		if ('move' in entry) return { t: f.t, light: f.light, usable, good: !!moved?.(f) };
 		if ('net' in entry) {
 			const feats = netFeatures(f);
 			const scores = feats ? netScores(entry.net, feats) : [];
@@ -330,7 +384,8 @@ function forgivingStep(run: HoldRun, m: FrameMark, hold: ForgivingHold): HoldRun
 }
 
 // The hold rule of an entry, and one mark further by it: the try, the answer and the live ring all step a run here.
-export const holdOf = (entry: Entry): HoldRule => ('net' in entry ? entry.net.hold : { holdMs: entry.holdMs });
+// A move passes at its first good frame.
+export const holdOf = (entry: Entry): HoldRule => ('move' in entry ? { holdMs: 0 } : 'net' in entry ? entry.net.hold : { holdMs: entry.holdMs });
 export const stepHold = (run: HoldRun, m: FrameMark, rule: HoldRule): HoldRun =>
 	'forgiveMs' in rule ? forgivingStep(run, m, rule) : holdStep(run, m, rule.holdMs);
 
@@ -344,6 +399,7 @@ export function answerFromMarks(entry: Entry, frames: readonly HandFrame[], mark
 		if (run.passedAt !== null) return { kind: 'matched' };
 	}
 	const dim = mean(usable.map((m) => m.light)) < HINT_MARGIN * n.tooDarkBelow;
+	if ('move' in entry) return { kind: 'not-matched', hint: dim ? 'light' : 'slower' };
 	return { kind: 'not-matched', hint: run.anyGood ? 'slower' : dim ? 'light' : 'distance' };
 }
 

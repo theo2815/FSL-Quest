@@ -115,7 +115,7 @@ class JudgeExamplesTest {
         assertEquals(emptyList<String>(), problems)
         val named = setOf(
             "frames-synthetic.json", "hold-synthetic.json", "move-synthetic.json", "reasons-synthetic.json",
-            "v3/hold-synthetic.json", "v3/min-good-synthetic.json", "v3/net-synthetic.json",
+            "v3/hold-synthetic.json", "v3/min-good-synthetic.json", "v3/move-synthetic.json", "v3/net-synthetic.json",
         )
         assertTrue("${files.keys}", files.keys.containsAll(named) && files.values.all { it.isNotEmpty() })
         // Every case file under the folder ran, whatever folder it sits in: a new one is never skipped in silence.
@@ -124,7 +124,7 @@ class JudgeExamplesTest {
         assertEquals(files.values.sumOf { it.size }, ran.values.sum())
         assertEquals(setOf("judge", "features", "frames", "v3 judge", "v3 features", "v3 frames", "v3 scores"), ran.keys)
         val v3 = ran.filterKeys { it.startsWith("v3 ") }.values.sum()
-        assertTrue("only $v3 version 3 cases ran, there are 65", v3 >= 65)
+        assertTrue("only $v3 version 3 cases ran, there are 87", v3 >= 87)
     }
 
     /** Leaning a hand back changes no angle and no length between its points, seen from the hand (each over its 3D size). */

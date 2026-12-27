@@ -77,14 +77,47 @@ const above0 = (v: unknown) => num(v) && v > 0;
 const layerOf = (v: NetChecker['hidden'], rows: number, width: number) =>
 	only(v, ['weights', 'bias']) && listOf(v.weights, rows, (r) => listOf(r, width, num)) && listOf(v.bias, rows, num);
 
+const signId = (id: unknown): id is string => typeof id === 'string' && /^sign-[a-z0-9-]+$/.test(id);
+
+// The signs that move (SC-ALPHABET-1): the same care, and no sign that is also a letter.
+function wellFormedMoves(m: NetChecker['moves'], letters: readonly string[]): boolean {
+	return (
+		only(m, ['spansMs', 'gapMs', 'minMove', 'handLine', 'signs']) &&
+		!!m &&
+		Array.isArray(m.spansMs) &&
+		m.spansMs.length > 0 &&
+		m.spansMs.every(above0) &&
+		above0(m.gapMs) &&
+		above0(m.minMove) &&
+		above0(m.handLine) &&
+		m.handLine <= 1 &&
+		Array.isArray(m.signs) &&
+		m.signs.length > 0 &&
+		m.signs.every(
+			(s) =>
+				only(s, ['sign', 'point', 'path', 'passLine', 'hand']) &&
+				signId(s.sign) &&
+				Number.isInteger(s.point) &&
+				s.point >= 0 &&
+				s.point <= 20 &&
+				listOf(s.path, 16, (p) => listOf(p, 2, num)) &&
+				above0(s.passLine) &&
+				only(s.hand, ['weights', 'bias']) &&
+				listOf(s.hand.weights, 35, num) &&
+				num(s.hand.bias)
+		) &&
+		new Set([...letters, ...m.signs.map((s) => s.sign)]).size === letters.length + m.signs.length
+	);
+}
+
 // The same for a version 3 file (SC-SMARTER-2b), as tools/content.py checker_faults: its own fields and no other, sizes
 // that agree, every number finite and in its range, and each letter a sign id, once.
 function wellFormedNet(f: NetChecker): boolean {
 	return (
-		only(f, ['version', 'letters', 'mean', 'spread', 'hidden', 'output', 'passLine', 'hold']) &&
+		only(f, ['version', 'letters', 'mean', 'spread', 'hidden', 'output', 'passLine', 'hold', ...(Object.hasOwn(f, 'moves') ? ['moves'] : [])]) &&
 		Array.isArray(f.letters) &&
 		f.letters.length >= 2 &&
-		f.letters.every((id) => typeof id === 'string' && /^sign-[a-z0-9-]+$/.test(id)) &&
+		f.letters.every(signId) &&
 		new Set(f.letters).size === f.letters.length &&
 		listOf(f.mean, 81, num) &&
 		listOf(f.spread, 81, (x) => num(x) && x >= 1e-6) &&
@@ -101,7 +134,8 @@ function wellFormedNet(f: NetChecker): boolean {
 		Number.isInteger(f.hold.minGood) &&
 		f.hold.minGood >= 1 &&
 		above0(f.hold.goodShare) &&
-		f.hold.goodShare <= 1
+		f.hold.goodShare <= 1 &&
+		(!Object.hasOwn(f, 'moves') || wellFormedMoves(f.moves, f.letters))
 	);
 }
 

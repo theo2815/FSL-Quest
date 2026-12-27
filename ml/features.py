@@ -109,14 +109,15 @@ def median(values):
     return v[mid] if len(v) % 2 else (v[mid - 1] + v[mid]) / 2
 
 
-def path_from_frames(frames):
+def path_from_frames(frames, point=0):
+    """The path of one point of the hand (the wrist, if not said), as judge.ts pathFromFrames."""
     kept = [(h, f.get('aspect', 1)) for f, h in ((f, main_hand(f)) for f in frames)
             if h is not None and scale(h, f.get('aspect', 1)) > 0]
     if len(kept) < 2:
         return []
     m = median([scale(h, a) for h, a in kept])
-    x0, y0 = kept[0][1] * kept[0][0]['points'][0][0], kept[0][0]['points'][0][1]
-    pts = [[((-1 if h['side'] == 'left' else 1) * (a * h['points'][0][0] - x0)) / m, (h['points'][0][1] - y0) / m] for h, a in kept]
+    x0, y0 = kept[0][1] * kept[0][0]['points'][point][0], kept[0][0]['points'][point][1]
+    pts = [[((-1 if h['side'] == 'left' else 1) * (a * h['points'][point][0] - x0)) / m, (h['points'][point][1] - y0) / m] for h, a in kept]
     along = [0.0]
     for i in range(1, len(pts)):
         along.append(along[i - 1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
