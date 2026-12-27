@@ -454,13 +454,13 @@ describe('webchecker', () => {
 
 	it('webchecker: a file with moving signs starts and judges them, and a broken moves part fails the load (SC-ALPHABET-1)', async () => {
 		const moving = JSON.parse(readFileSync(new URL('../../../../shared/rules/signcheck/v3/move-synthetic.json', import.meta.url), 'utf8')) as typeof net;
-		const takeOf = (name: string) => moving.examples.find((x) => x.name === name)!.input.frames;
 		for (const [name, kind] of [
 			['v3-move-matches-at-15-a-second', 'matched'],
 			['v3-move-holding-still-does-not-match', 'not-matched']
 		] as const) {
+			const { frames: take } = moving.examples.find((x) => x.name === name)!.input;
 			let polls = 0;
-			const r = rig({ file: moving.checker, duringWait: () => takeOf(name).slice(8 * polls, 8 * ++polls).forEach(r.emit) });
+			const r = rig({ file: moving.checker, duringWait: () => take.slice(8 * polls, 8 * ++polls).forEach(r.emit) });
 			await r.checker.start();
 			expect((await r.checker.tryOnce('sign-j', 3000)).kind, name).toBe(kind);
 			await expect(r.checker.tryOnce('sign-b', 250), 'no entry').rejects.toEqual(new CheckerError('load'));

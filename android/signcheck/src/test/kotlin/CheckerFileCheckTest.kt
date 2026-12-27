@@ -173,7 +173,7 @@ class CheckerFileCheckTest {
         for (at in listOf("", "signs.0.", "signs.0.hand.")) assertFalse("another field ${at}x", put("${at}x", "1"))
         val refused = listOf(
             "spansMs" to "[]", "spansMs.0" to "0", "gapMs" to "0", "gapMs" to "1e999", "minMove" to "0", "handLine" to "0", "handLine" to "1.01",
-            "signs" to "[]", "signs.0.sign" to ""sign-z"", "signs.0.sign" to ""sign-y"", "signs.0.point" to "21", "signs.0.point" to "-1",
+            "signs" to "[]", "signs.0.sign" to "\"sign-z\"", "signs.0.sign" to "\"sign-y\"", "signs.0.point" to "21", "signs.0.point" to "-1",
             "signs.0.point" to "0.5", "signs.0.path.0.0" to "1e999", "signs.0.passLine" to "0", "signs.0.passLine" to "1e999", "signs.0.hand.bias" to "1e999",
         )
         for ((path, value) in refused) assertFalse("$path $value", put(path, value))
