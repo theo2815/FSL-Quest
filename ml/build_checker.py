@@ -395,7 +395,7 @@ def net_main(manifest, build, path):
     try:
         n = load_numbers()
         hands = cs.load(manifest, build, n), cl.load_new(manifest, n)
-    except (OSError, ValueError, RecursionError, KeyError) as e:
+    except (OSError, ValueError, RecursionError, KeyError, TypeError) as e:
         print('FAIL %s' % (e if isinstance(e, ValueError) else type(e).__name__))
         return 1
     P, y, calib = cl.everything(*hands)

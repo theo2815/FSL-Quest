@@ -211,7 +211,7 @@ def main(argv):
     n = load_numbers()
     try:
         old, new = cs.load(argv[0], argv[1], n), load_new(argv[0], n)
-    except (OSError, ValueError, RecursionError, KeyError) as e:
+    except (OSError, ValueError, RecursionError, KeyError, TypeError) as e:
         print('FAIL %s' % (e if isinstance(e, ValueError) else type(e).__name__))
         return 1
     print('E, G, T: %d stills (%s), %d Drive takes, %d made tries' % (len(new['kP']), ', '.join('%s %s' % (s[-1].upper(), '+'.join(
