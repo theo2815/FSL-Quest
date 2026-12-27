@@ -38,6 +38,10 @@
       "state": "draft"
     },
     {
+      "sign": "sign-j",
+      "state": "draft"
+    },
+    {
       "sign": "sign-k",
       "state": "draft"
     },
@@ -95,6 +99,10 @@
     },
     {
       "sign": "sign-y",
+      "state": "draft"
+    },
+    {
+      "sign": "sign-z",
       "state": "draft"
     }
   ]

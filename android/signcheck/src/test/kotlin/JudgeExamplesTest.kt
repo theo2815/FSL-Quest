@@ -189,8 +189,9 @@ class JudgeExamplesTest {
     fun theCommittedCheckerLoads() {
         val file = Judge.checkerFrom(File("../../shared/models/checker.json").readText())
         assertEquals(3, file.version)
-        assertEquals(24, file.signs.size) // A to Z without J and Z
-        for ((sign, e) in file.signs) assertTrue(sign, e.net != null)
+        assertEquals(26, file.signs.size) // A to Z
+        assertTrue(wellFormed(file))
+        for ((sign, e) in file.signs) assertEquals(sign, sign == "sign-j" || sign == "sign-z", e.net != null && e.move != null)
     }
 
     /** As judge.ts: it throws, and a per-frame test throws only once a usable frame is tested. */
