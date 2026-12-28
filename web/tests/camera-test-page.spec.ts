@@ -121,12 +121,22 @@ test('test-page: a wrong try names the letter really signed, Copy results gives 
 	await tap(page, w('sctest.copy'));
 	await expect(page.getByText(w('sctest.copied'))).toBeVisible();
 	const copied = await page.evaluate(() => navigator.clipboard.readText());
-	expect(copied.replaceAll('\r', '')).toMatch(/Checker file: version \d+ \([0-9a-f]{12}\)\n[^]*A: 1 of 1\n[^]*A asked, S signed: 1 of 1 accepted$/);
+	expect(copied.replaceAll('\r', '')).toMatch(/Checker file: version \d+ \([0-9a-f]{12}\)\n[^]*A: 1 of 1\n[^]*A asked, S signed: 1 of 1 accepted\n[^]*\nBrowser: Mozilla\/5\.0 [^\n]+$/);
 	await tap(page, settings['s43.clear'].en);
 	await expect(letter(page, 'A')).toHaveText('A1/1');
 	await tap(page, w('sctest.clearSure'));
 	await expect(letter(page, 'A')).toHaveText('A');
 	await expect(page.getByText('A asked, S signed')).toHaveCount(0);
+});
+
+test.describe('on a phone', () => {
+	test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 780 } });
+	test('FR-46 test-page: a refused camera on a phone names its settings, never an icon in the address bar', async ({ page }) => {
+		await openWith(page, [], { failStart: 'refused' });
+		await letter(page, 'A').click();
+		await expect(result(page)).toContainText(say('s17b.msg.blocked'));
+		await expect(result(page)).not.toContainText(say('s17.web'));
+	});
 });
 
 test('FR-46 test-page: a refused camera is said with the way to fix it, and nothing is counted', async ({ page }) => {

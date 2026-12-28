@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { chromium, expect, test, type Page } from '@playwright/test';
+import { FILE_CAMERA } from './file-camera.ts';
 import { blockOtherHosts } from './gallery-checks.ts';
 import { sendPolicy, violations } from './headers-fixture.ts';
 
@@ -63,4 +64,30 @@ test('FR-42 worker: with no policy at all the tracker\'s close sends no request 
 	await stop(page);
 	await page.waitForTimeout(2_000);
 	expect(otherHosts, 'requests to another host').toEqual([]);
+});
+
+// Chrome and Firefox on an iPhone say Safari with no Version part: the library then asks for a page's canvas, and a worker
+// has no page (phone-camera-web).
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+for (const name of ['CriOS/153.0.0.0', 'FxiOS/155.0'])
+	test.describe(name, () => {
+		test.use({ userAgent: `${IPHONE} ${name} Mobile/15E148 Safari/604.1` });
+		test(`NFR-35 worker: the tracker opens under the browser name ${name} of an iPhone`, async ({ page }) => {
+			await openProbe(page);
+			await start(page);
+			await expect.poll(() => page.evaluate(() => (window as unknown as { __eyesProbe: Probe }).__eyesProbe.frames.length)).toBeGreaterThan(0);
+			await stop(page);
+		});
+	});
+
+test('NFR-35 worker: a browser with no WebGL in a worker is told as too old, not as a slow load', async () => {
+	// Its own Chrome: only launch flags take WebGL away inside a worker.
+	const browser = await chromium.launch({ channel: 'chrome', args: [...FILE_CAMERA, '--use-fake-ui-for-media-stream', '--disable-gpu', '--disable-software-rasterizer'] });
+	try {
+		const page = await (await browser.newContext({ permissions: ['camera'] })).newPage();
+		await openProbe(page);
+		await expect(start(page)).rejects.toThrow('too-old');
+	} finally {
+		await browser.close();
+	}
 });

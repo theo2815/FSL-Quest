@@ -1119,9 +1119,9 @@
     "screen": "SCR-18",
     "kind": "message",
     "icon": null,
-    "en": "This browser is too old for Sign Check.",
-    "fil": "Masyadong luma ang browser na ito para sa Sign Check.",
-    "ceb": "Daan na kaayo kini nga browser para sa Sign Check.",
+    "en": "Sign Check cannot run in this browser. Open this page in the newest Chrome or Safari.",
+    "fil": "Hindi gagana ang Sign Check sa browser na ito. Buksan ang pahinang ito sa pinakabagong Chrome o Safari.",
+    "ceb": "Dili molihok ang Sign Check niini nga browser. Ablihi kini nga panid sa pinakabag-o nga Chrome o Safari.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s18b.failed.tooold.phone": {

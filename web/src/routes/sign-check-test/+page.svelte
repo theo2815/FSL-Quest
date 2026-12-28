@@ -27,6 +27,7 @@
 						return { name: meaning(s, lang()), photoSrc: s.media?.photo };
 					},
 					file: checkerFile.CHECKER_FILE,
+					browser: navigator.userAgent,
 					// Reached at each call: a browser that blocks site data throws on the word itself, and counts.ts catches it there.
 					storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) },
 					now: () => performance.now(),
@@ -37,8 +38,8 @@
 	// The camera goes off on leaving the page and on a hidden tab (FR-54); the next tap on a letter opens it again.
 	$effect(() => {
 		if (!holder) return;
-		const hidden = () => document.visibilityState === 'hidden' && holder.stop();
-		const gone = () => holder.stop();
+		const hidden = () => document.visibilityState === 'hidden' && holder.stop('the page was hidden');
+		const gone = () => holder.stop('the page was left');
 		document.addEventListener('visibilitychange', hidden);
 		addEventListener('pagehide', gone);
 		return () => {
