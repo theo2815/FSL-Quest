@@ -17,6 +17,9 @@ export function failureOf(error: unknown): CheckerFailure {
 	return 'in-use';
 }
 
+// How long Chrome's own banner on Android may wait for an answer (10.6 s measured: Android 17, Chrome 145), and a little more.
+const PHONE_ASKS_MS = 12_000;
+
 async function cameraPermission(): Promise<PermissionStatus | null> {
 	try {
 		return await navigator.permissions.query({ name: 'camera' });
@@ -74,7 +77,10 @@ export function createCamera(): Camera {
 		window.addEventListener('pagehide', stop);
 		try {
 			// No camera words at all: an app's built-in browser, or a page that is not secure. No camera to plug in helps there.
-			if (!navigator.mediaDevices) throw new CheckerError('too-old');
+			if (!navigator.mediaDevices) {
+				note(`the browser gives this page no camera, secure page: ${window.isSecureContext}`);
+				throw new CheckerError('too-old');
+			}
 			const now = await cameraPermission();
 			note(`camera asked, permission ${now?.state ?? 'not told'}`);
 			// A denied permission is never asked again from code (SR-12).
@@ -86,10 +92,11 @@ export function createCamera(): Camera {
 				if (stops === asked) set(now?.state === 'granted', false);
 			};
 			if (now?.state === 'prompt') now.addEventListener('change', answered);
-			// Android has a camera question of its own: Chrome says granted for the site while the phone still asks, and it ends
-			// that wait itself after about ten seconds (measured on Android 17, Chrome 145, phone-camera-web).
-			const phoneMayAsk = /Android/.test(navigator.userAgent);
+			// Android has a camera question of its own: Chrome says granted for the site while the phone still asks. That question
+			// takes the page's focus, so a page that has it after a while waits for a camera that hangs, not for a person.
+			const phoneMayAsk = now?.state === 'granted' && /Android/.test(navigator.userAgent);
 			if (stops === asked) set(now?.state !== 'prompt', now?.state !== 'granted' || phoneMayAsk);
+			const phoneAsks = phoneMayAsk ? setInterval(() => stops === asked && document.hasFocus() && set(true, false), PHONE_ASKS_MS) : undefined;
 			try {
 				opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
 			} catch (e) {
@@ -97,6 +104,7 @@ export function createCamera(): Camera {
 				throw new CheckerError(failureOf(e));
 			} finally {
 				now?.removeEventListener('change', answered);
+				clearInterval(phoneAsks);
 			}
 			if (stream || stops !== asked) {
 				// Two opens raced, or stop() came while the browser was asking: the camera never stays on behind a stop.

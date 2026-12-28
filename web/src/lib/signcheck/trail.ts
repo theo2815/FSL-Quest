@@ -11,7 +11,8 @@ export function beginTrail(): void {
 
 export function note(step: string, error?: unknown): void {
 	const words = error instanceof Error ? `${error.name} ${error.message}` : typeof error === 'string' ? error : '';
-	const why = words && `: ${words}`.slice(0, 160);
+	// No address: on a developer's own server it can hold the name of the person's folder.
+	const why = words && `: ${words.replace(/\w+:\/\/\S+/g, '<address>')}`.slice(0, 160);
 	lines.push(`${((performance.now() - from) / 1000).toFixed(1)} s ${step}${why}`);
 }
 

@@ -269,6 +269,27 @@ describe('camera', () => {
 		expect(camera.isAsking()).toBe(false);
 	});
 
+	it("FR-45 camera: on Android a camera that never answers ends the asking after a while, but never while the phone's question covers the page", async () => {
+		vi.useFakeTimers();
+		try {
+			let focus = false;
+			vi.stubGlobal('document', { hasFocus: () => focus });
+			vi.stubGlobal('navigator', { mediaDevices: { getUserMedia }, permissions: { query }, userAgent: 'Mozilla/5.0 (Linux; Android 10; K) Chrome/145.0.0.0 Mobile Safari/537.36' });
+			status.state = 'granted';
+			getUserMedia.mockReturnValueOnce(new Promise(() => {}));
+			const camera = createCamera();
+			void camera.open();
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(camera.isAsking()).toBe(true);
+			focus = true;
+			await vi.advanceTimersByTimeAsync(12_000);
+			expect(camera.isAsking()).toBe(false);
+			expect(camera.isOn()).toBe(true);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('FR-45 camera: a refused open that was stopped before never ends the asking of a newer one', async () => {
 		let refuse!: (e: Error) => void;
 		getUserMedia.mockReturnValueOnce(new Promise<MediaStream>((_, no) => (refuse = no))).mockReturnValueOnce(new Promise(() => {}));
