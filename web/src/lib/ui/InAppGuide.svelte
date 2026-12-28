@@ -9,8 +9,8 @@
 	import { inAppBrowser, openLink, type InApp } from './inapp.ts';
 	import Button from './Button.svelte';
 	import Disclosure from './Disclosure.svelte';
+	import Facts from './Facts.svelte';
 	import InlineStatus from './InlineStatus.svelte';
-	import Instruction from './Instruction.svelte';
 	import Note from './Note.svelte';
 
 	type Props = {
@@ -41,13 +41,16 @@
 
 {#if browser}
 	<div class="guide" data-in-app-guide>
-		<Note text={t('inapp.why')} />
-		<p>{t('inapp.progress')}</p>
-		{#if browser.opens}<Button kind="second" icon="globe" label={t('inapp.open')} onclick={() => (location.href = openLink(url))} />{/if}
+		<Note text="{t('inapp.why')} {t('inapp.progress')}" />
+		{#if browser.opens}<Button kind={brief ? 'second' : 'main'} icon="globe" label={t('inapp.open')} onclick={() => (location.href = openLink(url))} />{/if}
 		<Disclosure label={t(browser.opens ? 'inapp.else' : 'inapp.how')} open={!brief && !browser.opens}>
-			<Instruction icon="menu" text={t('inapp.step.menu')} />
-			<Instruction icon="globe" text={t('inapp.step.choose')} />
-			<Instruction icon="copy" text={t('inapp.step.copy')} />
+			<Facts
+				items={[
+					{ icon: 'menu', text: t('inapp.step.menu') },
+					{ icon: 'globe', text: t('inapp.step.choose') },
+					{ icon: 'copy', text: t('inapp.step.copy') }
+				]}
+			/>
 			<p class="link" bind:this={link}>{url}</p>
 			<Button kind="second" icon="copy" label={t('inapp.copy')} onclick={copy} />
 			<div role="status">
@@ -63,10 +66,8 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 	}
-	p {
-		margin: 0;
-	}
 	.link {
+		margin: 0;
 		overflow-wrap: anywhere;
 		-webkit-user-select: all;
 		user-select: all;

@@ -11,4 +11,5 @@
 	<div class="cell"><InAppGuide {t} {url} browser={{ opens: false }} /><small>steps only, such as on an iPhone</small></div>
 	<div class="cell"><InAppGuide {t} {url} browser={{ opens: true }} /><small>with the button, such as Facebook on Android</small></div>
 	<div class="cell"><InAppGuide {t} {url} brief browser={{ opens: false }} /><small>before a camera step, steps only</small></div>
+	<div class="cell"><InAppGuide {t} {url} brief browser={{ opens: true }} /><small>before a camera step, with the button</small></div>
 </div>

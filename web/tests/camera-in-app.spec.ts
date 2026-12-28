@@ -15,7 +15,7 @@ const CAMERA_STEP = '/lesson/lesson-alphabet-1/sign-check';
 const best = { id: 'lesson-alphabet-1', quiz: 5, stars: 3, points: 50, completed: true, quizPassed: true, signCheckPassed: false, passedAt: '2026-12-06T09:00:00.000Z' };
 const guide = (page: Page) => page.locator('[data-in-app-guide]');
 const sheet = (page: Page, lang: Lang = 'en') => page.getByRole('dialog', { name: say('inapp.title', lang) });
-const line = (page: Page, key: string, lang: Lang = 'en') => guide(page).getByText(say(key, lang), { exact: true });
+const line = (page: Page, key: string, lang: Lang = 'en') => guide(page).getByText(say(key, lang));
 const told = { shown: ['in-app-guide'] };
 /** With REVIEW set, a picture for the owner. */
 const shot = async (page: Page, name: string) => {
@@ -106,7 +106,7 @@ test.describe('Messenger on iPhone', () => {
 		['refused', 's17b.msg.blocked', true],
 		['blocked', 's17b.msg.blocked', false],
 		['missing', 's17b.msg', true],
-		['in-use', 's17b.msg.inuse', true],
+		['in-use', undefined, true],
 		['load', undefined, true],
 		['too-old', undefined, false],
 		['stopped', undefined, true]
@@ -125,17 +125,18 @@ test.describe('Messenger on iPhone', () => {
 			await expect(guide(page)).toHaveCount(0);
 		});
 
-	test('in-app: the test page has the guide before the camera and after a problem, and Back stays', async ({ page }) => {
-		await seed(page, { settings: { firstOpenDone: true, ...told } });
-		await setStandIn(page, [], { failStart: 'refused' });
-		await page.goto('/sign-check-test');
-		await expect(line(page, 'inapp.why')).toBeVisible();
-		await button(page, 'btn.start').click();
-		await expect(line(page, 'inapp.step.menu')).toBeVisible();
-		await expect(page.getByText(say('s17b.msg.blocked'), { exact: true })).toHaveCount(0);
-		await expect(button(page, 'btn.back')).toBeVisible();
-		await shot(page, 'test-page-problem-iphone-en');
-	});
+	for (const [failStart, words, kept] of [['refused', 's17b.msg.blocked', 0], ['load', 's18b.failed.load', 1]] as const)
+		test(`in-app: the test page has the guide before the camera and after a problem (${failStart}), and Back stays`, async ({ page }) => {
+			await seed(page, { settings: { firstOpenDone: true, ...told } });
+			await setStandIn(page, [], { failStart });
+			await page.goto('/sign-check-test');
+			await expect(line(page, 'inapp.why')).toBeVisible();
+			await button(page, 'btn.start').click();
+			await expect(line(page, 'inapp.step.menu')).toBeVisible();
+			await expect(page.getByText(say(words), { exact: true })).toHaveCount(kept);
+			await expect(button(page, 'btn.back')).toBeVisible();
+			await shot(page, `test-page-${failStart}-iphone-en`);
+		});
 
 	test('in-app: on Home the browser warning waits for the guide, one sheet at a time', async ({ page }) => {
 		await seed(page, { settings: { firstOpenDone: true, browserWarned: false }, best });

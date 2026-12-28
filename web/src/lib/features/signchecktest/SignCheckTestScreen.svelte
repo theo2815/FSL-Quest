@@ -45,6 +45,8 @@
 		'too-old': ['s18b.title', 's18b.failed.tooold'],
 		stopped: ['s18b.title', 's18b.failed.stopped']
 	};
+	// In a browser inside another app the guide stands in for these fixes, as on the lesson's screen (SCR-17).
+	const NO_FIX: ReadonlySet<CheckerFailure> = new Set(['refused', 'blocked', 'missing']);
 
 	// The four answers and a wrong try the camera never saw. Each names only the letter asked for (FR-41). good: the check did
 	// what it should, so a refused wrong sign looks like a pass; bad: it did not; open: nothing was tested.
@@ -124,7 +126,7 @@
 					<p>{result.line()}</p>
 				{:else if state.phase === 'problem' && state.failure}
 					<InlineStatus icon="triangle-exclamation-point" tone="miss" status="camera-problem" text={t(PROBLEM[state.failure][0])} />
-					{#if !inAppBrowser()}<p>{t(PROBLEM[state.failure][1])}</p>{/if}
+					{#if !(inAppBrowser() && NO_FIX.has(state.failure))}<p>{t(PROBLEM[state.failure][1])}</p>{/if}
 				{:else}
 					<InlineStatus quiet icon="shield-check" status="on-device" text={t('s18a.device')} />
 				{/if}

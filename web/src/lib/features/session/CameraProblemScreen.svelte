@@ -4,7 +4,8 @@
 	// broken camera is never a dead end. In an exam (SCR-56) it says the timer keeps running, shows no character, and
 	// makes "Skip for now" the main way on (the clock is running). The website shows only its own fix for a refused
 	// camera; the phone steps stay in the text file for Android. Inside another app's browser the way out of it stands in
-	// for the fix, which would not help there; not in an exam, which goes on where it was started.
+	// for a fix that would not help there, and beside a cause that may be true (in-use); not in an exam, which goes on
+	// where it was started.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
@@ -46,7 +47,8 @@
 				<Instruction icon="skip-forward" text={t('s17b.ins')} />
 			{:else if state.problem === 'in-use'}
 				<h2>{t('s17c.title')}</h2>
-				{#if inApp}<InAppGuide {t} />{:else}<p>{t('s17b.msg.inuse')}</p>{/if}
+				<p>{t('s17b.msg.inuse')}</p>
+				{#if inApp}<InAppGuide {t} />{/if}
 				{@render timer()}
 				<Instruction icon="refresh-cw" text={t('s22.ins')} />
 			{:else}

@@ -2,8 +2,8 @@
 // nothing is sent or stored (FR-42). Some of these give a page no camera, and what they save stays in them.
 // shortcut: goes by the name, so an app that hides itself is missed; add its word here when one is seen.
 const APPS = /FBAN\/|FBAV\/|FB_IAB\/|Instagram|musical_ly|trill_|BytedanceWebview|\bLine\/|LinkedInApp|Snapchat|\bTwitter|MicroMessenger/;
-// Android apps where the link below was seen to open the phone's browser. Elsewhere it can do nothing or leave the
-// page for an error page, so there the guide gives only the steps.
+// Android apps where the link below opens the phone's browser, by the list of github.com/shalanah/inapp-debugger. In
+// another app it can do nothing or leave the page for an error page, so there the guide gives only the steps.
 const LINK_OPENS = /FB_IAB\/|Instagram|\bLine\//;
 
 /** opens: `openLink` opens the phone's own browser from here. Undefined in a plain browser. */
