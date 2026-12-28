@@ -1,5 +1,8 @@
 package ph.fslquest.signcheck
 
+import kotlin.math.abs
+import kotlin.math.hypot
+
 private fun finite(list: List<Double>, size: Int) = list.size == size && list.all { it.isFinite() }
 
 private fun positive(v: Double) = v.isFinite() && v > 0
@@ -50,10 +53,11 @@ private fun wellFormed(net: NetChecker): Boolean {
 
 /** The signs that move (SC-ALPHABET-1): the same care, and no sign that is also a letter. */
 private fun wellFormed(m: NetMoves, letters: List<String>): Boolean =
-    m.spansMs.size in 1..8 && m.spansMs.all { positive(it) } && positive(m.gapMs) && positive(m.minMove) &&
-        positive(m.handLine) && m.handLine <= 1 && m.signs.isNotEmpty() &&
+    listOf(m.maxMs, m.gapMs, m.step, m.cost, m.minMove, m.minShare, m.handLine).all { positive(it) } && m.maxMs <= 10000 &&
+        listOf(m.cost, m.minShare, m.handLine).all { it <= 1 } && m.signs.isNotEmpty() &&
         m.signs.all { s ->
-            s.point in 0..20 && s.path.size == 16 && s.path.all { finite(it, 2) } && positive(s.passLine) &&
+            s.point in 0..20 && s.strokes.size == 3 && s.strokes.all { finite(it, 2) && abs(hypot(it[0], it[1]) - 1) < 1e-3 } &&
+                positive(s.passLine) && listOf(s.passLine, s.minBend, s.minTurn).all { it in 0.0..1.0 } &&
                 finite(s.hand.weights, 35) && s.hand.bias.isFinite()
         } &&
         (letters + m.signs.map { it.sign }).let { it.toSet().size == it.size }

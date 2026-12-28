@@ -1,19 +1,19 @@
-"""The signs that move, J and Z: what a version 3 checker holds of them (SC-ALPHABET-1; FR-41, FR-47). Local, offline development.
+"""The signs that move, J and Z: what a version 3 checker holds of them (SC-ALPHABET-1, SC-MOVE-1; FR-41, FR-47). Local, offline development.
 
-Usage: python -X utf8 ml/moves.py <manifest.json> <build folder>   (numpy, from ml/requirements.txt)
+Usage: python -X utf8 ml/moves.py <manifest.json> <build folder> <signers folder>   (numpy, from ml/requirements.txt)
 
-There is one cleared Drive take of each, by one person, and it shows its move twice. moves_part makes the checker's moves from
-them: the path is the mean of the two, and the hand test is a logistic score on the 35 shape numbers that do not change with
-the view, taught on the frames of the moves and their variants, with the still letter of the same hand (I for J, D for Z) on
-their side, against all other still letters. Run as a script it writes nothing: it learns one repeat and tries the other, under
-several cameras. That is one person's own hand twice, and the pass lines were set on it, so it never says that a new person
-passes. The still takes it tries as wrong signs are among the hands it learnt from.
-build_checker.py --net writes the checker. Only counts are printed.
+The people who teach: the one Drive take of each sign, which shows its move twice, and the signers of the signers folder, whose
+cleared.json must say so. moves_part makes the checker's moves from them. A sign's strokes are the mean directions of its three
+strokes, every person counting the same. Its hand test is a logistic score on the 35 shape numbers that do not change with the
+view, taught on the hands of the moves and of the still letter of the same hand (I for J, D for Z) against the other still
+letters, all with their variants. The lines below were set on these people (vault, the SC-MOVE-1 journal of 2026-12-28).
+Run as a script it writes nothing: it leaves one person out, learns the rest and tries that person. Their points were found in
+every frame of a video, so this is kinder than a slow camera. build_checker.py --net writes the checker, taught on everybody:
+nobody unseen is left to score that file with. Only counts are printed.
 """
 import json
 import sys
 from pathlib import Path
-from unittest.mock import patch
 
 import numpy as np
 
@@ -24,23 +24,23 @@ import compare_letters as cl  # noqa: E402
 import compare_smarter as cs  # noqa: E402
 from build_checker import MOVE_SIGNS, net_text, read_recording, usable_frames  # noqa: E402
 from evaluate_field import read_json  # noqa: E402
-from features import path_from_frames  # noqa: E402
-from judge import about_middle, entries_of, judge, load_numbers  # noqa: E402
+from features import main_hand, median, scale  # noqa: E402
+from judge import entries_of, judge, load_numbers  # noqa: E402
 
-# Of each sign: the point whose path is read, the still letter of the same hand, the seconds of its take that show the move,
-# and the longest distance of a path. Of 30 tries under the cameras below, 0.16 passes J 30 times and 0.22 Z 27 to 30; the other
-# move first passes as J at 0.20, and a D as Z at 0.24.
-SIGNS = {'sign-j': (20, 'sign-i', ((1.1, 2.4), (3.6, 5.1)), 0.16), 'sign-z': (8, 'sign-d', ((0.55, 2.2), (4.2, 6.2)), 0.22)}
-RULE = {'spansMs': [600, 900, 1300, 1800, 2400], 'gapMs': 400, 'minMove': 1, 'handLine': 0.5}
+RULE = {'maxMs': 4000, 'gapMs': 500, 'step': .2, 'cost': .7, 'minMove': 2.5, 'minShare': .06, 'handLine': .5}
+# Of each sign: the point whose path is read, the still letter of the same hand, the seconds of the Drive take that show the
+# move, its lines, where its strokes roughly go (only to find where one ends), and the letters its hand is most taken for, with
+# how much more they count.
+SIGNS = {'sign-j': {'point': 20, 'own': 'sign-i', 'parts': ((1.15, 2.35), (3.65, 5.05)), 'lines': {'passLine': .65, 'minBend': .5, 'minTurn': .25},
+                    'rough': ((0, 1), (.9, .42), (.1, -1)), 'alike': {'sign-y': 3}},
+         'sign-z': {'point': 8, 'own': 'sign-d', 'parts': ((.55, 2.2), (4.35, 6.12)), 'lines': {'passLine': .85, 'minBend': .2, 'minTurn': 0},
+                    'rough': ((-1, 0), (.8, .6), (-1, 0)), 'alike': {'sign-q': 8, 'sign-x': 4}}}
 SHAPE = slice(40, 75)  # their place among the 81 numbers
-COPIES = 8
-# frames a second, noise in palm lengths, turn in degrees, stretch of the picture in x and y
-CAMERAS = [(15, 0, 0, 1, 1), (10, 0, 0, 1, 1), (30, .005, 0, 1, 1), (15, .02, 0, 1, 1), (15, .005, 15, 1, 1), (15, .005, -15, 1, 1),
-           (15, .005, 25, 1, 1), (15, .005, -25, 1, 1), (15, .005, 0, 1.35, 1), (15, .005, 0, 1, 1.35)]
+COPIES = 3
 
 
 def load_moves(manifest):
-    """{sign: frames} of the one take of each."""
+    """{sign: frames} of the one Drive take of each."""
     folder = Path(manifest).resolve().parent
     rows = [r for r in read_json(Path(manifest)) if r.get('performedSign') in SIGNS and r.get('intent') == 'correct' and r['split'] == 'calibration']
     paths = [(folder / r['recordingRef']).resolve() for r in rows]
@@ -49,62 +49,87 @@ def load_moves(manifest):
     return {r['performedSign']: read_recording(p)['frames'] for r, p in zip(rows, paths)}
 
 
-def between(frames, part, before=0, after=0):
-    t0 = frames[0]['t']
-    return [f for f in frames if part[0] * 1000 - before <= f['t'] - t0 <= part[1] * 1000 + after]
+def between(frames, start, end):
+    return [f for f in frames if start <= f['t'] <= end]
 
 
-def path_of(frames, point, parts, n):
-    paths = [about_middle(path_from_frames(usable_frames(between(frames, p), n), point))[0] for p in parts]
-    return about_middle(np.mean(paths, axis=0).tolist())[0]
+def load_people(takes, folder, n):
+    """{person: {'moves': {sign: [the usable frames of one move]}, 'letters': [(letter, usable frames)], 'all': [(sign, frames)]}}"""
+    people = {'drive': {'moves': {s: [usable_frames(between(takes[s], takes[s][0]['t'] + a * 1000, takes[s][0]['t'] + b * 1000), n) for a, b in SIGNS[s]['parts']]
+                                  for s in SIGNS}, 'letters': [], 'all': []}}  # its still letters are among the hands the net learnt
+    cleared = read_json(Path(folder) / 'cleared.json')
+    if cleared.get('cleared') is not True:
+        raise ValueError('the signers are not cleared for training')
+    for who, about in cleared['signers'].items():
+        frames, spans = read_json(Path(folder) / 'raw' / (who + '.json')), read_json(Path(folder) / (who + '.spans.json'))
+        moves = {s: [usable_frames(between(frames, m['startMs'], m['endMs']), n) for m in spans['moves'] if m['sign'] == s] for s in SIGNS}
+        if not all(m and all(len(f) > 4 for f in m) for m in moves.values()):
+            raise ValueError('%s: a move without a hand' % who)
+        still = [(s['sign'], s['startMs'] + about['edgeMs'], s['endMs'] - about['edgeMs']) for s in spans['spans'] if s['sign'] not in SIGNS]
+        people[who] = {'moves': moves, 'letters': [(s, usable_frames(between(frames, a, b), n)[::2]) for s, a, b in still],
+                       'all': [(s['sign'], between(frames, s['startMs'], s['endMs'])) for s in spans['spans']]
+                       + [(m['sign'], between(frames, m['startMs'] - 600, m['endMs'] + 250)) for m in spans['moves']]}
+    return people
 
 
-def hand_of(frames, parts, own, P, y, mean, spread, n):
-    """The hand test in the file's own scale: score = sigmoid(weights . (number - mean) / spread + bias)."""
-    H = np.concatenate([cf.hand_array(usable_frames(between(frames, p), n)[::2]) for p in parts])
-    H = np.concatenate([H, cs.variants(H, COPIES, 7)])
-    shape = cs.featurize
-    with patch.object(cs, 'featurize', lambda Q, feat: shape(Q, 'both')[:, SHAPE]):
-        m = cs.train('logistic', 'both', True, np.concatenate([P, H]), np.append((y != own).astype(int), np.zeros(len(H), int)))
-    w, b = m['W'][0][:, 0] / m['std'], m['W'][1][0]
-    mean, spread = np.array(mean)[SHAPE], np.array(spread)[SHAPE]
-    return w * spread, b + (w * (mean - m['mean'])).sum()
+def track(frames, point):
+    """The path of the point in palm lengths, x turned round for a left hand."""
+    hands = [(main_hand(f), f.get('aspect', 1)) for f in frames]
+    m = median([scale(h, a) for h, a in hands])
+    return np.array([[(-1 if h['side'] == 'left' else 1) * a * h['points'][point][0] / m, h['points'][point][1] / m] for h, a in hands])
 
 
-def moves_part(takes, P, y, mean, spread, n, repeats=(0, 1)):
+def strokes_of(path, rough):
+    """The directions of the three strokes of a move, cut where they follow the rough ones best."""
+    u = np.array(rough, float)
+    along = np.vstack([np.zeros(3), np.cumsum(np.diff(path, axis=0) @ (u / np.hypot(*u.T)[:, None]).T, 0)])
+    _, a, b = max((along[a, 0] + along[b, 1] - along[a, 1] + along[-1, 2] - along[b, 2], a, b) for a in range(1, len(path) - 2) for b in range(a + 1, len(path) - 1))
+    to = np.diff(path[[0, a, b, -1]], axis=0)
+    return to / np.hypot(*to.T)[:, None]
+
+
+def hand_test(P, y, own, alike):
+    """(weights, bias) of a logistic score on the raw shape numbers: own and other hands count the same, and of the others each
+    letter, but for alike ({letter: how much more})."""
+    X = np.concatenate([cs.featurize(Q, 'both')[:, SHAPE] for Q in (P, cs.variants(P, COPIES, 7))])
+    y, own = np.tile(y, COPIES + 1), cl.A24.index(own)
+    good, others = y == own, sorted(set(y.tolist()) - {own})
+    share = {a: alike.get(cl.A24[a], 1) for a in others}
+    counts = np.where(good, .5 / good.mean(), 0)
+    for a in others:
+        counts[y == a] = .5 * len(y) * share[a] / sum(share.values()) / (y == a).sum()
+    m, s = X.mean(0), X.std(0) + 1e-6
+    X, pull, w = np.c_[(X - m) / s, np.ones(len(X))], np.append(np.ones(X.shape[1]), 1e-9), np.zeros(X.shape[1] + 1)
+    for _ in range(40):  # Newton steps
+        p = 1 / (1 + np.exp(-np.clip(X @ w, -30, 30)))
+        step = np.linalg.solve((X * (counts * p * (1 - p))[:, None]).T @ X + np.diag(pull), X.T @ (counts * (p - good)) + pull * w)
+        w -= np.clip(step, -2, 2)
+        if np.abs(step).max() < 1e-6:
+            break
+    return w[:-1] / s, w[-1] - (w[:-1] / s * m).sum()
+
+
+def moves_part(people, P, y, mean, spread):
     """The moves of a checker file. P and y are the hands and letters (places in A24) the net learnt; mean and spread its own."""
     def nums(v):
         return [float('%.6g' % x) for x in v]
+    mean, spread = np.array(mean)[SHAPE], np.array(spread)[SHAPE]
     signs = []
-    for s, (point, own, parts, line) in SIGNS.items():
-        parts = [parts[i] for i in repeats]
-        w, b = hand_of(takes[s], parts, cl.A24.index(own), P, np.asarray(y), mean, spread, n)
-        signs.append({'sign': s, 'point': point, 'path': [nums(p) for p in path_of(takes[s], point, parts, n)], 'passLine': line,
-                      'hand': {'weights': nums(w), 'bias': nums([b])[0]}})
+    for s, at in SIGNS.items():
+        dirs = np.mean([np.mean([strokes_of(track(m, at['point']), at['rough']) for m in p['moves'][s]], 0) for p in people.values()], 0)
+        hands = [(at['own'], f) for p in people.values() for f in p['moves'][s]] + [x for p in people.values() for x in p['letters'] if x[1]]
+        w, b = hand_test(np.concatenate([P] + [cf.hand_array(f) for _, f in hands]),
+                         np.concatenate([y] + [np.full(len(f), cl.A24.index(a)) for a, f in hands]), at['own'], at['alike'])
+        signs.append({'sign': s, 'point': at['point'], 'strokes': [nums(v / np.hypot(*v)) for v in dirs], **at['lines'],
+                      'hand': {'weights': nums(w * spread), 'bias': nums([b + (w * mean).sum()])[0]}})  # in the file's own scale
     return dict(RULE, signs=signs)
 
 
-def seen_by(frames, camera, r):
-    """The take as another camera sees it: real frames only, at uneven gaps. It stands only as far back as the hand needs to
-    stay in the picture."""
-    fps, noise, deg, wide, high = camera
+def seen_at(frames, fps, r):
+    """The frames a camera of that speed would have given, at uneven gaps."""
     t = np.array([f['t'] for f in frames], float)
-    at = t[0] + np.cumsum(r.uniform(.5, 1.5, 600) * 1000 / fps)
-    some, turn = [frames[i] for i in np.unique(np.searchsorted(t, at[at < t[-1]]))], np.radians(deg)
-    points = []
-    for f in some:
-        for h in f['hands']:
-            p = np.array(h['points']) * [f.get('aspect', 1), 1, f.get('aspect', 1)]
-            p += r.normal(0, noise, p.shape) * np.hypot(*(p[9] - p[0])[:2])
-            points.append(np.column_stack([p[:, :2] @ np.array([[np.cos(turn), np.sin(turn)], [-np.sin(turn), np.cos(turn)]]) * [wide, high], p[:, 2]]))
-    if not points:
-        return some
-    every, a = np.concatenate(points)[:, :2], some[0].get('aspect', 1)
-    low, box = every.min(0), np.ptp(every, axis=0)
-    k = min(1, .94 * a / box[0], .94 / box[1])
-    moved = iter([np.column_stack([((p[:, 0] - low[0] - box[0] / 2) * k + a / 2) / a, (p[:, 1] - low[1] - box[1] / 2) * k + .5, p[:, 2] * k / a]).tolist()
-                  for p in points])
-    return [dict(f, hands=[dict(h, points=next(moved)) for h in f['hands']]) for f in some]
+    at = t[0] + np.cumsum(r.uniform(.6, 1.4, int((t[-1] - t[0]) / 1000 * fps * 2) + 5)) * 1000 / fps - 1000 / fps * r.random()
+    return [frames[i] for i in np.unique(np.searchsorted(t, at[at <= t[-1]]))]
 
 
 def main(argv):
@@ -112,21 +137,18 @@ def main(argv):
     old, new = cs.load(argv[0], argv[1], n), cl.load_new(argv[0], n)
     P, y, calib = cl.everything(old, new)
     net, line = cl.net(P, y, calib, cl.PAIRS24)
-    takes, still = load_moves(argv[0]), old['drive'] + new['drive']
-    file = json.loads(net_text(net, line, cl.A24))
-    r = np.random.default_rng(3)
-    for learnt in (0, 1):
-        entries = entries_of(dict(file, moves=moves_part(takes, P, y, file['mean'], file['spread'], n, (learnt,))))
-        for s, (_, _, parts, _) in SIGNS.items():
-            other, wrong = between(takes[s], parts[1 - learnt], 600, 300), [(o, f) for o, f in list(takes.items()) + still if o != s]
-            right, passed = 0, {}
-            for camera in CAMERAS:
-                right += judge(entries[s], seen_by(other, camera, r), n, entries)['kind'] == 'matched'
-                for o, f in wrong:
-                    passed[o] = passed.get(o, 0) + (judge(entries[s], seen_by(f, camera, r), n, entries)['kind'] == 'matched')
-            print('%s learnt from repeat %d: its other repeat passes %d of %d; of %d wrong takes %d pass%s' % (
-                s[-1].upper(), learnt + 1, right, len(CAMERAS), len(CAMERAS) * len(wrong), sum(passed.values()),
-                ''.join(' %s %d' % (o[-1].upper(), k) for o, k in passed.items() if k)))
+    people, file, r = load_people(load_moves(argv[0]), argv[2], n), json.loads(net_text(net, line, cl.A24)), np.random.default_rng(3)
+    for out, person in people.items():
+        if not person['all']:
+            continue
+        entries = entries_of(dict(file, moves=moves_part({w: p for w, p in people.items() if w != out}, P, y, file['mean'], file['spread'])))
+        for s in SIGNS:
+            tried = {True: [], False: []}
+            for signed, frames in person['all']:
+                if signed == s and frames[-1]['t'] - frames[0]['t'] > 3000:
+                    continue  # the letter's whole span: its moves are tried by themselves
+                tried[signed == s] += [judge(entries[s], seen_at(frames, fps, r), n, entries)['kind'] == 'matched' for fps in (9, 12, 15, 30) for _ in range(3)]
+            print('%s without %s: right %d of %d, other signs %d of %d' % (s[-1].upper(), out, sum(tried[True]), len(tried[True]), sum(tried[False]), len(tried[False])))
     return 0
 
 

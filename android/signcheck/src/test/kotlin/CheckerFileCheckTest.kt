@@ -167,15 +167,16 @@ class CheckerFileCheckTest {
         fun without(path: String) = trusted(moving.with("moves.$path") { null }.jsonObject)
         assertTrue(put("signs.0.point", "0") && put("handLine", "1"))
         assertFalse("moves is null", trusted(moving.with("moves") { raw("null") }.jsonObject))
-        val fields = listOf("spansMs", "gapMs", "minMove", "handLine", "signs") +
-            listOf("sign", "point", "path", "passLine", "hand", "hand.weights", "hand.bias").map { "signs.0.$it" }
+        val fields = listOf("maxMs", "gapMs", "step", "cost", "minMove", "minShare", "handLine", "signs") +
+            listOf("sign", "point", "strokes", "passLine", "minBend", "minTurn", "hand", "hand.weights", "hand.bias").map { "signs.0.$it" }
         for (f in fields) assertFalse("no $f", without(f))
-        for (f in listOf("signs.0.path.0", "signs.0.path.0.0", "signs.0.hand.weights.0")) assertFalse("$f one fewer", without(f))
+        for (f in listOf("signs.0.strokes.0", "signs.0.strokes.0.0", "signs.0.hand.weights.0")) assertFalse("$f one fewer", without(f))
         for (at in listOf("", "signs.0.", "signs.0.hand.")) assertFalse("another field ${at}x", put("${at}x", "1"))
         val refused = listOf(
-            "spansMs" to "[]", "spansMs" to "[600, 600, 600, 600, 600, 600, 600, 600, 600]", "spansMs.0" to "0", "gapMs" to "0", "gapMs" to "1e999", "minMove" to "0", "handLine" to "0", "handLine" to "1.01",
+            "maxMs" to "0", "maxMs" to "10001", "step" to "0", "cost" to "1.1", "minShare" to "0", "gapMs" to "0", "gapMs" to "1e999", "minMove" to "0", "handLine" to "0", "handLine" to "1.01",
             "signs" to "[]", "signs.0.sign" to "\"sign-z\"", "signs.0.sign" to "\"sign-y\"", "signs.0.point" to "21", "signs.0.point" to "-1",
-            "signs.0.point" to "0.5", "signs.0.path.0.0" to "1e999", "signs.0.passLine" to "0", "signs.0.passLine" to "1e999", "signs.0.hand.bias" to "1e999",
+            "signs.0.point" to "0.5", "signs.0.strokes.0.0" to "1e999", "signs.0.strokes.0" to "[2, 0]", "signs.0.minBend" to "1.1", "signs.0.minTurn" to "-0.1",
+            "signs.0.passLine" to "0", "signs.0.passLine" to "1e999", "signs.0.hand.bias" to "1e999",
         )
         for ((path, value) in refused) assertFalse("$path $value", put(path, value))
     }

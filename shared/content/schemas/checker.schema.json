@@ -112,7 +112,7 @@
           "maxItems": 63,
           "items": {
             "type": "number",
-            "minimum": 0.000001
+            "minimum": 1e-06
           }
         },
         "depthWeight": {
@@ -190,7 +190,7 @@
           "maxItems": 81,
           "items": {
             "type": "number",
-            "minimum": 0.000001
+            "minimum": 1e-06
           }
         },
         "hidden": {
@@ -280,30 +280,40 @@
           }
         },
         "moves": {
-          "description": "The moving signs (SC-ALPHABET-1), when the file has any. Each usable frame of a try closes one window for each of spansMs: the usable frames of the last so many ms, at least 5 of them that span at least 0.8 of it. A window matches a sign when the mean of its frames' hand scores is at least handLine (a hand score is the sigmoid of hand.weights on features 41 to 75, scaled as for the net, plus hand.bias), when the path of the hand's point is at least minMove palm lengths across, and when that path, as 16 points about its middle with its longer side as 1, is at most passLine from the sign's path and no nearer to another sign's. No two frames of a window next to each other may be over gapMs apart. The first window that matches passes the try. The maths: ml/judge.py move_test.",
+          "description": "The moving signs (SC-MOVE-1), when the file has any. A sign is three strokes made one after the other: strokes holds their directions (x and y of length 1, y down, for a right hand). The usable frames of the last maxMs are read at every frame, from the last gap over gapMs on, as steps of at least step palm lengths of the hand's point. The best split of them into the three strokes is found: a step gives its stroke its length along that direction, less cost of its length. It passes at the first frame where the three together are at least minMove palm lengths and passLine of the way made, each at least minShare of them, strokes 1 and 2 bend by at least minBend (a sine), the point moves about the wrist at least minTurn of what it moves in the picture, and the mean of the frames' hand scores is at least handLine (a hand score is the sigmoid of hand.weights on features 41 to 75, scaled as for the net, plus hand.bias). The maths: web/src/lib/signcheck/judge.ts moveTest. tools/content.py checker_faults checks what these words cannot say: lines over 1, and a stroke whose length is not 1.",
           "type": "object",
           "required": [
-            "spansMs",
+            "maxMs",
             "gapMs",
+            "step",
+            "cost",
             "minMove",
+            "minShare",
             "handLine",
             "signs"
           ],
           "properties": {
-            "spansMs": {
-              "type": "array",
-              "minItems": 1,
-              "maxItems": 8,
-              "items": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              }
+            "maxMs": {
+              "type": "number",
+              "exclusiveMinimum": 0
             },
             "gapMs": {
               "type": "number",
               "exclusiveMinimum": 0
             },
+            "step": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "cost": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
             "minMove": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minShare": {
               "type": "number",
               "exclusiveMinimum": 0
             },
@@ -319,8 +329,10 @@
                 "required": [
                   "sign",
                   "point",
-                  "path",
+                  "strokes",
                   "passLine",
+                  "minBend",
+                  "minTurn",
                   "hand"
                 ],
                 "properties": {
@@ -332,10 +344,10 @@
                     "type": "integer",
                     "minimum": 0
                   },
-                  "path": {
+                  "strokes": {
                     "type": "array",
-                    "minItems": 16,
-                    "maxItems": 16,
+                    "minItems": 3,
+                    "maxItems": 3,
                     "items": {
                       "type": "array",
                       "minItems": 2,
@@ -348,6 +360,14 @@
                   "passLine": {
                     "type": "number",
                     "exclusiveMinimum": 0
+                  },
+                  "minBend": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "minTurn": {
+                    "type": "number",
+                    "minimum": 0
                   },
                   "hand": {
                     "type": "object",

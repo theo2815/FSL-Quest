@@ -3,12 +3,12 @@ examples of shared/rules/signcheck/ unchanged (ml/test_examples.py).
 
 Version 3 (SC-SMARTER-2a), its cases in shared/rules/signcheck/v3/: entries_of gives each letter an entry that carries the
 net, and judge, frame_test and answer_from_marks read it. Usable frames, reasons and hints are as before; net_scores,
-forgiving_step and, for the signs that move (SC-ALPHABET-1), move_test are what is new."""
+forgiving_step and, for the signs that move (SC-MOVE-1), move_test are what is new."""
 import json
 import math
 from pathlib import Path
 
-from features import (frame_features, main_hand, nearest, net_features, path_distance, path_from_frames, path_length, scale,
+from features import (frame_features, main_hand, median, nearest, net_features, path_distance, path_from_frames, path_length, scale,
                       size, weights)
 
 # shortcut: a first guess, S3-31 retunes it with the other signCheck values (as judge.ts)
@@ -80,40 +80,63 @@ def net_scores(net, feats):
     return [1 / (1 + math.exp(-min(30.0, max(-30.0, z)))) for z in layer(units, net['output'])]
 
 
-# A window of a move: its fewest frames, and the least share of its time they must span
-MOVE_FRAMES, MOVE_SPAN = 5, 0.8
+def strokes_made(kept, rule, move):
+    """How many of the sign's three strokes these frames end with; 3 is the whole move. The maths is in judge.ts."""
+    m = median([k['scale'] for k in kept])
+    flip = -1 if 2 * sum(k['left'] for k in kept) > len(kept) else 1  # one side for the whole move: a side that flips would make the path jump
+    tip, wrist = ([[flip * k[key][0] / m, k[key][1] / m] for k in kept] for key in ('tip', 'wrist'))
+    best, last = [None, None, None], 0
+    for b in range(1, len(tip)):
+        step = [tip[b][0] - tip[last][0], tip[b][1] - tip[last][1]]
+        long = math.hypot(*step)
+        if not long >= rule['step']:
+            continue
+        new = []
+        for j, stroke in enumerate(move['strokes']):
+            come = best[j - 1] if j else {'score': 0, 'along': [0, 0, 0], 'length': 0, 'starts': []}
+            come = come and dict(come, starts=come['starts'] + [last])
+            old = best[j] if best[j] and not (come and come['score'] > best[j]['score']) else come
+            along = step[0] * stroke[0] + step[1] * stroke[1]
+            new.append(old and {'score': old['score'] + along - rule['cost'] * long, 'length': old['length'] + long, 'starts': old['starts'],
+                                'along': [v + along if i == j else v for i, v in enumerate(old['along'])]})
+        best, last = new, b
+
+    def made(j):
+        run = best[j]
+        if not run:
+            return False
+        total, start = sum(run['along']), run['starts'][0]
+        if not (total >= rule['minMove'] * (j + 1) / 3 and total >= move['passLine'] * run['length']
+                and min(run['along'][:j + 1]) >= rule['minShare'] * total and mean([k['hand'] for k in kept[start:]]) >= rule['handLine']):
+            return False
+        if j < 2:
+            return True
+        one, two = ([tip[t][i] - tip[f][i] for i in (0, 1)] for f, t in zip(run['starts'], run['starts'][1:]))
+        bend = abs(one[0] * two[1] - one[1] * two[0]) / (math.hypot(*one) * math.hypot(*two))
+        turned = longer_side([[a[i] - w[i] for i in (0, 1)] for a, w in zip(tip[start:], wrist[start:])]) / longer_side(tip[start:])
+        return bend >= move['minBend'] and turned >= move['minTurn']
+    return next((j + 1 for j in (2, 1, 0) if made(j)), 0)
 
 
-def about_middle(path):
-    """(the path about its mean point with the longer side of its box as 1, that side); None for the path when it has no size."""
-    size = max(max(p[k] for p in path) - min(p[k] for p in path) for k in (0, 1))
-    mid = [mean([p[k] for p in path]) for k in (0, 1)]
-    return [[(p[0] - mid[0]) / size, (p[1] - mid[1]) / size] for p in path] if size > 0 else None, size
+def longer_side(points):
+    return max(max(p[i] for p in points) - min(p[i] for p in points) for i in (0, 1))
 
 
 def move_test(net, move):
-    """Whether the sign's move ends at this usable frame. Called once per try, with every usable frame in turn: it keeps the
-    frames of the longest window. The rule of a window is in checker.schema.json, moves."""
+    """How many strokes of the sign's move are made at this usable frame, 3 when it is whole. Called once per try, with every
+    usable frame in turn: it keeps the last maxMs of them, and starts again after a gap over gapMs."""
     rule, kept = net['moves'], []
 
     def test(f, feats):
         z = move['hand']['bias'] + sum(w * (v - m) / s for w, v, m, s in zip(move['hand']['weights'], feats[40:75], net['mean'][40:75], net['spread'][40:75]))
-        kept.append((f, 1 / (1 + math.exp(-min(30.0, max(-30.0, z))))))
-        kept[:] = [k for k in kept if f['t'] - k[0]['t'] <= max(rule['spansMs'])]
-        return any(ends(f['t'], ms) for ms in rule['spansMs'])
-
-    def ends(t, ms):
-        part = [k for k in kept if t - k[0]['t'] <= ms]
-        times = [k[0]['t'] for k in part]
-        if len(part) < MOVE_FRAMES or t - times[0] < MOVE_SPAN * ms or any(b - a > rule['gapMs'] for a, b in zip(times, times[1:])):
-            return False
-        if not mean([k[1] for k in part]) >= rule['handLine']:  # a hand score that is no number never passes
-            return False
-        path, size = about_middle(path_from_frames([k[0] for k in part], move['point']))
-        if path is None or not size >= rule['minMove']:
-            return False
-        own = path_distance(path, move['path'])
-        return own <= move['passLine'] and all(own <= path_distance(path, o['path']) for o in rule['signs'])
+        h, a = main_hand(f), f.get('aspect', 1)
+        (x, y), (wx, wy) = h['points'][move['point']][:2], h['points'][0][:2]
+        if kept and f['t'] - kept[-1]['t'] > rule['gapMs']:
+            kept.clear()
+        kept.append({'t': f['t'], 'tip': [a * x, y], 'wrist': [a * wx, wy], 'scale': scale(h, a), 'left': h['side'] == 'left',
+                     'hand': 1 / (1 + math.exp(-min(30.0, max(-30.0, z))))})
+        kept[:] = [k for k in kept if f['t'] - k['t'] <= rule['maxMs']]
+        return strokes_made(kept, rule, move)
     return test
 
 
@@ -133,8 +156,8 @@ def frame_test(entry, n, others=None):
         feats = net_features(f) if 'net' in entry else None
         if feats and not all(map(math.isfinite, feats)):  # a depth that is no number: this frame cannot be read
             return {'t': f['t'], 'light': f['light'], 'usable': False, 'good': False}
-        if moved:  # good: the move ends here
-            return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': moved(f, feats)}
+        if moved:  # good: the whole move is made
+            return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': moved(f, feats) == 3}
         if 'net' in entry:  # good: the letter's score is the highest (a tie counts) and at least the pass line
             scores = net_scores(entry['net'], feats)  # never None: a usable hand has a scale
             own = scores[entry['at']]

@@ -3,7 +3,7 @@
 Usage: python -X utf8 ml/build_checker.py [data folder] [file to write]
          (a version 1 checker; from the code folder; the data folder defaults to ml/data)
        python -X utf8 ml/build_checker.py --freeze <frozen candidate> [file to write]   (a version 2 checker, RG-5b; see export)
-       python -X utf8 ml/build_checker.py --net <manifest.json> <build folder> <file to write>
+       python -X utf8 ml/build_checker.py --net <manifest.json> <build folder> <signers folder> <file to write>
          (a version 3 checker, SC-SMARTER-2a; see net_main; numpy, from ml/requirements.txt. shared/models/checker.json is one
          since SC-SMARTER-2d; its size and hash go in shared/models/list.json)
 The file to write defaults to shared/models/checker.json, where a checker older than version 3 is refused (write_checker).
@@ -387,10 +387,10 @@ def net_drift(data, m, P):
     return off, other
 
 
-def net_main(manifest, build, path):
+def net_main(manifest, build, signers, path):
     """Write the version 3 checker of the pick of SC-SMARTER-1, net/both/variants, taught on every hand of both OS-2c sources
-    and, with ml/moves.py, J and Z from their one Drive take each. E, G, T, J and Z still wait for their FSL check: the owner
-    let them into the dev and study builds (2026-12-27), and draft signs never reach a normal build. The seeds are
+    and, with ml/moves.py, J and Z from their one Drive take each and the cleared signers of the signers folder. E, G, T, J and
+    Z still wait for their FSL check: the owner let them into the dev and study builds (2026-12-27), and draft signs never reach a normal build. The seeds are
     compare_smarter's own, so the same hands give the same bytes. Nothing is written unless the judge, reading the text back,
     gives the net's own scores."""
     import compare_letters as cl  # here, as they need numpy and import this file
@@ -398,13 +398,13 @@ def net_main(manifest, build, path):
     import moves as mv
     try:
         n = load_numbers()
-        hands, takes = (cs.load(manifest, build, n), cl.load_new(manifest, n)), mv.load_moves(manifest)
+        hands, people = (cs.load(manifest, build, n), cl.load_new(manifest, n)), mv.load_people(mv.load_moves(manifest), signers, n)
     except (OSError, ValueError, RecursionError, KeyError, TypeError) as e:
         print('FAIL %s' % (e if isinstance(e, ValueError) else type(e).__name__))
         return 1
     P, y, calib = cl.everything(*hands)
     m, line = cl.net(P, y, calib, cl.PAIRS24)
-    text = net_text(m, line, cl.A24, lambda mean, spread: mv.moves_part(takes, P, y, mean, spread, n))
+    text = net_text(m, line, cl.A24, lambda mean, spread: mv.moves_part(people, P, y, mean, spread))
     data = json.loads(text)
     bad = validate(data)
     if not bad:
@@ -424,7 +424,7 @@ def net_main(manifest, build, path):
 def main():
     if len(sys.argv) in (3, 4) and sys.argv[1] == '--freeze':
         return export_main(Path(sys.argv[2]), *sys.argv[3:])
-    if len(sys.argv) == 5 and sys.argv[1] == '--net':
+    if len(sys.argv) == 6 and sys.argv[1] == '--net':
         return net_main(*sys.argv[2:])
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / 'data'
     n = load_numbers()
