@@ -241,6 +241,114 @@
     "ceb": "Naghulat og internet",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "inapp.copied": {
+    "screen": "SCR-16",
+    "kind": "label",
+    "icon": null,
+    "en": "Link copied",
+    "fil": "Nakopya ang link",
+    "ceb": "Nakopya ang link",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.copy": {
+    "screen": "SCR-16",
+    "kind": "label",
+    "icon": null,
+    "en": "Copy link",
+    "fil": "Kopyahin ang link",
+    "ceb": "Kopyaha ang link",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.else": {
+    "screen": "SCR-16",
+    "kind": "label",
+    "icon": null,
+    "en": "Nothing opened?",
+    "fil": "Walang bumukas?",
+    "ceb": "Walay miabli?",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.how": {
+    "screen": "SCR-16",
+    "kind": "label",
+    "icon": null,
+    "en": "How to open it in your browser",
+    "fil": "Paano ito buksan sa browser mo",
+    "ceb": "Unsaon kini pag-abli sa imong browser",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.notcopied": {
+    "screen": "SCR-16",
+    "kind": "message",
+    "icon": null,
+    "en": "Copying did not work. Press and hold the link to copy it.",
+    "fil": "Hindi nakopya. Pindutin nang matagal ang link para makopya ito.",
+    "ceb": "Wala makopya. Pislita og dugay ang link aron makopya kini.",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.open": {
+    "screen": "SCR-16",
+    "kind": "label",
+    "icon": null,
+    "en": "Open in browser",
+    "fil": "Buksan sa browser",
+    "ceb": "Ablihi sa browser",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.progress": {
+    "screen": "SCR-16",
+    "kind": "message",
+    "icon": null,
+    "en": "Progress you make here does not move to your browser.",
+    "fil": "Hindi malilipat sa browser mo ang progresong gagawin mo rito.",
+    "ceb": "Dili mabalhin sa imong browser ang progreso nga imong buhaton dinhi.",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.step.choose": {
+    "screen": "SCR-16",
+    "kind": "instruction",
+    "icon": "globe",
+    "en": "Choose \"Open in browser\", or a line like it.",
+    "fil": "Piliin ang \"Open in browser\" o katulad na linya.",
+    "ceb": "Pilia ang \"Open in browser\" o susama nga linya.",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.step.copy": {
+    "screen": "SCR-16",
+    "kind": "instruction",
+    "icon": "copy",
+    "en": "Or copy the link and paste it in Chrome or Safari.",
+    "fil": "O kopyahin ang link at i-paste ito sa Chrome o Safari.",
+    "ceb": "O kopyaha ang link ug i-paste kini sa Chrome o Safari.",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.step.menu": {
+    "screen": "SCR-16",
+    "kind": "instruction",
+    "icon": "menu",
+    "en": "Tap the menu of this app. It is often three dots.",
+    "fil": "I-tap ang menu ng app na ito. Madalas tatlong tuldok ito.",
+    "ceb": "I-tap ang menu niini nga app. Kasagaran tulo kini ka tuldok.",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.title": {
+    "screen": "SCR-16",
+    "kind": "label",
+    "icon": null,
+    "en": "Open this page in your browser",
+    "fil": "Buksan ang page na ito sa browser mo",
+    "ceb": "Ablihi kini nga page sa imong browser",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
+  "inapp.why": {
+    "screen": "SCR-16",
+    "kind": "message",
+    "icon": null,
+    "en": "You are inside another app. The camera may not work here.",
+    "fil": "Nasa loob ka ng ibang app. Baka hindi gumana ang camera dito.",
+    "ceb": "Naa ka sa sulod sa laing app. Basin dili molihok ang camera dinhi.",
+    "draft": "suggested by the builder (in-app-browser-guide), for the owner to check; fil and ceb are draft, not yet checked by a fluent speaker (NFR-29)"
+  },
   "lang.ceb": {
     "screen": "SCR-01",
     "kind": "label",

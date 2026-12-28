@@ -10,6 +10,8 @@
 	import Button from '#lib/ui/Button.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import ChoiceRow from '#lib/ui/ChoiceRow.svelte';
+	import { inAppBrowser } from '#lib/ui/inapp.ts';
+	import InAppGuide from '#lib/ui/InAppGuide.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import SignerBox from '#lib/ui/SignerBox.svelte';
@@ -91,6 +93,7 @@
 
 <AppFrame>
 	{#snippet top()}<TopBar title={w('sctest.title')} exit={{ kind: 'close', label: t('btn.back'), onclick: onBack }} />{/snippet}
+	{#if state.phase === 'problem'}<InAppGuide {t} />{:else if state.phase === 'idle'}<InAppGuide {t} brief />{/if}
 	<div class="page">
 		<section class="stage" bind:this={stage} aria-label={state.sign.name}>
 			<div class="camera">
@@ -121,7 +124,7 @@
 					<p>{result.line()}</p>
 				{:else if state.phase === 'problem' && state.failure}
 					<InlineStatus icon="triangle-exclamation-point" tone="miss" status="camera-problem" text={t(PROBLEM[state.failure][0])} />
-					<p>{t(PROBLEM[state.failure][1])}</p>
+					{#if !inAppBrowser()}<p>{t(PROBLEM[state.failure][1])}</p>{/if}
 				{:else}
 					<InlineStatus quiet icon="shield-check" status="on-device" text={t('s18a.device')} />
 				{/if}
