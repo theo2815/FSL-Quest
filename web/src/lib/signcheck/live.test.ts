@@ -74,7 +74,7 @@ describe('live', () => {
 
 	it('live: with a forgiving hold the ring keeps filling over a forgiven gap, and drops only when the gap is too long (SC-SMARTER-2b)', () => {
 		const { frames, inTry } = rig();
-		const on: LiveTry = { holdMs: 1000, forgiveMs: 250, minGood: 5, goodShare: 0.75, mark: null };
+		const on: LiveTry = { holdMs: 1000, forgiveMs: 250, minGood: 5, goodShare: 0.75, leadMs: 2000, mark: null };
 		for (const t of [0, 100, 200, 300]) inTry(on, t, true);
 		inTry(on, 400, false); // forgiven: the last good frame is 100 ms ago
 		inTry(on, 500, true);
@@ -84,7 +84,7 @@ describe('live', () => {
 
 	it('live: with a forgiving hold the ring is full only from the pass, never while good frames are still missing (SC-SMARTER-2b)', () => {
 		const { frames, inTry } = rig();
-		const on: LiveTry = { holdMs: 1000, forgiveMs: 250, minGood: 5, goodShare: 0.75, mark: null };
+		const on: LiveTry = { holdMs: 1000, forgiveMs: 250, minGood: 5, goodShare: 0.75, leadMs: 2000, mark: null };
 		// Two good frames, then a bad one: 8 of 11 good at 1000 ms and 9 of 12 at 1100 ms, the pass.
 		for (let i = 0; i <= 9; i++) inTry(on, i * 100, i % 3 !== 2);
 		inTry(on, 1000, true);

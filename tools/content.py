@@ -81,6 +81,7 @@ def checker_faults(d, schema, known):
     sizes += [('output.weights[%d]' % i, 'numbers', row, units) for i, row in enumerate(output['weights'])]
     bad += ['%s has %d %s, not %d' % (at, len(got), what, want) for at, what, got, want in sizes if len(got) != want]
     bad += ['%s is over 1' % at for at, v in (('passLine', d['passLine']), ('hold.goodShare', d['hold']['goodShare'])) if v > 1]
+    bad += ['hold.leadMs is over 10000'] if d['hold']['leadMs'] > 10000 else []
     if 'moves' in d:
         moving = [m['sign'] for m in d['moves']['signs']]
         bad += ['moves.signs names %s twice, or as a letter too' % s for s in dict.fromkeys(moving) if (letters + moving).count(s) > 1]

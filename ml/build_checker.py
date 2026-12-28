@@ -362,7 +362,7 @@ def export_main(path, out=None):
 def net_text(m, line, letters, moves=None):
     """A net of compare_smarter.py and its pass line as the text of a version 3 checker: 6 significant digits, one line and
     no line end, as export_main. moves makes the part of the signs that move from the file's mean and spread (moves.py)."""
-    import compare_smarter as cs
+    from stills import HOLD
 
     def nums(v):
         return [float('%.6g' % x) for x in v]
@@ -370,7 +370,7 @@ def net_text(m, line, letters, moves=None):
     data = {'version': 3, 'letters': letters, 'mean': nums(m['mean']), 'spread': nums(m['std']),
             'hidden': {'weights': [nums(r) for r in into.T], 'bias': nums(into_bias)},
             'output': {'weights': [nums(r) for r in out.T], 'bias': nums(out_bias)}, 'passLine': line,
-            'hold': {'holdMs': cs.HOLD_MS, 'forgiveMs': cs.FORGIVE_MS, 'minGood': cs.MIN_GOOD, 'goodShare': cs.GOOD_SHARE}}
+            'hold': HOLD}
     if moves:
         data['moves'] = moves(data['mean'], data['spread'])
     return json.dumps(data, sort_keys=True, separators=(',', ':'))
@@ -388,23 +388,25 @@ def net_drift(data, m, P):
 
 
 def net_main(manifest, build, signers, path):
-    """Write the version 3 checker of the pick of SC-SMARTER-1, net/both/variants, taught on every hand of both OS-2c sources
-    and, with ml/moves.py, J and Z from their one Drive take each and the cleared signers of the signers folder. E, G, T, J and
+    """Write the version 3 checker of ml/stills.py, taught on every hand of both OS-2c sources and of the cleared signers of the
+    signers folder and, with ml/moves.py, J and Z from their one Drive take each and those signers. E, G, T, J and
     Z still wait for their FSL check: the owner let them into the dev and study builds (2026-12-27), and draft signs never reach a normal build. The seeds are
     compare_smarter's own, so the same hands give the same bytes. Nothing is written unless the judge, reading the text back,
     gives the net's own scores."""
     import compare_letters as cl  # here, as they need numpy and import this file
     import compare_smarter as cs
     import moves as mv
+    import stills as st
     try:
         n = load_numbers()
         hands, people = (cs.load(manifest, build, n), cl.load_new(manifest, n)), mv.load_people(mv.load_moves(manifest), signers, n)
     except (OSError, ValueError, RecursionError, KeyError, TypeError) as e:
         print('FAIL %s' % (e if isinstance(e, ValueError) else type(e).__name__))
         return 1
-    P, y, calib = cl.everything(*hands)
-    m, line = cl.net(P, y, calib, cl.PAIRS24)
-    text = net_text(m, line, cl.A24, lambda mean, spread: mv.moves_part(people, P, y, mean, spread))
+    old, y, _ = cl.everything(*hands)
+    P, letters = st.with_signers(old, y, people, n)
+    m, line = st.net(P, letters, st.scale(old)), .5
+    text = net_text(m, line, cl.A24, lambda mean, spread: mv.moves_part(people, old, y, mean, spread))
     data = json.loads(text)
     bad = validate(data)
     if not bad:

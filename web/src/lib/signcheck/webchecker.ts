@@ -125,13 +125,15 @@ function wellFormedNet(f: NetChecker): boolean {
 		num(f.passLine) &&
 		f.passLine >= 0.5 &&
 		f.passLine <= 1 &&
-		only(f.hold, ['holdMs', 'forgiveMs', 'minGood', 'goodShare']) &&
+		only(f.hold, ['holdMs', 'forgiveMs', 'minGood', 'goodShare', 'leadMs']) &&
 		above0(f.hold.holdMs) &&
 		above0(f.hold.forgiveMs) &&
 		Number.isInteger(f.hold.minGood) &&
 		f.hold.minGood >= 1 &&
 		above0(f.hold.goodShare) &&
 		f.hold.goodShare <= 1 &&
+		above0(f.hold.leadMs) &&
+		f.hold.leadMs <= 10000 && // all of it is read again at every frame
 		(!Object.hasOwn(f, 'moves') || wellFormedMoves(f.moves, f.letters))
 	);
 }

@@ -43,7 +43,7 @@ data class SignEntry(
 data class NetLayer(val weights: List<List<Double>>, val bias: List<Double>)
 
 @Serializable
-data class NetHold(val holdMs: Double, val forgiveMs: Double, val minGood: Int, val goodShare: Double)
+data class NetHold(val holdMs: Double, val forgiveMs: Double, val minGood: Int, val goodShare: Double, val leadMs: Double)
 
 @Serializable
 data class NetHand(val weights: List<Double>, val bias: Double)
@@ -90,8 +90,8 @@ data class NetChecker(
 @Serializable
 data class CheckerFile(val version: Int, val signs: Map<String, SignEntry>, @Transient val net: NetChecker? = null)
 
-// made: how many strokes of a moving sign are made at this frame, 0 to 3.
-data class FrameMark(val t: Double, val light: Double, val usable: Boolean, val good: Boolean, val made: Int = 0)
+// made: how many strokes of a moving sign are made at this frame, 0 to 3. leads: a letter of version 3 leads the last leadMs.
+data class FrameMark(val t: Double, val light: Double, val usable: Boolean, val good: Boolean, val made: Int = 0, val leads: Boolean = true)
 
 // last, good and all are the forgiving hold's: the last good frame's t, and the run's good frames and all its frames.
 data class HoldRun(val start: Double?, val anyGood: Boolean, val passedAt: Double?, val last: Double = 0.0, val good: Int = 0, val all: Int = 0)
@@ -233,6 +233,7 @@ object Judge {
         val built by lazy { lookAlikes(entry, others) to weights(entry) } // the asked entry's weights, for its look-alikes' examples too
         val net = entry.net
         val moved = entry.move?.let { moveTest(net!!, net.moves!!, it) }
+        var kept = emptyList<Pair<Double, List<Double>>>()
         return { f ->
             // a usable frame has features: its scale is above 0 (netFeatures also refuses a depth that is not finite)
             val feats = if (!isUsable(f, n)) null else if (net != null) netFeatures(f) else frameFeatures(f)
@@ -243,7 +244,10 @@ object Judge {
             } else if (net != null) {
                 val scores = netScores(net, feats)
                 val own = scores[entry.at]
-                FrameMark(f.t, f.light, usable = true, good = own >= net.passLine && scores.all { own >= it }) // a tie counts
+                kept = kept.filter { f.t - it.first <= net.hold.leadMs } + (f.t to scores)
+                val sums = scores.indices.map { i -> kept.sumOf { it.second[i] } }
+                val leads = sums.all { sums[entry.at] >= it }
+                FrameMark(f.t, f.light, usable = true, good = own >= net.passLine && scores.all { own >= it }, leads = leads) // a tie counts
             } else {
                 val (alike, w) = built
                 val own = nearest(feats, entry.examples, w)
@@ -264,7 +268,8 @@ object Judge {
 
     /**
      * A version 3 run lives while no two good frames next to each other are more than forgiveMs apart; a bad frame inside it
-     * counts in all. It passes at a good frame holdMs or more after its start, with enough good frames and share of good frames.
+     * counts in all. It passes at a good frame holdMs or more after its start, with enough good frames and share of good frames,
+     * and only while the letter leads: over the usable frames of the last leadMs no other letter's mean score is higher.
      */
     private fun forgivingStep(run: HoldRun, m: FrameMark, hold: NetHold): HoldRun {
         val start = run.start?.takeIf { m.t - run.last <= hold.forgiveMs }
@@ -272,7 +277,7 @@ object Judge {
         val good = if (start == null) 1 else run.good + 1
         val all = if (start == null) 1 else run.all + 1
         val from = start ?: m.t
-        val passed = m.t - from >= hold.holdMs && good >= hold.minGood && good >= hold.goodShare * all
+        val passed = m.t - from >= hold.holdMs && good >= hold.minGood && good >= hold.goodShare * all && m.leads
         return HoldRun(from, anyGood = true, passedAt = if (passed) m.t else null, last = m.t, good = good, all = all)
     }
 
