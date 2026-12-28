@@ -441,6 +441,8 @@ describe('webchecker', () => {
 			['a minGood of 1.5', (f) => (f.hold.minGood = 1.5)],
 			['a goodShare of 0', (f) => (f.hold.goodShare = 0)],
 			['a goodShare over 1', (f) => (f.hold.goodShare = 1.1)],
+			['a leadMs of 0', (f) => (f.hold.leadMs = 0)],
+			['a leadMs of over 10 seconds', (f) => (f.hold.leadMs = 10001)],
 			['version 4', (f) => ((f as { version: number }).version = 4)]
 		];
 		for (const [what, change] of cases) {
@@ -526,6 +528,20 @@ describe('webchecker', () => {
 			expect(got.some((f) => f.ring === 1), name).toBe(kind === 'matched');
 			expect(r.log.filter((l) => l.startsWith('wait ')).length, name).toBe(kind === 'matched' ? Math.ceil(take.length / 8) : 12);
 		}
+	});
+
+	it('webchecker: the ring waits just short of full until the letter leads the last two seconds (SC-STILL-1)', async () => {
+		const lead = JSON.parse(readFileSync(new URL('../../../../shared/rules/signcheck/v3/lead-synthetic.json', import.meta.url), 'utf8')) as typeof net;
+		const { frames: take } = lead.examples.find((e) => e.name === 'v3-lead-after-another-letter')!.input;
+		let polls = 0;
+		const r = rig({ file: lead.checker, duringWait: () => take.slice(8 * polls, 8 * ++polls).forEach(r.emit) });
+		await r.checker.start();
+		const got: LiveFrame[] = [];
+		r.checker.openLive().onFrame((f) => got.push(f));
+		expect((await r.checker.tryOnce('sign-y', 4000)).kind).toBe('matched');
+		// Held from frame 13 on: 700 ms are over at frame 20, and it leads at frame 23.
+		expect(got.slice(20, 23).map((f) => f.ring)).toEqual([0.95, 0.95, 0.95]);
+		expect(got[23].ring).toBe(1);
 	});
 
 	it('webchecker: a letter the version 3 file does not hold rejects with load, never a pass (SC-SMARTER-2b)', async () => {

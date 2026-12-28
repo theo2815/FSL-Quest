@@ -152,7 +152,7 @@
       ]
     },
     "version3": {
-      "description": "Version 3 (SC-SMARTER-2a): one small net for all letters, in place of saved examples. A frame's 81 features (ml/features.py net_features says which, in order) are scaled as (feature - mean) / spread. hidden.weights holds one row of 81 numbers a hidden unit, and output.weights one row a letter with one number a hidden unit; each has one bias a row. letters names the outputs in order. A frame is good for a letter when its score is the highest and at least passLine. hold: good frames must last holdMs, with at most forgiveMs from one good frame to the next, at least minGood good frames, and goodShare of all frames good (ml/judge.py forgiving_step). tools/content.py checker_faults checks what these words cannot say: the sizes that must agree, a letter twice or with no sign file, and passLine and goodShare at most 1. moves, which may be absent, holds the signs that move.",
+      "description": "Version 3 (SC-SMARTER-2a): one small net for all letters, in place of saved examples. A frame's 81 features (ml/features.py net_features says which, in order) are scaled as (feature - mean) / spread. hidden.weights holds one row of 81 numbers a hidden unit, and output.weights one row a letter with one number a hidden unit; each has one bias a row. letters names the outputs in order. A frame is good for a letter when its score is the highest and at least passLine. hold: good frames must last holdMs, with at most forgiveMs from one good frame to the next, at least minGood good frames, and goodShare of all frames good; and at the pass no other letter's mean score over the last leadMs is higher (ml/judge.py forgiving_step). tools/content.py checker_faults checks what these words cannot say: the sizes that must agree, a letter twice or with no sign file, passLine and goodShare at most 1, and leadMs at most 10000. moves, which may be absent, holds the signs that move.",
       "type": "object",
       "required": [
         "version",
@@ -258,7 +258,8 @@
             "holdMs",
             "forgiveMs",
             "minGood",
-            "goodShare"
+            "goodShare",
+            "leadMs"
           ],
           "properties": {
             "holdMs": {
@@ -274,6 +275,10 @@
               "minimum": 1
             },
             "goodShare": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "leadMs": {
               "type": "number",
               "exclusiveMinimum": 0
             }

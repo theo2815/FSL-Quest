@@ -6,6 +6,8 @@ net, and judge, frame_test and answer_from_marks read it. Usable frames, reasons
 forgiving_step and, for the signs that move (SC-MOVE-1), move_test are what is new."""
 import json
 import math
+from functools import reduce
+from operator import add
 from pathlib import Path
 
 from features import (frame_features, main_hand, median, nearest, net_features, path_distance, path_from_frames, path_length, scale,
@@ -146,7 +148,7 @@ HOLD_START = {'start': None, 'anyGood': False, 'passedAt': None}
 def frame_test(entry, n, others=None):
     """Called once per try; the look-alikes and weights are built on the try's first usable frame (as judge.ts)."""
     others = others or {}
-    built = []
+    built, kept = [], []
     moved = move_test(entry['net'], entry['move']) if 'move' in entry else None
 
     def test(f):
@@ -162,7 +164,10 @@ def frame_test(entry, n, others=None):
         if 'net' in entry:  # good: the letter's score is the highest (a tie counts) and at least the pass line
             scores = net_scores(entry['net'], feats)  # never None: a usable hand has a scale
             own = scores[entry['at']]
-            return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': own >= entry['net']['passLine'] and all(own >= s for s in scores)}
+            kept[:] = [k for k in kept if f['t'] - k[0] <= entry['net']['hold']['leadMs']] + [(f['t'], scores)]
+            sums = [reduce(add, v) for v in zip(*(k[1] for k in kept))]  # sum() rounds in another way than the other two judges
+            return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': own >= entry['net']['passLine'] and all(own >= s for s in scores),
+                    'leads': all(sums[entry['at']] >= s for s in sums)}
         if not built:
             built.append((look_alikes(entry, others), weights(entry)))  # the asked entry's weights, for its look-alikes too
         alike, w = built[0]
@@ -189,7 +194,8 @@ FORGIVING_START = {'start': None, 'last': None, 'good': 0, 'all': 0, 'anyGood': 
 def forgiving_step(run, m, hold):
     """hold_step of a version 3 checker. A run starts at a good frame and lives while no two good frames next to each other
     are more than forgiveMs apart; a bad frame inside it counts in all. It passes at a good frame at least holdMs after its
-    start, with at least minGood good frames that are at least goodShare of all its frames. A pass is kept."""
+    start, with at least minGood good frames that are at least goodShare of all its frames, and only while the letter leads:
+    over the usable frames of the last leadMs no other letter's mean score is higher (SC-STILL-1). A pass is kept."""
     if run['passedAt'] is not None:
         return run
     t, start = m['t'], run['start']
@@ -199,7 +205,7 @@ def forgiving_step(run, m, hold):
         return dict(run, start=start, all=run['all'] + 1)
     good, every = (1, 1) if start is None else (run['good'] + 1, run['all'] + 1)
     start = t if start is None else start
-    passed = t - start >= hold['holdMs'] and good >= hold['minGood'] and good >= hold['goodShare'] * every
+    passed = t - start >= hold['holdMs'] and good >= hold['minGood'] and good >= hold['goodShare'] * every and m.get('leads', True)
     return {'start': start, 'last': t, 'good': good, 'all': every, 'anyGood': True, 'passedAt': t if passed else None}
 
 

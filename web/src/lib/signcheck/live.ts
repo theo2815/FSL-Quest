@@ -113,7 +113,7 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 		const hand = f.hands[0]?.points.map((p): HandPoint => [p[0], p[1], p[2]]) ?? null;
 		// The picture is mirrored: a hand on the image's right shows on the screen's left, so the far corner is the right.
 		if (hand) corner = hand.reduce((s, p) => s + p[0], 0) / hand.length > 0.5 ? 'right' : 'left';
-		// A forgiving run can last holdMs and still lack good frames: its ring stays just short of full until the pass.
+		// A forgiving run can last holdMs and still lack good frames or the lead: its ring stays just short of full until the pass.
 		const most = now && 'forgiveMs' in now ? 0.95 : 1;
 		const tip = now?.tip;
 		if (tip !== undefined) trail = [...trail.filter((p) => p.t > f.t - LIVE_TRAIL_MS), ...(hand && m?.usable ? [{ t: f.t, at: hand[tip] }] : [])];

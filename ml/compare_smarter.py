@@ -129,13 +129,14 @@ def featurize(P, feat):
 
 # ---- models ----
 
-def train(matcher, feat, made, P, y, seed=11, C=None):
-    """A model of the training hands P with letters y (0..C-1). Only P gets variants."""
+def train(matcher, feat, made, P, y, seed=11, C=None, scale=None, twice=()):
+    """A model of the training hands P with letters y (0..C-1; for a net also C, none of them). Only P gets variants. scale: the
+    (mean, spread) to use in place of its own; twice: (asked, signed) letters whose mix-up counts double."""
     if made:
         k = COPIES[matcher]
         P, y = np.concatenate([P, variants(P, k, seed)]), np.tile(y, k + 1)
     X = featurize(P, feat)
-    mean, std, C = X.mean(0), np.maximum(X.std(0), 1e-6), C or int(y.max()) + 1
+    (mean, std), C = scale or (X.mean(0), np.maximum(X.std(0), 1e-6)), C or int(y.max()) + 1
     Z = (X - mean) / std
     m = {'matcher': matcher, 'feat': feat, 'mean': mean, 'std': std, 'C': C}
     if matcher == '1nn':
@@ -144,8 +145,12 @@ def train(matcher, feat, made, P, y, seed=11, C=None):
     r = np.random.default_rng(seed)
     sizes = [Z.shape[1], C] if matcher == 'logistic' else [Z.shape[1], HIDDEN, C]
     W = [r.normal(0, math.sqrt(1 / a), (a, b)) for a, b in zip(sizes, sizes[1:])] + [np.zeros(b) for b in sizes[1:]]
-    L, Y = len(sizes) - 1, np.eye(C)[y]
-    w = (len(y) / C / np.maximum(np.bincount(y, minlength=C), 1))[y][:, None]  # every letter counts the same
+    L, Y = len(sizes) - 1, np.eye(C + 1)[y][:, :C]
+    w = (len(y) / C / np.maximum(np.bincount(y, minlength=C + 1), 1))[y][:, None]  # every letter counts the same
+    if twice:
+        w = np.repeat(w, C, 1)
+        for asked, signed in twice:
+            w[y == signed, asked] *= 2
     M, V, step = [np.zeros_like(p) for p in W], [np.zeros_like(p) for p in W], 0
     steps = max(EPOCHS * math.ceil(len(Z) / BATCH), 600)
     while step < steps:
@@ -517,7 +522,8 @@ def both_but(q, d):
 
 def shipped_file():
     """(good-frame test, hold) of shared/models/checker.json, as judge.ts reads it: the net of a version 3 file, or the
-    examples of a version 2 file (depth weight 0: x and y only)."""
+    examples of a version 2 file (depth weight 0: x and y only). Of a version 3 hold only forgiveMs is read: the other numbers
+    stay the ones of this comparison, and the lead is left out."""
     file = read_json(HERE.parent / 'shared/models/checker.json')
     if file['version'] == 3:
         a, b = file['hidden'], file['output']

@@ -48,6 +48,7 @@ private fun wellFormed(net: NetChecker): Boolean {
         units >= 1 && sized(net.hidden, units, 81) && sized(net.output, letters, units) &&
         net.passLine in 0.5..1.0 &&
         positive(net.hold.holdMs) && positive(net.hold.forgiveMs) && net.hold.minGood >= 1 && positive(net.hold.goodShare) && net.hold.goodShare <= 1 &&
+        positive(net.hold.leadMs) && net.hold.leadMs <= 10000 &&
         (net.moves == null || wellFormed(net.moves, net.letters))
 }
 

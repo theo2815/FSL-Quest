@@ -54,7 +54,8 @@ def between(frames, start, end):
 
 
 def load_people(takes, folder, n):
-    """{person: {'moves': {sign: [the usable frames of one move]}, 'letters': [(letter, usable frames)], 'all': [(sign, frames)]}}"""
+    """{person: {'moves': {sign: [the usable frames of one move]}, 'letters': [(letter, usable frames)], 'all': [(sign, frames)]}}; a signer
+    also has 'spans', the letters' whole spans, which start 'all'."""
     people = {'drive': {'moves': {s: [usable_frames(between(takes[s], takes[s][0]['t'] + a * 1000, takes[s][0]['t'] + b * 1000), n) for a, b in SIGNS[s]['parts']]
                                   for s in SIGNS}, 'letters': [], 'all': []}}  # its still letters are among the hands the net learnt
     cleared = read_json(Path(folder) / 'cleared.json')
@@ -64,9 +65,9 @@ def load_people(takes, folder, n):
         frames, spans = read_json(Path(folder) / 'raw' / (who + '.json')), read_json(Path(folder) / (who + '.spans.json'))
         moves = {s: [usable_frames(between(frames, m['startMs'], m['endMs']), n) for m in spans['moves'] if m['sign'] == s] for s in SIGNS}
         still = [(s['sign'], s['startMs'] + about['edgeMs'], s['endMs'] - about['edgeMs']) for s in spans['spans'] if s['sign'] not in SIGNS]
-        people[who] = {'moves': moves, 'letters': [(s, usable_frames(between(frames, a, b), n)[::2]) for s, a, b in still],
-                       'all': [(s['sign'], between(frames, s['startMs'], s['endMs'])) for s in spans['spans']]
-                       + [(m['sign'], between(frames, m['startMs'] - 600, m['endMs'] + 250)) for m in spans['moves']]}
+        whole = [(s['sign'], between(frames, s['startMs'], s['endMs'])) for s in spans['spans']]
+        people[who] = {'moves': moves, 'letters': [(s, usable_frames(between(frames, a, b), n)[::2]) for s, a, b in still], 'spans': whole,
+                       'all': whole + [(m['sign'], between(frames, m['startMs'] - 600, m['endMs'] + 250)) for m in spans['moves']]}
     for who, p in people.items():
         if not all(m and all(len(f) > 4 for f in m) for m in p['moves'].values()):
             raise ValueError('%s: a move without a hand' % who)

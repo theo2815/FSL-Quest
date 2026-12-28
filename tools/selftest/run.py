@@ -374,7 +374,7 @@ def net_good():
     return {'version': 3, 'letters': ['sign-a', 'sign-b'], 'mean': [0] * 81, 'spread': [1] * 81,
             'hidden': {'weights': [[0] * 81 for _ in range(3)], 'bias': [0] * 3},
             'output': {'weights': [[0] * 3 for _ in range(2)], 'bias': [0] * 2}, 'passLine': 0.6,
-            'hold': {'holdMs': 1000, 'forgiveMs': 250, 'minGood': 5, 'goodShare': 0.75}}
+            'hold': {'holdMs': 1000, 'forgiveMs': 250, 'minGood': 5, 'goodShare': 0.75, 'leadMs': 2000}}
 
 
 def with_moves(d, **changes):
@@ -424,6 +424,8 @@ NET_FAULTS = [
     ('a move pass line of 0', lambda d: with_moves(d)['signs'][0].update(passLine=0), r'moves\.signs\[0\]\.passLine is 0, not above 0'),
     ('34 hand weights', lambda d: with_moves(d)['signs'][0]['hand']['weights'].pop(), r'moves\.signs\[0\]\.hand\.weights has 34 items, the shape needs 35'),
     ('a good share over 1', lambda d: d['hold'].update(goodShare=75), r'hold\.goodShare is over 1'),
+    ('no leadMs', lambda d: d['hold'].pop('leadMs'), r'hold\.leadMs is missing'),
+    ('a lead of over 10 seconds', lambda d: d['hold'].update(leadMs=10001), r'hold\.leadMs is over 10000'),
     ('half a good frame', lambda d: d['hold'].update(minGood=4.5), r'hold\.minGood is not of type integer'),
 ]
 

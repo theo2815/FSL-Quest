@@ -121,7 +121,7 @@ class CheckerFileCheckTest {
         val file = Judge.checkerFrom(net.toString())
         assertTrue(wellFormed(file))
         assertEquals(setOf("sign-y", "sign-a"), file.signs.keys)
-        val edges = listOf("passLine" to "0.5", "passLine" to "1", "hold.goodShare" to "1", "hold.minGood" to "1", "spread.3" to "0.000001", "mean.3" to "-7")
+        val edges = listOf("passLine" to "0.5", "passLine" to "1", "hold.goodShare" to "1", "hold.minGood" to "1", "hold.leadMs" to "10000", "spread.3" to "0.000001", "mean.3" to "-7")
         for ((path, value) in edges) assertTrue("$path $value", trusted(put(path, value)))
     }
 
@@ -129,7 +129,7 @@ class CheckerFileCheckTest {
     fun `a broken version 3 file is refused`() {
         val fields = net.keys + listOf("hidden", "output").flatMap { listOf("$it.weights", "$it.bias") } +
             net.getValue("hold").jsonObject.keys.map { "hold.$it" }
-        assertEquals(16, fields.size)
+        assertEquals(17, fields.size)
         for (f in fields) assertFalse("no $f", trusted(without(f)))
         for (at in listOf("", "hidden.", "output.", "hold.")) assertFalse("another field ${at}x", trusted(put("${at}x", "1")))
         assertFalse("signs beside the net", trusted(put("signs", "{}")))
@@ -152,7 +152,8 @@ class CheckerFileCheckTest {
         val refused = listOf(
             "passLine" to "0.49", "passLine" to "1.01", "spread.0" to "0", "spread.0" to "-1", "spread.0" to "9e-7",
             "hold.holdMs" to "0", "hold.holdMs" to "-1000", "hold.forgiveMs" to "0", "hold.forgiveMs" to "-250",
-            "hold.minGood" to "0", "hold.minGood" to "2.5", "hold.goodShare" to "0", "hold.goodShare" to "1.01", "version" to "4",
+            "hold.minGood" to "0", "hold.minGood" to "2.5", "hold.goodShare" to "0", "hold.goodShare" to "1.01",
+            "hold.leadMs" to "0", "hold.leadMs" to "10001", "version" to "4",
         )
         for ((path, value) in refused) assertFalse("$path $value", trusted(put(path, value)))
     }
@@ -191,7 +192,7 @@ class CheckerFileCheckTest {
             val refused = listOf(
                 n.copy(mean = n.mean.drop(1) + bad), n.copy(spread = n.spread.drop(1) + bad), n.copy(passLine = bad),
                 n.copy(hidden = n.hidden.copy(bias = listOf(0.0, bad))), n.copy(output = n.output.copy(weights = listOf(listOf(0.0, bad), listOf(0.0, 0.0)))),
-                n.copy(hold = n.hold.copy(holdMs = bad)), n.copy(hold = n.hold.copy(forgiveMs = bad)), n.copy(hold = n.hold.copy(goodShare = bad)),
+                n.copy(hold = n.hold.copy(holdMs = bad)), n.copy(hold = n.hold.copy(forgiveMs = bad)), n.copy(hold = n.hold.copy(goodShare = bad)), n.copy(hold = n.hold.copy(leadMs = bad)),
             )
             for ((i, net) in refused.withIndex()) assertFalse("$i $bad", wellFormed(file(net)))
         }

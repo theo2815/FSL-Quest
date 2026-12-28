@@ -125,7 +125,7 @@ class JudgeExamplesTest {
         assertEquals(files.values.sumOf { it.size }, ran.values.sum())
         assertEquals(setOf("judge", "features", "frames", "v3 judge", "v3 features", "v3 frames", "v3 scores"), ran.keys)
         val v3 = ran.filterKeys { it.startsWith("v3 ") }.values.sum()
-        assertTrue("only $v3 version 3 cases ran, there are 94", v3 >= 94)
+        assertTrue("only $v3 version 3 cases ran, there are 102", v3 >= 102)
     }
 
     /** Leaning a hand back changes no angle and no length between its points, seen from the hand (each over its 3D size). */
@@ -155,7 +155,7 @@ class JudgeExamplesTest {
     fun aPointWithNoFiniteDepthIsNeverGood() {
         val frame = files.getValue("v3/net-synthetic.json").first { it.name == "v3-features-wide-picture" }.input.frames.single()
         val ones = NetLayer(List(2) { List(81) { 1.0 } }, listOf(0.0, 0.0))
-        val net = NetChecker(3, listOf("sign-a", "sign-b"), List(81) { 0.0 }, List(81) { 1.0 }, ones, NetLayer(listOf(listOf(1.0, 1.0), listOf(-1.0, -1.0)), listOf(0.0, 0.0)), 0.6, NetHold(1000.0, 250.0, 5, 0.75))
+        val net = NetChecker(3, listOf("sign-a", "sign-b"), List(81) { 0.0 }, List(81) { 1.0 }, ones, NetLayer(listOf(listOf(1.0, 1.0), listOf(-1.0, -1.0)), listOf(0.0, 0.0)), 0.6, NetHold(1000.0, 250.0, 5, 0.75, 1.0))
         val test = Judge.frameTest(SignEntry("hold", 0.6, 0.0, 1000.0, emptyList(), emptyList(), net = net), n)
         assertTrue("this net takes the hand as it is", test(frame).good)
         for (deep in listOf(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NaN)) for (at in 0..20) {

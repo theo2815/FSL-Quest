@@ -58,7 +58,8 @@
  * asked letter's score is at least passLine and no other score is higher.
  * Hold (forgivingStep). A run starts at a good frame and lives while two good frames next to each other are at most
  * forgiveMs apart; a bad frame inside it counts in all. It passes at a good frame at least holdMs after its start, with at
- * least minGood good frames that are at least goodShare of all its frames.
+ * least minGood good frames that are at least goodShare of all its frames, and only while the letter leads (SC-STILL-1): over
+ * the usable frames of the last leadMs no other letter's mean score is higher, so a flicker of a look-alike never passes.
  * Move of version 3 (moveTest, SC-MOVE-1). The file's moves part holds the signs that move, each as three strokes (their
  * directions, y down) made one after the other. At a usable frame the usable frames of the last maxMs are read, from the last
  * gap over gapMs on (strokesMade). Their paths are the sign's point and the wrist in palm lengths (the median s), x negated
@@ -98,7 +99,7 @@ export type SignEntry = {
 	depthWeight?: number;
 };
 // The hold rule of a version 3 checker: holdMs as before, over a run that forgives short gaps.
-export type ForgivingHold = { holdMs: number; forgiveMs: number; minGood: number; goodShare: number };
+export type ForgivingHold = { holdMs: number; forgiveMs: number; minGood: number; goodShare: number; leadMs: number };
 export type HoldRule = { holdMs: number } | ForgivingHold;
 type Layer = { weights: number[][]; bias: number[] };
 // A version 3 checker file. letters names the net's outputs in order.
@@ -316,8 +317,8 @@ function lookAlikes(entry: SignEntry, others: Others): SignEntry[] {
 	});
 }
 
-// made: how many strokes of a moving sign are made at this frame, 0 to 3.
-export type FrameMark = { readonly t: number; readonly light: number; readonly usable: boolean; readonly good: boolean; readonly made?: number };
+// made: how many strokes of a moving sign are made at this frame, 0 to 3. leads: a letter of version 3 leads the last leadMs.
+export type FrameMark = { readonly t: number; readonly light: number; readonly usable: boolean; readonly good: boolean; readonly made?: number; readonly leads?: boolean };
 // last, good and all: the last good frame, the good frames and all frames of a forgiving run (version 3), once it started.
 export type HoldRun = { readonly start: number | null; readonly anyGood: boolean; readonly passedAt: number | null; readonly last?: number; readonly good?: number; readonly all?: number };
 export const HOLD_START: HoldRun = { start: null, anyGood: false, passedAt: null };
@@ -396,6 +397,7 @@ function moveTest(net: NetChecker, move: NetMove): (f: HandFrame, features: read
 export function frameTest(entry: Entry, n: Signs, others: Others = {}): (f: HandFrame) => FrameMark {
 	let built: { alike: readonly SignEntry[]; w: readonly number[] | null } | undefined;
 	const moved = 'move' in entry ? moveTest(entry.net, entry.move) : null;
+	let kept: { t: number; scores: number[] }[] = [];
 	return (f) => {
 		const usable = isUsable(f, n);
 		if (!usable) return { t: f.t, light: f.light, usable, good: false };
@@ -409,7 +411,10 @@ export function frameTest(entry: Entry, n: Signs, others: Others = {}): (f: Hand
 			}
 			const scores = netScores(entry.net, feats);
 			const own = scores[entry.at];
-			return { t: f.t, light: f.light, usable, good: own >= entry.net.passLine && scores.every((s) => own >= s) };
+			kept = [...kept.filter((k) => f.t - k.t <= entry.net.hold.leadMs), { t: f.t, scores }];
+			const sums = scores.map((_, i) => sum(kept.map((k) => k.scores[i])));
+			const leads = sums.every((s) => sums[entry.at] >= s);
+			return { t: f.t, light: f.light, usable, good: own >= entry.net.passLine && scores.every((s) => own >= s), leads };
 		}
 		built ??= { alike: lookAlikes(entry, others), w: weights(entry) }; // the asked entry's weights, for its look-alikes' examples too
 		const { alike, w } = built;
@@ -435,7 +440,7 @@ function forgivingStep(run: HoldRun, m: FrameMark, hold: ForgivingHold): HoldRun
 	if (!m.good) return { ...run, start, all: all + 1 };
 	if (start === null) return { start: m.t, anyGood: true, passedAt: null, last: m.t, good: 1, all: 1 };
 	const next = { start, anyGood: true, last: m.t, good: good + 1, all: all + 1 };
-	const passed = m.t - start >= hold.holdMs && next.good >= hold.minGood && next.good >= hold.goodShare * next.all;
+	const passed = m.t - start >= hold.holdMs && next.good >= hold.minGood && next.good >= hold.goodShare * next.all && m.leads !== false;
 	return { ...next, passedAt: passed ? m.t : null };
 }
 
