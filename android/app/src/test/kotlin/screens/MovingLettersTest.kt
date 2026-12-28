@@ -112,7 +112,7 @@ class MovingLettersTest {
     }, numbers, Activity.LESSON, MainScope(), emptyFlow()) { outcomes += it }
 
     @Test fun `FR-47 J is checked in the live try by its move`() = stepOf("j", "Letter J", "lesson-alphabet-2", "v3-move-holding-still-does-not-match", "v3-move-matches-at-15-a-second")
-    @Test fun `FR-47 Z is checked in the live try by its move`() = stepOf("z", "Letter Z", "lesson-alphabet-6", "v3-move-still-hand-for-the-other-move-does-not-match", "v3-move-matches-at-10-a-second")
+    @Test fun `FR-47 Z is checked in the live try by its move`() = stepOf("z", "Letter Z", "lesson-alphabet-6", "v3-move-holding-still-does-not-match", "v3-move-the-other-sign-matches-its-own")
 
     private fun stepOf(letter: String, word: String, lesson: String, still: String, moving: String) {
         val id = SignId("sign-$letter")

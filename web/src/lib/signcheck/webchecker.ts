@@ -82,27 +82,23 @@ const signId = (id: unknown): id is string => typeof id === 'string' && /^sign-[
 // The signs that move (SC-ALPHABET-1): the same care, and no sign that is also a letter.
 function wellFormedMoves(m: NetChecker['moves'], letters: readonly string[]): boolean {
 	return (
-		only(m, ['spansMs', 'gapMs', 'minMove', 'handLine', 'signs']) &&
+		only(m, ['maxMs', 'gapMs', 'step', 'cost', 'minMove', 'minShare', 'handLine', 'signs']) &&
 		!!m &&
-		Array.isArray(m.spansMs) &&
-		m.spansMs.length > 0 &&
-		m.spansMs.length <= 8 && // each span is read at every frame
-		m.spansMs.every(above0) &&
-		above0(m.gapMs) &&
-		above0(m.minMove) &&
-		above0(m.handLine) &&
-		m.handLine <= 1 &&
+		[m.maxMs, m.gapMs, m.step, m.cost, m.minMove, m.minShare, m.handLine].every(above0) &&
+		m.maxMs <= 10000 && // all of it is read again at every frame
+		[m.cost, m.minShare, m.handLine].every((v) => v <= 1) &&
 		Array.isArray(m.signs) &&
 		m.signs.length > 0 &&
 		m.signs.every(
 			(s) =>
-				only(s, ['sign', 'point', 'path', 'passLine', 'hand']) &&
+				only(s, ['sign', 'point', 'strokes', 'passLine', 'minBend', 'minTurn', 'hand']) &&
 				signId(s.sign) &&
 				Number.isInteger(s.point) &&
 				s.point >= 0 &&
 				s.point <= 20 &&
-				listOf(s.path, 16, (p) => listOf(p, 2, num)) &&
+				listOf(s.strokes, 3, (p) => listOf(p, 2, num) && Math.abs(Math.hypot(...(p as number[])) - 1) < 1e-3) &&
 				above0(s.passLine) &&
+				[s.passLine, s.minBend, s.minTurn].every((v) => num(v) && v >= 0 && v <= 1) &&
 				only(s.hand, ['weights', 'bias']) &&
 				listOf(s.hand.weights, 35, num) &&
 				num(s.hand.bias)

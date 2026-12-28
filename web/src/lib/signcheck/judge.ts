@@ -59,13 +59,19 @@
  * Hold (forgivingStep). A run starts at a good frame and lives while two good frames next to each other are at most
  * forgiveMs apart; a bad frame inside it counts in all. It passes at a good frame at least holdMs after its start, with at
  * least minGood good frames that are at least goodShare of all its frames.
- * Move of version 3 (moveTest, SC-ALPHABET-1). The file's moves part holds the signs that move; checker.schema.json has the
- * rule. A usable frame is good when the move ends at it: for one of spansMs, the usable frames of the last so many ms are
- * at least MOVE_FRAMES, span at least MOVE_SPAN of it, have no two next to each other over gapMs apart, and match: the mean
- * hand score is at least handLine (1 / (1 + exp(-z)), z = numbers 41 to 75 scaled as above . hand.weights + hand.bias held
- * to -30 to 30), and pathFromFrames of the sign's point, about its mean point with the longer side of its box as 1
- * (aboutMiddle), is at most passLine from the sign's path and no nearer to another's, that side being at least minMove.
- * One good frame passes the try. The hint is light when dim, as above, else slower.
+ * Move of version 3 (moveTest, SC-MOVE-1). The file's moves part holds the signs that move, each as three strokes (their
+ * directions, y down) made one after the other. At a usable frame the usable frames of the last maxMs are read, from the last
+ * gap over gapMs on (strokesMade). Their paths are the sign's point and the wrist in palm lengths (the median s), x negated
+ * when most of them are a left hand. A step is taken each time the point is at least step away from where the last one ended.
+ * A run is a split of the steps from some frame on into stroke 1, 2 and 3: a step gives its own stroke its length along that
+ * direction (along), and the run's score that less cost * its length; per stroke the run with the best score is kept (a tie
+ * stays in its stroke). j strokes are made when, for the run in stroke j, total = the sum of along is at least
+ * minMove * j / 3 and passLine * the run's length, each of its along is at least minShare * total, and the mean hand score
+ * from its start on is at least handLine (1 / (1 + exp(-z)), z = numbers 41 to 75 scaled as above . hand.weights + hand.bias
+ * held to -30 to 30). The third also needs bend = the sine of the angle between strokes 1 and 2 as made at least minBend, and
+ * the longer side of the box of the point about the wrist at least minTurn of that of the point (the hand turns, it is not
+ * only carried). The frame is good when all three are made, and one good frame passes the try. The hint is light when dim,
+ * as above, else slower.
  */
 import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
@@ -105,10 +111,19 @@ export type NetChecker = {
 	output: Layer;
 	passLine: number;
 	hold: ForgivingHold;
-	moves?: { spansMs: number[]; gapMs: number; minMove: number; handLine: number; signs: NetMove[] };
+	moves?: MoveRule & { signs: NetMove[] };
 };
-// A sign that moves: the point of the hand whose path is read, and the path it must follow.
-export type NetMove = { sign: SignId; point: number; path: number[][]; passLine: number; hand: { weights: number[]; bias: number } };
+type MoveRule = { maxMs: number; gapMs: number; step: number; cost: number; minMove: number; minShare: number; handLine: number };
+// A sign that moves: the point of the hand whose path is read, the three strokes it makes, and its lines.
+export type NetMove = {
+	sign: SignId;
+	point: number;
+	strokes: number[][];
+	passLine: number;
+	minBend: number;
+	minTurn: number;
+	hand: { weights: number[]; bias: number };
+};
 // One letter of a version 3 checker: the net it shares with the others, and its place in the scores.
 export type NetEntry = { kind: 'hold'; net: NetChecker; at: number };
 // One moving sign of it. Its kind is hold because its frames are marked one by one, as a hold's are.
@@ -230,8 +245,7 @@ function median(values: readonly number[]): number {
 	return v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
 }
 
-// The path of one point of the hand: the wrist, if not said.
-export function pathFromFrames(frames: readonly HandFrame[], point = 0): number[][] {
+export function pathFromFrames(frames: readonly HandFrame[]): number[][] {
 	const kept = frames.flatMap((f) => {
 		const h = mainHand(f);
 		const a = f.aspect ?? 1;
@@ -239,9 +253,9 @@ export function pathFromFrames(frames: readonly HandFrame[], point = 0): number[
 	});
 	if (kept.length < 2) return [];
 	const m = median(kept.map(({ h, a }) => scale(h, a)));
-	const x0 = kept[0].a * kept[0].h.points[point][0];
-	const y0 = kept[0].h.points[point][1];
-	const pts = kept.map(({ h, a }) => [((h.side === 'left' ? -1 : 1) * (a * h.points[point][0] - x0)) / m, (h.points[point][1] - y0) / m]);
+	const x0 = kept[0].a * kept[0].h.points[0][0];
+	const y0 = kept[0].h.points[0][1];
+	const pts = kept.map(({ h, a }) => [((h.side === 'left' ? -1 : 1) * (a * h.points[0][0] - x0)) / m, (h.points[0][1] - y0) / m]);
 	const along = [0];
 	for (let i = 1; i < pts.length; i++) along.push(along[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
 	const total = along[along.length - 1];
@@ -302,41 +316,78 @@ function lookAlikes(entry: SignEntry, others: Others): SignEntry[] {
 	});
 }
 
-export type FrameMark = { readonly t: number; readonly light: number; readonly usable: boolean; readonly good: boolean };
+// made: how many strokes of a moving sign are made at this frame, 0 to 3.
+export type FrameMark = { readonly t: number; readonly light: number; readonly usable: boolean; readonly good: boolean; readonly made?: number };
 // last, good and all: the last good frame, the good frames and all frames of a forgiving run (version 3), once it started.
 export type HoldRun = { readonly start: number | null; readonly anyGood: boolean; readonly passedAt: number | null; readonly last?: number; readonly good?: number; readonly all?: number };
 export const HOLD_START: HoldRun = { start: null, anyGood: false, passedAt: null };
 
-const MOVE_FRAMES = 5;
-const MOVE_SPAN = 0.8;
+type Spot = readonly [number, number];
+type Kept = { t: number; tip: Spot; wrist: Spot; scale: number; left: boolean; hand: number };
+type Run = { score: number; along: number[]; length: number; starts: number[] };
 
-function aboutMiddle(path: readonly number[][]): { path: number[][]; size: number } {
-	const [xs, ys] = [path.map((p) => p[0]), path.map((p) => p[1])];
-	const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-	const [x, y] = [mean(xs), mean(ys)];
-	return { path: path.map((p) => [(p[0] - x) / size, (p[1] - y) / size]), size };
+const less = (a: Spot, b: Spot): Spot => [a[0] - b[0], a[1] - b[1]];
+const sum = (v: readonly number[]) => v.reduce((a, b) => a + b, 0);
+const longerSide = (path: readonly Spot[]) =>
+	Math.max(...[0, 1].map((i) => Math.max(...path.map((p) => p[i])) - Math.min(...path.map((p) => p[i]))));
+
+function strokesMade(kept: readonly Kept[], rule: MoveRule, move: NetMove): number {
+	const m = median(kept.map((k) => k.scale));
+	const flip = 2 * kept.filter((k) => k.left).length > kept.length ? -1 : 1; // one side for the whole move: a side that flips would make the path jump
+	const inPalms = ([x, y]: Spot): Spot => [(flip * x) / m, y / m];
+	const [tip, wrist] = [kept.map((k) => inPalms(k.tip)), kept.map((k) => inPalms(k.wrist))];
+	let best: (Run | null)[] = [null, null, null];
+	let last = 0;
+	for (let b = 1; b < tip.length; b++) {
+		const step = less(tip[b], tip[last]);
+		const length = Math.hypot(...step);
+		if (!(length >= rule.step)) continue;
+		best = move.strokes.map((stroke, j) => {
+			const before = j ? best[j - 1] : { score: 0, along: [0, 0, 0], length: 0, starts: [] };
+			const here = best[j];
+			const from = here && !(before && before.score > here.score) ? here : before && { ...before, starts: [...before.starts, last] };
+			if (!from) return null;
+			const along = step[0] * stroke[0] + step[1] * stroke[1];
+			return {
+				score: from.score + along - rule.cost * length,
+				along: from.along.map((v, i) => (i === j ? v + along : v)),
+				length: from.length + length,
+				starts: from.starts
+			};
+		});
+		last = b;
+	}
+	const made = (j: number): boolean => {
+		const run = best[j];
+		if (!run) return false;
+		const total = sum(run.along);
+		const start = run.starts[0];
+		if (!(total >= (rule.minMove * (j + 1)) / 3 && total >= move.passLine * run.length)) return false;
+		if (!run.along.slice(0, j + 1).every((v) => v >= rule.minShare * total)) return false;
+		if (!(mean(kept.slice(start).map((k) => k.hand)) >= rule.handLine)) return false; // a hand score that is no number never passes
+		if (j < 2) return true;
+		const [one, two] = [less(tip[run.starts[1]], tip[start]), less(tip[run.starts[2]], tip[run.starts[1]])];
+		const bend = Math.abs(one[0] * two[1] - one[1] * two[0]) / (Math.hypot(...one) * Math.hypot(...two));
+		const turned = longerSide(tip.slice(start).map((p, i) => less(p, wrist[start + i]))) / longerSide(tip.slice(start));
+		return bend >= move.minBend && turned >= move.minTurn;
+	};
+	return ([2, 1, 0].find(made) ?? -1) + 1;
 }
 
-// Whether the sign's move ends at this usable frame. Called once per try, with every usable frame in turn.
-function moveTest(net: NetChecker, move: NetMove): (f: HandFrame, features: readonly number[]) => boolean {
+// How many strokes of the sign's move are made at this usable frame. Called once per try, with every usable frame in turn.
+function moveTest(net: NetChecker, move: NetMove): (f: HandFrame, features: readonly number[]) => number {
 	const rule = net.moves;
-	if (!rule) return () => false;
-	const longest = Math.max(...rule.spansMs);
-	let kept: { f: HandFrame; hand: number }[] = [];
-	const ends = (t: number, ms: number) => {
-		const part = kept.filter((k) => t - k.f.t <= ms);
-		if (part.length < MOVE_FRAMES || t - part[0].f.t < MOVE_SPAN * ms) return false;
-		if (part.some((k, i) => i > 0 && k.f.t - part[i - 1].f.t > rule.gapMs)) return false;
-		if (!(mean(part.map((k) => k.hand)) >= rule.handLine)) return false; // a hand score that is no number never passes
-		const { path, size } = aboutMiddle(pathFromFrames(part.map((k) => k.f), move.point));
-		if (!(size >= rule.minMove)) return false;
-		const own = pathDistance(path, move.path);
-		return own <= move.passLine && rule.signs.every((o) => own <= pathDistance(path, o.path));
-	};
+	let kept: Kept[] = [];
 	return (f, features) => {
+		const h = mainHand(f);
+		if (!rule || !h) return 0;
+		const a = f.aspect ?? 1;
+		const spot = (i: number): Spot => [a * h.points[i][0], h.points[i][1]];
 		const x = scaled(net, features).slice(40, 75);
-		kept = [...kept.filter((k) => f.t - k.f.t <= longest), { f, hand: sure(x.reduce((sum, v, i) => sum + v * move.hand.weights[i], 0) + move.hand.bias) }];
-		return rule.spansMs.some((ms) => ends(f.t, ms));
+		const hand = sure(x.reduce((z, v, i) => z + v * move.hand.weights[i], 0) + move.hand.bias);
+		if (kept.length && f.t - kept[kept.length - 1].t > rule.gapMs) kept = [];
+		kept = [...kept.filter((k) => f.t - k.t <= rule.maxMs), { t: f.t, tip: spot(move.point), wrist: spot(0), scale: scale(h, a), left: h.side === 'left', hand }];
+		return strokesMade(kept, rule, move);
 	};
 }
 
@@ -352,7 +403,10 @@ export function frameTest(entry: Entry, n: Signs, others: Others = {}): (f: Hand
 			const feats = netFeatures(f);
 			// A depth that is no number: this frame cannot be read.
 			if (!feats?.every(Number.isFinite)) return { t: f.t, light: f.light, usable: false, good: false };
-			if ('move' in entry) return { t: f.t, light: f.light, usable, good: !!moved?.(f, feats) };
+			if ('move' in entry) {
+				const made = moved?.(f, feats) ?? 0;
+				return { t: f.t, light: f.light, usable, good: made === 3, made };
+			}
 			const scores = netScores(entry.net, feats);
 			const own = scores[entry.at];
 			return { t: f.t, light: f.light, usable, good: own >= entry.net.passLine && scores.every((s) => own >= s) };

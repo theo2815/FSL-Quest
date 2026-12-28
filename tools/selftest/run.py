@@ -378,9 +378,9 @@ def net_good():
 
 
 def with_moves(d, **changes):
-    """The checker with a good moves part (SC-ALPHABET-1), then changes to that part."""
-    d['moves'] = {'spansMs': [600, 1200], 'gapMs': 400, 'minMove': 1, 'handLine': 0.5, 'signs': [
-        {'sign': 'sign-j', 'point': 20, 'path': [[0, 0] for _ in range(16)], 'passLine': 0.2, 'hand': {'weights': [0] * 35, 'bias': 1}}]}
+    """The checker with a good moves part (SC-MOVE-1), then changes to that part."""
+    d['moves'] = {'maxMs': 4000, 'gapMs': 500, 'step': 0.2, 'cost': 0.7, 'minMove': 2.5, 'minShare': 0.06, 'handLine': 0.5, 'signs': [
+        {'sign': 'sign-j', 'point': 20, 'strokes': [[0, 1], [1, 0], [0, -1]], 'passLine': 0.6, 'minBend': 0.2, 'minTurn': 0, 'hand': {'weights': [0] * 35, 'bias': 1}}]}
     d['moves'].update(changes)
     return d['moves']
 
@@ -410,13 +410,16 @@ NET_FAULTS = [
     ('a move sign twice', lambda d: (lambda s: s.append(s[0]))(with_moves(d)['signs']), r'moves\.signs names sign-j twice, or as a letter too'),
     ('a move sign with no sign file', lambda d: with_moves(d)['signs'][0].update(sign='sign-zz'), r'moves\.signs names sign-zz, which has no sign file'),
     ('no move sign', lambda d: with_moves(d, signs=[]), r'moves\.signs has 0 items, the shape needs at least 1'),
-    ('no move window', lambda d: with_moves(d, spansMs=[]), r'moves\.spansMs has 0 items, the shape needs 1 to 8'),
-    ('nine move windows', lambda d: with_moves(d, spansMs=[600] * 9), r'moves\.spansMs has 9 items, the shape needs 1 to 8'),
-    ('a move window of 0 ms', lambda d: with_moves(d, spansMs=[0]), r'moves\.spansMs\[0\] is 0, not above 0'),
+    ('a move of 0 ms', lambda d: with_moves(d, maxMs=0), r'moves\.maxMs is 0, not above 0'),
+    ('a move of over 10 seconds', lambda d: with_moves(d, maxMs=10001), r'moves\.maxMs is over 10000'),
+    ('a move cost over 1', lambda d: with_moves(d, cost=1.5), r'moves\.cost is over 1'),
     ('a move of no size', lambda d: with_moves(d, minMove=0), r'moves\.minMove is 0, not above 0'),
     ('a hand line over 1', lambda d: with_moves(d, handLine=1.5), r'moves\.handLine is over 1'),
-    ('a path of 15 points', lambda d: with_moves(d)['signs'][0]['path'].pop(), r'moves\.signs\[0\]\.path has 15 items, the shape needs 16'),
-    ('a path point of 3 numbers', lambda d: with_moves(d)['signs'][0]['path'][2].append(0), r'moves\.signs\[0\]\.path\[2\] has 3 items, the shape needs 2'),
+    ('two strokes', lambda d: with_moves(d)['signs'][0]['strokes'].pop(), r'moves\.signs\[0\]\.strokes has 2 items, the shape needs 3'),
+    ('a stroke of 3 numbers', lambda d: with_moves(d)['signs'][0]['strokes'][2].append(0), r'moves\.signs\[0\]\.strokes\[2\] has 3 items, the shape needs 2'),
+    ('a stroke of length 2', lambda d: with_moves(d)['signs'][0]['strokes'].__setitem__(1, [2, 0]), r'moves\.signs\[0\]\.strokes\[1\] is not of length 1'),
+    ('a bend over 1', lambda d: with_moves(d)['signs'][0].update(minBend=1.5), r'moves\.signs\[0\]\.minBend is over 1'),
+    ('a turn under 0', lambda d: with_moves(d)['signs'][0].update(minTurn=-0.5), r'moves\.signs\[0\]\.minTurn is -0\.5, under 0'),
     ('a point of the hand over 20', lambda d: with_moves(d)['signs'][0].update(point=21), r'moves\.signs\[0\]\.point is not a point of the hand, 0 to 20'),
     ('a move pass line of 0', lambda d: with_moves(d)['signs'][0].update(passLine=0), r'moves\.signs\[0\]\.passLine is 0, not above 0'),
     ('34 hand weights', lambda d: with_moves(d)['signs'][0]['hand']['weights'].pop(), r'moves\.signs\[0\]\.hand\.weights has 34 items, the shape needs 35'),

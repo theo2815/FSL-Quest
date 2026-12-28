@@ -1,6 +1,8 @@
 package ph.fslquest.signcheck
 
+import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
@@ -46,12 +48,29 @@ data class NetHold(val holdMs: Double, val forgiveMs: Double, val minGood: Int, 
 @Serializable
 data class NetHand(val weights: List<Double>, val bias: Double)
 
-/** A sign that moves: the point of the hand whose path is read, and the path it must follow. */
+/** A sign that moves: the point of the hand whose path is read, the three strokes it makes, and its lines. */
 @Serializable
-data class NetMove(val sign: String, val point: Int, val path: List<List<Double>>, val passLine: Double, val hand: NetHand)
+data class NetMove(
+    val sign: String,
+    val point: Int,
+    val strokes: List<List<Double>>,
+    val passLine: Double,
+    val minBend: Double,
+    val minTurn: Double,
+    val hand: NetHand,
+)
 
 @Serializable
-data class NetMoves(val spansMs: List<Double>, val gapMs: Double, val minMove: Double, val handLine: Double, val signs: List<NetMove>)
+data class NetMoves(
+    val maxMs: Double,
+    val gapMs: Double,
+    val step: Double,
+    val cost: Double,
+    val minMove: Double,
+    val minShare: Double,
+    val handLine: Double,
+    val signs: List<NetMove>,
+)
 
 /** The whole version 3 file (SC-SMARTER-2a): one small net for all letters; shared/content/schemas/checker.schema.json says what each part holds. */
 @Serializable
@@ -137,36 +156,71 @@ object Judge {
     private fun lookAlikes(entry: SignEntry, others: Map<String, SignEntry>): List<SignEntry> =
         entry.lookAlikes.map { others[it] ?: error("no entry for look-alike $it") }
 
-    private const val MOVE_FRAMES = 5
-    private const val MOVE_SPAN = 0.8
-
-    /** The path about its mean point with the longer side of its box as 1, and that side. */
-    private fun aboutMiddle(path: List<List<Double>>): Pair<List<List<Double>>, Double> {
-        val (xs, ys) = path.map { it[0] } to path.map { it[1] }
-        val size = maxOf(xs.max() - xs.min(), ys.max() - ys.min())
-        val (x, y) = xs.average() to ys.average()
-        return path.map { listOf((it[0] - x) / size, (it[1] - y) / size) } to size
+    private class Spot(val x: Double, val y: Double) {
+        operator fun minus(o: Spot) = Spot(x - o.x, y - o.y)
+        val length get() = hypot(x, y)
     }
 
-    /** Whether the sign's move ends at this usable frame. Called once per try, with every usable frame in turn. */
-    private fun moveTest(net: NetChecker, rule: NetMoves, move: NetMove): (HandFrame, List<Double>) -> Boolean {
-        val longest = rule.spansMs.max()
-        var kept = emptyList<Pair<HandFrame, Double>>()
-        fun ends(t: Double, ms: Double): Boolean {
-            val part = kept.filter { (f, _) -> t - f.t <= ms }
-            if (part.size < MOVE_FRAMES || t - part[0].first.t < MOVE_SPAN * ms) return false
-            if (part.zipWithNext().any { (a, b) -> b.first.t - a.first.t > rule.gapMs }) return false
-            if (!(part.map { it.second }.average() >= rule.handLine)) return false // a hand score that is no number never passes
-            val (path, size) = aboutMiddle(pathFromFrames(part.map { it.first }, move.point))
-            if (!(size >= rule.minMove)) return false
-            val own = pathDistance(path, move.path)
-            return own <= move.passLine && rule.signs.all { own <= pathDistance(path, it.path) }
+    private class Kept(val t: Double, val tip: Spot, val wrist: Spot, val scale: Double, val left: Boolean, val hand: Double)
+
+    private class Run(val score: Double, val along: List<Double>, val length: Double, val starts: List<Int>)
+
+    private fun longerSide(path: List<Spot>) = maxOf(path.maxOf { it.x } - path.minOf { it.x }, path.maxOf { it.y } - path.minOf { it.y })
+
+    private fun strokesMade(kept: List<Kept>, rule: NetMoves, move: NetMove): Int {
+        val m = median(kept.map { it.scale })
+        val flip = if (2 * kept.count { it.left } > kept.size) -1 else 1 // one side for the whole move: a side that flips would make the path jump
+        fun inPalms(p: Spot) = Spot(flip * p.x / m, p.y / m)
+        val tip = kept.map { inPalms(it.tip) }
+        val wrist = kept.map { inPalms(it.wrist) }
+        var best = List<Run?>(3) { null }
+        var last = 0
+        for (b in 1 until tip.size) {
+            val step = tip[b] - tip[last]
+            if (!(step.length >= rule.step)) continue
+            val old = best
+            val at = last
+            best = move.strokes.mapIndexed { j, stroke ->
+                val before = if (j > 0) old[j - 1] else Run(0.0, listOf(0.0, 0.0, 0.0), 0.0, emptyList())
+                val here = old[j]
+                val from = if (here != null && !(before != null && before.score > here.score)) here
+                else before?.let { Run(it.score, it.along, it.length, it.starts + at) }
+                val along = step.x * stroke[0] + step.y * stroke[1]
+                from?.let { r ->
+                    Run(r.score + along - rule.cost * step.length, r.along.mapIndexed { i, v -> if (i == j) v + along else v }, r.length + step.length, r.starts)
+                }
+            }
+            last = b
         }
+        fun made(j: Int): Boolean {
+            val run = best[j] ?: return false
+            val total = run.along.sum()
+            val start = run.starts[0]
+            if (!(total >= rule.minMove * (j + 1) / 3 && total >= move.passLine * run.length)) return false
+            if (!run.along.take(j + 1).all { it >= rule.minShare * total }) return false
+            if (!(kept.drop(start).map { it.hand }.average() >= rule.handLine)) return false // a hand score that is no number never passes
+            if (j < 2) return true
+            val one = tip[run.starts[1]] - tip[start]
+            val two = tip[run.starts[2]] - tip[run.starts[1]]
+            val bend = abs(one.x * two.y - one.y * two.x) / (one.length * two.length)
+            val turned = longerSide(tip.drop(start).zip(wrist.drop(start)) { p, w -> p - w }) / longerSide(tip.drop(start))
+            return bend >= move.minBend && turned >= move.minTurn
+        }
+        return (listOf(2, 1, 0).firstOrNull { made(it) } ?: -1) + 1
+    }
+
+    /** How many strokes of the sign's move are made at this usable frame, 3 when it is whole. Called once per try, with every usable frame in turn. */
+    private fun moveTest(net: NetChecker, rule: NetMoves, move: NetMove): (HandFrame, List<Double>) -> Int {
+        var kept = emptyList<Kept>()
         return { f, feats ->
+            val h = mainHand(f)!! // a usable frame has a hand
+            fun spot(i: Int) = Spot(f.aspect * h.points[i][0], h.points[i][1])
             var z = move.hand.bias
             for (i in move.hand.weights.indices) z += move.hand.weights[i] * (feats[40 + i] - net.mean[40 + i]) / net.spread[40 + i]
-            kept = kept.filter { (k, _) -> f.t - k.t <= longest } + (f to 1 / (1 + exp(-z.coerceIn(-30.0, 30.0))))
-            rule.spansMs.any { ends(f.t, it) }
+            if (kept.isNotEmpty() && f.t - kept.last().t > rule.gapMs) kept = emptyList()
+            kept = kept.filter { f.t - it.t <= rule.maxMs } +
+                Kept(f.t, spot(move.point), spot(0), scale(h, f.aspect), h.side == "left", 1 / (1 + exp(-z.coerceIn(-30.0, 30.0))))
+            strokesMade(kept, rule, move)
         }
     }
 
@@ -184,7 +238,7 @@ object Judge {
             if (feats == null) {
                 FrameMark(f.t, f.light, usable = false, good = false)
             } else if (moved != null) {
-                FrameMark(f.t, f.light, usable = true, good = moved(f, feats))
+                FrameMark(f.t, f.light, usable = true, good = moved(f, feats) == 3)
             } else if (net != null) {
                 val scores = netScores(net, feats)
                 val own = scores[entry.at]
