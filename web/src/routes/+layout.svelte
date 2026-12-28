@@ -10,6 +10,7 @@
 	// Keeps the browser's install offer from app start: it may come before Home, where SCR-42 offers it (S2-29b, FR-121).
 	import '#lib/features/home/install.holder.svelte.ts';
 	import type { LayoutProps } from './$types';
+	import InAppSheet from './InAppSheet.svelte';
 	import StoreFailed from './StoreFailed.svelte';
 
 	let { children }: LayoutProps = $props();
@@ -55,6 +56,7 @@
 	{/if}
 	{#if ready}
 		{@render children()}
+		{#if !gallery}<InAppSheet />{/if}
 	{:else}
 		<StoreFailed atHome onTryAgain={() => void start()} />
 	{/if}

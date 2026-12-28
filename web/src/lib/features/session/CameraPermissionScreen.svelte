@@ -2,11 +2,13 @@
 	// SCR-16 Camera permission (F-13, F-14; FR-42, FR-46, FR-54): the first camera step only. It says in plain words
 	// that the video stays on the device and is never saved or sent, then the user asks for the camera. No camera is
 	// called here: "Turn on the camera" only reports the event. "Skip for now" is always there (FR-45).
+	// Inside another app's browser the way out of it is told first; the camera can still be tried, as some allow it.
 	import { t } from '#lib/data/text.svelte.ts';
 	import AppFrame from '#lib/ui/AppFrame.svelte';
 	import CardScreen from '#lib/ui/CardScreen.svelte';
 	import CameraStep from '#lib/ui/CameraStep.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
+	import InAppGuide from '#lib/ui/InAppGuide.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionTop from './SessionTop.svelte';
@@ -28,6 +30,7 @@
 					{ icon: 'skip-forward', text: t('s16.f3') }
 				]}
 			/>
+			{#if state.header.run !== 'exam'}<InAppGuide {t} brief />{/if}
 			<Instruction icon="camera" text={t('s16.ins')} />
 			{#snippet row()}<Button kind="go" icon="camera" label={t('s16.on')} onclick={onTurnOn} />{/snippet}
 		</CameraStep>

@@ -10,6 +10,8 @@
 	import Button from '#lib/ui/Button.svelte';
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import ChoiceRow from '#lib/ui/ChoiceRow.svelte';
+	import { inAppBrowser } from '#lib/ui/inapp.ts';
+	import InAppGuide from '#lib/ui/InAppGuide.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import SignerBox from '#lib/ui/SignerBox.svelte';
@@ -43,6 +45,8 @@
 		'too-old': ['s18b.title', 's18b.failed.tooold'],
 		stopped: ['s18b.title', 's18b.failed.stopped']
 	};
+	// In a browser inside another app the guide stands in for these fixes, as on the lesson's screen (SCR-17).
+	const NO_FIX: ReadonlySet<CheckerFailure> = new Set(['refused', 'blocked', 'missing']);
 
 	// The four answers and a wrong try the camera never saw. Each names only the letter asked for (FR-41). good: the check did
 	// what it should, so a refused wrong sign looks like a pass; bad: it did not; open: nothing was tested.
@@ -91,6 +95,7 @@
 
 <AppFrame>
 	{#snippet top()}<TopBar title={w('sctest.title')} exit={{ kind: 'close', label: t('btn.back'), onclick: onBack }} />{/snippet}
+	{#if state.phase === 'problem'}<InAppGuide {t} />{:else if state.phase === 'idle'}<InAppGuide {t} brief />{/if}
 	<div class="page">
 		<section class="stage" bind:this={stage} aria-label={state.sign.name}>
 			<div class="camera">
@@ -121,7 +126,7 @@
 					<p>{result.line()}</p>
 				{:else if state.phase === 'problem' && state.failure}
 					<InlineStatus icon="triangle-exclamation-point" tone="miss" status="camera-problem" text={t(PROBLEM[state.failure][0])} />
-					<p>{t(PROBLEM[state.failure][1])}</p>
+					{#if !(inAppBrowser() && NO_FIX.has(state.failure))}<p>{t(PROBLEM[state.failure][1])}</p>{/if}
 				{:else}
 					<InlineStatus quiet icon="shield-check" status="on-device" text={t('s18a.device')} />
 				{/if}

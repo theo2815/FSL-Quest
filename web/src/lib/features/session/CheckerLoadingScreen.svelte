@@ -12,6 +12,7 @@
 	import CameraFrame from '#lib/ui/CameraFrame.svelte';
 	import ErrorState from '#lib/ui/ErrorState.svelte';
 	import Mascot from '#lib/ui/Mascot.svelte';
+	import InAppGuide from '#lib/ui/InAppGuide.svelte';
 	import Instruction from '#lib/ui/Instruction.svelte';
 	import InlineStatus from '#lib/ui/InlineStatus.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -32,6 +33,7 @@
 			<CameraStep label={t('btn.skip')} {...skipWords(state.header)} main onskip={onSkip} row={state.failed === 'too-old' ? undefined : tryAgain}>
 				<ErrorState title={t('s18b.title')} text={t(failedKey[state.failed])} />
 				<p>{t(state.header.run === 'exam' ? 's56f.msg' : 's18b.msg')}</p>
+				{#if state.header.run !== 'exam'}<InAppGuide {t} />{/if}
 				<Instruction icon="skip-forward" text={t(state.failed === 'too-old' ? 'cam.skiponly' : 's18b.ins')} />
 			</CameraStep>
 		</CardScreen>
