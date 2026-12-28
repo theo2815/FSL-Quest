@@ -20,8 +20,9 @@ from test_compare_smarter import N, frames, hand  # noqa: E402
 PATHS = {'sign-j': [[0, 0], [.2, 1], [1, 1.2], [1.1, .6]], 'sign-z': [[0, 0], [-1, .1], [0, 1], [-1, 1]]}  # made up: no FSL letter's path
 
 
-def take(sign, still=False):
-    """Seven seconds at 30 frames a second: the made hand of the sign's still letter, moving in the seconds of mv.SIGNS."""
+def take(sign, still=False, over=True):
+    """Seven seconds at 30 frames a second: the made hand of the sign's still letter, moving in the seconds of mv.SIGNS. The palm
+    of J turns over on the way (about the line from the wrist to the middle knuckle, which is upright in a made hand)."""
     point, own, parts = (mv.SIGNS[sign][k] for k in ('point', 'own', 'parts'))
     out = frames(hand(cl.A24.index(own)), 1, 210)
     corners = np.array(PATHS[sign], float)
@@ -32,9 +33,13 @@ def take(sign, still=False):
         for a, b in parts:
             if i / 30 >= a:
                 share = min(1, (i / 30 - a) / (b - a)) if i / 30 <= b else 0
-        at = [0 if still else .25 * np.interp(share * along[-1], along, corners[:, k]) for k in (0, 1)]
-        for h in f['hands']:  # the wrist goes half of the way
-            h['points'] = [[p[0] + at[0] * w, p[1] + at[1] * w, p[2]] for i, p in enumerate(h['points']) for w in [1 if i == point else .5]]
+        at = [0 if still else .4 * np.interp(share * along[-1], along, corners[:, k]) for k in (0, 1)]
+        a = np.pi * share * (over and not still and sign == 'sign-j')
+        for h in f['hands']:  # the point goes the way, the hand comes with it
+            p = np.array(h['points'])
+            x, z = p[:, 0] - p[0, 0], p[:, 2] - p[0, 2]
+            q = np.stack([x * np.cos(a) + z * np.sin(a), p[:, 1], z * np.cos(a) - x * np.sin(a)], 1)
+            h['points'] = (q + [p[point, 0] + at[0] - q[point, 0], at[1], p[0, 2]]).tolist()
     every = np.concatenate([f['hands'][0]['points'] for f in out])[:, :2]
     off = .5 - (every.min(0) + every.max(0)) / 2  # in the middle of the picture
     for f in out:
@@ -93,6 +98,7 @@ class Moves(unittest.TestCase):
             for signed in mv.SIGNS:
                 self.assertEqual(judge(entries[asked], self.takes[signed], N, entries)['kind'] == 'matched', asked == signed, (asked, signed))
                 self.assertEqual(judge(entries[asked], take(signed, still=True), N, entries), {'kind': 'not-matched', 'hint': 'move'})
+        self.assertEqual(judge(entries['sign-j'], take('sign-j', over=False), N, entries)['kind'], 'not-matched')  # the palm stays as it was
 
     def test_the_hand_score_in_the_files_scale_is_high_for_its_own_hand_alone(self):
         for m in self.file['moves']['signs']:

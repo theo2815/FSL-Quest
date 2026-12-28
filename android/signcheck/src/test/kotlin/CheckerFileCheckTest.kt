@@ -168,15 +168,15 @@ class CheckerFileCheckTest {
         fun without(path: String) = trusted(moving.with("moves.$path") { null }.jsonObject)
         assertTrue(put("signs.0.point", "0") && put("handLine", "1"))
         assertFalse("moves is null", trusted(moving.with("moves") { raw("null") }.jsonObject))
-        val fields = listOf("maxMs", "gapMs", "step", "cost", "minMove", "minShare", "handLine", "signs") +
-            listOf("sign", "point", "strokes", "passLine", "minBend", "minTurn", "hand", "hand.weights", "hand.bias").map { "signs.0.$it" }
+        val fields = listOf("maxMs", "gapMs", "restMs", "step", "cost", "minMove", "maxMove", "maxBefore", "handLine", "signs") +
+            listOf("sign", "point", "strokes", "passLine", "minShare", "minCos", "minBend", "minPalm", "hand", "hand.weights", "hand.bias").map { "signs.0.$it" }
         for (f in fields) assertFalse("no $f", without(f))
-        for (f in listOf("signs.0.strokes.0", "signs.0.strokes.0.0", "signs.0.hand.weights.0")) assertFalse("$f one fewer", without(f))
+        for (f in listOf("signs.0.strokes.0", "signs.0.strokes.0.0", "signs.0.minShare.0", "signs.0.minBend.0", "signs.0.hand.weights.0")) assertFalse("$f one fewer", without(f))
         for (at in listOf("", "signs.0.", "signs.0.hand.")) assertFalse("another field ${at}x", put("${at}x", "1"))
         val refused = listOf(
-            "maxMs" to "0", "maxMs" to "10001", "step" to "0", "cost" to "1.1", "minShare" to "0", "gapMs" to "0", "gapMs" to "1e999", "minMove" to "0", "handLine" to "0", "handLine" to "1.01",
+            "maxMs" to "0", "maxMs" to "10001", "step" to "0", "cost" to "1.1", "restMs" to "0", "maxMove" to "0", "maxBefore" to "1e999", "gapMs" to "0", "gapMs" to "1e999", "minMove" to "0", "handLine" to "0", "handLine" to "1.01",
             "signs" to "[]", "signs.0.sign" to "\"sign-z\"", "signs.0.sign" to "\"sign-y\"", "signs.0.point" to "21", "signs.0.point" to "-1",
-            "signs.0.point" to "0.5", "signs.0.strokes.0.0" to "1e999", "signs.0.strokes.0" to "[2, 0]", "signs.0.minBend" to "1.1", "signs.0.minTurn" to "-0.1",
+            "signs.0.point" to "0.5", "signs.0.strokes.0.0" to "1e999", "signs.0.strokes.0" to "[2, 0]", "signs.0.minBend.0" to "1.1", "signs.0.minShare.0" to "0", "signs.0.minShare.0" to "1.1", "signs.0.minCos" to "1.1", "signs.0.minPalm" to "1e999",
             "signs.0.passLine" to "0", "signs.0.passLine" to "1e999", "signs.0.hand.bias" to "1e999",
         )
         for ((path, value) in refused) assertFalse("$path $value", put(path, value))
@@ -186,6 +186,7 @@ class CheckerFileCheckTest {
     @Test
     fun `wellFormed itself refuses a version 3 number that is not finite, and a version 3 file with no net`() {
         val good = Judge.checkerFrom(net.toString())
+        val moving = Judge.checkerFrom(Json.parseToJsonElement(File("../../shared/rules/signcheck/v3/move-synthetic.json").readText()).jsonObject.getValue("checker").toString())
         val n = good.net!!
         fun file(net: NetChecker) = good.copy(net = net)
         for (bad in listOf(Double.NaN, Double.POSITIVE_INFINITY)) {
@@ -195,7 +196,16 @@ class CheckerFileCheckTest {
                 n.copy(hold = n.hold.copy(holdMs = bad)), n.copy(hold = n.hold.copy(forgiveMs = bad)), n.copy(hold = n.hold.copy(goodShare = bad)), n.copy(hold = n.hold.copy(leadMs = bad)),
             )
             for ((i, net) in refused.withIndex()) assertFalse("$i $bad", wellFormed(file(net)))
+            val moves = moving.net!!.moves!!
+            val first = moves.signs[0]
+            val broken = listOf(
+                moves.copy(restMs = bad), moves.copy(maxMove = bad), moves.copy(maxBefore = bad),
+                moves.copy(signs = listOf(first.copy(minPalm = bad))), moves.copy(signs = listOf(first.copy(minBend = listOf(0.0, bad)))),
+                moves.copy(signs = listOf(first.copy(minShare = listOf(0.1, 0.1, bad)))),
+            )
+            for ((i, m) in broken.withIndex()) assertFalse("moves $i $bad", wellFormed(moving.copy(net = moving.net.copy(moves = m))))
         }
+        assertTrue(wellFormed(moving))
         assertTrue(wellFormed(file(n)))
         assertFalse(wellFormed(good.copy(net = null)))
     }

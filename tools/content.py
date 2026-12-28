@@ -87,10 +87,10 @@ def checker_faults(d, schema, known):
         bad += ['moves.signs names %s twice, or as a letter too' % s for s in dict.fromkeys(moving) if (letters + moving).count(s) > 1]
         bad += ['moves.signs names %s, which has no sign file' % s for s in moving if s not in known]
         bad += ['moves.signs[%d].point is not a point of the hand, 0 to 20' % i for i, m in enumerate(d['moves']['signs']) if m['point'] > 20]
-        bad += ['moves.%s is over 1' % k for k in ('cost', 'minShare', 'handLine') if d['moves'][k] > 1]
+        bad += ['moves.%s is over 1' % k for k in ('cost', 'handLine') if d['moves'][k] > 1]
         bad += ['moves.maxMs is over 10000'] if d['moves']['maxMs'] > 10000 else []
         for i, m in enumerate(d['moves']['signs']):
-            bad += ['moves.signs[%d].%s is over 1' % (i, k) for k in ('passLine', 'minBend', 'minTurn') if m[k] > 1]
+            bad += ['moves.signs[%d].%s is over 1' % (i, k) for k in ('passLine', 'minCos', 'minShare', 'minBend') if (max(m[k]) if isinstance(m[k], list) else m[k]) > 1]
             bad += ['moves.signs[%d].strokes[%d] is not of length 1' % (i, j) for j, v in enumerate(m['strokes']) if abs(math.hypot(*v) - 1) >= 1e-3]
     return bad
 
