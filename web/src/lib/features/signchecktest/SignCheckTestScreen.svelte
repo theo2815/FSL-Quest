@@ -32,8 +32,10 @@
 		slower: 's22.hint.slower',
 		move: 's22.hint.move'
 	};
+	// On a phone the way is the settings: its browser shows no camera icon to tap once the camera is refused.
+	const touch = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
 	const PROBLEM: Record<CheckerFailure, [title: TextKey, text: TextKey]> = {
-		refused: ['s17a.title', 's17.web'],
+		refused: ['s17a.title', touch ? 's17b.msg.blocked' : 's17.web'],
 		blocked: ['s17a.title', 's17b.msg.blocked'],
 		missing: ['s17b.title', 's17b.msg'],
 		'in-use': ['s17c.title', 's17b.msg.inuse'],
@@ -92,14 +94,15 @@
 	<div class="page">
 		<section class="stage" bind:this={stage} aria-label={state.sign.name}>
 			<div class="camera">
-				{#if state.phase === 'opening'}
+				<!-- The picture shows as soon as the camera opens: the first download can take a minute on a phone. -->
+				{#if state.phase === 'opening' && !state.stream}
 					<CameraFrame state="getting-ready" text={t('s18a.title')} camera={t(state.cameraOn ? 'cam.on' : 'cam.off')} cameraOff={!state.cameraOn} />
 				{:else if !state.cameraOn}
 					<CameraFrame state="off" text={w('sctest.start')} camera={t('cam.off')} />
 				{:else}
 					<CameraFrame
 						state={state.phase === 'trying' ? 'signing' : 'ready'}
-						text={state.phase !== 'trying' ? t('cam.guide') : state.wrong ? w('sctest.wrongNow', sign) : t('s20.now', sign)}
+						text={state.phase === 'opening' ? t('s18a.title') : state.phase !== 'trying' ? t('cam.guide') : state.wrong ? w('sctest.wrongNow', sign) : t('s20.now', sign)}
 						camera={t('cam.on')}
 						mirror={t('cam.mirror')}
 						picture={live}

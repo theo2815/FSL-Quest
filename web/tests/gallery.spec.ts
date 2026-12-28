@@ -676,6 +676,18 @@ test('camera problem: in use, blocked and the phone line each show their own wor
 	await expect(entry.getByText(sayCamera('s17b.msg.phone'), { exact: true }), 'scr-17b: no phone message').toHaveCount(0);
 });
 
+test.describe('camera problem on a phone', () => {
+	test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 780 } });
+	test('camera problem: a refused camera on a phone names its settings, with Try again and Skip', async ({ page }) => {
+		const entry = page.locator('[data-entry]');
+		await page.goto('/gallery/screen/scr-17a');
+		await expect(entry.getByText(sayCamera('s17b.msg.blocked'), { exact: true })).toBeVisible();
+		await expect(entry.getByText(sayCamera('s17.web'), { exact: true })).toHaveCount(0);
+		await expect(entry.getByRole('button', { name: sayCamera('btn.tryagain'), exact: true })).toBeVisible();
+		await expect(entry.getByRole('button', { name: sayCamera('btn.skip'), exact: true })).toBeVisible();
+	});
+});
+
 test('camera loading: load, too-old and stopped each show their own line, and too-old has Skip and no Try again', async ({ page }) => {
 	const entry = page.locator('[data-entry]');
 	await page.goto('/gallery/screen/scr-18b');

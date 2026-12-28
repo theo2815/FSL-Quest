@@ -3,7 +3,7 @@
 // counts.ts and nothing else: no lesson, star, badge or study count. In dev and study builds only (test-page.ts).
 import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
-import { CheckerError, loadLimit, type CheckerFailure, type LiveCue, type LiveFeed, type SignChecker, type SignCheckerFactory } from '#lib/signcheck/index.ts';
+import { CheckerError, loadLimit, note, trail, type CheckerFailure, type LiveCue, type LiveFeed, type SignChecker, type SignCheckerFactory } from '#lib/signcheck/index.ts';
 import { addTry, EMPTY, loadCounts, reportText, saveCounts, type Counts, type Why } from './counts.ts';
 import { outcomeOf, type Outcome } from './outcome.ts';
 import type { SignCheckTestEvents, SignCheckTestState } from './SignCheckTestScreen.state.ts';
@@ -19,13 +19,15 @@ export type SignCheckTestDeps = {
 	sign: (id: SignId) => { name: string; photoSrc?: string };
 	/** The checker file of this build, in words: "version 3 (<the hash in its address>)". */
 	file: string;
+	/** The browser's own name for itself, for the copied text only. */
+	browser: string;
 	storage: Pick<Storage, 'getItem' | 'setItem'>;
 	/** Milliseconds that only go up (performance.now). */
 	now: () => number;
 	copy: (text: string) => Promise<void>;
 	back: () => void;
 };
-export type SignCheckTestHolder = { readonly view: SignCheckTestState; readonly events: SignCheckTestEvents; stop(): void };
+export type SignCheckTestHolder = { readonly view: SignCheckTestState; readonly events: SignCheckTestEvents; stop(by: string): void };
 
 const NO_CUE: LiveCue = { say: null, seen: false, corner: 'right' };
 
@@ -86,7 +88,9 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 		phase = 'problem';
 	}
 
-	function stop() {
+	/** by: what turned the camera off, for the copied text. */
+	function stop(by: string) {
+		if (checker) note(`turned off: ${by}`);
 		close();
 		if (busy()) phase = 'idle';
 	}
@@ -94,7 +98,11 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 	async function open() {
 		const mine = (checker = d.checker());
 		offCamera = mine.onCamera?.(drawCamera);
-		const endLimit = loadLimit(mine, d.numbers.signCheck, () => checker === mine && fail('load'));
+		const endLimit = loadLimit(mine, d.numbers.signCheck, () => {
+			if (checker !== mine) return;
+			note('the time limit ended it');
+			fail('load');
+		});
 		try {
 			await mine.start();
 		} finally {
@@ -159,13 +167,13 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 		},
 		events: {
 			onBack() {
-				stop();
+				stop('Back');
 				d.back();
 			},
 			onPick: (id) => void runTry(id),
 			onAgain: () => void runTry(asked),
 			onNext: () => void runTry(d.signs[(d.signs.indexOf(asked) + 1) % d.signs.length]),
-			onTurnOff: stop,
+			onTurnOff: () => stop('the button'),
 			// The mark is fixed while its try runs, so a count always belongs to the choice on screen.
 			onWrong(on) {
 				if (busy()) return;
@@ -179,7 +187,8 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 			},
 			onCopy() {
 				changed();
-				d.copy(reportText(counts, d.signs, d.letters)).then(
+				const opening = { browser: d.browser, steps: trail(), problem: phase === 'opening' ? ('none, still opening' as const) : failure };
+				d.copy(reportText(counts, d.signs, d.letters, opening)).then(
 					() => (copied = 'yes'),
 					() => (copied = 'no')
 				);

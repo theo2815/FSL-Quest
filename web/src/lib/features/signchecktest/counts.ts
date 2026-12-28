@@ -2,7 +2,7 @@
 // under one key of its own. Never the learner's stores and never the study counts (S3-20b). A row holds letters, counts
 // and reasons; no picture, hand point, time or person (FR-42, NFR-20).
 import type { SignId } from '#lib/core/ids.ts';
-import type { CantSeeReason, Hint } from '#lib/signcheck/index.ts';
+import type { CantSeeReason, CheckerFailure, Hint } from '#lib/signcheck/index.ts';
 
 /** The storage key, and the mark tools/no_samples.py --normal looks for: a normal build never holds it. */
 export const TEST_PAGE = 'FSLQ-TEST-PAGE';
@@ -89,9 +89,13 @@ const WHY: Record<Why, string> = {
 	move: 'make the whole move'
 };
 
-/** The counts as plain text: no rate or grade, no date, and nothing about the person. Of the device, only
- *  the camera's picture size and the checked frames a second, which the test needs. */
-export function reportText(c: Counts, signs: readonly SignId[], letters: readonly SignId[]): string {
+/** The last opening of the camera check, in this page's memory only: where it stopped, and in which browser. */
+export type Opening = { browser: string; steps: readonly string[]; problem: CheckerFailure | 'none, still opening' | null };
+
+/** The counts as plain text: no rate or grade, no date, and nothing about the person. Of the device, only the camera's
+ *  picture size, the checked frames a second, and the browser's name with the steps of the last opening, so one copy shows
+ *  why a phone's camera did not open (phone-camera-web). It leaves the device only when the tester pastes it. */
+export function reportText(c: Counts, signs: readonly SignId[], letters: readonly SignId[], opening?: Opening): string {
 	const missed = (r: Row) => {
 		const why = (Object.keys(WHY) as Why[]).filter((w) => r.misses[w]).map((w) => `${WHY[w]} ${r.misses[w]}`);
 		return why.length ? `. Not matched: ${why.join(', ')}` : '';
@@ -113,6 +117,7 @@ export function reportText(c: Counts, signs: readonly SignId[], letters: readonl
 		'',
 		'Wrong on purpose (accepted of tries)',
 		...wrong.map((r) => `${letterOf(r.asked)} asked, ${r.signed ? `${letterOf(r.signed)} signed` : 'letter not picked'}: ${r.matched} of ${r.tries} accepted${missed(r)}`),
-		...(wrong.length ? [] : ['No tries'])
+		...(wrong.length ? [] : ['No tries']),
+		...(opening ? ['', `Last problem: ${opening.problem ?? 'none'}`, 'Steps of the last opening:', ...(opening.steps.length ? opening.steps : ['none']), `Browser: ${opening.browser}`] : [])
 	].join('\n');
 }

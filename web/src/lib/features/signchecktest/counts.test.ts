@@ -108,7 +108,15 @@ describe('sign-check-test report', () => {
 		expect(reportText(c, ['sign-a'], ['sign-a'])).toContain('Checker file: version 3 (0123456789ab), then version 4 (ba9876543210)');
 	});
 
-	it('sign-check-test: the text holds no rate, no grade, no date and nothing about the person or the device', () => {
+	it('NFR-35 sign-check-test: the text ends with the browser, the steps and the last problem, so one copy shows where a phone failed', () => {
+		const opening = { browser: 'Mozilla/5.0 (Linux; Android 10; K) Firefox/155.0', steps: ['0.0 s camera asked, permission prompt', '1.2 s camera did not open: NotReadableError x'], problem: 'in-use' as const };
+		expect(reportText(EMPTY, ['sign-a'], ['sign-a'], opening)).toMatch(
+			/\n\nLast problem: in-use\nSteps of the last opening:\n0\.0 s camera asked, permission prompt\n1\.2 s camera did not open: NotReadableError x\nBrowser: Mozilla\/5\.0 \(Linux; Android 10; K\) Firefox\/155\.0$/
+		);
+		expect(reportText(EMPTY, ['sign-a'], ['sign-a'], { ...opening, problem: null })).toContain('Last problem: none');
+	});
+
+	it('sign-check-test: the text holds no rate, no grade, no date and nothing about the person, and names the browser only beside an opening', () => {
 		const text = reportText(all(try_('sign-a', 'sign-a'), try_('sign-a', 'sign-a', 'light')), ['sign-a'], ['sign-a']);
 		expect(text).not.toMatch(/%|percent|score|grade|accuracy|\d{4}-\d{2}|Mozilla|Chrome|Android|Windows/i);
 	});
