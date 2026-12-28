@@ -12,14 +12,18 @@ export const MADE_UP_HAND: readonly HandPoint[] = [
 	)
 ];
 
-const LOOKS = { gone: [false, 0], away: [false, 0], half: [true, 0.5], full: [true, 1] } as const;
+const LOOKS = { gone: [false, 0], away: [false, 0], half: [true, 0.5], full: [true, 1], moving: [true, 2 / 3] } as const;
 
-/** gone: no hand; away: seen, not matching, ring empty; half: matching, ring half full; full: matching, ring full. */
+// A made-up wave that ends at the index tip, never the move of an FSL letter.
+const WAVE = Array.from({ length: 24 }, (_, i): HandPoint => [MADE_UP_HAND[8][0] - (23 - i) * 0.012, MADE_UP_HAND[8][1] + 0.08 * Math.sin((23 - i) / 3), 0]);
+
+/** gone: no hand; away: seen, not matching, ring empty; half: matching, ring half full; full: matching, ring full;
+ * moving: two parts of a move made, with the way its fingertip came. */
 export function liveStill(look: keyof typeof LOOKS): LiveFeed {
 	const [matching, ring] = LOOKS[look];
 	return {
 		onFrame(cb) {
-			cb({ hand: look === 'gone' ? null : MADE_UP_HAND, aspect: 4 / 3, matching, ring });
+			cb({ hand: look === 'gone' ? null : MADE_UP_HAND, aspect: 4 / 3, matching, ring, ...(look === 'moving' && { trail: WAVE }) });
 			return () => {};
 		},
 		onCue: () => () => {},

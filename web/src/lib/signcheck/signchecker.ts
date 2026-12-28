@@ -4,7 +4,8 @@ import type { HandPoint } from './judge.ts';
 
 export type CheckerState = 'loading' | 'ready' | 'hands-seen';
 export type CantSeeReason = 'no-hand' | 'partly-out' | 'too-dark' | 'too-far';
-export type Hint = 'light' | 'distance' | 'slower';
+// move: no part of a moving sign's move was seen.
+export type Hint = 'light' | 'distance' | 'slower' | 'move';
 export type CheckerFailure = 'load' | 'too-old' | 'stopped' | 'refused' | 'blocked' | 'missing' | 'in-use';
 
 // No field names another sign (FR-41).
@@ -47,9 +48,10 @@ export type SignChecker = {
 // number but the ring, a drawing value never shown as text (FR-41, FR-52). A live part exported from index.ts is named
 // Live*, so the Accuracy Test's wall (eslint.config.js) refuses it by name (FR-129).
 // too-dark is also sent with no try running: the room is dark whatever the learner does (dark-room-message-1).
-export type LiveSay = 'hold' | CantSeeReason;
+// move: a part of a moving sign's move is made. trail: where the fingertip that draws it just was, oldest first.
+export type LiveSay = 'hold' | 'move' | CantSeeReason;
 export type LiveCue = { readonly say: LiveSay | null; readonly seen: boolean; readonly corner: 'left' | 'right' };
-export type LiveFrame = { readonly hand: readonly HandPoint[] | null; readonly aspect: number; readonly matching: boolean; readonly ring: number };
+export type LiveFrame = { readonly hand: readonly HandPoint[] | null; readonly aspect: number; readonly matching: boolean; readonly ring: number; readonly trail?: readonly HandPoint[] };
 export type LiveFeed = { onFrame(cb: (f: LiveFrame) => void): () => void; onCue(cb: (c: LiveCue) => void): () => void; close(): void };
 
 /** A feed that never calls back: for a checker with no live hand. */

@@ -157,7 +157,8 @@ def frame_test(entry, n, others=None):
         if feats and not all(map(math.isfinite, feats)):  # a depth that is no number: this frame cannot be read
             return {'t': f['t'], 'light': f['light'], 'usable': False, 'good': False}
         if moved:  # good: the whole move is made
-            return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': moved(f, feats) == 3}
+            made = moved(f, feats)
+            return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': made == 3, 'made': made}
         if 'net' in entry:  # good: the letter's score is the highest (a tie counts) and at least the pass line
             scores = net_scores(entry['net'], feats)  # never None: a usable hand has a scale
             own = scores[entry['at']]
@@ -220,7 +221,7 @@ def answer_from_marks(entry, frames, marks, n):
         return {'kind': 'matched'}
     dim = mean([m['light'] for m in usable]) < HINT_MARGIN * n['tooDarkBelow']
     if 'move' in entry:
-        return {'kind': 'not-matched', 'hint': 'light' if dim else 'slower'}
+        return {'kind': 'not-matched', 'hint': 'light' if dim else 'slower' if any(m.get('made') for m in marks) else 'move'}
     return {'kind': 'not-matched', 'hint': 'slower' if run['anyGood'] else 'light' if dim else 'distance'}
 
 

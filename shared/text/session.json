@@ -1277,6 +1277,15 @@
     "ceb": "Nindot!",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
+  "s20.live.move": {
+    "screen": "SCR-20",
+    "kind": "message",
+    "icon": null,
+    "en": "Keep going!",
+    "fil": "Ituloy mo!",
+    "ceb": "Padayon!",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
   "s20.live.sayhold": {
     "screen": "SCR-20",
     "kind": "label",
@@ -1284,6 +1293,15 @@
     "en": "Your hand matches. Hold it.",
     "fil": "Tugma ang kamay mo. Huwag gumalaw.",
     "ceb": "Mohaum ang imong kamot. Ayaw lihok.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s20.live.saymove": {
+    "screen": "SCR-20",
+    "kind": "label",
+    "icon": null,
+    "en": "Part of the move is made. Keep going.",
+    "fil": "Nagawa na ang bahagi ng galaw. Ituloy mo.",
+    "ceb": "Nahimo na ang bahin sa lihok. Padayon.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s20.live.saypassed": {
@@ -1365,6 +1383,15 @@
     "en": "Add more light, then try again.",
     "fil": "Dagdagan ang ilaw, saka subukan ulit.",
     "ceb": "Dugangi ang suga, dayon sulayi usab.",
+    "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
+  },
+  "s22.hint.move": {
+    "screen": "SCR-22",
+    "kind": "message",
+    "icon": null,
+    "en": "Make the whole move where the camera can see your hand.",
+    "fil": "Gawin ang buong galaw kung saan makikita ng camera ang kamay mo.",
+    "ceb": "Buhata ang tibuok lihok diin makita sa camera ang imong kamot.",
     "draft": "fil and ceb not yet checked by a fluent speaker (NFR-29)"
   },
   "s22.hint.slower": {

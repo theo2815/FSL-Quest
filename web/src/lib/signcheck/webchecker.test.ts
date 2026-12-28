@@ -6,7 +6,7 @@ import type { Eyes } from './eyes.ts';
 import numbersJson from '#shared/rules/numbers.json';
 import { frameTest, type HandFrame, type NetChecker, type SignEntry } from './judge.ts';
 import type { CheckerFile, ModelBundle } from './load.ts';
-import { CheckerError, type CheckerState, type LiveFrame } from './signchecker.ts';
+import { CheckerError, type CheckerState, type LiveCue, type LiveFrame } from './signchecker.ts';
 import { STEADY_MS } from './steady.ts';
 import { createWebChecker } from './webchecker.ts';
 
@@ -462,7 +462,13 @@ describe('webchecker', () => {
 			let polls = 0;
 			const r = rig({ file: moving.checker, duringWait: () => take.slice(8 * polls, 8 * ++polls).forEach(r.emit) });
 			await r.checker.start();
+			const [said, trails]: [LiveCue['say'][], number[]] = [[], []];
+			const feed = r.checker.openLive();
+			feed.onCue((c) => said.push(c.say));
+			feed.onFrame((f) => trails.push(f.trail?.length ?? 0));
 			expect((await r.checker.tryOnce('sign-j', 3000)).kind, name).toBe(kind);
+			expect([said.includes('move'), said.includes('hold')], name).toEqual([kind === 'matched', false]);
+			expect(Math.max(...trails), name).toBeGreaterThan(1);
 			await expect(r.checker.tryOnce('sign-b', 250), 'no entry').rejects.toEqual(new CheckerError('load'));
 		}
 		type Moves = NonNullable<NetChecker['moves']>;

@@ -5,7 +5,7 @@ enum class CheckState { LOADING, READY, HANDS_SEEN }
 
 enum class CannotSeeReason { NO_HAND, PARTLY_OUT, TOO_DARK, TOO_FAR }
 
-enum class MissHint { MORE_LIGHT, MOVE_CLOSER_OR_FARTHER, SIGN_SLOWER }
+enum class MissHint { MORE_LIGHT, MOVE_CLOSER_OR_FARTHER, SIGN_SLOWER, MAKE_THE_MOVE }
 
 enum class CheckerFailure { LOAD, TOO_OLD, STOPPED, REFUSED, BLOCKED, MISSING, IN_USE }
 

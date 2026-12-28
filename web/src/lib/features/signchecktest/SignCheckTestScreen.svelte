@@ -29,7 +29,8 @@
 		'too-far': 's20b.alert.toofar',
 		light: 's22.hint.light',
 		distance: 's22.hint.distance',
-		slower: 's22.hint.slower'
+		slower: 's22.hint.slower',
+		move: 's22.hint.move'
 	};
 	const PROBLEM: Record<CheckerFailure, [title: TextKey, text: TextKey]> = {
 		refused: ['s17a.title', 's17.web'],
@@ -64,7 +65,7 @@
 			? null
 			: say === 'too-dark'
 			? { words: t('cam.dark'), tone: 'dark' as const, corner: 'left' as const }
-			: { words: t(say === 'hold' ? 's20.live.hold' : WHY[say]), tone: say === 'hold' ? ('hold' as const) : ('cant-see' as const), corner: state.cue.corner }
+			: { words: t(say === 'hold' ? 's20.live.hold' : say === 'move' ? 's20.live.move' : WHY[say]), tone: say === 'hold' || say === 'move' ? ('hold' as const) : ('cant-see' as const), corner: state.cue.corner }
 	);
 	const wrongRows = $derived(state.counts.rows.filter((r) => r.signed !== r.asked));
 	const signedOptions = $derived([{ value: '', text: w('sctest.signedNone') }, ...state.letters.filter((id) => id !== state.asked || id === state.signed).map((id) => ({ value: id, text: letterOf(id) }))]);
@@ -104,7 +105,7 @@
 						picture={live}
 						{bubble}
 						ring={state.phase === 'trying' ? ring : undefined}
-						say={say === 'hold' ? t('s20.live.sayhold') : (bubble?.words ?? '')}
+						say={say === 'hold' ? t('s20.live.sayhold') : say === 'move' ? t('s20.live.saymove') : (bubble?.words ?? '')}
 					/>
 				{/if}
 			</div>

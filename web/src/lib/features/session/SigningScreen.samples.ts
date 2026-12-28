@@ -81,6 +81,9 @@ export const samples = {
 		// The "Nice!" moment (LH-8): the saved pass, before the passed screen; Skip and close then lead to SCR-21.
 		Object.assign(live('away', null, 'light', true), { mockup: 'scr-20n', leads: { onClose: 'scr-21', onSkip: 'scr-21' } }),
 		Object.assign(live('away', null, 'dark', true), { mockup: 'scr-20o', leads: { onClose: 'scr-21', onSkip: 'scr-21' } }),
+		// A moving sign (SC-MOVE-1): a part of its move is made.
+		Object.assign(live('moving', 'move', 'light'), { mockup: 'scr-20p' }),
+		Object.assign(live('moving', 'move', 'dark'), { mockup: 'scr-20q' }),
 		{
 			// SCR-27: A is passed, B is checked now, C waits (FR-34).
 			mockup: 'scr-27c',

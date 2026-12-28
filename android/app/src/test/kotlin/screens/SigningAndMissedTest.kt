@@ -151,6 +151,7 @@ class SigningAndMissedTest {
             MissHint.MORE_LIGHT to TextKeys.s22_hint_light,
             MissHint.MOVE_CLOSER_OR_FARTHER to TextKeys.s22_hint_distance,
             MissHint.SIGN_SLOWER to TextKeys.s22_hint_slower,
+            MissHint.MAKE_THE_MOVE to TextKeys.s22_hint_move,
         )
         var state by mutableStateOf(missed(Miss(tries = Count(2, 3), hint = MissHint.MORE_LIGHT)))
         showMissed { state }

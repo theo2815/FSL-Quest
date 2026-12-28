@@ -288,7 +288,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			const marks: FrameMark[] = [];
 			let broken = false;
 			// The live feed reads each frame's mark here, never a second test (F-455).
-			const now: LiveTry = { ...hold, mark: null };
+			const now: LiveTry = { ...hold, mark: null, ...('move' in entry && { tip: entry.move.point }) };
 			const take = (f: HandFrame) => {
 				taken.push(f);
 				now.mark = null;

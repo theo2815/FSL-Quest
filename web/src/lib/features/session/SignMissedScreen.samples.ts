@@ -72,6 +72,19 @@ export const samples = {
 				} satisfies SignMissedState;
 			},
 			leads: { ...leads, onTryAgain: null }
+		},
+		{
+			mockup: 'scr-22f',
+			get state() {
+				return {
+					header: { title: 's10.l1', part: 2 },
+					count,
+					sign: { id: 'sign-a', word: t('letter.a') },
+					tries: { n: 2, total: 3 },
+					hint: 'move'
+				} satisfies SignMissedState;
+			},
+			leads: { ...leads, onTryAgain: 'scr-20a' }
 		}
 	]
 } as const;

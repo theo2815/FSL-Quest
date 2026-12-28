@@ -70,6 +70,7 @@ class JudgeExamplesTest {
             MissHint.MORE_LIGHT -> "light"
             MissHint.MOVE_CLOSER_OR_FARTHER -> "distance"
             MissHint.SIGN_SLOWER -> "slower"
+            MissHint.MAKE_THE_MOVE -> "move"
         }
         is CheckAnswer.CannotSee -> "cant-see " + when (a.reason) {
             CannotSeeReason.NO_HAND -> "no-hand"

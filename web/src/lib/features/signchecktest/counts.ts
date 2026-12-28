@@ -85,7 +85,8 @@ const WHY: Record<Why, string> = {
 	'too-far': 'too far',
 	light: 'more light',
 	distance: 'closer or farther',
-	slower: 'sign slower'
+	slower: 'sign slower',
+	move: 'make the whole move'
 };
 
 /** The counts as plain text: no rate or grade, no date, and nothing about the person. Of the device, only

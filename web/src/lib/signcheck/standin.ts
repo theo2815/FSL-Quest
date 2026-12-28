@@ -38,7 +38,7 @@ const MAX_STRETCH_MS = 60_000;
 const SHOWS: ReadonlySet<string> = new Set<LiveShow>(['away', 'match', 'gone']);
 const numbers: Numbers = numbersJson;
 
-const HINTS: ReadonlySet<string> = new Set<Hint>(['light', 'distance', 'slower']);
+const HINTS: ReadonlySet<string> = new Set<Hint>(['light', 'distance', 'slower', 'move']);
 const REASONS: ReadonlySet<string> = new Set<CantSeeReason>(['no-hand', 'partly-out', 'too-dark', 'too-far']);
 const FAILURES: ReadonlySet<string> = new Set<CheckerFailure>([
 	'load',

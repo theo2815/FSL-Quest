@@ -615,12 +615,23 @@ test('camera signing: with the camera off the tag reads Camera off and no hold r
 	await expect(entry.locator('.ring'), 'scr-20f: no hold ring').toHaveCount(0);
 });
 
+test('camera signing: a moving sign is told to keep going, never to hold (SC-MOVE-1)', async ({ page }) => {
+	const entry = page.locator('[data-entry]');
+	for (const id of ['scr-20p', 'scr-20q']) {
+		await page.goto(`/gallery/screen/${id}`);
+		await expect(entry.getByText(sayCamera('s20.live.move'), { exact: true }), `${id}: the words`).toBeVisible();
+		await expect(entry.locator('[role="status"]').filter({ hasText: sayCamera('s20.live.saymove') }), `${id}: said once`).toHaveCount(1);
+		await expect(entry.getByText(sayCamera('s20.live.hold')), `${id}: no hold`).toHaveCount(0);
+	}
+});
+
 test('camera missed: each hint shows its own line', async ({ page }) => {
 	const entry = page.locator('[data-entry]');
 	const cases = [
 		['scr-22a', 's22.hint.slower'],
 		['scr-22c', 's22.hint.light'],
-		['scr-22d', 's22.hint.distance']
+		['scr-22d', 's22.hint.distance'],
+		['scr-22f', 's22.hint.move']
 	] as const;
 	for (const [id, key] of cases) {
 		await page.goto(`/gallery/screen/${id}`);

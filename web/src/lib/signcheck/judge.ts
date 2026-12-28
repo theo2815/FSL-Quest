@@ -71,7 +71,7 @@
  * held to -30 to 30). The third also needs bend = the sine of the angle between strokes 1 and 2 as made at least minBend, and
  * the longer side of the box of the point about the wrist at least minTurn of that of the point (the hand turns, it is not
  * only carried). The frame is good when all three are made, and one good frame passes the try. The hint is light when dim,
- * as above, else slower.
+ * as above; else slower when a stroke was made at some frame; else move.
  */
 import type { SignId } from '#lib/core/ids.ts';
 import type { Numbers } from '#lib/core/numbers.ts';
@@ -455,7 +455,7 @@ export function answerFromMarks(entry: Entry, frames: readonly HandFrame[], mark
 		if (run.passedAt !== null) return { kind: 'matched' };
 	}
 	const dim = mean(usable.map((m) => m.light)) < HINT_MARGIN * n.tooDarkBelow;
-	if ('move' in entry) return { kind: 'not-matched', hint: dim ? 'light' : 'slower' };
+	if ('move' in entry) return { kind: 'not-matched', hint: dim ? 'light' : marks.some((m) => m.made) ? 'slower' : 'move' };
 	return { kind: 'not-matched', hint: run.anyGood ? 'slower' : dim ? 'light' : 'distance' };
 }
 

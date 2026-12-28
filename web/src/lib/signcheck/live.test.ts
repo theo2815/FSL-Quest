@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { Numbers } from '#lib/core/numbers.ts';
 import numbersJson from '#shared/rules/numbers.json';
 import type { FrameMark, HandFrame, HandPoint } from './judge.ts';
-import { createLive, LIVE_REASON_MIN, LIVE_STEADY_MS, type LiveTry } from './live.ts';
+import { createLive, LIVE_REASON_MIN, LIVE_REASON_MS, LIVE_STEADY_MS, LIVE_TRAIL_MS, type LiveTry } from './live.ts';
 import type { CantSeeReason, LiveCue, LiveFrame, LiveSay } from './signchecker.ts';
 
 const n: Numbers['signCheck'] = numbersJson.signCheck;
@@ -210,6 +210,31 @@ describe('live', () => {
 		expect(cues).toHaveLength(2);
 	});
 
+	it('live: a moving sign fills the ring with the part of the move made, trails its fingertip and never says hold (SC-MOVE-1)', () => {
+		const { live, frames, cues } = rig();
+		const on: LiveTry = { holdMs: 0, mark: null, tip: 8 };
+		const step = (t: number, made: number, x: number | null = 0.3 + t / 20000) => {
+			on.mark = { t, light: 0.5, usable: x !== null, good: made === 3, made };
+			live.frame(frame(t, x), on);
+		};
+		for (let t = 0; t <= 400; t += 100) step(t, 0);
+		for (let t = 500; t <= 900; t += 100) step(t, t === 700 ? 0 : 1); // one frame that lost it empties nothing
+		step(1000, 2);
+		step(1100, 0, null); // the hand is lost for a frame: the trail stays, with no new point
+		expect(frames.map((f) => Math.round(f.ring * 3))).toEqual([0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2]);
+		expect(frames.map((f) => f.matching)).toEqual([0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1].map(Boolean));
+		expect(frames.at(-1)?.trail).toEqual(frames.slice(0, -1).map((f) => f.hand?.[8]));
+		step(1200, 3);
+		step(LIVE_TRAIL_MS + 100, 3);
+		expect(frames.at(-1)?.trail?.[0]).toEqual(frames.at(2)?.hand?.[8]);
+		expect(frames.at(-1)?.ring).toBe(1);
+		expect(cues.map((c) => c.say)).toEqual([null, 'move']);
+		for (let t = 1400; t <= 1400 + LIVE_REASON_MS + LIVE_STEADY_MS; t += 100) step(t, 0);
+		expect([frames.at(-1)?.ring, cues.at(-1)?.say]).toEqual([0, null]);
+		live.frame(frame(3000), null);
+		expect(frames.at(-1)).not.toHaveProperty('trail');
+	});
+
 	it('live: a move sign (no mark) shows the hand only: never matching, no ring, no hold and no reason', () => {
 		const { live, frames, cues } = rig();
 		const on = aTry();
@@ -257,10 +282,10 @@ describe('live', () => {
 	it('live: the live types carry no sign and no free string (FR-41, F-493, F-500)', () => {
 		type StringKeys<T> = { [K in keyof T]-?: Extract<T[K], string> extends never ? never : K }[keyof T];
 		expectTypeOf<keyof LiveCue>().toEqualTypeOf<'say' | 'seen' | 'corner'>();
-		expectTypeOf<keyof LiveFrame>().toEqualTypeOf<'hand' | 'aspect' | 'matching' | 'ring'>();
+		expectTypeOf<keyof LiveFrame>().toEqualTypeOf<'hand' | 'aspect' | 'matching' | 'ring' | 'trail'>();
 		expectTypeOf<StringKeys<LiveCue>>().toEqualTypeOf<'say' | 'corner'>();
 		expectTypeOf<StringKeys<LiveFrame>>().toEqualTypeOf<never>();
-		expectTypeOf<LiveSay>().toEqualTypeOf<'hold' | CantSeeReason>();
+		expectTypeOf<LiveSay>().toEqualTypeOf<'hold' | 'move' | CantSeeReason>();
 		expectTypeOf<LiveCue['corner']>().toEqualTypeOf<'left' | 'right'>();
 		// And what goes out holds nothing more than its type says.
 		const { live, frames: sent, cues } = rig();
