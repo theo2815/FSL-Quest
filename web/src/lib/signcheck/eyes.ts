@@ -18,24 +18,32 @@ export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes 
 	let worker: ReturnType<typeof openTrackerWorker> | null = null;
 	let handle = 0;
 	let busy = false;
+	// When the newest picture not yet sent came, or 0: it goes as soon as the worker is free, not one camera picture later.
+	let waiting = 0;
 	let stopped = false;
 	let pending: ((e: Error) => void) | null = null;
 
 	const send = (message: WorkerIn, transfer: Transferable[] = []) => worker?.postMessage(message, transfer);
 
-	// One frame at a time: a frame is skipped while the worker has not answered the last one (NFR-07).
+	// One frame at a time, always the newest: while the worker is busy only the time is noted, no picture is kept (NFR-07).
 	function next() {
 		if (stopped || !video) return;
-		const v = video;
-		handle = v.requestVideoFrameCallback(() => {
+		handle = video.requestVideoFrameCallback(() => {
 			next();
-			if (busy) return;
-			busy = true;
-			createImageBitmap(v).then(
-				(bitmap) => (stopped ? bitmap.close() : send({ type: 'frame', bitmap, t: performance.now() }, [bitmap])),
-				() => (busy = false)
-			);
+			waiting = performance.now();
+			grab();
 		});
+	}
+
+	function grab() {
+		if (busy || !waiting || stopped || !video) return;
+		const t = waiting;
+		busy = true;
+		waiting = 0;
+		createImageBitmap(video).then(
+			(bitmap) => (stopped ? bitmap.close() : send({ type: 'frame', bitmap, t }, [bitmap])),
+			() => (busy = false)
+		);
 	}
 
 	return {
@@ -56,6 +64,7 @@ export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes 
 				w.onmessage = ({ data }: MessageEvent<WorkerOut>) => {
 					if (data.type === 'ready') return resolve();
 					busy = false;
+					grab();
 					if (data.type === 'error') reject(new Error(data.reason));
 					else {
 						handed++;
