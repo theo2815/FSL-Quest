@@ -90,7 +90,8 @@ data class NetChecker(
 @Serializable
 data class CheckerFile(val version: Int, val signs: Map<String, SignEntry>, @Transient val net: NetChecker? = null)
 
-data class FrameMark(val t: Double, val light: Double, val usable: Boolean, val good: Boolean)
+// made: how many strokes of a moving sign are made at this frame, 0 to 3.
+data class FrameMark(val t: Double, val light: Double, val usable: Boolean, val good: Boolean, val made: Int = 0)
 
 // last, good and all are the forgiving hold's: the last good frame's t, and the run's good frames and all its frames.
 data class HoldRun(val start: Double?, val anyGood: Boolean, val passedAt: Double?, val last: Double = 0.0, val good: Int = 0, val all: Int = 0)
@@ -238,7 +239,7 @@ object Judge {
             if (feats == null) {
                 FrameMark(f.t, f.light, usable = false, good = false)
             } else if (moved != null) {
-                FrameMark(f.t, f.light, usable = true, good = moved(f, feats) == 3)
+                moved(f, feats).let { FrameMark(f.t, f.light, usable = true, good = it == 3, made = it) }
             } else if (net != null) {
                 val scores = netScores(net, feats)
                 val own = scores[entry.at]
@@ -281,7 +282,9 @@ object Judge {
         val run = marks.fold(HOLD_START) { r, m -> holdStep(r, m, entry) }
         if (run.passedAt != null) return CheckAnswer.Matched
         val dim = usable.map { it.light }.average() < HINT_MARGIN * n.tooDarkBelow
-        if (entry.move != null) return CheckAnswer.NotMatched(if (dim) MissHint.MORE_LIGHT else MissHint.SIGN_SLOWER)
+        if (entry.move != null) {
+            return CheckAnswer.NotMatched(if (dim) MissHint.MORE_LIGHT else if (marks.any { it.made > 0 }) MissHint.SIGN_SLOWER else MissHint.MAKE_THE_MOVE)
+        }
         return CheckAnswer.NotMatched(
             if (run.anyGood) MissHint.SIGN_SLOWER else if (dim) MissHint.MORE_LIGHT else MissHint.MOVE_CLOSER_OR_FARTHER,
         )

@@ -1,7 +1,7 @@
 // The live feed (LH-2, F-454 to F-457): the hand and whether it matches the asked sign now, read from the judge's own
 // mark of each frame of the try and its own run (frameTest, stepHold): no second test, so a full ring and a pass agree.
-// Points live only in the last frame and the last half second of the try: nothing is stored, logged or sent, and close()
-// lets go of all of it (FR-42).
+// Points live only in the last frame, the last half second of the try and, for a moving sign, its fingertip's last
+// LIVE_TRAIL_MS: nothing is stored, logged or sent, and close() lets go of all of it (FR-42).
 import type { Numbers } from '#lib/core/numbers.ts';
 import { cantSeeReason, HOLD_START, stepHold, type FrameMark, type HandFrame, type HandPoint, type HoldRule, type HoldRun } from './judge.ts';
 import type { LiveCue, LiveFeed, LiveFrame } from './signchecker.ts';
@@ -12,6 +12,8 @@ export const LIVE_STEADY_MS = 300;
 // A live can't-see reason reads the try's last half second, and only when it holds enough frames to be fair.
 export const LIVE_REASON_MS = 500;
 export const LIVE_REASON_MIN = 5;
+// A moving sign (SC-MOVE-1): how long the trail of its fingertip is. Suggested: a whole move at a usual speed.
+export const LIVE_TRAIL_MS = 1200;
 // The dark room (dark-room-message-1). Suggested: this long without a break under tooDarkBelow, then LIVE_STEADY_MS, so
 // the message comes after about a second. It goes about half a second after the light is clearly over the line: 1.2 times,
 // so a picture that moves around the line never makes it blink.
@@ -20,7 +22,7 @@ export const LIVE_LIGHT_MS = 200;
 export const LIVE_LIGHT_OVER = 1.2;
 
 /** The try a frame belongs to: the sign's hold rule and this frame's mark, set by tryOnce's collector (null: a move sign of version 1 or 2). */
-export type LiveTry = Readonly<HoldRule> & { mark: FrameMark | null };
+export type LiveTry = Readonly<HoldRule> & { mark: FrameMark | null; /** A moving sign's fingertip: its place among the hand's points. */ readonly tip?: number };
 
 function tell<T>(cbs: Set<(x: T) => void>, x: T) {
 	for (const cb of [...cbs])
@@ -44,7 +46,8 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 	let at: LiveTry | null = null;
 	let run: HoldRun = HOLD_START;
 	let seen = false;
-	let recent: { f: HandFrame; usable: boolean }[] = [];
+	let recent: { f: HandFrame; usable: boolean; made: number }[] = [];
+	let trail: { t: number; at: HandPoint }[] = [];
 	// Outside the try state: the room is dark or not, whatever try runs. turning is when the light last crossed over.
 	let dark = false;
 	let turning: number | null = null;
@@ -87,6 +90,7 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 			cueCbs.clear();
 			at = last = null;
 			recent = [];
+			trail = [];
 			pending = null;
 			onClose();
 		}
@@ -96,12 +100,12 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 	function frame(f: HandFrame, now: LiveTry | null) {
 		if (closed) return;
 		room(f);
-		if (now !== at) [at, run, seen, recent] = [now, HOLD_START, false, []];
+		if (now !== at) [at, run, seen, recent, trail] = [now, HOLD_START, false, [], []];
 		const m = now?.mark ?? null;
 		if (now && m) {
 			run = stepHold(run, m, now);
 			seen ||= m.usable;
-			recent.push({ f, usable: m.usable });
+			recent.push({ f, usable: m.usable, made: m.made ?? 0 });
 		}
 		while (recent.length && recent[0].f.t <= f.t - LIVE_REASON_MS) recent.shift();
 		// The tracker finds one hand (numHands 1 in tracker.worker.ts): the one the judge reads. A copy, so a screen that
@@ -111,13 +115,17 @@ export function createLive(n: Numbers['signCheck'], onClose: () => void = () => 
 		if (hand) corner = hand.reduce((s, p) => s + p[0], 0) / hand.length > 0.5 ? 'right' : 'left';
 		// A forgiving run can last holdMs and still lack good frames: its ring stays just short of full until the pass.
 		const most = now && 'forgiveMs' in now ? 0.95 : 1;
-		const ring = run.passedAt !== null ? 1 : run.start === null || !now ? 0 : Math.min(most, Math.max(0, (f.t - run.start) / now.holdMs));
+		const tip = now?.tip;
+		if (tip !== undefined) trail = [...trail.filter((p) => p.t > f.t - LIVE_TRAIL_MS), ...(hand && m?.usable ? [{ t: f.t, at: hand[tip] }] : [])];
+		// A moving sign is not held: its ring is the part of the move made, and one frame that lost it never empties the ring.
+		const made = Math.max(0, ...recent.map((r) => r.made));
+		const ring = tip !== undefined ? made / 3 : run.passedAt !== null ? 1 : run.start === null || !now ? 0 : Math.min(most, Math.max(0, (f.t - run.start) / now.holdMs));
 		last = { hand, aspect: f.aspect ?? 1, matching: false, ring: 0 };
-		tell(frameCbs, { hand, aspect: f.aspect ?? 1, matching: m?.good ?? false, ring });
+		tell(frameCbs, { hand, aspect: f.aspect ?? 1, matching: tip !== undefined ? made > 0 : (m?.good ?? false), ring, ...(tip !== undefined && { trail: trail.map((p) => p.at) }) });
 		const blind = recent.length >= LIVE_REASON_MIN && !recent.some((r) => r.usable);
 		const reason = blind ? cantSeeReason(recent.map((r) => r.f), n) : null;
 		// too-dark comes only from the room, which has its own steadiness and needs no try.
-		const say = run.start !== null ? 'hold' : dark ? 'too-dark' : reason === 'too-dark' ? null : reason;
+		const say = made > 0 ? 'move' : tip === undefined && run.start !== null ? 'hold' : dark ? 'too-dark' : reason === 'too-dark' ? null : reason;
 		steady({ say, seen, corner }, f.t);
 	}
 

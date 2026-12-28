@@ -6,7 +6,8 @@ import type { Count, Header } from './main.ts';
 export const hintKey: Record<Hint, TextKey> = {
 	light: 's22.hint.light',
 	distance: 's22.hint.distance',
-	slower: 's22.hint.slower'
+	slower: 's22.hint.slower',
+	move: 's22.hint.move'
 };
 
 export type SignMissedState = {

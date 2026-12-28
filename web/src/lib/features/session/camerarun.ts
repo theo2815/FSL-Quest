@@ -106,7 +106,7 @@ const CAMERA_SCREENS: ReadonlySet<string> = new Set([
 
 const PROBLEM_FAILURES: ReadonlySet<string> = new Set<CheckerFailure>(['refused', 'missing', 'in-use', 'blocked']);
 const LOADING_FAILURES: ReadonlySet<string> = new Set<CheckerFailure>(['load', 'too-old', 'stopped']);
-const VALID_HINTS: ReadonlySet<string> = new Set<Hint>(['light', 'distance', 'slower']);
+const VALID_HINTS: ReadonlySet<string> = new Set<Hint>(['light', 'distance', 'slower', 'move']);
 const VALID_CANT_SEE: ReadonlySet<string> = new Set<CantSeeReason>(['no-hand', 'partly-out', 'too-dark', 'too-far']);
 
 const isProblemFailure = (f: string): f is 'refused' | 'missing' | 'in-use' | 'blocked' => PROBLEM_FAILURES.has(f);

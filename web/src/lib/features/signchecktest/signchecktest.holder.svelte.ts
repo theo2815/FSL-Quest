@@ -110,7 +110,7 @@ export function createSignCheckTestHolder(d: SignCheckTestDeps): SignCheckTestHo
 			frames.aspect = f.aspect;
 		});
 		// A dropped try runs on inside the checker until its window ends: the drawing shows only the try on screen.
-		feed = { ...live, onFrame: (cb) => live.onFrame((f) => cb(phase === 'trying' ? f : { ...f, matching: false, ring: 0 })) };
+		feed = { ...live, onFrame: (cb) => live.onFrame((f) => cb(phase === 'trying' ? f : { ...f, matching: false, ring: 0, trail: undefined })) };
 		ready = true;
 		drawCamera();
 	}

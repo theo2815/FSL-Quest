@@ -48,8 +48,8 @@
 		screen.nice
 			? { words: t('s20.live.nice'), tone: 'nice' as const, corner: cue?.corner ?? 'right' }
 			: say && cue
-			? say === 'hold'
-				? { words: t('s20.live.hold'), tone: 'hold' as const, corner: cue.corner }
+			? say === 'hold' || say === 'move'
+				? { words: t(say === 'hold' ? 's20.live.hold' : 's20.live.move'), tone: 'hold' as const, corner: cue.corner }
 				: say === 'too-dark'
 				? darkBubble()
 				: { words: t(cantSeeKey[say]), tone: 'cant-see' as const, corner: cue.corner }
@@ -83,7 +83,7 @@
 					picture={screen.stream === undefined && !backdrop ? undefined : live}
 					{bubble}
 					ring={feed && !screen.nice ? ring : undefined}
-					say={screen.nice ? t('s20.live.saypassed') : feed ? (say === 'hold' ? t('s20.live.sayhold') : bubble ? bubble.words : '') : undefined}
+					say={screen.nice ? t('s20.live.saypassed') : feed ? (say === 'hold' ? t('s20.live.sayhold') : say === 'move' ? t('s20.live.saymove') : bubble ? bubble.words : '') : undefined}
 				/>
 			{/if}
 			<!-- The frames stay on this device (FR-42); a line under the frame, as on SCR-18a, since a longer camera-on tag wraps. -->

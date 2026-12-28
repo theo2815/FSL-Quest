@@ -145,7 +145,7 @@ describe('judge', () => {
 			const a = judge(checker!, frames, n, others) as Record<string, unknown>;
 			for (const k of Object.keys(a)) expect(['kind', 'hint', 'reason']).toContain(k);
 			expect(['matched', 'not-matched', 'cant-see']).toContain(a.kind);
-			if ('hint' in a) expect(['light', 'distance', 'slower']).toContain(a.hint);
+			if ('hint' in a) expect(['light', 'distance', 'slower', 'move']).toContain(a.hint);
 			if ('reason' in a) expect(['no-hand', 'partly-out', 'too-dark', 'too-far']).toContain(a.reason);
 		}
 	});

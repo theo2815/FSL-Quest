@@ -50,6 +50,7 @@ private fun hintKey(hint: MissHint): TextKey = when (hint) {
     MissHint.MORE_LIGHT -> TextKeys.s22_hint_light
     MissHint.MOVE_CLOSER_OR_FARTHER -> TextKeys.s22_hint_distance
     MissHint.SIGN_SLOWER -> TextKeys.s22_hint_slower
+    MissHint.MAKE_THE_MOVE -> TextKeys.s22_hint_move
 }
 
 /**

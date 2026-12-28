@@ -8,7 +8,7 @@ import type { LiveFrame } from './signchecker.ts';
 // Suggested value: longer than one lost frame at 5 frames a second, short enough that a hand that left goes at once.
 export const STEADY_MS = 250;
 
-export type DrawnHand = { hand: readonly HandPoint[]; aspect: number; matching: boolean };
+export type DrawnHand = { hand: readonly HandPoint[]; aspect: number; matching: boolean; trail?: readonly HandPoint[] };
 
 /** `draw` is called at every frame and when a hand or its green runs out; null: no hand. */
 export function createSteady(draw: (d: DrawnHand | null) => void) {
@@ -31,7 +31,7 @@ export function createSteady(draw: (d: DrawnHand | null) => void) {
 		if (f.hand) {
 			clearTimeout(goneTimer);
 			goneTimer = undefined;
-			drawn = { hand: f.hand, aspect: f.aspect, matching: false };
+			drawn = { hand: f.hand, aspect: f.aspect, matching: false, trail: f.trail };
 		} else if (drawn)
 			goneTimer ??= setTimeout(() => {
 				stop();

@@ -140,7 +140,7 @@ class MovingLettersTest {
         skipIsThere()
         save("ready-$letter")
 
-        // A hand held still waits the whole window, and is told to sign, never to hold.
+        // A hand held still waits the whole window, and is told to make the move, never to hold.
         signed = frames(still)
         rule.runOnIdle { run.startTry() }
         rule.onNodeWithText(text.t(TextKeys.s20_now, slot), useUnmergedTree = true).assertExists()
@@ -149,7 +149,7 @@ class MovingLettersTest {
         save("signing-$letter")
         rule.runOnIdle { go.complete(Unit) }
         rule.waitForIdle()
-        assertEquals(MissHint.SIGN_SLOWER, (run.screen.value as CameraScreen.Missed).hint)
+        assertEquals(MissHint.MAKE_THE_MOVE, (run.screen.value as CameraScreen.Missed).hint)
         assertEquals("the whole window", numbers.signCheck.tryWindowSeconds * 4, polls)
         skipIsThere()
         save("missed-$letter")

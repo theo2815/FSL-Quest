@@ -92,7 +92,7 @@ class Moves(unittest.TestCase):
         for asked in mv.SIGNS:
             for signed in mv.SIGNS:
                 self.assertEqual(judge(entries[asked], self.takes[signed], N, entries)['kind'] == 'matched', asked == signed, (asked, signed))
-                self.assertEqual(judge(entries[asked], take(signed, still=True), N, entries), {'kind': 'not-matched', 'hint': 'slower'})
+                self.assertEqual(judge(entries[asked], take(signed, still=True), N, entries), {'kind': 'not-matched', 'hint': 'move'})
 
     def test_the_hand_score_in_the_files_scale_is_high_for_its_own_hand_alone(self):
         for m in self.file['moves']['signs']:

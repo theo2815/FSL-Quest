@@ -27,5 +27,6 @@ val signMissedScreenSamples = Samples(
         sample(mockup = "scr-22c", { missed(it, Miss(tries = Count(2, 3), hint = MissHint.MORE_LIGHT)) }, leads),
         sample(mockup = "scr-22d", { missed(it, Miss(tries = Count(2, 3), hint = MissHint.MOVE_CLOSER_OR_FARTHER)) }, leads),
         sample(mockup = "scr-22e", { missed(it, Miss(tries = Count(3, 3), hint = MissHint.SIGN_SLOWER, onlySkip = true)) }, leads + ("onTryAgain" to null)),
+        sample(mockup = "scr-22f", { missed(it, Miss(tries = Count(2, 3), hint = MissHint.MAKE_THE_MOVE)) }, leads),
     ),
 )
