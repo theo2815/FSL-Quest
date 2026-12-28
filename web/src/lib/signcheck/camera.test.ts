@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCamera } from './camera.ts';
 import { CheckerError, type CheckerFailure } from './signchecker.ts';
+import { beginTrail, trail } from './trail.ts';
 
 // A fake navigator.mediaDevices and fake tracks: no real camera, no frame (FR-42, FR-54, F-280).
 class FakeTrack extends EventTarget {
@@ -113,6 +114,27 @@ describe('camera', () => {
 	it('camera: NotFoundError is missing', async () => {
 		failWith('NotFoundError');
 		await expect(createCamera().open()).rejects.toSatisfy(failure('missing'));
+	});
+
+	it('NFR-35 camera: a browser that gives a page no camera at all is too-old, never a camera to plug in', async () => {
+		vi.stubGlobal('navigator', { permissions: { query } });
+		await expect(createCamera().open()).rejects.toSatisfy(failure('too-old'));
+	});
+
+	it('NFR-35 camera: what the browser said and why the camera ended are kept as steps', async () => {
+		beginTrail();
+		const camera = createCamera();
+		await camera.open();
+		current.tracks[0].dispatchEvent(new Event('ended'));
+		failWith('NotReadableError');
+		await expect(camera.open()).rejects.toSatisfy(failure('in-use'));
+		expect(trail().map((line) => line.replace(/^\S+ s /, ''))).toEqual([
+			'camera asked, permission prompt',
+			'camera open',
+			'camera ended by itself, ended',
+			'camera asked, permission prompt',
+			'camera did not open: NotReadableError NotReadableError'
+		]);
 	});
 
 	it('camera: NotReadableError is in-use', async () => {
@@ -230,6 +252,21 @@ describe('camera', () => {
 		expect(stopped.isAsking()).toBe(true);
 		stopped.stop();
 		expect(stopped.isAsking()).toBe(false);
+	});
+
+	it("FR-45 camera: on Android an allowed site may still wait for the phone's own camera question, so asking is true until the browser answers", async () => {
+		vi.stubGlobal('navigator', { mediaDevices: { getUserMedia }, permissions: { query }, userAgent: 'Mozilla/5.0 (Linux; Android 10; K) Chrome/145.0.0.0 Mobile Safari/537.36' });
+		status.state = 'granted';
+		let refuse!: (e: Error) => void;
+		getUserMedia.mockReturnValueOnce(new Promise<MediaStream>((_, no) => (refuse = no)));
+		const camera = createCamera();
+		const opening = camera.open();
+		await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+		expect(camera.isAsking()).toBe(true);
+		expect(camera.isOn()).toBe(true); // it may be open: the page cannot tell
+		refuse(Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' }));
+		await expect(opening).rejects.toSatisfy(failure('refused'));
+		expect(camera.isAsking()).toBe(false);
 	});
 
 	it('FR-45 camera: a refused open that was stopped before never ends the asking of a newer one', async () => {

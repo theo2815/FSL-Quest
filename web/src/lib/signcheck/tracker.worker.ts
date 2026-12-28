@@ -6,7 +6,7 @@ import type { HandFrame } from './judge.ts';
 // The guard above is imported first, so it is in place before the library runs (F-290). A frame stays in this worker's
 // memory: only the numbers { t, light, aspect, hands } go back to the page, nothing is stored or logged (FR-42).
 export type WorkerIn = { type: 'init'; wasmDir: string; hand: Uint8Array } | { type: 'frame'; bitmap: ImageBitmap; t: number } | { type: 'close' };
-export type WorkerOut = { type: 'ready' } | { type: 'frame'; frame: HandFrame } | { type: 'error'; reason: 'load' | 'too-old' };
+export type WorkerOut = { type: 'ready' } | { type: 'frame'; frame: HandFrame } | { type: 'error'; reason: 'load' | 'too-old'; detail: string };
 
 type Scope = { postMessage(message: WorkerOut): void; onmessage: ((event: MessageEvent<WorkerIn>) => void) | null };
 const scope = self as unknown as Scope;
@@ -15,16 +15,23 @@ let tracker: HandLandmarker | null = null;
 let small: OffscreenCanvasRenderingContext2D | null = null;
 
 async function init(wasmDir: string, hand: Uint8Array) {
-	if (typeof WebAssembly === 'undefined' || typeof OffscreenCanvas === 'undefined') return scope.postMessage({ type: 'error', reason: 'too-old' });
+	if (typeof WebAssembly === 'undefined' || typeof OffscreenCanvas === 'undefined') return scope.postMessage({ type: 'error', reason: 'too-old', detail: 'no WebAssembly or OffscreenCanvas' });
 	// The library import()s from this folder, which the guard cannot see: only our own origin is let through.
-	if (!ownAddress(wasmDir, self.location.href, self.location.origin)) return scope.postMessage({ type: 'error', reason: 'load' });
+	if (!ownAddress(wasmDir, self.location.href, self.location.origin)) return scope.postMessage({ type: 'error', reason: 'load', detail: 'not our own address' });
+	// Our own canvas: without one the library goes by the browser's name, and for Chrome or Firefox on an iPhone it asks the
+	// page for a canvas, which a worker has not (phone-camera-web).
+	const canvas = new OffscreenCanvas(1, 1);
+	// Asked after the library, so it opens the context with its own settings.
+	const hasWebGL = () => !!(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
 	try {
 		// true: the module worker loads vision_wasm_module_internal.js (S3-01 Result 8). Options from S3-01 Result 5.
 		const fileset = await FilesetResolver.forVisionTasks(wasmDir, true);
-		tracker = await HandLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetBuffer: hand }, runningMode: 'VIDEO', numHands: 1 });
+		tracker = await HandLandmarker.createFromOptions(fileset, { canvas, baseOptions: { modelAssetBuffer: hand }, runningMode: 'VIDEO', numHands: 1 });
+		// With no WebGL the library starts all the same, and then fails at every picture.
+		if (!hasWebGL()) throw new Error('no WebGL in a worker');
 		scope.postMessage({ type: 'ready' });
 	} catch (e) {
-		scope.postMessage({ type: 'error', reason: e instanceof WebAssembly.CompileError ? 'too-old' : 'load' });
+		scope.postMessage({ type: 'error', reason: e instanceof WebAssembly.CompileError || !hasWebGL() ? 'too-old' : 'load', detail: String(e) });
 	}
 }
 
@@ -50,8 +57,8 @@ function frame(bitmap: ImageBitmap, t: number) {
 		}));
 		// The picture's shape: the points are shares of its width and height, so the judge needs it (FR-49).
 		scope.postMessage({ type: 'frame', frame: { t, light, aspect: bitmap.width / bitmap.height, hands } });
-	} catch {
-		scope.postMessage({ type: 'error', reason: 'load' });
+	} catch (e) {
+		scope.postMessage({ type: 'error', reason: 'load', detail: String(e) });
 	} finally {
 		bitmap.close();
 	}

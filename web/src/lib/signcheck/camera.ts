@@ -1,4 +1,5 @@
 import { CheckerError, type CheckerFailure } from './signchecker.ts';
+import { note } from './trail.ts';
 
 // The one object that opens and ends the camera (FR-54, F-280): only it calls getUserMedia and stops the tracks.
 // The stream stays in memory; nothing here stores, logs or sends a frame (FR-42). It ends the camera on stop(), on
@@ -12,8 +13,7 @@ export type Camera = { open(): Promise<MediaStream>; readonly stream: MediaStrea
 export function failureOf(error: unknown): CheckerFailure {
 	const name = error instanceof Error ? error.name : '';
 	if (name === 'NotAllowedError') return 'refused';
-	// TypeError: no mediaDevices, as on a page that is not secure.
-	if (name === 'NotFoundError' || name === 'OverconstrainedError' || error instanceof TypeError) return 'missing';
+	if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'missing';
 	return 'in-use';
 }
 
@@ -43,10 +43,14 @@ export function createCamera(): Camera {
 
 	// Any change away from granted (revoked to prompt, or denied) ends the camera; prompt to granted does not.
 	const onPermission = () => {
-		if (permission?.state !== 'granted') stop();
+		if (permission?.state === 'granted') return;
+		note(`camera permission turned ${permission?.state}`);
+		stop();
 	};
 
-	function stop() {
+	// The event is there when the camera ends by itself: a hidden page or a track that ended.
+	function stop(by?: Event) {
+		if (by) note(`camera ended by itself, ${by.type}`);
 		stops++;
 		window.removeEventListener('pagehide', stop);
 		permission?.removeEventListener('change', onPermission);
@@ -69,7 +73,10 @@ export function createCamera(): Camera {
 		// Listening from the start also catches a page hidden while the browser is still asking.
 		window.addEventListener('pagehide', stop);
 		try {
+			// No camera words at all: an app's built-in browser, or a page that is not secure. No camera to plug in helps there.
+			if (!navigator.mediaDevices) throw new CheckerError('too-old');
 			const now = await cameraPermission();
+			note(`camera asked, permission ${now?.state ?? 'not told'}`);
 			// A denied permission is never asked again from code (SR-12).
 			if (now?.state === 'denied') throw new CheckerError('blocked');
 			let opened: MediaStream;
@@ -79,10 +86,14 @@ export function createCamera(): Camera {
 				if (stops === asked) set(now?.state === 'granted', false);
 			};
 			if (now?.state === 'prompt') now.addEventListener('change', answered);
-			if (stops === asked) set(now?.state !== 'prompt', now?.state !== 'granted');
+			// Android has a camera question of its own: Chrome says granted for the site while the phone still asks, and it ends
+			// that wait itself after about ten seconds (measured on Android 17, Chrome 145, phone-camera-web).
+			const phoneMayAsk = /Android/.test(navigator.userAgent);
+			if (stops === asked) set(now?.state !== 'prompt', now?.state !== 'granted' || phoneMayAsk);
 			try {
 				opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
 			} catch (e) {
+				note('camera did not open', e);
 				throw new CheckerError(failureOf(e));
 			} finally {
 				now?.removeEventListener('change', answered);
@@ -94,6 +105,7 @@ export function createCamera(): Camera {
 				throw new CheckerError('stopped');
 			}
 			stream = opened;
+			note('camera open');
 			set(true, false);
 			permission = now;
 			permission?.addEventListener('change', onPermission);
@@ -111,7 +123,7 @@ export function createCamera(): Camera {
 
 	return {
 		open,
-		stop,
+		stop: () => stop(),
 		get stream() {
 			return stream;
 		},

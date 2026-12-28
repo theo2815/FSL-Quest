@@ -12,6 +12,7 @@ import { createLive, type LiveTry } from './live.ts';
 import { loadModels, modelsSaved, type CheckerFile, type ModelBundle } from './load.ts';
 import { CheckerError, type CheckerFailure, type CheckerState, type SignChecker } from './signchecker.ts';
 import { createSteady } from './steady.ts';
+import { beginTrail, note } from './trail.ts';
 
 export type WebCheckerParts = {
 	createCamera?: typeof createCamera;
@@ -203,6 +204,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 		// A second start never leaves the first camera or worker running.
 		if (eyes || camera.stream) stop();
 		setState('loading');
+		beginTrail();
 		const asked = stops;
 		const speed = (step = { asked: performance.now(), first: 0, count: 0 });
 		const stopped = () => {
@@ -220,7 +222,9 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			let bundle;
 			try {
 				bundle = await load();
-			} catch {
+				note('files loaded');
+			} catch (e) {
+				note('files did not load', e);
 				throw new CheckerError('load');
 			}
 			stopped();
@@ -325,6 +329,7 @@ export function createWebChecker(parts: WebCheckerParts = {}): SignChecker {
 			// The camera ends itself on pagehide, a track that ends or a permission taken back: the try says so. So does a try
 			// that no picture reached (a frozen camera, a dead hand finder): one picture is enough to be only slow.
 			if (!camera.stream || taken.length === 0) {
+				note(`the try ended with ${taken.length} pictures checked`);
 				stop();
 				throw new CheckerError('stopped');
 			}

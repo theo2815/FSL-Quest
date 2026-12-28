@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { numbers } from '#lib/data/rules.ts';
-import { CheckerError, NO_LIVE, type CheckerFailure, type LiveFrame, type SignChecker, type TryAnswer } from '#lib/signcheck/index.ts';
+import { beginTrail, CheckerError, NO_LIVE, note, type CheckerFailure, type LiveFrame, type SignChecker, type TryAnswer } from '#lib/signcheck/index.ts';
 import { EMPTY, rowOf, TEST_PAGE } from './counts.ts';
 import { createSignCheckTestHolder } from './signchecktest.holder.svelte.ts';
 
@@ -36,6 +36,8 @@ function setup(opts: { fail?: CheckerFailure; slow?: boolean; downloading?: bool
 			stream: null,
 			onState: () => () => {},
 			async start() {
+				beginTrail();
+				note('camera asked');
 				if (opts.fail) throw new CheckerError(opts.fail);
 				setOn(true);
 				if (opts.slow) await new Promise<void>((done) => (open = done));
@@ -64,6 +66,7 @@ function setup(opts: { fail?: CheckerFailure; slow?: boolean; downloading?: bool
 		letters: [...SIGNS, 'sign-r'],
 		sign: (id) => ({ name: `Letter ${id.at(-1)}` }),
 		file: 'version 3 (0123456789ab)',
+		browser: 'A phone browser',
 		storage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => void (kept[k] = v) },
 		now: () => (clock += 40),
 		copy: (text) => (opts.noCopy ? Promise.reject(new Error('no')) : (copied.push(text), Promise.resolve())),
@@ -181,7 +184,7 @@ describe('sign-check-test holder', () => {
 		const { h, made } = setup();
 		h.events.onPick('sign-a');
 		await until(() => expect(made[0].answers).toHaveLength(1));
-		if (how === 'leave') h.stop();
+		if (how === 'leave') h.stop('the page was hidden');
 		else h.events.onTurnOff();
 		expect(h.view).toMatchObject({ phase: 'idle', cameraOn: false, feed: null, stream: null });
 		expect(made[0].stops).toBe(1);
@@ -284,5 +287,32 @@ describe('sign-check-test holder', () => {
 		h.events.onClear();
 		expect(h.view).toMatchObject({ counts: EMPTY, clearing: false });
 		expect(kept[TEST_PAGE]).toBe(JSON.stringify(EMPTY));
+	});
+});
+
+describe('sign-check-test problem report', () => {
+	it('NFR-35 sign-check-test: Copy results after a failed opening names the problem, its step and the browser', async () => {
+		const { h, copied } = setup({ fail: 'in-use' });
+		h.events.onPick('sign-a');
+		await until(() => expect(h.view.phase).toBe('problem'));
+		h.events.onCopy();
+		expect(copied[0]).toMatch(/Last problem: in-use\nSteps of the last opening:\n\d+\.\d s camera asked\nBrowser: A phone browser$/);
+	});
+
+	it('NFR-35 sign-check-test: an opening that is still waiting says so, and the time limit is a step', async () => {
+		vi.useFakeTimers();
+		try {
+			const { h, copied } = setup({ slow: true });
+			h.events.onPick('sign-a');
+			await vi.advanceTimersByTimeAsync(10);
+			h.events.onCopy();
+			expect(copied[0]).toContain('Last problem: none, still opening');
+			await vi.advanceTimersByTimeAsync(numbers.signCheck.loadLimitSeconds * 1000);
+			expect(h.view).toMatchObject({ phase: 'problem', failure: 'load' });
+			h.events.onCopy();
+			expect(copied[1]).toMatch(/Last problem: load\n[^]*s the time limit ended it\nBrowser/);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

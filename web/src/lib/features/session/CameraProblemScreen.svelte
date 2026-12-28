@@ -19,6 +19,8 @@
 
 	let { state, onClose, onTryAgain, onSkip }: { state: CameraProblemState } & CameraProblemEvents = $props();
 	const exam = $derived(state.header.run === 'exam');
+	// On a phone the way is the settings: its browser shows no camera icon to tap once the camera is refused.
+	const touch = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
 </script>
 
 {#snippet tryAgain()}<Button kind={exam ? 'second' : 'go'} icon="refresh-cw" label={t('btn.tryagain')} onclick={onTryAgain} />{/snippet}
@@ -30,7 +32,7 @@
 		<CameraStep label={t('btn.skip')} {...skipWords(state.header)} main={exam} onskip={onSkip} row={state.problem === 'blocked' ? undefined : tryAgain}>
 			{#if state.problem === 'refused'}
 				<h2>{t('s17a.title')}</h2>
-				<Facts items={[{ icon: 'globe', text: t('s17.web') }]} />
+				<Facts items={[{ icon: 'globe', text: t(touch ? 's17b.msg.blocked' : 's17.web') }]} />
 				{@render timer()}
 				<Instruction icon="skip-forward" text={t('s17a.ins')} />
 			{:else if state.problem === 'missing'}

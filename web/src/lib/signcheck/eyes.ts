@@ -2,6 +2,7 @@ import type { HandFrame } from './judge.ts';
 export type { HandFrame };
 import { openTrackerWorker, type ModelBundle } from './load.ts';
 import type { WorkerIn, WorkerOut } from './tracker.worker.ts';
+import { note } from './trail.ts';
 
 // The eyes turn the camera's picture into hand points: each video frame goes to the tracker worker as a bitmap and
 // comes back as numbers only (FR-42). They never stop the camera's tracks: the camera owns them (S3-15d).
@@ -21,6 +22,13 @@ export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes 
 	// When the newest picture not yet sent came, or 0: it goes as soon as the worker is free, not one camera picture later.
 	let waiting = 0;
 	let stopped = false;
+	// The first picture's answer and the first picture that failed are noted, once each.
+	const noted = new Set<string>();
+	const noteOnce = (step: string, error?: unknown) => {
+		if (noted.has(step)) return;
+		noted.add(step);
+		note(step, error);
+	};
 	let pending: ((e: Error) => void) | null = null;
 
 	const send = (message: WorkerIn, transfer: Transferable[] = []) => worker?.postMessage(message, transfer);
@@ -42,7 +50,10 @@ export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes 
 		waiting = 0;
 		createImageBitmap(video).then(
 			(bitmap) => (stopped ? bitmap.close() : send({ type: 'frame', bitmap, t }, [bitmap])),
-			() => (busy = false)
+			(e) => {
+				busy = false;
+				noteOnce('a camera picture could not be read', e);
+			}
 		);
 	}
 
@@ -56,17 +67,27 @@ export function createEyes(models: Pick<ModelBundle, 'hand' | 'wasmDir'>): Eyes 
 			video.playsInline = true;
 			video.srcObject = stream;
 			await video.play();
+			note('camera picture plays');
 			if (stopped) throw new Error('stopped');
 			const w = (worker = openTrackerWorker());
 			await new Promise<void>((resolve, reject) => {
 				pending = reject;
-				w.onerror = () => reject(new Error('load'));
+				w.onerror = (e) => {
+					noteOnce('hand finder file did not run', e.message);
+					reject(new Error('load'));
+				};
 				w.onmessage = ({ data }: MessageEvent<WorkerOut>) => {
-					if (data.type === 'ready') return resolve();
+					if (data.type === 'ready') {
+						note('hand finder ready');
+						return resolve();
+					}
 					busy = false;
 					grab();
-					if (data.type === 'error') reject(new Error(data.reason));
-					else {
+					if (data.type === 'error') {
+						noteOnce('hand finder failed', data.detail);
+						reject(new Error(data.reason));
+					} else {
+						noteOnce('first picture checked');
 						handed++;
 						callbacks.forEach((cb) => cb(data.frame));
 					}
