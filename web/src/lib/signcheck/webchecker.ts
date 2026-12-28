@@ -96,7 +96,7 @@ function wellFormedMoves(m: NetChecker['moves'], letters: readonly string[]): bo
 				Number.isInteger(s.point) &&
 				s.point >= 0 &&
 				s.point <= 20 &&
-				listOf(s.strokes, 3, (p) => listOf(p, 2, num) && Math.abs(Math.hypot(...p) - 1) < 1e-3) &&
+				listOf(s.strokes, 3, (p) => listOf(p, 2, num) && Math.abs(Math.hypot(...(p as number[])) - 1) < 1e-3) &&
 				above0(s.passLine) &&
 				[s.passLine, s.minBend, s.minTurn].every((v) => num(v) && v >= 0 && v <= 1) &&
 				only(s.hand, ['weights', 'bias']) &&

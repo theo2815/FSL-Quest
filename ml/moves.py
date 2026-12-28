@@ -63,20 +63,21 @@ def load_people(takes, folder, n):
     for who, about in cleared['signers'].items():
         frames, spans = read_json(Path(folder) / 'raw' / (who + '.json')), read_json(Path(folder) / (who + '.spans.json'))
         moves = {s: [usable_frames(between(frames, m['startMs'], m['endMs']), n) for m in spans['moves'] if m['sign'] == s] for s in SIGNS}
-        if not all(m and all(len(f) > 4 for f in m) for m in moves.values()):
-            raise ValueError('%s: a move without a hand' % who)
         still = [(s['sign'], s['startMs'] + about['edgeMs'], s['endMs'] - about['edgeMs']) for s in spans['spans'] if s['sign'] not in SIGNS]
         people[who] = {'moves': moves, 'letters': [(s, usable_frames(between(frames, a, b), n)[::2]) for s, a, b in still],
                        'all': [(s['sign'], between(frames, s['startMs'], s['endMs'])) for s in spans['spans']]
                        + [(m['sign'], between(frames, m['startMs'] - 600, m['endMs'] + 250)) for m in spans['moves']]}
+    for who, p in people.items():
+        if not all(m and all(len(f) > 4 for f in m) for m in p['moves'].values()):
+            raise ValueError('%s: a move without a hand' % who)
     return people
 
 
 def track(frames, point):
-    """The path of the point in palm lengths, x turned round for a left hand."""
+    """The path of the point in palm lengths, x turned round when most of its frames are a left hand, as the judges do."""
     hands = [(main_hand(f), f.get('aspect', 1)) for f in frames]
-    m = median([scale(h, a) for h, a in hands])
-    return np.array([[(-1 if h['side'] == 'left' else 1) * a * h['points'][point][0] / m, h['points'][point][1] / m] for h, a in hands])
+    m, flip = median([scale(h, a) for h, a in hands]), -1 if 2 * sum(h['side'] == 'left' for h, _ in hands) > len(hands) else 1
+    return np.array([[flip * a * h['points'][point][0] / m, h['points'][point][1] / m] for h, a in hands])
 
 
 def strokes_of(path, rough):

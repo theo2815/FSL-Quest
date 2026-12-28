@@ -403,8 +403,8 @@ export function frameTest(entry: Entry, n: Signs, others: Others = {}): (f: Hand
 			const feats = netFeatures(f);
 			// A depth that is no number: this frame cannot be read.
 			if (!feats?.every(Number.isFinite)) return { t: f.t, light: f.light, usable: false, good: false };
-			if (moved) {
-				const made = moved(f, feats);
+			if ('move' in entry) {
+				const made = moved?.(f, feats) ?? 0;
 				return { t: f.t, light: f.light, usable, good: made === 3, made };
 			}
 			const scores = netScores(entry.net, feats);

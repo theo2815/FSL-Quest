@@ -81,6 +81,12 @@ class Moves(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'not cleared'):
                     mv.load_people(self.takes, folder, N)
 
+    def test_a_side_that_is_wrong_for_a_moment_does_not_bend_the_path(self):
+        frames = json.loads(json.dumps(self.people['drive']['moves']['sign-j'][0]))
+        right = mv.track(frames, 20)
+        frames[5]['hands'][0]['side'] = 'left'
+        self.assertEqual(mv.track(frames, 20).tolist(), right.tolist())
+
     def test_each_move_passes_as_itself_only_and_a_still_hand_never(self):
         entries = entries_of(self.file)
         for asked in mv.SIGNS:
