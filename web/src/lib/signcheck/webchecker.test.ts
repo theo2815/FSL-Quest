@@ -532,7 +532,7 @@ describe('webchecker', () => {
 
 	it('webchecker: the ring waits just short of full until the letter leads the last two seconds (SC-STILL-1)', async () => {
 		const lead = JSON.parse(readFileSync(new URL('../../../../shared/rules/signcheck/v3/lead-synthetic.json', import.meta.url), 'utf8')) as typeof net;
-		const take = lead.examples.find((e) => e.name === 'v3-lead-after-another-letter')!.input.frames;
+		const { frames: take } = lead.examples.find((e) => e.name === 'v3-lead-after-another-letter')!.input;
 		let polls = 0;
 		const r = rig({ file: lead.checker, duringWait: () => take.slice(8 * polls, 8 * ++polls).forEach(r.emit) });
 		await r.checker.start();

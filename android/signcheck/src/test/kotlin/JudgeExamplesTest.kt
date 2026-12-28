@@ -125,7 +125,7 @@ class JudgeExamplesTest {
         assertEquals(files.values.sumOf { it.size }, ran.values.sum())
         assertEquals(setOf("judge", "features", "frames", "v3 judge", "v3 features", "v3 frames", "v3 scores"), ran.keys)
         val v3 = ran.filterKeys { it.startsWith("v3 ") }.values.sum()
-        assertTrue("only $v3 version 3 cases ran, there are 94", v3 >= 94)
+        assertTrue("only $v3 version 3 cases ran, there are 102", v3 >= 102)
     }
 
     /** Leaning a hand back changes no angle and no length between its points, seen from the hand (each over its 3D size). */

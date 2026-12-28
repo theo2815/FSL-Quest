@@ -45,7 +45,7 @@ def scale(P):
 def with_signers(P, y, people, n):
     """The hands P, their letters y (places in A24), and those of the people; NONE for a hand that signs no still letter."""
     Ps, ys = [P], [y]
-    for sign, frames in (x for p in people.values() for x in p.get('spans', []) if x[0] != 'sign-j'):
+    for sign, frames in (x for p in people.values() for x in p.get('spans', []) if x[0] != 'sign-j' and x[1]):
         start, end = frames[0]['t'], frames[-1]['t']
         off = CUT.get(sign, .2) * (end - start)
         Ps.append(cf.hand_array(usable_frames(mv.between(frames, start + off, end - off), n)[::2]))

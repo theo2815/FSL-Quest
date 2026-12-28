@@ -522,7 +522,8 @@ def both_but(q, d):
 
 def shipped_file():
     """(good-frame test, hold) of shared/models/checker.json, as judge.ts reads it: the net of a version 3 file, or the
-    examples of a version 2 file (depth weight 0: x and y only)."""
+    examples of a version 2 file (depth weight 0: x and y only). Of a version 3 hold only forgiveMs is read: the other numbers
+    stay the ones of this comparison, and the lead is left out."""
     file = read_json(HERE.parent / 'shared/models/checker.json')
     if file['version'] == 3:
         a, b = file['hidden'], file['output']

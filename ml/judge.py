@@ -6,6 +6,8 @@ net, and judge, frame_test and answer_from_marks read it. Usable frames, reasons
 forgiving_step and, for the signs that move (SC-MOVE-1), move_test are what is new."""
 import json
 import math
+from functools import reduce
+from operator import add
 from pathlib import Path
 
 from features import (frame_features, main_hand, median, nearest, net_features, path_distance, path_from_frames, path_length, scale,
@@ -163,7 +165,7 @@ def frame_test(entry, n, others=None):
             scores = net_scores(entry['net'], feats)  # never None: a usable hand has a scale
             own = scores[entry['at']]
             kept[:] = [k for k in kept if f['t'] - k[0] <= entry['net']['hold']['leadMs']] + [(f['t'], scores)]
-            sums = [sum(v) for v in zip(*(k[1] for k in kept))]
+            sums = [reduce(add, v) for v in zip(*(k[1] for k in kept))]  # sum() rounds in another way than the other two judges
             return {'t': f['t'], 'light': f['light'], 'usable': True, 'good': own >= entry['net']['passLine'] and all(own >= s for s in scores),
                     'leads': all(sums[entry['at']] >= s for s in sums)}
         if not built:

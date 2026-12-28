@@ -129,7 +129,7 @@ class CheckerFileCheckTest {
     fun `a broken version 3 file is refused`() {
         val fields = net.keys + listOf("hidden", "output").flatMap { listOf("$it.weights", "$it.bias") } +
             net.getValue("hold").jsonObject.keys.map { "hold.$it" }
-        assertEquals(16, fields.size)
+        assertEquals(17, fields.size)
         for (f in fields) assertFalse("no $f", trusted(without(f)))
         for (at in listOf("", "hidden.", "output.", "hold.")) assertFalse("another field ${at}x", trusted(put("${at}x", "1")))
         assertFalse("signs beside the net", trusted(put("signs", "{}")))
