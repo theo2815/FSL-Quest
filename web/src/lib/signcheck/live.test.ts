@@ -239,17 +239,17 @@ describe('live', () => {
 	it('live: a wrong motion never fills the ring, a whole move fills it at its pass, and a still hand leaves it empty (SC-MOVE-2)', () => {
 		const entries = entriesOf(movesJson.checker as unknown as NetChecker);
 		const wrong: string[] = [];
-		for (const { name, input, expect: out } of movesJson.examples) {
-			if (input.op !== 'frames') continue;
+		for (const { name, input: { op, sign, frames: film }, expect: out } of movesJson.examples) {
+			if (op !== 'frames') continue;
 			const { live, frames } = rig();
-			const test = frameTest(entries[input.sign], n, entries);
+			const test = frameTest(entries[sign], n, entries);
 			const on: LiveTry = { holdMs: 0, mark: null, tip: 8 };
-			for (const f of input.frames as unknown as HandFrame[]) {
+			for (const f of film as unknown as HandFrame[]) {
 				on.mark = test(f);
 				live.frame(f, on);
 			}
 			const full = frames.findIndex((f) => f.ring === 1);
-			expect(full < 0 ? null : input.frames[full].t, name).toBe(out.passedAt);
+			expect(full < 0 ? null : film[full].t, name).toBe(out.passedAt);
 			if (name.includes('holding-still')) expect(Math.max(...frames.map((f) => f.ring)), name).toBe(0);
 			if (out.passedAt === null) wrong.push(name);
 		}
