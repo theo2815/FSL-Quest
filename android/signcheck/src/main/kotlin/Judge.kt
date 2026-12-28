@@ -55,8 +55,10 @@ data class NetMove(
     val point: Int,
     val strokes: List<List<Double>>,
     val passLine: Double,
-    val minBend: Double,
-    val minTurn: Double,
+    val minShare: List<Double>,
+    val minCos: Double,
+    val minBend: List<Double>,
+    val minPalm: Double,
     val hand: NetHand,
 )
 
@@ -64,10 +66,12 @@ data class NetMove(
 data class NetMoves(
     val maxMs: Double,
     val gapMs: Double,
+    val restMs: Double,
     val step: Double,
     val cost: Double,
     val minMove: Double,
-    val minShare: Double,
+    val maxMove: Double,
+    val maxBefore: Double,
     val handLine: Double,
     val signs: List<NetMove>,
 )
@@ -162,50 +166,57 @@ object Judge {
         val length get() = hypot(x, y)
     }
 
-    private class Kept(val t: Double, val tip: Spot, val wrist: Spot, val scale: Double, val left: Boolean, val hand: Double)
+    private class Kept(val t: Double, val tip: Spot, val palm: Double, val scale: Double, val left: Boolean, val hand: Double)
 
-    private class Run(val score: Double, val along: List<Double>, val length: Double, val starts: List<Int>)
+    private class Run(val score: Double, val along: List<Double>, val length: Double, val before: Double, val starts: List<Int>)
 
-    private fun longerSide(path: List<Spot>) = maxOf(path.maxOf { it.x } - path.minOf { it.x }, path.maxOf { it.y } - path.minOf { it.y })
+    private fun turn(a: Spot, b: Spot) = a.x * b.y - a.y * b.x
 
     private fun strokesMade(kept: List<Kept>, rule: NetMoves, move: NetMove): Int {
         val m = median(kept.map { it.scale })
         val flip = if (2 * kept.count { it.left } > kept.size) -1 else 1 // one side for the whole move: a side that flips would make the path jump
-        fun inPalms(p: Spot) = Spot(flip * p.x / m, p.y / m)
-        val tip = kept.map { inPalms(it.tip) }
-        val wrist = kept.map { inPalms(it.wrist) }
+        val tip = kept.map { Spot(flip * it.tip.x / m, it.tip.y / m) }
         var best = List<Run?>(3) { null }
         var last = 0
+        var way = 0.0 // made since the last rest
         for (b in 1 until tip.size) {
             val step = tip[b] - tip[last]
             if (!(step.length >= rule.step)) continue
+            if (kept[b].t - kept[last].t > rule.restMs) { // after a rest the move starts again
+                best = List(3) { null }
+                way = 0.0
+            }
             val old = best
             val at = last
             best = move.strokes.mapIndexed { j, stroke ->
-                val before = if (j > 0) old[j - 1] else Run(0.0, listOf(0.0, 0.0, 0.0), 0.0, emptyList())
+                val before = if (j > 0) old[j - 1] else Run(0.0, listOf(0.0, 0.0, 0.0), 0.0, way, emptyList())
                 val here = old[j]
                 val from = if (here != null && !(before != null && before.score > here.score)) here
-                else before?.let { Run(it.score, it.along, it.length, it.starts + at) }
+                else before?.let { Run(it.score, it.along, it.length, it.before, it.starts + at) }
                 val along = step.x * stroke[0] + step.y * stroke[1]
                 from?.let { r ->
-                    Run(r.score + along - rule.cost * step.length, r.along.mapIndexed { i, v -> if (i == j) v + along else v }, r.length + step.length, r.starts)
+                    Run(r.score + along - rule.cost * step.length, r.along.mapIndexed { i, v -> if (i == j) v + along else v }, r.length + step.length, r.before, r.starts)
                 }
             }
             last = b
+            way += step.length
         }
         fun made(j: Int): Boolean {
             val run = best[j] ?: return false
             val total = run.along.sum()
             val start = run.starts[0]
-            if (!(total >= rule.minMove * (j + 1) / 3 && total >= move.passLine * run.length)) return false
-            if (!run.along.take(j + 1).all { it >= rule.minShare * total }) return false
+            val strokes = run.starts.mapIndexed { i, from -> tip[run.starts.getOrElse(i + 1) { last }] - tip[from] } // as made, start to end
+            if (!(total >= rule.minMove * (j + 1) / 3 && total <= rule.maxMove && total >= move.passLine * run.length)) return false
+            if (!(run.before <= rule.maxBefore * maxOf(total, rule.minMove))) return false
+            if (!strokes.withIndex().all { (i, s) -> run.along[i] >= move.minShare[i] * total && run.along[i] >= move.minCos * s.length }) return false
             if (!(kept.drop(start).map { it.hand }.average() >= rule.handLine)) return false // a hand score that is no number never passes
             if (j < 2) return true
-            val one = tip[run.starts[1]] - tip[start]
-            val two = tip[run.starts[2]] - tip[run.starts[1]]
-            val bend = abs(one.x * two.y - one.y * two.x) / (one.length * two.length)
-            val turned = longerSide(tip.drop(start).zip(wrist.drop(start)) { p, w -> p - w }) / longerSide(tip.drop(start))
-            return bend >= move.minBend && turned >= move.minTurn
+            val bends = (0..1).all { i ->
+                val bend = turn(strokes[i], strokes[i + 1]) / (strokes[i].length * strokes[i + 1].length)
+                val (a, b) = move.strokes[i] to move.strokes[i + 1]
+                (if (a[0] * b[1] - a[1] * b[0] > 0) bend else -bend) >= move.minBend[i] // to the side the sign bends to
+            }
+            return bends && flip * (kept[last].palm - kept[start].palm) / (m * m) >= move.minPalm
         }
         return (listOf(2, 1, 0).firstOrNull { made(it) } ?: -1) + 1
     }
@@ -220,7 +231,7 @@ object Judge {
             for (i in move.hand.weights.indices) z += move.hand.weights[i] * (feats[40 + i] - net.mean[40 + i]) / net.spread[40 + i]
             if (kept.isNotEmpty() && f.t - kept.last().t > rule.gapMs) kept = emptyList()
             kept = kept.filter { f.t - it.t <= rule.maxMs } +
-                Kept(f.t, spot(move.point), spot(0), scale(h, f.aspect), h.side == "left", 1 / (1 + exp(-z.coerceIn(-30.0, 30.0))))
+                Kept(f.t, spot(move.point), turn(spot(5) - spot(0), spot(17) - spot(0)), scale(h, f.aspect), h.side == "left", 1 / (1 + exp(-z.coerceIn(-30.0, 30.0))))
             strokesMade(kept, rule, move)
         }
     }

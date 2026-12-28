@@ -285,15 +285,17 @@
           }
         },
         "moves": {
-          "description": "The moving signs (SC-MOVE-1), when the file has any. A sign is three strokes made one after the other: strokes holds their directions (x and y of length 1, y down, for a right hand). The usable frames of the last maxMs are read at every frame, from the last gap over gapMs on, as steps of at least step palm lengths of the hand's point. The best split of them into the three strokes is found: a step gives its stroke its length along that direction, less cost of its length. It passes at the first frame where the three together are at least minMove palm lengths and passLine of the way made, each at least minShare of them, strokes 1 and 2 bend by at least minBend (a sine), the point moves about the wrist at least minTurn of what it moves in the picture, and the mean of the frames' hand scores is at least handLine (a hand score is the sigmoid of hand.weights on features 41 to 75, scaled as for the net, plus hand.bias). The maths: web/src/lib/signcheck/judge.ts moveTest. tools/content.py checker_faults checks what these words cannot say: lines over 1, and a stroke whose length is not 1.",
+          "description": "The moving signs (SC-MOVE-1, SC-MOVE-2), when the file has any. A sign is three strokes made one after the other: strokes holds their directions (x and y of length 1, y down, for a right hand). The usable frames of the last maxMs are read at every frame, from the last gap over gapMs on, as steps of at least step palm lengths of the hand's point. The best split of them into the three strokes is found: a step gives its stroke its length along that direction, less cost of its length. A rest of over restMs starts the move again. It passes at the first frame where the three together are minMove to maxMove palm lengths and at least passLine of the way made, the way made since the last rest and before them is at most maxBefore of them, each is at least its minShare of them and follows its own direction by at least minCos (a cosine), strokes 1 and 2, and 2 and 3, bend to the sign's side by at least their minBend (a sine), the palm turned over by at least minPalm (in square palm lengths; under 0 asks for nothing but that it did not turn far the other way), and the mean of the frames' hand scores is at least handLine (a hand score is the sigmoid of hand.weights on features 41 to 75, scaled as for the net, plus hand.bias). The maths: web/src/lib/signcheck/judge.ts moveTest. tools/content.py checker_faults checks what these words cannot say: lines over 1 and a stroke whose length is not 1.",
           "type": "object",
           "required": [
             "maxMs",
             "gapMs",
+            "restMs",
             "step",
             "cost",
             "minMove",
-            "minShare",
+            "maxMove",
+            "maxBefore",
             "handLine",
             "signs"
           ],
@@ -318,7 +320,15 @@
               "type": "number",
               "exclusiveMinimum": 0
             },
-            "minShare": {
+            "restMs": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "maxMove": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "maxBefore": {
               "type": "number",
               "exclusiveMinimum": 0
             },
@@ -336,8 +346,10 @@
                   "point",
                   "strokes",
                   "passLine",
+                  "minShare",
+                  "minCos",
                   "minBend",
-                  "minTurn",
+                  "minPalm",
                   "hand"
                 ],
                 "properties": {
@@ -366,13 +378,30 @@
                     "type": "number",
                     "exclusiveMinimum": 0
                   },
-                  "minBend": {
+                  "minShare": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "minCos": {
                     "type": "number",
                     "minimum": 0
                   },
-                  "minTurn": {
-                    "type": "number",
-                    "minimum": 0
+                  "minBend": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "minPalm": {
+                    "type": "number"
                   },
                   "hand": {
                     "type": "object",

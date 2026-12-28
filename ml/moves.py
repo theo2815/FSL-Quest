@@ -1,4 +1,4 @@
-"""The signs that move, J and Z: what a version 3 checker holds of them (SC-ALPHABET-1, SC-MOVE-1; FR-41, FR-47). Local, offline development.
+"""The signs that move, J and Z: what a version 3 checker holds of them (SC-ALPHABET-1, SC-MOVE-1, SC-MOVE-2; FR-41, FR-47). Local, offline development.
 
 Usage: python -X utf8 ml/moves.py <manifest.json> <build folder> <signers folder>   (numpy, from ml/requirements.txt)
 
@@ -6,7 +6,7 @@ The people who teach: the one Drive take of each sign, which shows its move twic
 cleared.json must say so. moves_part makes the checker's moves from them. A sign's strokes are the mean directions of its three
 strokes, every person counting the same. Its hand test is a logistic score on the 35 shape numbers that do not change with the
 view, taught on the hands of the moves and of the still letter of the same hand (I for J, D for Z) against the other still
-letters, all with their variants. The lines below were set on these people (vault, the SC-MOVE-1 journal of 2026-12-28).
+letters, all with their variants. The lines below were set on these people (vault, the SC-MOVE-2 journal of 2026-12-28).
 Run as a script it writes nothing: it leaves one person out, learns the rest and tries that person. Their points were found in
 every frame of a video, so this is kinder than a slow camera. build_checker.py --net writes the checker, taught on everybody:
 nobody unseen is left to score that file with. Only counts are printed.
@@ -27,13 +27,15 @@ from evaluate_field import read_json  # noqa: E402
 from features import main_hand, median, scale  # noqa: E402
 from judge import entries_of, judge, load_numbers  # noqa: E402
 
-RULE = {'maxMs': 4000, 'gapMs': 500, 'step': .2, 'cost': .7, 'minMove': 2.5, 'minShare': .06, 'handLine': .5}
+RULE = {'maxMs': 4000, 'gapMs': 500, 'restMs': 500, 'step': .2, 'cost': .7, 'minMove': 3.5, 'maxMove': 10.5, 'maxBefore': .75, 'handLine': .3}
 # Of each sign: the point whose path is read, the still letter of the same hand, the seconds of the Drive take that show the
 # move, its lines, where its strokes roughly go (only to find where one ends), and the letters its hand is most taken for, with
 # how much more they count.
-SIGNS = {'sign-j': {'point': 20, 'own': 'sign-i', 'parts': ((1.15, 2.35), (3.65, 5.05)), 'lines': {'passLine': .65, 'minBend': .5, 'minTurn': .25},
+SIGNS = {'sign-j': {'point': 20, 'own': 'sign-i', 'parts': ((1.15, 2.35), (3.65, 5.05)),
+                    'lines': {'passLine': .65, 'minShare': [.3, .06, .06], 'minCos': .6, 'minBend': [.6, 0], 'minPalm': .5},
                     'rough': ((0, 1), (.9, .42), (.1, -1)), 'alike': {'sign-y': 3}},
-         'sign-z': {'point': 8, 'own': 'sign-d', 'parts': ((.55, 2.2), (4.35, 6.12)), 'lines': {'passLine': .85, 'minBend': .2, 'minTurn': 0},
+         'sign-z': {'point': 8, 'own': 'sign-d', 'parts': ((.55, 2.2), (4.35, 6.12)),
+                    'lines': {'passLine': .87, 'minShare': [.15, .2, .08], 'minCos': .75, 'minBend': [.2, .3], 'minPalm': -.5},
                     'rough': ((-1, 0), (.8, .6), (-1, 0)), 'alike': {'sign-q': 8, 'sign-x': 4}}}
 SHAPE = slice(40, 75)  # their place among the 81 numbers
 COPIES = 3

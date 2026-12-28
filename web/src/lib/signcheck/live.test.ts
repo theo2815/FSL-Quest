@@ -1,7 +1,8 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { Numbers } from '#lib/core/numbers.ts';
 import numbersJson from '#shared/rules/numbers.json';
-import type { FrameMark, HandFrame, HandPoint } from './judge.ts';
+import movesJson from '#shared/rules/signcheck/v3/move-synthetic.json';
+import { entriesOf, type FrameMark, frameTest, type HandFrame, type HandPoint, type NetChecker } from './judge.ts';
 import { createLive, LIVE_REASON_MIN, LIVE_REASON_MS, LIVE_STEADY_MS, LIVE_TRAIL_MS, type LiveTry } from './live.ts';
 import type { CantSeeReason, LiveCue, LiveFrame, LiveSay } from './signchecker.ts';
 
@@ -233,6 +234,26 @@ describe('live', () => {
 		expect([frames.at(-1)?.ring, cues.at(-1)?.say]).toEqual([0, null]);
 		live.frame(frame(3000), null);
 		expect(frames.at(-1)).not.toHaveProperty('trail');
+	});
+
+	it('live: a wrong motion never fills the ring, a whole move fills it at its pass, and a still hand leaves it empty (SC-MOVE-2)', () => {
+		const entries = entriesOf(movesJson.checker as unknown as NetChecker);
+		const wrong: string[] = [];
+		for (const { name, input: { op, sign, frames: film }, expect: out } of movesJson.examples) {
+			if (op !== 'frames') continue;
+			const { live, frames } = rig();
+			const test = frameTest(entries[sign], n, entries);
+			const on: LiveTry = { holdMs: 0, mark: null, tip: 8 };
+			for (const f of film as unknown as HandFrame[]) {
+				on.mark = test(f);
+				live.frame(f, on);
+			}
+			const full = frames.findIndex((f) => f.ring === 1);
+			expect(full < 0 ? null : film[full].t, name).toBe(out.passedAt);
+			if (name.includes('holding-still')) expect(Math.max(...frames.map((f) => f.ring)), name).toBe(0);
+			if (out.passedAt === null) wrong.push(name);
+		}
+		expect(wrong.length).toBeGreaterThan(20);
 	});
 
 	it('live: a move sign (no mark) shows the hand only: never matching, no ring, no hold and no reason', () => {

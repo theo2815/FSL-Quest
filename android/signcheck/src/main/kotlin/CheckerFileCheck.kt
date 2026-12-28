@@ -54,11 +54,12 @@ private fun wellFormed(net: NetChecker): Boolean {
 
 /** The signs that move (SC-ALPHABET-1): the same care, and no sign that is also a letter. */
 private fun wellFormed(m: NetMoves, letters: List<String>): Boolean =
-    listOf(m.maxMs, m.gapMs, m.step, m.cost, m.minMove, m.minShare, m.handLine).all { positive(it) } && m.maxMs <= 10000 &&
-        listOf(m.cost, m.minShare, m.handLine).all { it <= 1 } && m.signs.isNotEmpty() &&
+    listOf(m.maxMs, m.gapMs, m.restMs, m.step, m.cost, m.minMove, m.maxMove, m.maxBefore, m.handLine).all { positive(it) } && m.maxMs <= 10000 &&
+        listOf(m.cost, m.handLine).all { it <= 1 } && m.signs.isNotEmpty() &&
         m.signs.all { s ->
             s.point in 0..20 && s.strokes.size == 3 && s.strokes.all { finite(it, 2) && abs(hypot(it[0], it[1]) - 1) < 1e-3 } &&
-                positive(s.passLine) && listOf(s.passLine, s.minBend, s.minTurn).all { it in 0.0..1.0 } &&
+                s.minShare.size == 3 && s.minShare.all { positive(it) } && s.minBend.size == 2 && s.minPalm.isFinite() &&
+                positive(s.passLine) && (listOf(s.passLine, s.minCos) + s.minShare + s.minBend).all { it in 0.0..1.0 } &&
                 finite(s.hand.weights, 35) && s.hand.bias.isFinite()
         } &&
         (letters + m.signs.map { it.sign }).let { it.toSet().size == it.size }

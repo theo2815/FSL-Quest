@@ -379,8 +379,9 @@ def net_good():
 
 def with_moves(d, **changes):
     """The checker with a good moves part (SC-MOVE-1), then changes to that part."""
-    d['moves'] = {'maxMs': 4000, 'gapMs': 500, 'step': 0.2, 'cost': 0.7, 'minMove': 2.5, 'minShare': 0.06, 'handLine': 0.5, 'signs': [
-        {'sign': 'sign-j', 'point': 20, 'strokes': [[0, 1], [1, 0], [0, -1]], 'passLine': 0.6, 'minBend': 0.2, 'minTurn': 0, 'hand': {'weights': [0] * 35, 'bias': 1}}]}
+    d['moves'] = {'maxMs': 4000, 'gapMs': 500, 'restMs': 500, 'step': 0.2, 'cost': 0.7, 'minMove': 2.5, 'maxMove': 9, 'maxBefore': 0.8, 'handLine': 0.5, 'signs': [
+        {'sign': 'sign-j', 'point': 20, 'strokes': [[0, 1], [1, 0], [0, -1]], 'passLine': 0.6,
+         'minShare': [0.1, 0.1, 0.1], 'minCos': 0.6, 'minBend': [0.2, 0], 'minPalm': -1, 'hand': {'weights': [0] * 35, 'bias': 1}}]}
     d['moves'].update(changes)
     return d['moves']
 
@@ -418,8 +419,11 @@ NET_FAULTS = [
     ('two strokes', lambda d: with_moves(d)['signs'][0]['strokes'].pop(), r'moves\.signs\[0\]\.strokes has 2 items, the shape needs 3'),
     ('a stroke of 3 numbers', lambda d: with_moves(d)['signs'][0]['strokes'][2].append(0), r'moves\.signs\[0\]\.strokes\[2\] has 3 items, the shape needs 2'),
     ('a stroke of length 2', lambda d: with_moves(d)['signs'][0]['strokes'].__setitem__(1, [2, 0]), r'moves\.signs\[0\]\.strokes\[1\] is not of length 1'),
-    ('a bend over 1', lambda d: with_moves(d)['signs'][0].update(minBend=1.5), r'moves\.signs\[0\]\.minBend is over 1'),
-    ('a turn under 0', lambda d: with_moves(d)['signs'][0].update(minTurn=-0.5), r'moves\.signs\[0\]\.minTurn is -0\.5, under 0'),
+    ('a bend over 1', lambda d: with_moves(d)['signs'][0].update(minBend=[0, 1.5]), r'moves\.signs\[0\]\.minBend is over 1'),
+    ('a bend under 0', lambda d: with_moves(d)['signs'][0].update(minBend=[-0.5, 0]), r'moves\.signs\[0\]\.minBend\[0\] is -0\.5, under 0'),
+    ('a stroke share over 1', lambda d: with_moves(d)['signs'][0].update(minShare=[0.1, 1.5, 0.1]), r'moves\.signs\[0\]\.minShare is over 1'),
+    ('two stroke shares', lambda d: with_moves(d)['signs'][0]['minShare'].pop(), r'moves\.signs\[0\]\.minShare has 2 items, the shape needs 3'),
+    ('no rest in a move', lambda d: with_moves(d).pop('restMs'), r'moves\.restMs is missing'),
     ('a point of the hand over 20', lambda d: with_moves(d)['signs'][0].update(point=21), r'moves\.signs\[0\]\.point is not a point of the hand, 0 to 20'),
     ('a move pass line of 0', lambda d: with_moves(d)['signs'][0].update(passLine=0), r'moves\.signs\[0\]\.passLine is 0, not above 0'),
     ('34 hand weights', lambda d: with_moves(d)['signs'][0]['hand']['weights'].pop(), r'moves\.signs\[0\]\.hand\.weights has 34 items, the shape needs 35'),
