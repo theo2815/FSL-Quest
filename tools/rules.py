@@ -29,7 +29,7 @@ NOT_RULES = {'index.json', 'text-examples.json'}  # text-examples.json has its o
 APPS = {'web', 'android', 'supabase'}
 SIGN_ID = re.compile(r'^sign-[a-z0-9-]+$')
 REASONS = ('no-hand', 'partly-out', 'too-dark', 'too-far')
-HINTS = ('light', 'distance', 'slower')
+HINTS = ('light', 'distance', 'slower', 'move')
 ANSWERS = ('matched', 'not-matched', 'cant-see')
 CHECKER_FIELDS = {'kind', 'passLine', 'gap', 'holdMs', 'lookAlikes', 'examples', 'pathExamples', 'minMove', 'spread', 'depthWeight'}
 

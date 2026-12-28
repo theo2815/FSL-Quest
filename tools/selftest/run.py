@@ -668,7 +668,7 @@ SIGNCHECK = [  # S3-06a (F-240, F-263, F-428): (what, how, FAIL regex or None fo
      r'^FAIL signcheck/planted\.json: a held A matches: not-matched needs a hint'),
     ('an unknown hint', lambda r: signcheck_write(r, lambda d: d['examples'][0].update(
         expect={'answer': 'not-matched', 'hint': 'louder'})),
-     r'^FAIL signcheck/planted\.json: a held A matches: hint "louder" is not one of light, distance, slower'),
+     r'^FAIL signcheck/planted\.json: a held A matches: hint "louder" is not one of light, distance, slower, move'),
     ('a hint on a matched answer', lambda r: signcheck_write(r, lambda d: d['examples'][0].update(
         expect={'answer': 'matched', 'hint': 'light'})),
      r'^FAIL signcheck/planted\.json: a held A matches: hint is only for not-matched'),
