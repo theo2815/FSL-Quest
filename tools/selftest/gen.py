@@ -1,13 +1,14 @@
-"""Self-test of tools/gen_android.py (UB-08). Usage: python -X utf8 tools/selftest/gen.py
+"""Self-test of tools/gen_android.py (UB-08) and tools/gen_server.py (S4-09). Usage: python -X utf8 tools/selftest/gen.py
 
 Checks the conversion rules on small inputs; the stale-file plants run through verify.py in tools/selftest/run.py.
 Prints PASS or FAIL per case, then RESULT PASS or RESULT FAIL.
 """
-import sys
+import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import gen_android as g  # noqa: E402
+import gen_server as gs  # noqa: E402
 
 CSS = """
 :root {
@@ -34,7 +35,7 @@ CSS = """
 def stops(fn, *args):
     try:
         fn(*args)
-    except g.Stop:
+    except (g.Stop, gs.Stop):
         return True
     return False
 
@@ -83,6 +84,15 @@ def cases():
     bao = g.bao_keys_kt({'assets': {'bodies': {'standing': 'x.svg', 'hooray': 'y.svg'}}, 'uses': {'lesson-start': {}}})
     yield 'a Bao pose and use become names', 'const val hooray = "hooray"' in bao and 'const val lesson_start = "lesson-start"' in bao
     yield 'a Bao use that is no Kotlin name stops', stops(g.bao_keys_kt, {'assets': {'bodies': {}}, 'uses': {'Lesson 1': {}}})
+    yield 'text_keys_kt accepts camelCase key account.noticeVersion', \
+        'val account_noticeVersion = TextKey("account.noticeVersion")' in g.text_keys_kt(['account.noticeVersion'])
+    limits = {'nameChars': 60, 'noteChars': 500, 'lastMinuteSeconds': 60, 'syncItems': 100, 'syncBytes': 65536,
+              'progressRows': 500, 'personNameChars': 40}
+    sql = gs.numbers_sql({'limits': limits})
+    yield 'gen_server writes private.limits() from numbers.json', 'function private.limits() returns jsonb' in sql and \
+        json.loads(sql.split("select '")[1].split("'::jsonb")[0]) == limits
+    yield 'gen_server stops when a limit key is missing', stops(gs.numbers_sql, {'limits': {'nameChars': 60}})
+    yield 'gen_server stops when a limit is not a positive integer', stops(gs.numbers_sql, {'limits': {**limits, 'syncItems': 0}})
 
 
 def main():
