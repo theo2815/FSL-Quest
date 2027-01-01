@@ -130,10 +130,14 @@ def no_samples_cases(tmp, build):
         (d / rel).parent.mkdir(parents=True)
         (d / rel).write_text(content, 'utf-8')
         results.append(check(what, fail, *run('no_samples.py', d, '--normal')))
-    apk = tmp / 'normal-test-login.apk'
-    with zipfile.ZipFile(apk, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('classes.dex', b'dex\n035\x00TestLogin' * 50)
-    results.append(check('the test-login mark in a normal APK', r'^FAIL .*TestLogin', *run('no_samples.py', apk, '--normal')))
+    for what, held, fail in [('the test-login name in a normal APK', b'TestLogin', r'^FAIL .*TestLogin'),
+                             # S4-28 (F-345, F-344): the mark of the dev login, and the laptop's address seen from the emulator.
+                             ('a normal APK holding FSLQ-TESTLOGIN', b'FSLQ-TESTLOGIN', r'^FAIL .*classes\.dex holds FSLQ-TESTLOGIN'),
+                             ('a normal APK holding http://10.0.2.2', b'http://10.0.2.2', r'^FAIL .*classes\.dex holds http://10\.0\.2\.2')]:
+        apk = tmp / 'normal-planted.apk'
+        with zipfile.ZipFile(apk, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('classes.dex', (b'dex\n035\x00' + held) * 50)
+        results.append(check(what, fail, *run('no_samples.py', apk, '--normal')))
     # S4-07 (F-324): a build holds no hosted Supabase address but the one allowed.
     test, real = 'https://testprojectabcdefghij.supabase.co', 'https://realprojectabcdefghij.supabase.co'
     for what, held, args, fail in [
@@ -159,12 +163,13 @@ def no_samples_cases(tmp, build):
     results.append(check('the Sign Check test page in a dev build', None, *run('no_samples.py', d)))
     results.append(check('a normal build that is not there', r'^FAIL .*no build to check', *run('no_samples.py', tmp / 'nothing', '--normal')))
     if build:
-        results += [planted_build(), planted_android_build()]
+        results += [planted_build(), *planted_android_build()]
     return results
 
 
 def planted_android_build():
-    """The real case on Android: a feature (main code, so in the release file) holds a sample."""
+    """The real case on Android: a feature (main code, so in the release file) holds a sample. The same dev file holds the
+    mark of the test-only login (S4-28), so its absence from a normal file means something."""
     what = 'an Android release build where a feature holds a sample'
     clean()
     try:
@@ -175,8 +180,12 @@ def planted_android_build():
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
         if p.returncode != 0:
             print(p.stdout[-2000:] + p.stderr[-2000:])
-            return False, '%s: the planted build did not build' % what
-        return check(what, r'^FAIL .*classes\d*\.dex holds FSLQ-SAMPLE', *run('no_samples.py', APK / 'app-dev-release-unsigned.apk'))
+            return [(False, '%s: the planted build did not build' % what)]
+        apk = APK / 'app-dev-release-unsigned.apk'
+        with zipfile.ZipFile(apk) as z:
+            marked = any(b'FSLQ-TESTLOGIN' in z.read(n) for n in z.namelist() if n.endswith('.dex'))
+        return [check(what, r'^FAIL .*classes\d*\.dex holds FSLQ-SAMPLE', *run('no_samples.py', apk)),
+                (marked, 'the dev release file holds the mark FSLQ-TESTLOGIN')]
     finally:
         clean()
         shutil.rmtree(APK, ignore_errors=True)

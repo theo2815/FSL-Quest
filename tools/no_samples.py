@@ -8,8 +8,8 @@ whose code is compressed, so each file inside it is read unpacked. Fails on a fi
 missing or empty (a check of nothing is no check).
 --normal (S2-16, a normal build): also fails on a JSON file holding an object with "draft": true (a draft sign shipped
 as a file), on the test-only login, by its mark FSLQ-TESTLOGIN (F-085, F-014) and by its own names, so leaving the mark
-out hides nothing (F-306), and on the mark of the Sign Check test page, FSLQ-TEST-PAGE, which dev and study builds hold
-(sign-check-test-page).
+out hides nothing (F-306), on the local Supabase seen from the Android emulator, http://10.0.2.2 (F-344), and on the
+mark of the Sign Check test page, FSLQ-TEST-PAGE, which dev and study builds hold (sign-check-test-page).
 Every build (S4-07, F-324): also fails on a hosted Supabase address other than --allow-url's; with no --allow-url, or an
 empty one, on any.
 Prints FAIL lines, then RESULT PASS or RESULT FAIL.
@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 
 MARKS = [b'FSLQ-SAMPLE', b'FSLQ-GALLERY', b'FSLQ-STUDY-ONLY', b'FSLQ-STANDIN']
 # Never signInWithPassword: @supabase/supabase-js holds that name itself.
-NORMAL_MARKS = [b'FSLQ-TESTLOGIN', b'__fslq', b'testLogin', b'TestLogin', b'FSLQ-TEST-PAGE']
+NORMAL_MARKS = [b'FSLQ-TESTLOGIN', b'__fslq', b'testLogin', b'TestLogin', b'FSLQ-TEST-PAGE', b'http://10.0.2.2']
 # The whole host, so x.supabase.co.example.com is never taken for x.supabase.co. https://* is a wildcard of the page policy;
 # supabase-js itself holds a bare *.supabase.co. Any other scheme (wss), or none, leaves the host alone to match, and an
 # address joined from pieces leaves .supabase.co.

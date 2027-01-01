@@ -12,6 +12,8 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
 - Kotlin outside signcheck/src/debug/, signcheck/src/testDebug/, app/src/test/ and app/src/debug/: never names the
   stand-in checker (ScriptedChecker, or its mark FSLQ-STANDIN even in a string or a comment), a made-up camera result
   (S3-21a, FR-40).
+- Kotlin outside app/src/dev/ and app/src/test/: never names the test-only login (TestLogin, or its mark FSLQ-TESTLOGIN
+  even in a string or a comment), so only a dev build compiles it (S4-28, F-345).
 - Kotlin and Java, every module and source set: no FileProvider and no share intent, so nothing hands a file to another
   app (F-283). In :data and :signcheck also no file-write or recorder API (F-282); the study build's counts file is
   written in :app.
@@ -28,7 +30,8 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
   folder ends in Debug and one in Release.
   It holds only the components of ALLOWED_COMPONENTS (the gallery and the test activity only in a dev or study debug
   build), only those of ALLOWED_EXPORTED are open to other apps, and it has no FileProvider, no cleartext traffic, no
-  networkSecurityConfig and no <queries> (F-287).
+  networkSecurityConfig and no <queries> (F-287). A dev build alone may set DEV_NETWORK_CONFIG (S4-28, F-344), whose one
+  file, under app/src/dev/, allows plain http only to 10.0.2.2, the laptop seen from the emulator.
 - The merged manifest of :signcheck (merged_manifest/*/process*Manifest/AndroidManifest.xml, S3-08) never asks for
   android.permission.INTERNET (only :remote may, and only from S4; F-276).
 Typed words and colour values in features are tools/rawtext.py; the libraries themselves are tools/deps.py.
@@ -60,6 +63,7 @@ API = re.compile(r'\bapi\s*\(')
 MATERIAL_DEP = re.compile(r'material3')
 TYPED_DEP = re.compile(r'\b\w*([iI]mplementation|[aA]pi|[cC]ompileOnly|[rR]untimeOnly|kapt|ksp)\s*\(\s*"')
 STANDIN = re.compile(r'\bScriptedChecker\b|FSLQ-STANDIN')
+TEST_LOGIN = re.compile(r'[tT]estLogin|FSLQ-TESTLOGIN')
 SHARE_OR_PROVIDER = re.compile(r'\b(FileProvider|ShareCompat|ACTION_SEND(?:_MULTIPLE|TO)?|createChooser)\b'
                                r'|android\.intent\.action\.SEND(?:_MULTIPLE|TO)?')
 FILE_WRITE_OR_RECORDER = re.compile(r'\b(MediaRecorder|MediaMuxer|MediaCodec|MediaStore|VideoCapture|ImageCapture|FileOutputStream'
@@ -116,6 +120,9 @@ def kotlin(android, f):
     if not rel.startswith(('signcheck/src/debug/', 'signcheck/src/testDebug/', 'app/src/test/', 'app/src/debug/')):
         finds += [(m.start(), 'the stand-in checker is only for signcheck/src/debug, tests and debug samples (%s)' % m.group(0))
                   for m in STANDIN.finditer(src)]
+    if not rel.startswith(('app/src/dev/', 'app/src/test/')):
+        finds += [(m.start(), 'the test-only login (%s) belongs under app/src/dev/: only a dev build holds it (F-345)' % m.group(0))
+                  for m in TEST_LOGIN.finditer(src)]
     return ['FAIL %s:%d %s' % (rel, at(src, i), what) for i, what in sorted(finds)]
 
 
@@ -163,6 +170,8 @@ ALLOWED_COMPONENTS = {'dev': BASE_COMPONENTS,
                       'normal': BASE_COMPONENTS}
 DEBUG_ONLY_COMPONENTS = {'ph.fslquest.app.gallery.GalleryActivity', 'androidx.activity.ComponentActivity'}  # dev and study only
 ALLOWED_EXPORTED = {'ph.fslquest.app.MainActivity', 'androidx.profileinstaller.ProfileInstallReceiver', TEST_MODE}
+DEV_NETWORK_CONFIG = 'network_security_config'
+DEV_HOST = '10.0.2.2'
 # androidx.startup runs each of these when the app starts, so one that a library brings along is seen too.
 ALLOWED_INITIALIZERS = {'androidx.emoji2.text.EmojiCompatInitializer', 'androidx.lifecycle.ProcessLifecycleInitializer',
                         'androidx.profileinstaller.ProfileInstallerInitializer'}
@@ -189,8 +198,9 @@ def components(rel, variant, root, app):
                   and m.get(NS + 'name') not in ALLOWED_INITIALIZERS]
     if app.get(NS + 'usesCleartextTraffic', 'false') != 'false':
         fails.append('FAIL %s <application> must not set android:usesCleartextTraffic (F-287)' % rel)
-    if app.get(NS + 'networkSecurityConfig') is not None:
-        fails.append('FAIL %s <application> must not set android:networkSecurityConfig (F-287)' % rel)
+    if app.get(NS + 'networkSecurityConfig') not in (None, *(['@xml/' + DEV_NETWORK_CONFIG] if kind == 'dev' else [])):
+        fails.append('FAIL %s <application> must not set android:networkSecurityConfig: only a dev build may, to @xml/%s (F-287, F-344)'
+                     % (rel, DEV_NETWORK_CONFIG))
     if root.find('queries') is not None:
         fails.append('FAIL %s has <queries>: the app looks for no other app (F-287)' % rel)
     return fails
@@ -224,6 +234,22 @@ def manifests(android):
     return fails, len(files)
 
 
+def network_configs(android):
+    fails = []
+    for f in sorted(android.glob('*/src/*/res/xml*/%s.xml' % DEV_NETWORK_CONFIG)):
+        rel = f.relative_to(android).as_posix()
+        if not rel.startswith('app/src/dev/'):
+            fails.append('FAIL %s belongs under app/src/dev/ alone (F-344)' % rel)
+            continue
+        root = ET.parse(f).getroot()
+        base = root.find('base-config')
+        if base is None or base.get('cleartextTrafficPermitted') != 'false':
+            fails.append('FAIL %s <base-config> must set cleartextTrafficPermitted="false" (F-344)' % rel)
+        fails += ['FAIL %s names %s: plain http is only for %s (F-344)' % (rel, d.text, DEV_HOST)
+                  for d in root.iter('domain') if (d.text or '').strip() != DEV_HOST]
+    return fails
+
+
 def signcheck_manifests(android):
     files = sorted((android / 'signcheck/build/intermediates/merged_manifest').glob('*/process*Manifest/AndroidManifest.xml'))
     if not files:
@@ -255,7 +281,7 @@ def main():
     senders = sender_names(android)
     fails += [line for f in builds for line in build_file(android, f, senders)]
     more, found = manifests(android)
-    fails += more + signcheck_manifests(android)
+    fails += more + network_configs(android) + signcheck_manifests(android)
     print('\n'.join(fails) if fails else 'PASS %d Kotlin files, %d build files and %d merged manifests hold the walls'
           % (len(kts), len(builds), found))
     print('RESULT ' + ('FAIL' if fails else 'PASS'))

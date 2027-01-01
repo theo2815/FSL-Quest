@@ -10,6 +10,19 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// The build number the server reads (NFR-54): CI's run number, 1 on a laptop.
+val buildNo = providers.environmentVariable("GITHUB_RUN_NUMBER").orElse("1").get().toIntOrNull()?.coerceAtLeast(1) ?: 1
+
+// The Supabase address and public key of each kind of build: the variables they come from, and the address when unset.
+// Never the same variables for two kinds, so a normal build cannot take a test address (F-346). 10.0.2.2 is the laptop,
+// seen from the emulator.
+val supabase = mapOf(
+    "dev" to Triple("FSLQ_SUPABASE_URL", "FSLQ_SUPABASE_KEY", "http://10.0.2.2:54321"),
+    "study" to Triple("FSLQ_TEST_SUPABASE_URL", "FSLQ_TEST_SUPABASE_KEY", ""),
+    "normal" to Triple("FSLQ_NORMAL_SUPABASE_URL", "FSLQ_NORMAL_SUPABASE_KEY", ""),
+)
+fun env(name: String) = providers.environmentVariable(name).getOrElse("").trim()
+
 android {
     namespace = "ph.fslquest.app"
     compileSdk {
@@ -19,8 +32,9 @@ android {
         applicationId = "ph.fslquest.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
+        versionCode = buildNo
         versionName = "0.1.0"
+        buildConfigField("int", "BUILD_NO", "$buildNo")
         // The phones and the x86_64 emulator; x86 has no test device (F-230).
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
@@ -34,6 +48,9 @@ android {
         for (kind in listOf("dev", "study", "normal")) create(kind) {
             dimension = "kind"
             buildConfigField("String", "KIND", "\"$kind\"")
+            val (url, key, unset) = supabase.getValue(kind)
+            buildConfigField("String", "SUPABASE_URL", "\"${env(url).ifEmpty { unset }}\"")
+            buildConfigField("String", "SUPABASE_KEY", "\"${env(key)}\"")
         }
     }
     // The gallery checks (src/test/kotlin/gallery/) run the screens on the laptop with Robolectric: they need the
