@@ -11,7 +11,10 @@ android {
     defaultConfig {
         minSdk = 29
     }
+    // MigrationTest reads the exported shapes of schemas/ as test assets; no build of the app holds them.
+    sourceSets["test"].assets.srcDirs("$projectDir/schemas")
     testOptions {
+        unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
             // shortcut: Robolectric 4.18.1 writes the Android jar it downloads to a path where a space became %20, so
             // it fails under a user folder with a space (~/.m2); the temp folder has none on this laptop (THEOCE~1).
@@ -40,4 +43,5 @@ dependencies {
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.room.testing)
 }

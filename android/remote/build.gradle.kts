@@ -1,3 +1,5 @@
+// No BuildConfig here: buildNo, supabaseUrl and supabaseKey differ per kind of build, which only :app has, so :app hands
+// them in through AppContainer (F-346).
 plugins {
     alias(libs.plugins.android.library)
 }

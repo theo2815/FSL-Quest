@@ -58,6 +58,10 @@ class AppContainer(
     // a test hands in a FakeChecker; FslApplication hands in the real one. Not loaded here: the model loads on the first camera step,
     // never at start (F-239).
     val checker: SignCheckerFactory = ::createUnavailableChecker,
+    // For :remote, which has no BuildConfig (F-346); app/build.gradle.kts sets them per kind of build. The key is the public one.
+    val buildNo: Int = BuildConfig.BUILD_NO,
+    val supabaseUrl: String = BuildConfig.SUPABASE_URL,
+    val supabaseKey: String = BuildConfig.SUPABASE_KEY,
 ) {
     val numbers: Numbers = RulesLoader.numbersFromAssets(context.assets)
     val storeMode: StoreMode = opened.mode

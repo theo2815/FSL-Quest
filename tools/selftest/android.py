@@ -84,6 +84,14 @@ ACCURACY = in_app('<activity android:name="ph.fslquest.app.features.accuracytest
 QUERIES = MANIFEST.replace('    <application', '    <queries><package android:name="com.example.other" /></queries>\n    <application')
 
 
+DEV_NETWORK = on_app('android:networkSecurityConfig="@xml/network_security_config"')
+
+
+def dev_network(find, to):
+    path = 'app/src/dev/res/xml/network_security_config.xml'
+    return lambda a: (a / path).write_text((a / path).read_text('utf-8').replace(find, to, 1), 'utf-8')
+
+
 def gradle_edit(path, find, add):
     return lambda a: (a / path).write_text((a / path).read_text('utf-8').replace(find, find + add, 1), 'utf-8')
 
@@ -235,6 +243,21 @@ WALLS = [
      r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*usesCleartextTraffic'),
     ('a network security config', put(MANIFESTS[1], on_app('android:networkSecurityConfig="@xml/network"')),
      r'^FAIL app/build/.*/devRelease/.*AndroidManifest\.xml .*networkSecurityConfig'),
+    # S4-28 (F-344): a dev build alone may reach the laptop over plain http, and only the laptop.
+    ('normalRelease manifest sets networkSecurityConfig', put(MANIFESTS[3], DEV_NETWORK),
+     r'^FAIL app/build/.*/normalRelease/.*AndroidManifest\.xml .*networkSecurityConfig'),
+    ('the dev network config allows every address', dev_network('cleartextTrafficPermitted="false"', 'cleartextTrafficPermitted="true"'),
+     r'^FAIL app/src/dev/res/xml/network_security_config\.xml .*base-config'),
+    ('the dev network config allows another address', dev_network('10.0.2.2</domain>', 'example.com</domain>'),
+     r'^FAIL app/src/dev/res/xml/network_security_config\.xml .*example\.com'),
+    ('a second network config that would replace the dev one', put('app/src/devRelease/res/xml/network_security_config.xml', '<network-security-config />'),
+     r'^FAIL app/src/devRelease/res/xml/network_security_config\.xml .*app/src/dev/'),
+    ('allowed: devDebug manifest sets networkSecurityConfig', put(MANIFESTS[0], DEV_NETWORK), None),
+    # S4-28 (F-345): the test-only login is compiled into a dev build alone.
+    ('TestLogin placed under app/src/main', put('app/src/main/kotlin/TestLogin.kt',
+                                                'package ph.fslquest.app\n\nobject TestLogin { @JvmField val MARK: String = "FSLQ-TESTLOGIN" }\n'),
+     r'^FAIL app/src/main/kotlin/TestLogin\.kt:3 .*app/src/dev/'),
+    ('allowed: a test names TestLogin', put('app/src/test/kotlin/LoginTest.kt', 'package ph.fslquest.app\n\nval mark = TestLogin.MARK\n'), None),
     ('a <queries> block', put(MANIFESTS[0], QUERIES), r'^FAIL app/build/.*/devDebug/.*AndroidManifest\.xml .*queries'),
     # S3-28c (F-283, F-282): nothing hands a file to another app; :data and :signcheck write no file and record nothing.
     ('the app uses FileProvider', put('app/src/main/kotlin/Share.kt', 'package ph.fslquest.app\n\nimport androidx.core.content.FileProvider\n'),
