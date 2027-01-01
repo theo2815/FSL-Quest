@@ -122,11 +122,37 @@ def no_samples_cases(tmp, build):
     for what, rel, content, fail in [('a draft sign in a normal build', 'content/signs/sign-a.json', '{"id":"sign-a","draft":true}', r'^FAIL .*sign-a.*draft'),
                                      ('a reviewed sign in a normal build', 'content/signs/sign-a.json', '{"id":"sign-a","draft":false}', None),
                                      ('the test-only login in a normal build', '_app/x.js', "const m='FSLQ-TESTLOGIN'", r'^FAIL .*FSLQ-TESTLOGIN'),
-                                     ('the Sign Check test page in a normal build', '_app/x.js', "const m='FSLQ-TEST-PAGE'", r'^FAIL .*FSLQ-TEST-PAGE')]:
+                                     ('the Sign Check test page in a normal build', '_app/x.js', "const m='FSLQ-TEST-PAGE'", r'^FAIL .*FSLQ-TEST-PAGE'),
+                                     # S4-07 (F-306): the login itself, so leaving its mark out hides nothing.
+                                     ('the test-login hook name in a normal web build', '_app/x.js', 'window.__fslq={}', r'^FAIL .*__fslq'),
+                                     ('the test-login function name in a normal web build', '_app/x.js', 'function testLogin(){}', r'^FAIL .*testLogin')]:
         d = tmp / ('normal-' + what.replace(' ', '-'))
         (d / rel).parent.mkdir(parents=True)
         (d / rel).write_text(content, 'utf-8')
         results.append(check(what, fail, *run('no_samples.py', d, '--normal')))
+    apk = tmp / 'normal-test-login.apk'
+    with zipfile.ZipFile(apk, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('classes.dex', b'dex\n035\x00TestLogin' * 50)
+    results.append(check('the test-login mark in a normal APK', r'^FAIL .*TestLogin', *run('no_samples.py', apk, '--normal')))
+    # S4-07 (F-324): a build holds no hosted Supabase address but the one allowed.
+    test, real = 'https://testprojectabcdefghij.supabase.co', 'https://realprojectabcdefghij.supabase.co'
+    for what, held, args, fail in [
+            ('a dev build holding a disallowed Supabase address', real, ['--allow-url', test], r'^FAIL .*realprojectabcdefghij\.supabase\.co'),
+            ('a dev build holding only the allowed Supabase address', test, ['--allow-url', test], None),
+            ('a build holding an address, with an empty --allow-url', test, ['--allow-url', ''], r'^FAIL .*disallowed Supabase address'),
+            ('an address that only starts like the allowed one', test + '.example.com', ['--allow-url', test], r'^FAIL .*disallowed Supabase address'),
+            ('an address of another kind than https', real.replace('https', 'wss'), ['--allow-url', test], r'^FAIL .*disallowed Supabase address realproject'),
+            ('an address put together from pieces', 'https://"+ref+".supabase.co', ['--allow-url', test], r'^FAIL .*disallowed Supabase address \.supabase\.co'),
+            ('the allowed project over http', test.replace('https', 'http'), ['--allow-url', test], r'^FAIL .*disallowed Supabase address http:'),
+            ('the allowed project by its host, allowed by a longer address', test.replace('https', 'wss'), ['--allow-url', test + '/rest/v1'], None),
+            ('the allowed address at the end of a sentence', test + '. Next', ['--allow-url', test], None),
+            ('the wildcard of a page policy', 'connect-src https://*.supabase.co', ['--allow-url', test], r'^FAIL .*disallowed Supabase address https://\*\.supabase\.co'),
+            ("a wildcard in supabase-js's own words", 'a *.supabase.co host', ['--allow-url', test], None),
+            ("Supabase's own website", 'https://app.supabase.com/x', [], None)]:
+        d = tmp / what.replace(' ', '-')
+        (d / '_app').mkdir(parents=True)
+        (d / '_app/x.js').write_text('const u="%s"' % held, 'utf-8')
+        results.append(check(what, fail, *run('no_samples.py', d, *args)))
     d = tmp / 'dev-with-the-test-page'
     (d / '_app').mkdir(parents=True)
     (d / '_app/x.js').write_text("const m='FSLQ-TEST-PAGE'", 'utf-8')

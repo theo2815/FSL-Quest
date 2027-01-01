@@ -390,7 +390,8 @@ def build_mark_plants(tmp: Path):
     if not files:
         return [
             (False, 'the website build without FSLQ_TESTLOGIN holds no FSLQ-TESTLOGIN (web/build is missing or empty)'),
-            (False, 'planted: a copy of the build with the mark in one file is caught (web/build is missing or empty)')
+            (False, 'planted: a copy of the build with the mark in one file is caught (web/build is missing or empty)'),
+            (False, 'planted: a copy of the build with a disallowed Supabase address is caught (web/build is missing or empty)')
         ]
     hits = testlogin_marks(build)
     clean_ok = len(hits) == 0
@@ -402,7 +403,8 @@ def build_mark_plants(tmp: Path):
     if not js_files:
         return [
             (clean_ok, 'the website build without FSLQ_TESTLOGIN holds no FSLQ-TESTLOGIN'),
-            (False, 'planted: a copy of the build with the mark in one file is caught (no .js file in build)')
+            (False, 'planted: a copy of the build with the mark in one file is caught (no .js file in build)'),
+            (False, 'planted: a copy of the build with a disallowed Supabase address is caught (no .js file in build)')
         ]
     target = js_files[0]
     target.write_bytes(target.read_bytes() + b'\n/* FSLQ-TESTLOGIN */\n')
@@ -411,9 +413,15 @@ def build_mark_plants(tmp: Path):
     planted_ok = rel in planted_hits
     if not planted_ok:
         print('  expected mark in %s, got: %s' % (rel, planted_hits))
+    target.write_bytes(target.read_bytes() + b'\nconst u="https://wrongprojectabcdefgh.supabase.co";\n')  # S4-07 (F-324)
+    code, out = run('no_samples.py', copy)
+    url_ok = failed(code, out, r'^FAIL .*disallowed Supabase address https://wrongprojectabcdefgh\.supabase\.co$')
+    if not url_ok:
+        print(out)
     return [
         (clean_ok, 'the website build without FSLQ_TESTLOGIN holds no FSLQ-TESTLOGIN'),
-        (planted_ok, 'planted: a copy of the build with the mark in one file is caught')
+        (planted_ok, 'planted: a copy of the build with the mark in one file is caught'),
+        (url_ok, 'planted: a copy of the build with a disallowed Supabase address is caught')
     ]
 
 

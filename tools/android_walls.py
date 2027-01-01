@@ -16,7 +16,9 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
   app (F-283). In :data and :signcheck also no file-write or recorder API (F-282); the study build's counts file is
   written in :app.
 - Build files: no module declares a library `api`; Material 3 only in :ui; every library and plugin comes from the
-  version list (libs.*), which tools/deps.py checks.
+  version list (libs.*), which tools/deps.py checks. Only :remote names a library that can send (SENDERS of
+  tools/deps.py), by its alias, in a bundle or by its group; no build script of another name or kind, and none that
+  applies another script, because nothing here would read it (S4-07, F-305).
 - The merged manifest of every variant built (each folder under merged_manifests/, S2-17) asks only for the permissions
   of ALLOWED (ACCESS_NETWORK_STATE and CAMERA) and keeps every android.hardware.camera* feature required="false" (the
   camera permission with no camera feature line counts as required); INTERNET waits for S4. Also let through:
@@ -32,12 +34,13 @@ Holds the lines of code-structure.md § 3 that Gradle's module list does not hol
 Typed words and colour values in features are tools/rawtext.py; the libraries themselves are tools/deps.py.
 Prints a FAIL line per find, then RESULT PASS or RESULT FAIL.
 """
-import re, sys
+import re, sys, tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode = True  # no tools/__pycache__ left in the repo
+from deps import SENDERS, banned_match, lib_name  # noqa: E402
 from rawtext import kotlin_split  # noqa: E402
 
 NETWORK = re.compile(r'(?<![\w.])(java\.net|javax\.net|okhttp3|okio|retrofit2|io\.ktor|io\.github\.jan\.supabase|io\.supabase'
@@ -67,6 +70,7 @@ FILE_WRITE_OR_RECORDER = re.compile(r'\b(MediaRecorder|MediaMuxer|MediaCodec|Med
                                     r'|Files\.(?:write\w*|newOutputStream|newBufferedWriter|newByteChannel|copy|move))\b'
                                     r'|\b(?:outputStream|bufferedWriter|printWriter|writer|copyTo|copyRecursively)\s*\(')
 JAVA_TEXT = re.compile(r'//[^\n]*|/\*.*?\*/|"""(?:\\.|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
+OTHER_SCRIPT = re.compile(r'\bapply\s*[({]\s*from\b')
 TYPED_PLUGIN = re.compile(r'\b(id|kotlin)\s*\(\s*"')
 NS = '{http://schemas.android.com/apk/res/android}'
 
@@ -115,7 +119,18 @@ def kotlin(android, f):
     return ['FAIL %s:%d %s' % (rel, at(src, i), what) for i, what in sorted(finds)]
 
 
-def build_file(android, f):
+def sender_names(android):
+    """(regex, name) for each way a build file can name a library of SENDERS: libs.a.b, "a-b", a bundle, its typed group."""
+    cat = tomllib.loads((android / 'gradle/libs.versions.toml').read_text('utf-8'))
+    named = {alias: lib_name(lib) for alias, lib in cat.get('libraries', {}).items() if banned_match(lib_name(lib), SENDERS)}
+    for bundle, aliases in cat.get('bundles', {}).items():
+        named.update({bundle: named[a] for a in aliases if a in named})
+    return ([(re.compile(r'(?:\blibs\s*\.\s*(?:bundles\s*\.\s*)?|")%s\b' % r'\s*[-_.]\s*'.join(re.split('[-_.]', a))), name)
+             for a, name in named.items()]
+            + [(re.compile(r'(?<!exclude\(group = )"%s(?=[.:"])' % re.escape(group)), group) for group in SENDERS])
+
+
+def build_file(android, f, senders):
     rel = f.relative_to(android).as_posix()
     src = re.sub(r'(^|\s)//[^\n]*', lambda m: m.group(1), f.read_text('utf-8'))
     src = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), src, flags=re.S)
@@ -125,6 +140,9 @@ def build_file(android, f):
     finds += [(m.start(), 'a library typed in a build file: take it from the version list (libs.*)') for m in TYPED_DEP.finditer(src)]
     finds += [(m.start(), 'a plugin typed in a build file: take it from the version list (alias(libs.plugins.*))')
               for m in TYPED_PLUGIN.finditer(src)]
+    finds += [(m.start(), 'runs another script, which no wall reads') for m in OTHER_SCRIPT.finditer(src)]
+    if rel != 'remote/build.gradle.kts':
+        finds += [(m.start(), '%s can send data: it is only for :remote (F-305)' % name) for find, name in senders for m in find.finditer(src)]
     return ['FAIL %s:%d %s' % (rel, at(src, i), what) for i, what in sorted(finds)]
 
 
@@ -231,7 +249,11 @@ def main():
     kts = sorted(f for d in ('kotlin', 'java') for ext in ('kt', 'java') for f in android.glob('*/src/*/%s/**/*.%s' % (d, ext)))
     builds = sorted(android.glob('*/build.gradle.kts')) + [android / 'build.gradle.kts', android / 'settings.gradle.kts']
     fails = [line for f in kts for line in kotlin(android, f)]
-    fails += [line for f in builds for line in build_file(android, f)]
+    fails += ['FAIL %s: another build script, which no wall reads: only build.gradle.kts and settings.gradle.kts' % f.relative_to(android).as_posix()
+              for g in ('*', '*/*', '*/src/**/*') for f in sorted(android.glob(g + '.gradle*'))
+              if f.is_file() and f not in builds]
+    senders = sender_names(android)
+    fails += [line for f in builds for line in build_file(android, f, senders)]
     more, found = manifests(android)
     fails += more + signcheck_manifests(android)
     print('\n'.join(fails) if fails else 'PASS %d Kotlin files, %d build files and %d merged manifests hold the walls'
