@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 COPY = ['tools', 'shared/tokens', 'shared/text', 'shared/fonts', 'shared/icons', 'shared/rules', 'shared/animations',
         'shared/content', 'shared/models', 'shared/media', '.gitignore',  # S2-31b: the size check and the ignored-secrets check
         '.github/workflows',  # S2-33: tools/workflows.py
-        'supabase',  # S4-05/S4-06: rules.py, reqtrace.py --part server, supabase_keys and deps.py (functions)
+        'supabase',  # S4-05/S4-06: rules.py, reqtrace.py --part server, supabase_keys and deps.py (functions); S4-09: generated/
+        'shared/api',  # S4-09: tools/api.py
         # S3-17: the ml examples check; the code files only, so ml/data/ (hand points) is never copied
         'ml/features.py', 'ml/judge.py', 'ml/build_checker.py', 'ml/test_examples.py',
         # what tools/gen_android.py writes (UB-08, CH-11G)
@@ -100,6 +101,15 @@ def write_text(root, rel, text):
     f.write_text(text, 'utf-8')
 
 PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
+    # S4-09: the contract with the server (tools/api.py, tools/gen_server.py).
+    ('an API error code with no text key', lambda r: edit_json(r, 'shared/api/errors.json', lambda d: d['errors'].append(
+        {'code': 'missing_code', 'sqlstate': 'PT499', 'http': 499, 'textKey': 'err.missing_code', 'where': 'sql', 'when': 'test'})),
+     r'^FAIL .*err\.missing_code'),
+    ('a missing API example file', lambda r: (r / 'shared/api/delete-account.json').unlink(), r'^FAIL .*delete-account\.json'),
+    ('an unmarked dynamic value in an API example', lambda r: edit_json(r, 'shared/api/sync-progress.json',
+     lambda d: d['examples'][0]['reply']['best'][0].update(changedAt='$any:unknown')), r'^FAIL .*\$any:unknown'),
+    ('stale supabase/generated/numbers.sql', lambda r: append_text(r, 'supabase/generated/numbers.sql', '-- stale\n'),
+     r'^FAIL supabase/generated/numbers\.sql is not what tools/gen_server\.py writes'),
     ('a missing Cebuano line', lambda r: edit(r, 's01.title', lambda e, d: e.pop('ceb')), r'^FAIL .*s01\.title.*ceb'),
     ('a slot in one language only', lambda r: edit(r, 's01.title', lambda e, d: e.update(en=e['en'] + ' {name}')),
      r'^FAIL .*s01\.title.*slot'),
@@ -216,8 +226,8 @@ PLANTS = [  # (what is planted, how, the FAIL line verify.py must print)
     ('.dev.vars not ignored', lambda r: drop_line(r, '.dev.vars'), r'^FAIL \.gitignore: no line \.dev\.vars'),
     # S2-33: the workflow rules of tools/workflows.py (F-017).
     ('an unpinned action in checks.yml', lambda r: workflow(r, 'checks.yml', re.search(
-        r'actions/checkout@\w+ # v7\n        with:\n          fetch-depth: 0', (r / '.github/workflows/checks.yml').read_text(
-            'utf-8'))[0], 'actions/checkout@v7\n        with:\n          fetch-depth: 0'),
+        r'actions/checkout@\w+ # v7\n        with:\n          fetch-depth: 0\n', (r / '.github/workflows/checks.yml').read_text(
+            'utf-8'))[0], 'actions/checkout@v7\n        with:\n          fetch-depth: 0\n'),
      r'^FAIL checks\.yml:\d+: action not pinned to a commit: actions/checkout@v7$'),
     ('deploy.yml on push', lambda r: workflow(r, 'deploy.yml', '\non:\n', '\non:\n  push:\n'),
      r'^FAIL deploy\.yml:\d+: trigger not allowed: push$'),
@@ -856,6 +866,70 @@ def order_run(root):
         'FAIL' if p.returncode else 'PASS')
 
 
+def contract_make(root, change, main=None):
+    """A small repo whose origin/main holds shared/api, shared/text and the migrations. main(root), when given, is a later
+    commit on origin/main that the branch does not have; change(root) is the branch's own work."""
+    for part in ('shared/api', 'shared/text', 'supabase/migrations'):
+        shutil.copytree(ROOT / part, root / part)
+    git = lambda *a: subprocess.run(['git', '-C', str(root), '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', *a],
+                                    check=True, capture_output=True, env=NO_GIT)
+    git('init', '-q')
+    for step in [lambda r: None] + ([main] if main else []):
+        step(root)
+        git('add', '.')
+        git('commit', '-q', '--no-gpg-sign', '-m', 'main')
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    if main:
+        git('reset', '-q', '--hard', 'HEAD~1')
+    change(root)
+
+
+def contract_run(root, tool):
+    args = {'api.py': ['shared/api', 'shared/text'], 'migrations.py': ['supabase/migrations']}[tool]
+    p = subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'tools' / tool), *(str(root / a) for a in args)],
+                       capture_output=True, text=True, encoding='utf-8', env=NO_GIT)
+    return p.returncode, p.stdout + p.stderr
+
+
+def example(root, name, change):
+    """Run change(examples) on the examples of shared/api/<name>."""
+    edit_json(root, 'shared/api/' + name, lambda d: change(d['examples']))
+
+
+MIG, NOTHING = 'supabase/migrations/', lambda r: None
+ADDED = {'name': 'added', 'request': {'build': 1}, 'status': 200, 'reply': {'agreed': True}}
+COMPARED = r'^INFO compared with origin/main'
+GIT_CONTRACT_CASES = [  # S4-09: (tool, what, the branch's change, expect or None for a pass[, a later commit on origin/main])
+    ('api.py', 'shared/api/ example modified against main', lambda r: example(r, 'me.json', lambda e: e[0]['reply'].pop('teacher')),
+     r'^FAIL me\.json unagreed: reply\.teacher is on origin/main and gone here'),
+    ('api.py', "a value's type changed against main", lambda r: example(r, 'me.json', lambda e: e[0]['request'].update(build='1')),
+     r'^FAIL me\.json unagreed: request\.build was int on origin/main and is str here'),
+    ('api.py', 'an example removed against main', lambda r: example(r, 'me.json', lambda e: e.pop(0)),
+     r'^FAIL me\.json: the example "unagreed" is on origin/main and gone here'),
+    ('api.py', 'an error code removed against main', lambda r: edit_json(r, 'shared/api/errors.json', lambda d: d['errors'].pop(0)),
+     r'^FAIL errors\.json: the error "not_signed_in" is on origin/main and gone here'),
+    ('api.py', 'shared/api/ new example added', lambda r: example(r, 'me.json', lambda e: e.append(ADDED)), None),
+    ('api.py', 'an example added on main after the branch began', NOTHING, None, lambda r: example(r, 'me.json', lambda e: e.append(ADDED))),
+    ('api.py', 'a UTC form that takes another time zone', lambda r: edit_json(r, 'shared/api/me.json', lambda d: d['dynamic'].update(
+        {'$any:iso-utc': '^.+$'})), r'^FAIL me\.json: \$any:iso-utc'),
+    ('migrations.py', 'applied migration edited on main', lambda r: append_text(r, next((r / MIG).glob('*.sql')), '-- edited\n'),
+     r'^FAIL \d{14}_pilot_progress\.sql is on origin/main and was changed'),
+    ('migrations.py', 'applied migration removed', lambda r: next((r / MIG).glob('*.sql')).unlink(),
+     r'^FAIL \d{14}_pilot_progress\.sql is on origin/main and was changed'),
+    ('migrations.py', 'new migration older than newest on main', lambda r: write_text(r, MIG + '20200101000000_old.sql', 'select 1;\n'),
+     r'^FAIL 20200101000000_old\.sql is not newer than'),
+    ('migrations.py', 'new migration older than one merged to main after the branch began',
+     lambda r: write_text(r, MIG + '29990101000000_mine.sql', 'select 1;\n'), r'^FAIL 29990101000000_mine\.sql is not newer than',
+     lambda r: write_text(r, MIG + '29990101000001_theirs.sql', 'select 1;\n')),
+    ('migrations.py', 'two migrations with one timestamp', lambda r: [write_text(r, MIG + '29990101000000_%s.sql' % n, 'select 1;\n')
+                                                                     for n in 'ab'], r'^FAIL 29990101000000_b\.sql has the timestamp of'),
+    ('migrations.py', 'a migration with a bad name', lambda r: write_text(r, MIG + '2999_x.sql', 'select 1;\n'), r'^FAIL 2999_x\.sql'),
+    ('migrations.py', 'a new migration, newest of all', lambda r: write_text(r, MIG + '29990101000000_new.sql', 'select 1;\n'), None),
+    ('migrations.py', 'a migration merged to main after the branch began', NOTHING, None,
+     lambda r: write_text(r, MIG + '29990101000000_theirs.sql', 'select 1;\n')),
+]
+
+
 GOES, STAYS = r'^DEPLOYS True [0-9a-f]{40}$', r'^DEPLOYS False no marker$'
 ORDER_CASES = [  # deploy-order-fix: (what, live(older, newer) -> (this run's commit, the site's commit.txt), pass, must line)
     ('an older run after a newer one is skipped, says so and stays green', lambda o, n: (o, n), True,
@@ -923,6 +997,9 @@ def cases():
     for what, live, passes, must in ORDER_CASES:
         yield ("deploy.yml's order step, " + what, lambda r, live=live: order_make(r, live), order_run,
                None if passes else must, must if passes else ())
+    for tool, what, change, expect, *main in GIT_CONTRACT_CASES:
+        yield ('%s, %s: %s' % (tool, what, said(expect)), lambda r, change=change, main=main: contract_make(r, change, *main),
+               lambda r, tool=tool: contract_run(r, tool), expect, (COMPARED,))
 
 
 def run_case(root, case):

@@ -3,7 +3,7 @@ Usage: python -X utf8 tools/verify.py shared|web|android|supabase
 
 Prints the FAIL lines of each check and one PASS or FAIL line per check, then RESULT PASS or RESULT FAIL.
 The part supabase (S4-02) checks the pinned CLI, config, pgTAP database tests and secrets; it needs a running local stack and does not start one.
-The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 the gallery checks. The part shared also checks rules.py against supabase/tests and traces server requirements (S4-05). The self-tests run as checks of their part (S2-31a):
+The part android (UB-07) runs the Gradle build and the unit tests; UB-08 adds the generated files (also in shared); UB-09 the walls; UB-10 the gallery checks. The part shared also checks rules.py against supabase/tests and traces server requirements (S4-05), and checks the API examples, the migrations and the generated server numbers (S4-09). The self-tests run as checks of their part (S2-31a):
 tools/selftest/run.py, tools/heavy.py --selftest (the laptop lock) and tools/selftest/gallery.py --no-build (states.py and no_samples.py) in shared, tools/selftest/web.py (the website walls) and tools/selftest/e2e_report.py (a report merged from CI's machines) in web, tools/selftest/android.py (the Android walls) in android; the browser
 checks prove themselves on every run (web/tests/gallery.spec.ts, the good and the bad fixture), and so do the Android ones
 (android/app/src/test/kotlin/gallery/GallerySelfTest.kt).
@@ -164,6 +164,11 @@ def shared():
                                                  '--sql', ROOT / 'supabase/tests', '--part', 'server')),
         # UB-08: the Android theme, icons and text keys are what tools/gen_android.py writes from shared/.
         ('generated', lambda: script('gen_android.py', '--check')),
+        # S4-09: the contract with the server (shared/api), the migrations against main, and the server's copy of the
+        # limits; tools/selftest/run.py and gen.py plant their mistakes.
+        ('api examples', lambda: script('api.py', SHARED / 'api', SHARED / 'text')),
+        ('migrations', lambda: script('migrations.py', ROOT / 'supabase/migrations')),
+        ('generated server', lambda: script('gen_server.py', '--check')),
         # CH-11: Bao's approved art and use catalog (shared/animations/bao/); --selftest proves it.
         ('bao', lambda: script('bao_assets.py')),
         # IM-2: the island map art's sizes, no text or link in it, and its manifest; the self-test proves the check.
