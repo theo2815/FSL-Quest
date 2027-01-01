@@ -95,6 +95,12 @@ def put(path, content):
     return f
 
 
+def sender_bundle(a):
+    toml = a / 'gradle/libs.versions.toml'
+    toml.write_text(toml.read_text('utf-8').replace('[plugins]\n', '[bundles]\nnet = ["junit", "ktor-client-okhttp"]\n\n[plugins]\n', 1), 'utf-8')
+    gradle_edit('data/build.gradle.kts', 'dependencies {\n', '    implementation(libs.bundles.net)\n')(a)
+
+
 # (what is planted, how, the FAIL line android_walls.py must print; None: it must pass)
 WALLS = [
     ('a feature names another feature', put(MAIN, PKG + 'import ph.fslquest.app.features.session.Learn\n'),
@@ -133,6 +139,30 @@ WALLS = [
     ('a library not from the version list', gradle_edit('remote/build.gradle.kts', 'dependencies {\n',
                                                         '    implementation("com.squareup.okhttp3:okhttp:5.0.0")\n'),
      r'^FAIL remote/build\.gradle\.kts:\d+ .*version list'),
+    # S4-07 (F-305): a library that can send is for :remote alone, in every way a build file can name it.
+    ('a sender library in :data', gradle_edit('data/build.gradle.kts', 'dependencies {\n', '    implementation(libs.ktor.client.okhttp)\n'),
+     r'^FAIL data/build\.gradle\.kts:\d+ .*io\.ktor:ktor-client-okhttp.*only for :remote'),
+    ('a sender library named over two lines', gradle_edit('data/build.gradle.kts', 'dependencies {\n', '    implementation(libs\n        .ktor.client .okhttp)\n'),
+     r'^FAIL data/build\.gradle\.kts:\d+ .*io\.ktor:ktor-client-okhttp.*only for :remote'),
+    ('a build script of another name', put('data/more.gradle.kts', 'dependencies {}\n'), r'^FAIL data/more\.gradle\.kts: .*build script'),
+    ('a Groovy build script', put('data/build.gradle', "dependencies { implementation 'io.ktor:ktor-client-okhttp:3.6.0' }\n"),
+     r'^FAIL data/build\.gradle: .*build script'),
+    ('a build file that runs another script', gradle_edit('data/build.gradle.kts', 'dependencies {\n', '    apply(from = "../more.txt")\n'),
+     r'^FAIL data/build\.gradle\.kts:\d+ .*another script'),
+    ('a sender library looked up by its alias', gradle_edit('data/build.gradle.kts', 'dependencies {\n',
+                                                          '    implementation(versionCatalogs.named("libs").findLibrary("supabase-auth").get())\n'),
+     r'^FAIL data/build\.gradle\.kts:\d+ .*io\.github\.jan-tennert\.supabase:auth-kt.*only for :remote'),
+    ('a sender library typed by its group', gradle_edit('app/build.gradle.kts', 'dependencies {\n',
+                                                      '    implementation(group = "com.google.android.gms", name = "play-services-auth")\n'),
+     r'^FAIL app/build\.gradle\.kts:\d+ .*com\.google\.android\.gms.*only for :remote'),
+    ('a sender library for every module, in the root build file',
+     gradle_edit('build.gradle.kts', 'alias(libs.plugins.ksp) apply false\n}\n',
+                 'subprojects { dependencies { add("implementation", "androidx.credentials:credentials:1.5.0") } }\n'),
+     r'^FAIL build\.gradle\.kts:\d+ .*androidx\.credentials.*only for :remote'),
+    ('a sender library in a bundle', sender_bundle, r'^FAIL data/build\.gradle\.kts:\d+ .*io\.ktor:ktor-client-okhttp.*only for :remote'),
+    ('allowed: a sender library in :remote', gradle_edit('remote/build.gradle.kts', 'dependencies {\n', '    implementation(libs.ktor.client.okhttp)\n'), None),
+    ('allowed: a sender group left out of a module', gradle_edit('signcheck/build.gradle.kts', 'dependencies {\n',
+                                                               '    configurations.all { exclude(group = "com.google.android.gms") }\n'), None),
     ('a plugin not from the version list', gradle_edit('core/build.gradle.kts', 'plugins {\n', '    id("com.google.gms.google-services")\n'),
      r'^FAIL core/build\.gradle\.kts:\d+ .*version list'),
     ('a feature imports Material 3', put(MAIN, PKG + 'import androidx.compose.material3.Button\n'),

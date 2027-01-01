@@ -26,6 +26,12 @@ def script(name, *args):
     return ok, shown
 
 
+def allow_url():
+    """The one hosted Supabase address a build of this run may hold (S4-07, F-324): none when built for the local stack."""
+    url = os.environ.get('FSLQ_SUPABASE_URL', '')
+    return ['--allow-url', url] if url.startswith('https://') else []
+
+
 def text_examples():
     """shared/rules/text-examples.json agrees with the text files and with its own fill rule."""
     ex = json.loads((SHARED / 'rules/text-examples.json').read_text('utf-8'))
@@ -403,7 +409,8 @@ def web():
         ('test page words', lambda: all_of(script('textkeys.py', TEST_PAGE_TEXT), script('words.py', TEST_PAGE_TEXT),
                                            script('noscore.py', TEST_PAGE_TEXT, 'SCR-01', 'SCR-99'))),
         # UB-05: the release build holds no sample and no gallery; how many drawn states have a sample.
-        ('samples', lambda: script('no_samples.py', ROOT / 'web/build')),
+        # S4-07: and no hosted Supabase address but this run's own.
+        ('samples', lambda: script('no_samples.py', ROOT / 'web/build', *allow_url())),
         ('states', lambda: script('states.py', 'web')),
         # svelte-check prints the machine line only under Claude Code (CLAUDECODE=1), the human one everywhere else.
         ('types', lambda: npm(r'COMPLETED \d+ FILES 0 ERRORS|svelte-check found 0 errors', 'npm', 'run', 'check')),
@@ -519,7 +526,7 @@ def android_samples(android=ROOT / 'android'):
     if not apks:
         return False, ['FAIL no release APK under app/build/outputs/apk/*/release/: build one first (gradlew :app:assembleDevRelease)']
     # A normal APK also must hold no draft sign file and no test-only login mark (no_samples.py --normal, S2-16).
-    runs = [script('no_samples.py', apk, *(['--normal'] if apk.parent.parent.name == 'normal' else [])) for apk in apks]
+    runs = [script('no_samples.py', apk, *(['--normal'] if apk.parent.parent.name == 'normal' else []), *allow_url()) for apk in apks]
     return all(ok for ok, _ in runs), [line for _, lines in runs for line in lines]
 
 

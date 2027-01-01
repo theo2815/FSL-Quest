@@ -26,6 +26,16 @@ BANNED = [
     'com.google.firebase:firebase-encoders-proto',
     'com.google.firebase:firebase-encoders-json',
 ]
+# S4's libraries that can send (F-305): allowed in the build, but only :remote may take one. tools/android_walls.py holds
+# this on the build files; a library that brings one along is seen when its own name is asked for on deps-allowed.json.
+SENDERS = [
+    'io.github.jan-tennert.supabase',
+    'io.ktor',
+    'com.squareup.okhttp3',
+    'com.google.android.gms',
+    'com.google.android.libraries.identity.googleid',
+    'androidx.credentials',
+]
 EXACT_VER = re.compile(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$')
 EXACT_SPEC = re.compile(r'^(?:npm|jsr):(?:@[^/@]+/)?[^/@]+@\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?(?:/.*)?$')
 IMPORT_RE = re.compile(r'''(?:\bfrom\s*|\bimport\s*|\b(?:import|require)\s*\(\s*)(['"`])([^'"`\n]+)\1''')
@@ -34,17 +44,17 @@ FN_EXTS = ('.ts', '.tsx', '.js', '.mjs', '.jsx', '.mts', '.cts', '.cjs')
 REGEX_PREV_KW = {'return', 'case', 'throw', 'in', 'of', 'typeof', 'void', 'delete', 'new', 'yield', 'await', 'else', 'do'}
 
 
+def lib_name(lib):
+    """group:name of one library of a Gradle version list."""
+    if isinstance(lib, str):  # "group:name:version"
+        return ':'.join(lib.split(':')[:2])
+    return lib['module'] if 'module' in lib else '%s:%s' % (lib['group'], lib['name'])
+
+
 def toml_names(path):
     """group:name of every library and the id of every plugin in a Gradle version list."""
     cat = tomllib.loads(path.read_text('utf-8'))
-    names = set()
-    for lib in cat.get('libraries', {}).values():
-        if isinstance(lib, str):  # "group:name:version"
-            names.add(':'.join(lib.split(':')[:2]))
-        elif 'module' in lib:
-            names.add(lib['module'])
-        else:
-            names.add('%s:%s' % (lib['group'], lib['name']))
+    names = {lib_name(lib) for lib in cat.get('libraries', {}).values()}
     for plugin in cat.get('plugins', {}).values():
         names.add(plugin.split(':')[0] if isinstance(plugin, str) else plugin['id'])
     return names
@@ -109,10 +119,10 @@ def verification_config_fails(path):
     return fails
 
 
-def banned_match(lib):
-    """Return the BANNED entry that matches group:name (exact group:name, or a group and its sub-groups), else None."""
+def banned_match(lib, entries=BANNED):
+    """Return the entry that matches group:name (exact group:name, or a group and its sub-groups), else None."""
     group = lib.split(':', 1)[0]
-    for entry in BANNED:
+    for entry in entries:
         if ':' in entry:
             if lib == entry:
                 return entry

@@ -275,6 +275,16 @@ jobs:
           exit 1
       - *plant
       - run: python -X utf8 tools/verify.py android
+      # A real normal APK, scanned (S4-07, F-306). Today's content is draft, which stops a normal build, so this runner builds
+      # from content made reviewed the self-test's way. The website's twin is in verify.py web: test page not in a normal build.
+      - name: Normal APK has no test login or draft content
+        if: ${{ !inputs.plant }}
+        run: |
+          cp -r shared/content "$RUNNER_TEMP/content"
+          trap 'rm -rf shared/content && mv "$RUNNER_TEMP/content" shared/content' EXIT
+          python -X utf8 -c "import pathlib, sys; sys.path.insert(0, 'tools/selftest'); import run; run.reviewed(pathlib.Path('.'))"
+          (cd android && ./gradlew --console=plain :app:assembleNormalRelease)
+          python -X utf8 tools/no_samples.py android/app/build/outputs/apk/normal/release/app-normal-release-unsigned.apk --normal
       # The same paths as the restore step: they are part of the cache's version.
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.ref == 'refs/heads/main'

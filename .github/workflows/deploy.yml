@@ -53,6 +53,10 @@ jobs:
         working-directory: web
         env:
           FSLQ_BUILD: dev
+      # The preview holds no hosted Supabase address but the test project's (S4-07, F-324); with the variable unset, none.
+      - run: python3 -X utf8 tools/no_samples.py web/build --allow-url "$ALLOWED"
+        env:
+          ALLOWED: ${{ vars.FSLQ_TEST_SUPABASE_URL }}
       # The preview asks search engines not to list it (F-057); a normal build's deploy will not have this step.
       # The line joins the file's /* block (web/static/_headers): a second /* block would replace the first on the
       # host, policy and all (S2-34).
